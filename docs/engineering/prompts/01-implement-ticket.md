@@ -25,7 +25,7 @@ The ticket's **Model** and **Why this model** lines are routing metadata already
 
 The ticket lives in `docs/plan/development-plan.md`, which is the **single source of truth**. Locate it by **both** ID and title. If they point at different tickets, **STOP and ask** — do not guess which is meant.
 
-**Notes carry founder decisions.** When this is a re-run after a `BLOCKED:` stop, the Notes field names the decisions taken since, and the plan entry already records them. The branch may already hold commits from the earlier run: read them (`git log origin/main..HEAD`, `git diff origin/main...HEAD`) and build on them rather than starting over.
+**Decisions come back to you.** After a `BLOCKED:` stop, the settled answers normally arrive in this same session, as a message headed `DECISIONS ON YOUR QUESTIONS`: carry on from where you stopped. If instead this is a fresh re-run, the Notes field names the decisions taken since, and the plan entry already records them. The branch may already hold commits from the earlier run: read them (`git log origin/main..HEAD`, `git diff origin/main...HEAD`) and build on them rather than starting over.
 
 ## Step 1 — Read before writing any code, in this order
 
