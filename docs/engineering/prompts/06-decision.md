@@ -142,10 +142,11 @@ If the entry already has a block for today's date, add numbered items to it. A d
 
 When every question is accepted, and the decision changes the plan:
 
-1. `git fetch origin`. If the branch exists, `git switch <branch>`; if not, `git switch -c <branch> origin/main`. `git status --short` must be clean — if it is not, stop and say so.
-2. Write the accepted text **exactly as accepted** — where the founder gave their own wording, it wins over yours. Change nothing else in the plan.
-3. Commit only that change: `docs(plan): record the <ticket ID> founder decisions [<ticket ID>]`. Do not push.
-4. Report the commit SHA in the result block.
+1. `git fetch origin`. If the branch exists and is not already checked out, `git switch <branch>`; if it does not exist, `git switch -c <branch> origin/main`.
+2. **The ticket's own work in progress may be uncommitted on the branch.** That is normal while a ticket is stopped for a decision: leave it exactly as it is — never stash, commit, reset or move it. Only `docs/plan/development-plan.md` must have no uncommitted changes; if it has, stop and say so.
+3. Write the accepted text **exactly as accepted** — where the founder gave their own wording, it wins over yours. Change nothing else in the plan.
+4. Commit only that file: `git add docs/plan/development-plan.md && git commit -m "docs(plan): record the <ticket ID> founder decisions [<ticket ID>]" -- docs/plan/development-plan.md`. Do not push.
+5. Report the commit SHA in the result block.
 
 **This is the only way a session edits the plan.** Writing anything that was not accepted, or editing any other part of the plan, is a defect.
 
