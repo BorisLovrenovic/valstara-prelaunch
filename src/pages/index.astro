@@ -32,7 +32,10 @@ import { getFlagService } from '../server/flags/app-service.ts';
 import { campaignFlagRegistry } from '../server/flags/registry.ts';
 import { currentRules } from '../server/giveaway/rules-catalog.ts';
 import { accessWindows } from '../server/referral/config.ts';
-import { landingLadder } from '../server/referral/ladder-presentation.ts';
+import {
+  landingFaq,
+  landingLadder,
+} from '../server/referral/ladder-presentation.ts';
 import {
   createReferralCaptureService,
   referralPrefill,
@@ -665,7 +668,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
       </h2>
       <Card class="landing-faq__card" data-reveal>
         {
-          landingCopy.faq.items.map((item, index) => (
+          landingFaq().map((item, index) => (
             <Accordion summary={item.question} open={index === 0}>
               {item.answer}
             </Accordion>

@@ -2,39 +2,75 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
-import { landingCopy } from '../src/copy/landing.ts';
 import {
-  couponLadder,
-  waveOneEarlyAccessMonth,
-} from '../src/server/referral/config.ts';
-import { earlyAccessMonthLabel } from '../src/server/referral/ladder-presentation.ts';
+  ladderPresentationConfiguration,
+  landingFaq,
+  launchDates,
+} from '../src/server/referral/ladder-presentation.ts';
 
-// The landing FAQ and the About page name the launch dates in words (founder,
-// 2026-11-28). The dates are configuration: early access opens on the first
-// day of the configured month, and the public launch is the configured date.
-// Changing either setting without changing the copy fails here.
-const earlyAccess = `1 ${earlyAccessMonthLabel(waveOneEarlyAccessMonth)}`;
-const publicLaunch = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-}).format(new Date(`${couponLadder.publicLaunchDate}T00:00:00Z`));
-const sentence = `Early access opens on ${earlyAccess}, and the public launch is on ${publicLaunch}.`;
+// The landing FAQ and the About page name the launch dates (founder,
+// 2026-11-28): early access on the first day of the configured month, and the
+// configured public-launch date. The FAQ fills them from the configuration;
+// the About page is prose, so this checks it against the same dates.
+const launchQuestion = 'When does Valstara launch?';
+const sentence = ({
+  earlyAccess,
+  publicLaunch,
+}: ReturnType<typeof launchDates>) =>
+  `Early access opens on ${earlyAccess}, and the public launch is on ${publicLaunch}.`;
 
-test('the configured launch dates read as the copy states them', () => {
-  assert.equal(earlyAccess, '1 September 2027');
-  assert.equal(publicLaunch, '1 October 2027');
+test('the configured launch dates are 1 September and 1 October 2027', () => {
+  assert.deepEqual(launchDates(), {
+    earlyAccess: '1 September 2027',
+    publicLaunch: '1 October 2027',
+  });
 });
 
-test('the landing FAQ states the configured launch dates', () => {
-  const item = landingCopy.faq.items.find(
-    ({ question }) => question === 'When does Valstara launch?',
+test('the landing FAQ answer follows the configured dates', () => {
+  const answer = (configuration = ladderPresentationConfiguration) =>
+    landingFaq(configuration).find(
+      ({ question }) => question === launchQuestion,
+    )?.answer;
+  assert.equal(
+    answer(),
+    "Early access opens on 1 September 2027, and the public launch is on 1 October 2027. Join the waitlist and we'll email you when the store opens.",
   );
-  assert.ok(item, 'The FAQ has its launch question.');
+  const moved = {
+    ...ladderPresentationConfiguration,
+    earlyAccessMonth: '2028-02',
+    ladder: {
+      ...ladderPresentationConfiguration.ladder,
+      publicLaunchDate: '2028-03-15',
+    },
+  };
   assert.ok(
-    item.answer.startsWith(sentence),
-    `The FAQ answer opens with "${sentence}"`,
+    answer(moved)?.startsWith(
+      'Early access opens on 1 February 2028, and the public launch is on 15 March 2028.',
+    ),
+  );
+});
+
+test('the other FAQ answers are unchanged by the dates', () => {
+  const questions = landingFaq().map(({ question }) => question);
+  assert.deepEqual(questions, [
+    'What happens when I sign up?',
+    'What do you do with my email?',
+    launchQuestion,
+    'Can I leave the waitlist?',
+  ]);
+});
+
+test('an invalid public-launch date is refused', () => {
+  assert.throws(
+    () =>
+      launchDates({
+        ...ladderPresentationConfiguration,
+        ladder: {
+          ...ladderPresentationConfiguration.ladder,
+          publicLaunchDate: '2027-02-30',
+        },
+      }),
+    /valid YYYY-MM-DD/u,
   );
 });
 
@@ -44,5 +80,6 @@ test('the About page states the configured launch dates', async () => {
     'utf8',
   );
   const section = about.split('## When we open')[1] ?? '';
-  assert.ok(section.includes(sentence), `"When we open" says "${sentence}"`);
+  const expected = sentence(launchDates());
+  assert.ok(section.includes(expected), `"When we open" says "${expected}"`);
 });

@@ -11,6 +11,7 @@ import axe from 'axe-core';
 import sharp from 'sharp';
 
 import { landingCopy } from '../src/copy/landing.ts';
+import { landingFaq } from '../src/server/referral/ladder-presentation.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded, scrollSettled } from './helpers/motion.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
@@ -1119,7 +1120,7 @@ test('every string in the four sections matches the canvas verbatim and comes fr
   );
   assert.equal(landingCopy.faq.heading, frameCopy.faqHeading);
   assert.deepEqual(
-    landingCopy.faq.items.map((item) => [item.question, item.answer]),
+    landingFaq().map((item) => [item.question, item.answer]),
     frameCopy.faq,
   );
   assert.equal(landingCopy.final.heading, frameCopy.ctaHeading);

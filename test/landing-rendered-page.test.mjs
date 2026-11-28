@@ -20,6 +20,7 @@ import test, { before } from 'node:test';
 import { landingCopy } from '../src/copy/landing.ts';
 import { signupFormCopy } from '../src/copy/signup.ts';
 import { createReferralCaptureService } from '../src/server/referral/capture.ts';
+import { landingFaq } from '../src/server/referral/ladder-presentation.ts';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { giveawayCard, renderLanding } from './helpers/landing-render.mjs';
 
@@ -70,7 +71,7 @@ test('with signup.enabled on, the landing page renders the signup form and every
     assert.ok(rendersCopy(body, promise.title));
     assert.ok(rendersCopy(body, promise.line));
   }
-  for (const item of landingCopy.faq.items) {
+  for (const item of landingFaq()) {
     assert.ok(rendersCopy(body, item.question));
     assert.ok(rendersCopy(body, item.answer));
   }
