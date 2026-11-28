@@ -258,7 +258,7 @@ test('query requires an explicit bounded limit and passes it to the repository',
   await assert.rejects(audit.query({}, auditQueryMaximumLimit + 1), RangeError);
 });
 
-test('the application role can record and query audit rows but cannot update or delete them', async () => {
+test('the application role can record and query audit rows but cannot update, delete or truncate them', async () => {
   const fixture = await createDatabaseFixture();
   const audit = createAuditService(fixture.applicationDatabase);
 
@@ -285,6 +285,10 @@ test('the application role can record and query audit rows but cannot update or 
     );
     await assert.rejects(
       fixture.applicationDatabase.execute({ text: 'DELETE FROM audit_log' }),
+      isPostgresPermissionError,
+    );
+    await assert.rejects(
+      fixture.applicationDatabase.execute({ text: 'TRUNCATE TABLE audit_log' }),
       isPostgresPermissionError,
     );
   } finally {
