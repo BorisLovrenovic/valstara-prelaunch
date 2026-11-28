@@ -14,6 +14,7 @@ import test, { after, before } from 'node:test';
 import { promisify } from 'node:util';
 
 import type { APIContext } from 'astro';
+import type { QueryResultRow } from 'pg';
 
 import { adminCopy } from '../src/copy/admin.ts';
 import { createSourceReportRoute } from '../src/pages/api/admin/reports/sources.ts';
@@ -31,6 +32,10 @@ import {
 } from '../src/server/admin/cli.ts';
 import { auditActions } from '../src/server/audit/actions.ts';
 import { DatabaseUnavailableError } from '../src/server/db/errors.ts';
+import type {
+  DatabaseConnection,
+  DatabasePool,
+} from '../src/server/db/pool.ts';
 import { withTransaction } from '../src/server/db/transaction.ts';
 import { utmConvention } from '../src/server/source-report/convention.ts';
 import {
@@ -798,6 +803,75 @@ test('the unlisted-value red path: no planted value, email address or person eve
   const csv = await command.complete(parsed, ['--csv']);
   assertNothingPlanted(table.join('\n'), 'the table');
   assertNothingPlanted(csv.join('\n'), 'the CSV');
+  assertNothingPlanted(JSON.stringify(await audits()), 'the audit log');
+});
+
+test('the report checks campaign membership again: a slug-shaped campaign the query let through is refused, unaudited, never printed', async () => {
+  await seedOnce();
+  // The real pool, except that the aggregate query answers with one group
+  // whose campaign is slug-shaped but unregistered, as a defect in the query's
+  // classification would.
+  const withGroup = (campaign: string): DatabasePool => ({
+    execute: (statement) => fixture.app.execute(statement),
+    readOne: (statement) => fixture.app.readOne(statement),
+    list: (statement, limit) => fixture.app.list(statement, limit),
+    close: async () => undefined,
+    async connect() {
+      const client = await fixture.app.connect();
+      return {
+        execute: (statement) => client.execute(statement),
+        readOne: (statement) => client.readOne(statement),
+        async list<Row extends QueryResultRow>(
+          statement: Parameters<DatabaseConnection['list']>[0],
+          limit: number,
+        ): Promise<readonly Row[]> {
+          if ('text' in statement && statement.text.includes('WITH signup AS'))
+            return [
+              {
+                without_utm: false,
+                signed_ref: null,
+                source: 'tiktok',
+                medium: 'social',
+                campaign,
+                signups: 1,
+                verified_signups: 1,
+                confirmed_referrals: 0,
+                first_survey_completions: 0,
+              },
+            ] as unknown as readonly Row[];
+          return client.list<Row>(statement, limit);
+        },
+        release: () => client.release(),
+      };
+    },
+  });
+  const range = { from: '2027-03-01', to: '2027-03-31', actor: 'founder:test' };
+  const before = (await audits()).length;
+
+  // The seam itself: a registered campaign is printed as itself.
+  const registered = await createSourceReportService(withGroup('launch-week'), {
+    convention: testConvention,
+    clock,
+  }).report(range);
+  assert.deepEqual(
+    registered.rows.map((row) => row.campaign),
+    ['launch-week'],
+  );
+  assert.equal((await audits()).length, before + 1);
+
+  const refused = await createSourceReportService(withGroup(personalCampaign), {
+    convention: testConvention,
+    clock,
+  })
+    .report(range)
+    .then(
+      (report) => JSON.stringify(report),
+      (error: unknown) => error,
+    );
+  assert.ok(refused instanceof Error, `the report printed ${String(refused)}`);
+  assert.ok(!(refused instanceof SourceReportRefusedError));
+  assertNothingPlanted(refused.message, 'the refusal');
+  assert.equal((await audits()).length, before + 1, 'the refusal is unaudited');
   assertNothingPlanted(JSON.stringify(await audits()), 'the audit log');
 });
 

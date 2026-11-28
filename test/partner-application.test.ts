@@ -1211,6 +1211,40 @@ test('flag off pauses applications honestly and accepts nothing, and a paused co
   }
 });
 
+test('a suppressed address is accepted neutrally, and the intake worker creates nothing for it and raises no alert', async () => {
+  const fixture = await createFixture();
+  try {
+    const email = 'suppressedapplicant@example.test';
+    await fixture.owner.execute({
+      text: `INSERT INTO suppression (email_normalised, reason, source)
+        VALUES ($1, 'manual', 'test')`,
+      values: [email],
+    });
+    // realHandler drains the intake worker after the submission, and its
+    // failure alert is assert.fail.
+    assert.deepEqual(
+      await realHandler(fixture)(
+        applicationForm({ email_address: email }),
+        '192.0.2.61',
+      ),
+      { kind: 'accepted' },
+    );
+    assert.equal(await subscriberRow(fixture, email), null);
+    const left = await fixture.owner.readOne<{
+      partners: string;
+      intake: string;
+      sends: string;
+    }>({
+      text: `SELECT (SELECT count(*) FROM partner)::text AS partners,
+        (SELECT count(*) FROM partner_form_intake)::text AS intake,
+        (SELECT count(*) FROM email_send)::text AS sends`,
+    });
+    assert.deepEqual(left, { partners: '0', intake: '0', sends: '0' });
+  } finally {
+    await fixture.dispose();
+  }
+});
+
 test('confirmation consumes its token first and is rate-limited per hashed prefix', async () => {
   const fixture = await createFixture();
   try {
