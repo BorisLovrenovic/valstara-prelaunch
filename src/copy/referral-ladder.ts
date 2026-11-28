@@ -10,6 +10,9 @@ const list = (values: readonly (number | string)[]) =>
     ? values.join('')
     : `${values.slice(0, -1).join(', ')} and ${values.at(-1)}`;
 
+const earlyAccessOpens =
+  'Early access opens after the giveaway awards are resolved and we verify the handover to the store.';
+
 export const referralLadderCopy = {
   separator: ' · ',
   coupon: (number: number, percent: number) => `Coupon ${number}: ${percent}%`,
@@ -29,39 +32,37 @@ export const referralLadderCopy = {
     'Usable once one of your referred friends places their first order.',
   heldState: 'Held',
   nextAt: (target: number) => `At ${target} confirmed referrals`,
-  // A drawn pill is one unbroken line, so the month is stated beside it.
-  earlyAccessPill: 'Early access',
+  earlyAccessPill: 'Wave 1',
+  afterHandover: 'After handover',
+  earlyAccessOpens,
   partnerWelcome: {
     named: 'You joined through ',
-    namedBenefits: (month: string, percent: number) =>
-      `: early access from ${month} and ${percent}% off your first order.`,
-    retained: (month: string, percent: number) =>
-      `Your partner referral gives you early access from ${month} and ${percent}% off your first order.`,
+    namedBenefits: (percent: number) =>
+      `: wave 1 for early access and ${percent}% off your first order. ${earlyAccessOpens}`,
+    retained: (percent: number) =>
+      `Your partner referral gives you wave 1 for early access and ${percent}% off your first order. ${earlyAccessOpens}`,
   },
   waveOne: {
-    firstMembers: (month: string, firstMembers: string) =>
-      `You're in wave 1, with early access from ${month}, as one of the first ${firstMembers} verified members.`,
-    referrals: (month: string, threshold: number) =>
-      `You're in wave 1, with early access from ${month}, for reaching ${threshold} confirmed referrals.`,
-    activePartner: (month: string) =>
-      `You're in wave 1, with early access from ${month}, as an active partner.`,
-    partnerReferral: (month: string) =>
-      `You're in wave 1, with early access from ${month}, through a partner referral.`,
-    other: (month: string) =>
-      `You're in wave 1, with early access from ${month}.`,
-    notYet: (month: string, remaining: number) =>
-      `You don't have early access yet. ${referrals(remaining)} and you get early access in ${month}.`,
+    firstMembers: (firstMembers: string) =>
+      `You're in wave 1 as one of the first ${firstMembers} verified members.`,
+    referrals: (threshold: number) =>
+      `You're in wave 1 for reaching ${threshold} confirmed referrals.`,
+    activePartner: "You're in wave 1 as an active partner.",
+    partnerReferral: "You're in wave 1 through a partner referral.",
+    other: "You're in wave 1.",
+    notYet: (remaining: number) =>
+      `${referrals(remaining)} to qualify for wave 1.`,
   },
   landing: {
     /** Read by assistive technology; the drawn equation is aria-hidden. */
     sentence: (
       threshold: number,
       percent: number,
-      earlyAccessMonth: string | null,
+      qualifiesForWaveOne: boolean,
     ) =>
-      earlyAccessMonth === null
+      !qualifiesForWaveOne
         ? `${threshold} confirmed referrals → a ${percent}% coupon`
-        : `${threshold} confirmed referrals → early access in ${earlyAccessMonth} and a ${percent}% coupon`,
+        : `${threshold} confirmed referrals → wave 1 for early access and a ${percent}% coupon`,
     couponLabel: 'coupon',
     steps: (
       stepPercent: number,
@@ -74,8 +75,7 @@ export const referralLadderCopy = {
     /** The card's own, shorter statement of ADR-012's condition. */
     held: (expiryYears: number) =>
       `Coupons apply once a referred friend places a first order, for ${expiryYears} years after launch.`,
-    waveOne: (threshold: number, month: string) =>
-      `${threshold} confirmed referrals also give you early access in ${month}.`,
-    earlyAccessOpens: (month: string) => `Early access opens in ${month}.`,
+    waveOne: (threshold: number) =>
+      `${threshold} confirmed referrals also qualify you for wave 1.`,
   },
 } as const;

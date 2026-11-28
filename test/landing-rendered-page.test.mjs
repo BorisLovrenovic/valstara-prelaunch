@@ -138,7 +138,12 @@ test(
     // wave-upgrade and 15% reward.
     assert.match(
       baseline.body,
-      /3 confirmed referrals → early access in September 2027 and a 5% coupon/u,
+      /3 confirmed referrals → wave 1 for early access and a 5% coupon/u,
+    );
+    assert.ok(
+      baseline.body.includes(
+        'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      ),
     );
     assert.doesNotMatch(baseline.body, /move up an access wave|15% off/u);
 
@@ -201,7 +206,7 @@ test(
       await writeFile(rulesPath, revisedRules);
       const configPath = join(root, 'src/server/referral/config.ts');
       // E11.7-04: the ladder's first unlock, its step, the wave-1 threshold
-      // and the early-access month are configuration.
+      // are configuration.
       const config = await readFile(configPath, 'utf8');
       let changedConfig = config;
       for (const [from, to] of [
@@ -211,10 +216,6 @@ test(
         ],
         ['stepPercent: 5,', 'stepPercent: 6,'],
         ['waveOneReferralThreshold = 3;', 'waveOneReferralThreshold = 4;'],
-        [
-          "waveOneEarlyAccessMonth = '2027-09';",
-          "waveOneEarlyAccessMonth = '2027-08';",
-        ],
       ]) {
         assert.equal(
           changedConfig.split(from).length,
@@ -244,11 +245,16 @@ test(
       );
       assert.match(
         changed.body,
-        /4 confirmed referrals → early access in August 2027 and a 6% coupon/u,
+        /4 confirmed referrals → wave 1 for early access and a 6% coupon/u,
+      );
+      assert.ok(
+        changed.body.includes(
+          'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+        ),
       );
       assert.doesNotMatch(
         changed.body,
-        /3 confirmed referrals → early access in September 2027 and a 5% coupon/u,
+        /3 confirmed referrals → wave 1 for early access and a 5% coupon/u,
       );
     } finally {
       await rm(root, { recursive: true, force: true });

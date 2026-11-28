@@ -137,13 +137,6 @@ export function assertCouponLadder(ladder: CouponLadder): void {
 export const waveOneReferralThreshold = 3;
 
 /**
- * When wave 1's early access opens, `YYYY-MM` (founder, 2026-11-22: 1 September
- * 2027, replacing early July 2027). Every surface that promises early access
- * reads it from here.
- */
-export const waveOneEarlyAccessMonth = '2027-09';
-
-/**
  * A member's access window: wave 1 when their verification-order window is
  * wave 1 (the first 1,000, which no void removes) or their confirmed,
  * non-voided referrals reach the threshold; otherwise the window their

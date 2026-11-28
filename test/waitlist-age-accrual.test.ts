@@ -1,11 +1,11 @@
+import { createPartnerIntakeJob } from '../src/server/partner/intake.ts';
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import { createFraudFlagRepository } from '../src/server/db/fraud-flag.ts';
 import type { DatabasePool } from '../src/server/db/pool.ts';
 import type { FlagService } from '../src/server/flags/types.ts';
 import type { CurrentGiveawayRules } from '../src/server/giveaway/accrue.ts';
@@ -15,6 +15,7 @@ import { createGiveawayMemberEntryService } from '../src/server/giveaway/member-
 import { createGiveawayEntryReconciliationJob } from '../src/server/giveaway/reconcile.ts';
 import {
   createPartnerApplicationHandler,
+  createPartnerApplicationProcessor,
   createPartnerSubmitService,
 } from '../src/server/partner/application.ts';
 import { partnerApplicationIpWindowMs } from '../src/server/partner/config.ts';
@@ -466,20 +467,23 @@ function applicationPath(
     checkCode: (requested) => createPartnerCodeRules(f.app).check(requested),
     submit: createPartnerSubmitService(f.app, {
       clock,
-      agePolicy: async () =>
-        (await flags.isEnabled('waitlist.age_13')) ? '13_plus' : '18_plus',
       screenEmailDomain: async () => ({ flags: [] }),
-      raiseFraudFlag: async () => undefined,
-      async flagChallengeTimeout(subscriberId) {
-        await createFraudFlagRepository(f.app).insertChallengeTimeoutFlag({
-          id: randomUUID(),
-          subscriberId,
-        });
-      },
     }),
     clock,
     monotonicClock: () => 0,
     sleep: async () => undefined,
+  });
+  const work = createPartnerIntakeJob(f.app, {
+    clock,
+    isEnabled: async () => true,
+    application: createPartnerApplicationProcessor(f.app, {
+      clock,
+      agePolicy: async () =>
+        (await flags.isEnabled('waitlist.age_13')) ? '13_plus' : '18_plus',
+      raiseFraudFlag: async () => undefined,
+    }),
+    recovery: async () => assert.fail('unexpected recovery work'),
+    reportFailure: async () => assert.fail('unexpected application failure'),
   });
   const confirm = createPartnerConfirmationService(f.app, {
     clock: () => verifyTime,
@@ -521,6 +525,7 @@ function applicationPath(
         (await handler(form, `192.0.2.${applications}`)).kind,
         'accepted',
       );
+      await work.run();
     },
     async confirm(email) {
       const row = await f.owner.readOne<{ token: string; id: string }>({

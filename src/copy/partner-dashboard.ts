@@ -1,3 +1,5 @@
+import { referralLadderCopy } from './referral-ladder.ts';
+
 export const partnerDashboardCopy = {
   title: 'Partner dashboard',
   // E11.7-15 (D-074): every count the dashboard shows is grouped as /me
@@ -62,7 +64,8 @@ export const partnerDashboardCopy = {
     level:
       'Commission is one level and applies to customers you refer directly.',
     lock: 'Your founding rate is locked for that one year.',
-    timing: 'Earnings start with early access in September 2027.',
+    timing:
+      'Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified.',
     date: 'Contract signed',
     version: 'Contract version',
   },
@@ -118,8 +121,8 @@ export const partnerDashboardCopy = {
     code: 'Referral code',
     // A printed flyer outlives the ladder stage it was printed at, so it
     // states the guaranteed floor, never the current value (D-069).
-    perk: (month: string, percent: number) =>
-      `Join with this code and confirm your email for early access from ${month} and at least ${percent}% off your first order.`,
+    perk: (percent: number) =>
+      `Join with this code and confirm your email for wave 1 for early access and at least ${percent}% off your first order. ${referralLadderCopy.earlyAccessOpens}`,
     printHeading: 'Print this flyer',
     printLine:
       'Print this page on A4 or US Letter paper. The flyer fits on one page, and nothing else on this page is printed.',

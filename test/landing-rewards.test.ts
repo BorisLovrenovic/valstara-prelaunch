@@ -52,7 +52,7 @@ test('the drawn prize value is the rules value in euros, grouped like the prize 
 
 test('the drawn equation fragments are the ladder sentence in pieces', () => {
   const ladder = landingLadder();
-  assert.ok(ladder.earlyAccessMonth !== null);
+  assert.ok(ladder.qualifiesForWaveOne);
   assert.ok(
     ladder.sentence.startsWith(
       `${ladder.threshold} ${landingCopy.rewards.tierReferrals}`,
@@ -63,5 +63,9 @@ test('the drawn equation fragments are the ladder sentence in pieces', () => {
       `${referralLadderCopy.percent(ladder.percent)} ${referralLadderCopy.landing.couponLabel}`,
     ),
   );
-  assert.ok(ladder.sentence.includes(ladder.earlyAccessMonth));
+  assert.ok(ladder.sentence.includes('wave 1 for early access'));
+  assert.equal(
+    ladder.waveOne,
+    'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+  );
 });

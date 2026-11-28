@@ -27,7 +27,7 @@ const subscriberPolicyCategory = {
   source: 'Acquisition source',
   utm: 'Acquisition source',
   signup_had_ref: 'Acquisition source',
-  admission_age_policy: 'Waitlist status',
+  admission_age_policy: 'Age policy in effect',
   referral_code: 'Referral code',
   referred_by_id: 'Referral code',
   referral_tier: 'Referral code',
@@ -261,6 +261,8 @@ const relatedPolicyFields = {
       'updated_at',
       'accepted_at',
       'gap_alerted_at',
+      'submission_started_at',
+      'submission_sha256',
     ],
   },
   suppression: {

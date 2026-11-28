@@ -1,7 +1,7 @@
 {
   "month": "2026-12",
   "introduction": [
-    "This is our first entry. We take no orders until early access, so there are no deliveries, claims or refunds to report yet. Those figures start in September 2027."
+    "This is our first entry. We take no orders until early access, so there are no deliveries, claims or refunds to report yet. We will report those figures once early-access orders begin."
   ],
   "waitlist": {
     "countedOn": "2027-01-01",
@@ -60,13 +60,18 @@
     ]
   },
   "corrections": { "none": "None. This is our first entry." },
-  "launchStatus": ["On track for early access in September 2027."],
+  "launchStatus": [
+    "Early access opens after the giveaway awards are resolved and we verify the handover to the store."
+  ],
+  "howWeCountChanges": [
+    "We now report what must happen before early access opens, so readers can see what is ready and what is still pending."
+  ],
   "whatWentWrong": [
     "Nothing has gone wrong for a customer yet, because we take no orders until early access. When something does, it goes here."
   ],
   "whatWeChanged": ["Nothing yet. This is our first entry."],
   "focusForNextMonth": [
-    "Building the store, where early access opens in September 2027.",
+    "Building the store and preparing to verify the handover.",
     "Checking suppliers for any product we add to the launch list, so every launch product keeps verified supply.",
     "Inviting creators to join the partner programme, and approving our first partners."
   ]

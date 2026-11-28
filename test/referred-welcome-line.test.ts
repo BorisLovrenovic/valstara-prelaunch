@@ -31,7 +31,7 @@ const actor = 'founder:referred-welcome-line-test';
 const line = emailCopy.welcome.referredByMember;
 const htmlLine = line.replaceAll("'", '&#39;');
 const partnerLine =
-  'You joined through MAYA: early access from September 2027 and 15% off your first order.';
+  'You joined through MAYA: wave 1 for early access and 15% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.';
 const escapeRegExp = (value: string) =>
   value.replaceAll(/[.*+?^${}()|[\]\\]/gu, '\\$&');
 

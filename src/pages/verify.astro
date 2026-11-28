@@ -375,7 +375,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                         {referralLadderCopy.nextAt(meter.target)}
                       </p>
                       <ul class="verification-unlocks__list">
-                        {meter.earlyAccessMonth === null ? null : (
+                        {meter.earlyAccessTiming === null ? null : (
                           <li>
                             <Pill>
                               <Icon name="check" size="sm" />
@@ -397,6 +397,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                     </div>
                   )}
                 </div>
+                <p>{referralLadderCopy.earlyAccessOpens}</p>
                 <p class="verification-held">
                   <Icon name="clock" size="sm" />
                   <span>{ladderFigures.held}</span>

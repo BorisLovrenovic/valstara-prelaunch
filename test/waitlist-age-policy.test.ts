@@ -1,3 +1,4 @@
+import { exportSubject } from '../src/server/dsr/export.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
@@ -399,6 +400,11 @@ test('the database rejects a tick without a signup, rewrites of the box or the a
       values: [id, signupTime],
     });
     assert.equal((await row())?.giveaway_opt_in_source, 'signup');
+    const subjectExport = [];
+    for await (const line of exportSubject(f.app, id)) subjectExport.push(line);
+    assert.match(subjectExport.join(''), /"admission_age_policy":"18_plus"/u);
+    assert.match(subjectExport.join(''), /"giveaway_opt_in_source":"signup"/u);
+    assert.match(subjectExport.join(''), /"giveaway_opt_in_at":"2026-/u);
     // Written once: never moved, re-sourced or cleared while the row lives.
     for (const [at, source] of [
       [laterTime, 'signup'],

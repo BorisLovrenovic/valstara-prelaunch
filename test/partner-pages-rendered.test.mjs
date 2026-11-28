@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
@@ -17,6 +18,7 @@ import { partnersCopy } from '../src/copy/partners.ts';
 import { partnerApplicationFieldNames } from '../src/server/partner/fields.ts';
 import { createPool } from '../src/server/db/pool.ts';
 import { displayNameDisclosureVersion } from '../src/server/partner/config.ts';
+import { partnerIntakeJob } from '../src/server/partner/intake-job.ts';
 import { createPartnerLeaderboardJob } from '../src/server/partner/leaderboard.ts';
 import { deriveEmailToken } from '../src/server/verification/token-derivation.ts';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
@@ -151,6 +153,17 @@ const post = (path, fields) =>
     body: new globalThis.URLSearchParams(fields),
   });
 
+async function drainIntake(clock = () => new Date()) {
+  const pool = createPool(appUrl);
+  try {
+    await partnerIntakeJob(pool, clock, async () =>
+      assert.fail('intake exhausted retries'),
+    ).run();
+  } finally {
+    await pool.close();
+  }
+}
+
 function applicationFields(overrides = {}) {
   const fields = [
     ['turnstile_token', 'turnstile-ok'],
@@ -187,11 +200,11 @@ test('/partners states the founder’s terms and positioning line, with an apply
   const text = visibleText(html);
   for (const statement of [
     'You recommend. Your audience saves. You earn 10% of what they buy.',
-    'until one year after public launch, on 1 October 2028',
+    'until one year after public launch',
     'One level only',
     "covered by Valstara's guarantee",
     'there is no lifetime lock',
-    'Earnings start with early access in September 2027.',
+    'Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified.',
     "more than triple GameSeal's commission rate on subscriptions",
     'double the rate of G2A and Eneba',
   ])
@@ -377,6 +390,11 @@ test('a refused code returns the form with the typed values and the alternatives
   assert.ok(
     visibleText(acceptedHtml).includes(partnersCopy.apply.accepted.line),
   );
+  const queued = await database.query(
+    "SELECT kind FROM partner_form_intake WHERE email_normalised = 'renderedmaya@gmail.com'",
+  );
+  assert.deepEqual(queued.rows, [{ kind: 'application' }]);
+  await drainIntake();
   const partner = await database.query(
     `SELECT p.status, p.requested_code, p.confirmation_token_id
      FROM partner p JOIN subscriber s ON s.id = p.subscriber_id
@@ -521,9 +539,10 @@ test('dashboard recovery is Turnstile-first and returns the same rendered acknow
 
   const limited = await post(recoveryPath, {
     email_address: address,
-    turnstile_token: 'ok',
+    turnstile_token: 'fresh-challenge',
   });
   assert.equal(limited.status, 429);
+  await drainIntake();
   const sends = await database.query(
     "SELECT payload FROM email_send WHERE template = 'partner_dashboard_link' AND subscriber_id = $1",
     [subscriberId],
@@ -547,7 +566,7 @@ test('dashboard recovery is Turnstile-first and returns the same rendered acknow
   assert.match(visibleText(html), /https:\/\/valstara\.com\/r\/DASHBOARD2345/u);
   assert.match(
     visibleText(html),
-    /Earnings start with early access in September 2027\./u,
+    /Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified\./u,
   );
   assert.match(visibleText(html), /fixture-v1/u);
   assert.match(
@@ -733,6 +752,152 @@ test('D-064 rejects other origins and metadata and still requires a valid settin
   const invalidToken = await send(matched);
   assert.equal(invalidToken.status, 400);
   assert.match(await invalidToken.text(), /settings form has expired/u);
+});
+
+test('both rendered receipts match for eligible, unknown and ineligible addresses during slow and failed processing', async () => {
+  const ownerUrl = new URL(databaseUrl);
+  ownerUrl.pathname = '/' + name;
+  const owner = createPool(ownerUrl.toString());
+  try {
+    const active = await insertPartner(
+      { owner },
+      { status: 'active', email: 'intakeactive@gmail.com' },
+    );
+    const applicant = randomUUID();
+    const departed = randomUUID();
+    await database.query(
+      `INSERT INTO subscriber (id,email,email_normalised,email_domain,status,verified_at,referral_code)
+       VALUES ($1,'intakeapplicant@gmail.com','intakeapplicant@gmail.com','gmail.com','verified',CURRENT_TIMESTAMP,'INTAKEAPP234'),
+              ($2,'intakedeparted@gmail.com','intakedeparted@gmail.com','gmail.com','unsubscribed',CURRENT_TIMESTAMP,'INTAKELEFT23')`,
+      [applicant, departed],
+    );
+    await database.query(
+      `CREATE FUNCTION fixture_fail_partner_intake() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN
+          IF NEW.purpose IN ('partner_application', 'partner_dashboard') THEN
+            RAISE EXCEPTION 'synthetic token creation failure';
+          END IF;
+          RETURN NEW;
+        END $$;
+        CREATE TRIGGER fixture_fail_partner_intake BEFORE INSERT ON verification_token
+          FOR EACH ROW EXECUTE FUNCTION fixture_fail_partner_intake();`,
+    );
+
+    for (const [path, kind, known, unknown, blocked, id] of [
+      [
+        '/partners/apply',
+        'application',
+        'intakeapplicant@gmail.com',
+        'intakeunknownapp@gmail.com',
+        'intakedeparted@gmail.com',
+        applicant,
+      ],
+      [
+        '/partners/apply?operation=dashboard-recovery',
+        'recovery',
+        active.email,
+        'intakeunknownrecovery@gmail.com',
+        'intakedeparted@gmail.com',
+        active.subscriberId,
+      ],
+    ]) {
+      await database.query(
+        "DELETE FROM rate_limit_bucket WHERE key LIKE 'partner:apply:ip:%' OR key LIKE 'partner-dashboard:recover:ip:%'",
+      );
+      const held = await database.connect();
+      let results;
+      try {
+        await held.query('BEGIN');
+        await held.query('SELECT id FROM subscriber WHERE id = $1 FOR UPDATE', [
+          id,
+        ]);
+        // A synchronous membership path would wait for this lock on the
+        // eligible address. Keep it held until all three receipts arrive.
+        results = await Promise.all(
+          [known, unknown, blocked].map(async (email) => {
+            const started = performance.now();
+            const response = await globalThis.fetch(origin() + path, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                Origin: origin(),
+              },
+              body: new globalThis.URLSearchParams(
+                kind === 'application'
+                  ? applicationFields({
+                      email_address: email,
+                      requested_code: 'INTAKEGATE',
+                    })
+                  : { email_address: email, turnstile_token: 'ok' },
+              ),
+              signal: globalThis.AbortSignal.timeout(5_000),
+            });
+            return {
+              elapsed: performance.now() - started,
+              status: response.status,
+              body: await response.text(),
+              headers: [
+                'cache-control',
+                'referrer-policy',
+                'set-cookie',
+                'x-robots-tag',
+              ].map((header) => response.headers.get(header)),
+            };
+          }),
+        );
+      } finally {
+        await held.query('ROLLBACK');
+        held.release();
+      }
+      assert.equal(results[0].status, 200);
+      for (const result of results) {
+        assert.equal(result.status, results[0].status);
+        assert.equal(result.body, results[0].body);
+        assert.deepEqual(result.headers, results[0].headers);
+        assert.ok(
+          result.elapsed >= 490,
+          `minimum acknowledgement time: ${result.elapsed}`,
+        );
+      }
+      assert.equal(results[0].headers[2], null);
+      const queued = await database.query(
+        'SELECT attempts FROM partner_form_intake WHERE kind = $1 ORDER BY id',
+        [kind],
+      );
+      assert.deepEqual(queued.rows, [
+        { attempts: 0 },
+        { attempts: 0 },
+        { attempts: 0 },
+      ]);
+      await drainIntake();
+      const retry = await database.query(
+        'SELECT email_normalised, attempts FROM partner_form_intake WHERE kind = $1',
+        [kind],
+      );
+      assert.ok(
+        retry.rows.some(
+          (row) => row.email_normalised === known && row.attempts === 1,
+        ),
+      );
+      assert.ok(!retry.rows.some((row) => row.email_normalised === blocked));
+      if (kind === 'recovery')
+        assert.ok(!retry.rows.some((row) => row.email_normalised === unknown));
+      const effects = await database.query(
+        "SELECT id FROM email_send WHERE subscriber_id = $1 AND template IN ('partner_application_confirm','partner_dashboard_link')",
+        [id],
+      );
+      assert.deepEqual(effects.rows, []);
+    }
+  } finally {
+    await database.query(
+      'DROP TRIGGER IF EXISTS fixture_fail_partner_intake ON verification_token',
+    );
+    await database.query(
+      'DROP FUNCTION IF EXISTS fixture_fail_partner_intake()',
+    );
+    await drainIntake(() => new Date('2100-01-01T00:00:00Z'));
+    await owner.close();
+  }
 });
 
 test('flag off shows an honest paused message and accepts nothing', async () => {

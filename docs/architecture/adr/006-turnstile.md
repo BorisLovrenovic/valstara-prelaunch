@@ -42,3 +42,6 @@ The provider-timeout "accept, strict-limit and flag" path records the flag as a 
 **E11.5-06 signup presentation:** the mobile bar submits the hero form through the same widget and server verification path. Resend from the signup success panel resets that widget and obtains a fresh token for `/api/resend-verification`; it never reuses the consumed signup token.
 
 **Gate 8 native forms.** `/partners/apply`, `/dsr` and `/giveaway/award` keep `no-referrer`. The form origin guard accepts a literal null origin on these POST navigation requests only with a parseable Host and browser Fetch Metadata for a same-origin document navigation. Each route still authenticates through its existing challenge or purpose-token path and applies its rate limits.
+
+
+**D-089 (Gate 8).** Partner applications and dashboard recovery verify Turnstile before the flag, rate limits or preflight. After preflight, the response depends on durable intake rather than membership or link creation. Workers perform membership-dependent work separately. The address-based limits, purpose-bound confirmations and existing fail modes still apply.

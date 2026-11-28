@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { setTimeout as systemSleep } from 'node:timers/promises';
 
 import { createPartnerRepository } from '../db/partner.ts';
-import type { DatabasePool } from '../db/pool.ts';
+import type { PartnerIntakeRow } from '../db/partner-intake.ts';
+import type { DatabaseConnection, DatabasePool } from '../db/pool.ts';
+import { tryInSavepoint } from '../db/transaction.ts';
 import { createSubscriberRepository } from '../db/subscriber.ts';
-import { withTransaction } from '../db/transaction.ts';
 import { createEmailQueue } from '../email/queue.ts';
 import type { FraudScreenFlag, ScreenResult } from '../fraud/service.ts';
 import type { AgePolicy } from '../giveaway/age-policy.ts';
@@ -12,15 +12,13 @@ import type {
   PartnerCodeCheck,
   PartnerCodeRefusalReason,
 } from '../referral/partner-code.ts';
-import { consumeRateLimit } from '../ratelimit/consume.ts';
 import { normaliseEmail } from '../subscriber/normalise-email.ts';
 import type { TurnstileOutcome } from '../turnstile/verify.ts';
 import { createVerificationService } from '../verification/service.ts';
+import { emailTokenSecret } from '../verification/token-derivation.ts';
 
 import {
   partnerApplicationIpLimit,
-  partnerApplicationMailLimit,
-  partnerApplicationMailWindowMs,
   partnerApplicationStrictIpLimit,
 } from './config.ts';
 import {
@@ -31,6 +29,7 @@ import {
   type PartnerApplicationValues,
   type PartnerFieldError,
 } from './fields.ts';
+import { intakeResponseFloor, recordPartnerIntake } from './intake.ts';
 
 /** The template and business keys of the two application emails (D-050 Q4). */
 export const partnerConfirmationTemplate = 'partner_application_confirm';
@@ -42,16 +41,13 @@ export function partnerReceivedBusinessKey(partnerId: string): string {
   return `partner-application-received:${partnerId}`;
 }
 
-/** Every request that can reveal membership takes at least this long. */
-export const partnerApplicationResponseTargetMs = 500;
-
 /**
  * The submit domain step's outcome. `accepted` is the one neutral answer for
  * a new, a pending and a verified member and for every address that gets no
  * mail, so the response never says whether an address is known.
  */
 export type PartnerSubmitOutcome =
-  | { readonly kind: 'accepted'; readonly subscriberId: string | null }
+  | { readonly kind: 'accepted' }
   | { readonly kind: 'invalid_email' }
   | { readonly kind: 'blocked_domain' };
 
@@ -61,178 +57,182 @@ export interface PartnerSubmitInput {
   readonly requestedCode: string;
   readonly signupIpPrefixHash: Buffer | null;
   readonly challengeTimedOut: boolean;
+  readonly challengeToken: string;
 }
 
-export interface PartnerSubmitDependencies {
+export interface PartnerApplicationProcessorDependencies {
   readonly clock?: () => Date;
-  readonly screenEmailDomain: (domain: string) => Promise<ScreenResult>;
   readonly raiseFraudFlag: (
     subscriberId: string,
     kind: FraudScreenFlag,
     detail: Readonly<Record<string, string>>,
+    connection: DatabaseConnection,
   ) => Promise<void>;
-  readonly flagDuplicateIdentity?: (subscriberId: string) => Promise<boolean>;
+  readonly flagDuplicateIdentity?: (
+    subscriberId: string,
+    connection: DatabaseConnection,
+  ) => Promise<boolean>;
   readonly flagIpVelocity?: (
     subscriberId: string,
     prefixHash: Buffer,
+    connection: DatabaseConnection,
   ) => Promise<boolean>;
-  readonly flagChallengeTimeout?: (subscriberId: string) => Promise<void>;
+  readonly flagChallengeTimeout?: (
+    subscriberId: string,
+    connection: DatabaseConnection,
+  ) => Promise<void>;
   /**
    * E11.8-06: the age policy in force, recorded on a member the application
    * creates (founder decision 2, D-081). Absent, the 18+ policy, which is the
    * flag's fail-safe default.
    */
-  readonly agePolicy?: () => Promise<AgePolicy>;
+  readonly agePolicy?: (connection: DatabaseConnection) => Promise<AgePolicy>;
 }
 
-interface StoredApplication {
-  readonly subscriberId: string;
-  readonly createdSubscriber: boolean;
-}
-
-/**
- * Submitting an application (D-050 Q1): the same normalisation, domain screen
- * and fraud signals as signup, then, in one transaction, the pending
- * subscriber found or created for the normalised address, the `unconfirmed`
- * application and its `partner_application` confirmation link. A pending or
- * verified member is linked. Any other status, a member who already has a
- * confirmed application, and a repeat inside the per-address mail window get
- * the same neutral answer with no mail and no row.
- */
+/** Domain screening and durable, address-limited intake are membership independent. */
 export function createPartnerSubmitService(
   database: DatabasePool,
-  dependencies: PartnerSubmitDependencies,
-): (input: PartnerSubmitInput) => Promise<PartnerSubmitOutcome> {
+  dependencies: {
+    readonly clock?: () => Date;
+    readonly tokenSecret?: string;
+    readonly screenEmailDomain: (domain: string) => Promise<ScreenResult>;
+  },
+): PartnerApplicationHandlerDependencies['submit'] {
   const clock = dependencies.clock ?? (() => new Date());
-
-  return async (input) => {
+  return async (input, beginIntake) => {
     const email = normaliseEmail(input.fields.email);
     if (email === null) return { kind: 'invalid_email' };
-
-    // The domain screen runs after normalisation and before the first
-    // uniqueness query or write, as on signup (docs/api/README.md).
     const screen = await dependencies.screenEmailDomain(email.domain);
     if (screen.reject !== undefined) return { kind: screen.reject };
-
-    const now = clock();
-    // One confirmation link per address per window. The bucket is counted
-    // before anything is written, so a throttled repeat leaves no row.
-    if (
-      (await consumeRateLimit(
-        database,
-        `partner:mail:${email.normalised}`,
-        partnerApplicationMailWindowMs,
-        now,
-      )) > partnerApplicationMailLimit
-    ) {
-      return { kind: 'accepted', subscriberId: null };
-    }
-
-    const admissionAgePolicy = (await dependencies.agePolicy?.()) ?? '18_plus';
-    const stored = await withTransaction(
+    if (input.signupIpPrefixHash === null)
+      throw new Error('Intake requires a hashed prefix.');
+    beginIntake();
+    await recordPartnerIntake(
       database,
-      async (connection): Promise<StoredApplication | null> => {
-        const subscribers = createSubscriberRepository(connection);
-        const partners = createPartnerRepository(connection);
-        const candidateId = randomUUID();
-        const inserted = await subscribers.insertPending({
-          id: candidateId,
-          email: email.raw,
-          emailNormalised: email.normalised,
-          emailDomain: email.domain,
-          marketingOptInVersion: null,
-          signupIpPrefixHash: input.signupIpPrefixHash,
-          utm: null,
-          signupHadRef: false,
-          admissionAgePolicy,
-          giveawayOptIn: false,
-        });
-        const createdSubscriber = inserted === 1;
-        const subscriberId = createdSubscriber
-          ? candidateId
-          : (await subscribers.findByNormalised(email.normalised))?.id;
-        if (subscriberId === undefined) {
-          throw new Error('Conflicting subscriber row could not be read back.');
-        }
-        const status = await partners.lockSubscriber(subscriberId);
-        if (status !== 'pending' && status !== 'verified') return null;
-        if (await partners.hasLiveApplication(subscriberId)) return null;
+      {
+        kind: 'application',
+        email: email.normalised,
+        application: { ...input.fields, requestedCode: input.requestedCode },
+        ipPrefixHash: input.signupIpPrefixHash,
+        screenNoMx: screen.flags.includes('no_mx'),
+        challengeTimedOut: input.challengeTimedOut,
+      },
+      clock(),
+      dependencies.tokenSecret ?? emailTokenSecret(),
+      input.challengeToken,
+    );
+    return { kind: 'accepted' };
+  };
+}
 
-        const issued = await createVerificationService(connection, {
-          clock,
-        }).issue(subscriberId, 'partner_application');
-        const partnerId = randomUUID();
-        await partners.insertApplication({
-          id: partnerId,
+/** The pending member, application and mail are committed with intake completion. */
+export function createPartnerApplicationProcessor(
+  database: DatabasePool,
+  dependencies: PartnerApplicationProcessorDependencies,
+) {
+  const clock = dependencies.clock ?? (() => new Date());
+  return async (connection: DatabaseConnection, intake: PartnerIntakeRow) => {
+    const fields = intake.application;
+    const prefix = intake.ip_prefix_hash;
+    if (fields === null || prefix === null)
+      throw new Error('Application intake is incomplete.');
+    const email = normaliseEmail(fields.email);
+    if (email === null || email.normalised !== intake.email_normalised)
+      throw new Error('Application intake address is invalid.');
+    const now = intake.received_at;
+    const admissionAgePolicy =
+      (await dependencies.agePolicy?.(connection)) ?? '18_plus';
+    const subscribers = createSubscriberRepository(connection);
+    const partners = createPartnerRepository(connection);
+    const candidateId = randomUUID();
+    const inserted = await subscribers.insertPending({
+      id: candidateId,
+      email: email.raw,
+      emailNormalised: email.normalised,
+      emailDomain: email.domain,
+      marketingOptInVersion: null,
+      signupIpPrefixHash: prefix,
+      utm: null,
+      signupHadRef: false,
+      admissionAgePolicy,
+      giveawayOptIn: false,
+    });
+    const createdSubscriber = inserted === 1;
+    const subscriberId = createdSubscriber
+      ? candidateId
+      : (await subscribers.findByNormalised(email.normalised))?.id;
+    if (subscriberId === undefined) {
+      throw new Error('Conflicting subscriber row could not be read back.');
+    }
+    const status = await partners.lockSubscriber(subscriberId);
+    if (status !== 'pending' && status !== 'verified') return;
+    if (await partners.hasLiveApplication(subscriberId)) return;
+
+    const issued = await createVerificationService(connection, {
+      clock,
+    }).issue(subscriberId, 'partner_application');
+    const partnerId = randomUUID();
+    await partners.insertApplication({
+      id: partnerId,
+      subscriberId,
+      createdSubscriber,
+      confirmationTokenId: issued.id,
+      submittedAt: now,
+      fullName: fields.fullName,
+      countryOfResidence: fields.countryOfResidence,
+      partnerType: fields.partnerType,
+      channels: fields.channels,
+      handles: fields.handles,
+      audienceSize: fields.audienceSize,
+      promotionPlan: fields.promotionPlan,
+      requestedCode: fields.requestedCode,
+      university: fields.university,
+      studentEmail: fields.studentEmail,
+      companyName: fields.companyName,
+    });
+    // Suppression is re-checked again at dispatch (hard rule 5).
+    const queued = await createEmailQueue(database, clock).queue(
+      {
+        businessKey: partnerConfirmationBusinessKey(partnerId),
+        subscriberId,
+        template: partnerConfirmationTemplate,
+        provider: 'resend',
+        payload: { token_id: issued.id },
+      },
+      connection,
+    );
+    if (!queued) throw new Error('Application mail could not be queued.');
+    // Keep best-effort review flags under the same subscriber lock as erasure.
+    const bestEffort = async (write: () => Promise<unknown>) => {
+      await tryInSavepoint(connection, async () => {
+        await write();
+        return true;
+      });
+    };
+    if (intake.screen_no_mx)
+      await bestEffort(() =>
+        dependencies.raiseFraudFlag(
           subscriberId,
-          createdSubscriber,
-          confirmationTokenId: issued.id,
-          submittedAt: now,
-          fullName: input.fields.fullName,
-          countryOfResidence: input.fields.countryOfResidence,
-          partnerType: input.fields.partnerType,
-          channels: input.fields.channels,
-          handles: input.fields.handles,
-          audienceSize: input.fields.audienceSize,
-          promotionPlan: input.fields.promotionPlan,
-          requestedCode: input.requestedCode,
-          university: input.fields.university,
-          studentEmail: input.fields.studentEmail,
-          companyName: input.fields.companyName,
-        });
-        // Suppression is re-checked again at dispatch (hard rule 5).
-        await createEmailQueue(database, clock).queue(
+          'no_mx',
           {
-            businessKey: partnerConfirmationBusinessKey(partnerId),
-            subscriberId,
-            template: partnerConfirmationTemplate,
-            provider: 'resend',
-            payload: { token_id: issued.id },
+            domain: email.domain,
+            reason: 'mx_lookup_timeout',
           },
           connection,
-        );
-        return { subscriberId, createdSubscriber };
-      },
-    );
-
-    if (stored === null) return { kind: 'accepted', subscriberId: null };
-
-    // Fraud signals are metadata, raised after commit as signup raises them:
-    // none may reject or roll back an accepted application.
-    const subscriberId = stored.subscriberId;
-    const bestEffort = async (work: () => Promise<unknown>) => {
-      try {
-        await work();
-      } catch {
-        // A lost review flag degrades the queue; it never touches the row.
-      }
-    };
-    for (const kind of screen.flags) {
-      await bestEffort(() =>
-        dependencies.raiseFraudFlag(subscriberId, kind, {
-          domain: email.domain,
-          reason: 'mx_lookup_timeout',
-        }),
+        ),
       );
-    }
-    if (stored.createdSubscriber && dependencies.flagDuplicateIdentity) {
+    if (createdSubscriber && dependencies.flagDuplicateIdentity) {
       const flag = dependencies.flagDuplicateIdentity;
-      await bestEffort(() => flag(subscriberId));
+      await bestEffort(() => flag(subscriberId, connection));
     }
-    if (
-      stored.createdSubscriber &&
-      dependencies.flagIpVelocity &&
-      input.signupIpPrefixHash !== null
-    ) {
+    if (createdSubscriber && dependencies.flagIpVelocity) {
       const flag = dependencies.flagIpVelocity;
-      const prefix = input.signupIpPrefixHash;
-      await bestEffort(() => flag(subscriberId, prefix));
+      await bestEffort(() => flag(subscriberId, prefix, connection));
     }
-    if (input.challengeTimedOut && dependencies.flagChallengeTimeout) {
+    if (intake.challenge_timed_out && dependencies.flagChallengeTimeout) {
       const flag = dependencies.flagChallengeTimeout;
-      await bestEffort(() => flag(subscriberId));
+      await bestEffort(() => flag(subscriberId, connection));
     }
-    return { kind: 'accepted', subscriberId };
   };
 }
 
@@ -267,7 +267,10 @@ export interface PartnerApplicationHandlerDependencies {
     strict: boolean,
   ) => Promise<number>;
   readonly checkCode: (requested: string) => Promise<PartnerCodeCheck>;
-  readonly submit: (input: PartnerSubmitInput) => Promise<PartnerSubmitOutcome>;
+  readonly submit: (
+    input: PartnerSubmitInput,
+    beginIntake: () => void,
+  ) => Promise<PartnerSubmitOutcome>;
   readonly hashIpPrefix: (clientAddress: string) => Buffer | null;
   readonly clock?: () => Date;
   readonly monotonicClock?: () => number;
@@ -292,10 +295,6 @@ export function createPartnerApplicationHandler(
   clientAddress: string,
 ) => Promise<PartnerApplicationOutcome> {
   const clock = dependencies.clock ?? (() => new Date());
-  const monotonicClock =
-    dependencies.monotonicClock ??
-    (() => Number(process.hrtime.bigint() / 1_000_000n));
-  const sleep = dependencies.sleep ?? systemSleep;
 
   return async (form, clientAddress) => {
     // 1. Turnstile, before anything else. A missing token is a failed
@@ -361,18 +360,27 @@ export function createPartnerApplicationHandler(
       return { kind: 'refused', values, errors, alternatives };
     }
 
-    // 5. The member and the application. Every accepted path shares one
-    // minimum response time, so a known address is not a timing signal.
-    const startedAt = monotonicClock();
+    // 5. Durable intake, with no membership lookup before responding.
+    let waitForFloor: (() => Promise<void>) | undefined;
     let outcome: PartnerSubmitOutcome;
     try {
-      outcome = await dependencies.submit({
-        fields: parsed.fields,
-        requestedCode,
-        signupIpPrefixHash: prefixHash,
-        challengeTimedOut,
-      });
+      outcome = await dependencies.submit(
+        {
+          fields: parsed.fields,
+          requestedCode,
+          signupIpPrefixHash: prefixHash,
+          challengeTimedOut,
+          challengeToken: turnstileToken,
+        },
+        () => {
+          waitForFloor = intakeResponseFloor(
+            dependencies.monotonicClock,
+            dependencies.sleep,
+          );
+        },
+      );
     } catch {
+      await waitForFloor?.();
       return { kind: 'unavailable', values };
     }
     if (outcome.kind === 'invalid_email') {
@@ -391,9 +399,7 @@ export function createPartnerApplicationHandler(
         alternatives: [],
       };
     }
-    const remaining =
-      partnerApplicationResponseTargetMs - (monotonicClock() - startedAt);
-    if (remaining > 0) await sleep(remaining);
+    await waitForFloor?.();
     return { kind: 'accepted' };
   };
 }

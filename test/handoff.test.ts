@@ -1,3 +1,8 @@
+import {
+  createPartnerIntakeJob,
+  recordPartnerIntake,
+} from '../src/server/partner/intake.ts';
+import { emailTokenSecret } from '../src/server/verification/token-derivation.ts';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import test from 'node:test';
@@ -77,6 +82,23 @@ test('the named freeze audit requires signups closed and records its mode', asyn
         VALUES ($1,$2,1,$3,1,$4,$5,'exhausted','2027-03-15','2027-03-29')`,
       values: [randomUUID(), drawId, Buffer.alloc(32), entryId, personId],
     });
+    const receipt = {
+      kind: 'recovery',
+      email: 'handoff-recovery@example.test',
+      challengeTimedOut: false,
+    } as const;
+    const secret = emailTokenSecret();
+    await recordPartnerIntake(f.app, receipt, launch, secret);
+    await assert.rejects(
+      recordHandoffFreeze(f.app, 'operator', 'operational'),
+      /intake to be drained/u,
+    );
+    await createPartnerIntakeJob(f.app, {
+      clock: () => new Date(launch.getTime() + 24 * 60 * 60_000),
+      application: async () => assert.fail('expired application'),
+      recovery: async () => assert.fail('expired recovery'),
+      reportFailure: async () => assert.fail('unexpected intake failure'),
+    }).run();
     await recordHandoffFreeze(f.app, 'operator', 'operational');
     const audit = await f.owner.readOne<{
       actor: string;
@@ -86,6 +108,10 @@ test('the named freeze audit requires signups closed and records its mode', asyn
     });
     assert.equal(audit?.actor, 'operator');
     assert.equal(audit?.detail.mode, 'operational');
+    await assert.rejects(
+      recordPartnerIntake(f.app, receipt, launch, secret),
+      /intake is frozen/u,
+    );
   } finally {
     await f.dispose();
   }

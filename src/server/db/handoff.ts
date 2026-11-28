@@ -54,8 +54,26 @@ export interface UnsubscribeTokenRow {
   readonly expires_at: Date;
 }
 
+/** Excludes new intake while the operator verifies and records the freeze. */
+export async function lockHandoffFreeze(
+  db: DatabaseConnection,
+  shared = false,
+) {
+  await db.readOne({
+    text: `SELECT pg_advisory_xact_lock${shared ? '_shared' : ''}(hashtext('valstara:handoff-freeze'))`,
+  });
+}
+
+export async function isHandoffFrozen(db: DatabaseConnection) {
+  return (
+    (await db.readOne({
+      text: "SELECT id FROM audit_log WHERE action = 'handoff.frozen' AND detail->>'mode' = 'operational'",
+    })) !== null
+  );
+}
+
 export async function assertCutoverEligible(
-  database: DatabasePool,
+  database: DatabaseConnection,
 ): Promise<void> {
   const row = await database.readOne<{ eligible: boolean }>({
     text: `SELECT EXISTS (
@@ -80,6 +98,14 @@ export async function assertCutoverEligible(
   if (!row?.eligible)
     throw new Error(
       'Handoff requires a reproduced, published draw and all terminal awards with resolved responses.',
+    );
+  if (
+    (await database.readOne({
+      text: 'SELECT id FROM partner_form_intake',
+    })) !== null
+  )
+    throw new Error(
+      'Handoff requires partner application and recovery intake to be drained.',
     );
 }
 

@@ -26,7 +26,7 @@ The page and the sitemap are rendered on request and read the flag on every requ
 
 ## What it contains
 
-### Phase 1: pre-launch (December 2026 → September 2027)
+### Phase 1: pre-launch (December 2026 until early access)
 
 | Section | What it shows |
 |---|---|
@@ -97,6 +97,9 @@ Before opening the publication pull request, the founder or a named reviewer rea
 
 **December 2026, the first entry (D-076 Q2):** run `npm run trust-ledger -- draft --month 2026-12`; paste in P11 Part 2 (`docs/prerequisites/p11-trust-ledger-text.md`) into the sections above, word for word, as the test fixture `test/fixtures/trust-ledger/2026-12.json` shows (each build-progress line as `{ "item", "status" }`, each policy change as `{ "date": "2026-12-01", "text": "we published …" }`, Corrections as `{ "none": "None. This is our first entry." }`); confirm P11's three checks (the go-live date in the policy changes, the partner counts against `partners list`, and the giveaway line in build progress); merge; then turn `trust_ledger.page` on. The links appear with that entry's deploy; the page and its sitemap follow the flag. The same steps are in `docs/ops/launch-cutover.md` and `docs/ops/runbook.md`.
 
+**D-089 publication sequence.** P11 stages the approved Launch status paragraph and the December fixture uses the approved introduction, status and next-month store line. When genuine figures are available, update the live “How we count” with the staged P11 paragraph and publish both files together. The entry includes `howWeCountChanges` as shown in the fixture. A named reviewer verifies the exact entry bytes after the P11 checks, and the flag may be enabled only after that change deploys.
+
+
 ## User flows
 
 1. **The founder drafts a month** with `trust-ledger draft`, completes it and publishes it, as above.
@@ -126,7 +129,7 @@ Page views (an estimate, like every view count) and trust-page-to-signup rate. N
 
 ## Founder definition, 22 November 2026 (verbatim)
 
-**Reading note:** the definition was written before the 22 November date change. Its "early access in July 2027" now reads September 2027 (Epic E11.7 founder decision 1), and its "Supplier Register" mention is superseded by the 2026-11-24 decision above.
+**Reading note:** D-088 and D-089 supersede the calendar estimates below. Launch status tracks whether awards are resolved and the store handover is verified. The 2026-11-24 decision supersedes the historical Supplier Register reference.
 
 > **What it is**
 >

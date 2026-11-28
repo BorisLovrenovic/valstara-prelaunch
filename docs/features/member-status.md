@@ -25,15 +25,8 @@ presentation (`src/server/referral/ladder-presentation.ts`, copy in
   become usable once one of your referred friends places their first order,
   and last 5 years after launch." Each coupon row on `/me` also carries
   "Usable once one of your referred friends places their first order."
-- **Early access** (founder, 2026-11-17; month amended 2026-11-22): in wave 1, "You're in wave 1, with
-  early access from September 2027," and why — "as one of the first 1,000
-  verified members" or "for reaching 3 confirmed referrals" (partner reasons
-  arrive with E11.7-07); otherwise "You don't have early access yet. 2 more
-  confirmed referrals and you get early access in September 2027." It applies the
-  recompute's own rule to the member's state.
-- The figures are the configuration's: `couponLadder`,
-  `waveOneReferralThreshold`, `waveOneEarlyAccessMonth` and the wave-1 band
-  of `accessWindowBands`. The coupons shown are computed from the confirmed
+- **Early access** (D-088 and D-089): the page gives the member's reason for wave 1 or the number of confirmed referrals still needed. It also says “Early access opens after the giveaway awards are resolved and we verify the handover to the store.” The qualification follows the recompute's own rule.
+- The figures come from `couponLadder`, `waveOneReferralThreshold` and the wave-1 band of `accessWindowBands`. The coupons shown are computed from the confirmed
   count, which is what the recompute stores inside the same transaction.
   No scarcity wording is shown.
 
@@ -43,8 +36,7 @@ that step brings: the coupon and, for a member not yet in wave 1 whose next
 step reaches the wave-1 threshold, early access. When that threshold falls
 before the next ladder step, the meter ends at the threshold and names early
 access alone. On `/me`, the status card's
-referral-tier fact is replaced by **Early access** ("Sep 2027", the short month, or "Not
-yet"), the early-access line follows the facts, the referral card's meter is
+referral-tier fact is replaced by **Early access** ("After handover" or "Not yet"), the early-access line follows the facts, the referral card's meter is
 `/verify`'s, and the rewards card ("Your coupons") lists each held coupon with
 its percent and condition, or says what unlocks the first, and always ends
 with the held condition. The welcome email and the milestone email (no longer

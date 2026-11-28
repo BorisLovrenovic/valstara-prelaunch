@@ -330,7 +330,7 @@ test('only a partner whose link credits signups gets a kit; the perk follows the
   // flyer prints the creator's floor, 10% (D-069).
   assert.equal(
     kit?.perk,
-    partnerDashboardCopy.flyer.perk('September 2027', 10),
+    'Join with this code and confirm your email for wave 1 for early access and at least 10% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
   );
   assert.equal(
     presentPartnerKit(
@@ -338,7 +338,7 @@ test('only a partner whose link credits signups gets a kit; the perk follows the
       'b',
       true,
     )?.perk,
-    partnerDashboardCopy.flyer.perk('September 2027', 15),
+    'Join with this code and confirm your email for wave 1 for early access and at least 15% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
   );
   assert.equal(
     presentPartnerKit({ ...activeRow, code: 'ABCD' }, 'b', false)?.perk,

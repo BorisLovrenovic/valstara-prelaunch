@@ -282,7 +282,7 @@ npm run trust-ledger -- draft --month 2026-12
   edit or deletion, so a mistake is corrected, dated, in the next entry.
 - **A changed definition** in `src/content/trust-ledger-how-we-count.md` ships
   only with the new entry, whose `howWeCountChanges` section says what changed
-  and why.
+  and why. Apply the staged D-089 Launch status paragraph and announcement with the first genuine entry. Complete the P11 checks, record a named privacy review for the exact entry bytes and deploy before enabling the flag.
 - **A serious wrong figure in a published entry:** set `trust_ledger.page` off
   ([Setting a campaign flag](#setting-a-campaign-flag)). The page answers 404
   within five seconds. The links on `/guarantee`, `/partners` and the footer

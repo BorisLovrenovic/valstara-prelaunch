@@ -5,7 +5,7 @@ import { z } from 'astro/zod';
 import { trustLedgerMonthPattern } from './month.ts';
 
 // E11.8-01: one Trust Ledger entry, `src/content/trust-ledger/YYYY-MM.json`,
-// for Phase 1 (docs/features/trust-ledger.md#phase-1-pre-launch-december-2026--september-2027)
+// for Phase 1 (docs/features/trust-ledger.md#phase-1-pre-launch-december-2026-until-early-access)
 // and the three closing sections. Every object is strict, so a key the schema
 // does not name (a supplier's name, a price, revenue, a margin, a person) is
 // refused rather than ignored. Every figure is an exact count: a non-negative

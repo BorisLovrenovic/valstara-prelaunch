@@ -1,11 +1,10 @@
+import { presentReferralStatus } from '../src/server/referral/status-presentation.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { couponLadder } from '../src/server/referral/config.ts';
 import {
   earlyAccess,
-  earlyAccessMonthLabel,
-  earlyAccessMonthShortLabel,
   ladderPresentationConfiguration,
   ladderProgress,
   landingLadder,
@@ -115,8 +114,9 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       inWaveOne: true,
       reason: 'first_members',
       remaining: 0,
-      month: 'September 2027',
-      line: "You're in wave 1, with early access from September 2027, as one of the first 1,000 verified members.",
+      timing:
+        'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      line: "You're in wave 1 as one of the first 1,000 verified members.",
     },
   );
   assert.equal(
@@ -125,7 +125,7 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       verificationOrderWindow: 'wave-3',
       confirmedReferrals: 5,
     }).line,
-    "You're in wave 1, with early access from September 2027, for reaching 3 confirmed referrals.",
+    "You're in wave 1 for reaching 3 confirmed referrals.",
   );
   // The founder's example (2026-11-17).
   assert.equal(
@@ -134,7 +134,7 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       verificationOrderWindow: 'wave-3',
       confirmedReferrals: 1,
     }).line,
-    "You don't have early access yet. 2 more confirmed referrals and you get early access in September 2027.",
+    '2 more confirmed referrals to qualify for wave 1.',
   );
   assert.equal(
     earlyAccess({
@@ -142,7 +142,7 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       verificationOrderWindow: 'wave-2',
       confirmedReferrals: 2,
     }).line,
-    "You don't have early access yet. 1 more confirmed referral and you get early access in September 2027.",
+    '1 more confirmed referral to qualify for wave 1.',
   );
   // The first-1,000 place outlasts a void that drops the count to zero.
   assert.equal(
@@ -160,7 +160,7 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       verificationOrderWindow: null,
       confirmedReferrals: 0,
     }).line,
-    "You're in wave 1, with early access from September 2027.",
+    "You're in wave 1.",
   );
 });
 
@@ -174,12 +174,11 @@ test('early access figures come from configuration', () => {
     {
       ...ladderPresentationConfiguration,
       waveOneReferrals: 5,
-      earlyAccessMonth: '2027-08',
     },
   );
   assert.equal(
     changed.line,
-    "You don't have early access yet. 4 more confirmed referrals and you get early access in August 2027.",
+    '4 more confirmed referrals to qualify for wave 1.',
   );
   assert.match(
     earlyAccess(
@@ -202,35 +201,49 @@ test('early access figures come from configuration', () => {
   );
 });
 
-test('the early-access month label is validated', () => {
-  assert.equal(earlyAccessMonthLabel('2027-07'), 'July 2027');
-  for (const invalid of ['2027-13', '2027-7', 'July 2027', ''])
-    assert.throws(() => earlyAccessMonthLabel(invalid), RangeError, invalid);
+test('early-access timing is conditional for qualified and unqualified members', () => {
+  for (const confirmedReferrals of [0, 3]) {
+    const access = earlyAccess({
+      accessWindow: 'wave-2',
+      verificationOrderWindow: 'wave-2',
+      confirmedReferrals,
+    });
+    assert.equal(access.inWaveOne, confirmedReferrals === 3);
+    assert.equal(
+      access.timing,
+      'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    );
+  }
 });
 
-test('the early-access fact uses the short month, validated like the full label', () => {
-  // The founder's choice (2026-11-24): "Sep 2027", never en-GB's "Sept 2027".
-  assert.equal(earlyAccessMonthShortLabel('2027-09'), 'Sep 2027');
-  assert.equal(earlyAccessMonthShortLabel('2027-07'), 'Jul 2027');
-  assert.equal(earlyAccessMonthShortLabel('2028-05'), 'May 2028');
-  for (const invalid of ['2027-13', '2027-7', 'Sep 2027', ''])
-    assert.throws(
-      () => earlyAccessMonthShortLabel(invalid),
-      RangeError,
-      invalid,
+test('only a qualified member sees the compact handover label', () => {
+  for (const confirmedReferrals of [0, 3]) {
+    const view = presentReferralStatus({
+      subscriberStatus: 'verified',
+      accessWindow: 'wave-2',
+      verificationOrderWindow: 'wave-2',
+      confirmedReferrals,
+      giveawayEntries: 0,
+      ownRank: null,
+      referralLink: 'https://valstara.com/?ref=FIXTURE',
+    });
+    assert.equal(
+      view.fields.find(({ key }) => key === 'earlyAccess')?.value,
+      confirmedReferrals === 3 ? 'After handover' : 'Not yet',
     );
+  }
 });
 
 test('the landing ladder states the first unlock, the steps and wave 1 from configuration', () => {
   assert.deepEqual(landingLadder(), {
     threshold: 3,
     percent: 5,
-    earlyAccessMonth: 'September 2027',
-    sentence:
-      '3 confirmed referrals → early access in September 2027 and a 5% coupon',
+    qualifiesForWaveOne: true,
+    sentence: '3 confirmed referrals → wave 1 for early access and a 5% coupon',
     steps: 'Each coupon rises 5% every 3 more confirmed referrals, up to 30%.',
     moreCoupons: 'Coupons 2 and 3 unlock at 21 and 39.',
-    waveOne: 'Early access opens in September 2027.',
+    waveOne:
+      'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
     held: 'Coupons apply once a referred friend places a first order, for 5 years after launch.',
   });
   // A wave-1 threshold apart from the first unlock gets its own line.
@@ -239,11 +252,11 @@ test('the landing ladder states the first unlock, the steps and wave 1 from conf
     ladder: { ...couponLadder, unlocks: [4] },
     waveOneReferrals: 3,
   });
-  assert.equal(apart.earlyAccessMonth, null);
+  assert.equal(apart.qualifiesForWaveOne, false);
   assert.equal(apart.sentence, '4 confirmed referrals → a 5% coupon');
   assert.equal(apart.moreCoupons, null);
   assert.equal(
     apart.waveOne,
-    '3 confirmed referrals also give you early access in September 2027.',
+    '3 confirmed referrals also qualify you for wave 1. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
   );
 });

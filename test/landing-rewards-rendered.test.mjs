@@ -136,7 +136,7 @@ function replaceOnce(source, from, to) {
 }
 
 // A copy of the project built with a changed coupon ladder (unlocks at 4, 25
-// and 46, a 6% step, wave 1 at 4, early access in August 2027 and a 6-year
+// and 46, a 6% step, wave 1 at 4, wave 1 for early access and a 6-year
 // expiry; E11.7-04) and changed published rules (4 prizes at €350), the way
 // a configuration or rules revision changes them.
 async function buildChangedFixture(rulesArticle) {
@@ -192,11 +192,6 @@ async function buildChangedFixture(rulesArticle) {
     config,
     'waveOneReferralThreshold = 3;',
     'waveOneReferralThreshold = 4;',
-  );
-  config = replaceOnce(
-    config,
-    "waveOneEarlyAccessMonth = '2027-09';",
-    "waveOneEarlyAccessMonth = '2027-08';",
   );
   await writeFile(join(root, configPath), config);
 
@@ -672,7 +667,7 @@ function withLadder(canvasGeometry, geometry) {
     return expected;
   }
   const bottom = (item) => item[1] + item[3];
-  // The pills name the ladder's first unlock ("Early access", "5% coupon"),
+  // The pills name the ladder's first unlock ("Wave 1", "5% coupon"),
   // so each takes its own text's width at the canvas's place and height.
   expected.tiers.forEach((tier, index) => {
     tier.pills = tier.pills.map((pill, pillIndex) => [
@@ -992,7 +987,7 @@ function assertFigures(figures, source, label) {
       figure: String(tier.threshold),
       discount: `${tier.discount}%`,
       people: tier.threshold,
-      sentence: `${tier.threshold} confirmed referrals → early access in ${source.month} and a ${tier.discount}% coupon`,
+      sentence: `${tier.threshold} confirmed referrals → wave 1 for early access and a ${tier.discount}% coupon`,
     })),
     `${label} tier figures`,
   );
@@ -1018,13 +1013,11 @@ function assertFigures(figures, source, label) {
 const sources = {
   A: {
     tiers: [{ threshold: 3, discount: 5 }],
-    month: 'September 2027',
     prizeCount: 5,
     prizeValue: 300,
   },
   F: {
     tiers: [{ threshold: 4, discount: 6 }],
-    month: 'August 2027',
     prizeCount: 4,
     prizeValue: 350,
   },
@@ -1148,7 +1141,7 @@ test('every figure comes from the ladder and the published rules: a changed fixt
         people: 3,
         discount: '5%',
         sentence:
-          '3 confirmed referrals → early access in September 2027 and a 5% coupon',
+          '3 confirmed referrals → wave 1 for early access and a 5% coupon',
       },
     ],
   );
@@ -1156,7 +1149,7 @@ test('every figure comes from the ladder and the published rules: a changed fixt
   // configuration's too.
   assert.equal(
     baseline.ladderText,
-    'Each coupon rises 5% every 3 more confirmed referrals, up to 30%. Coupons 2 and 3 unlock at 21 and 39. Early access opens in September 2027.',
+    'Each coupon rises 5% every 3 more confirmed referrals, up to 30%. Coupons 2 and 3 unlock at 21 and 39. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
   );
   assert.equal(
     baseline.heldText,
@@ -1164,7 +1157,7 @@ test('every figure comes from the ladder and the published rules: a changed fixt
   );
   assert.equal(
     revised.ladderText,
-    'Each coupon rises 6% every 3 more confirmed referrals, up to 30%. Coupons 2 and 3 unlock at 25 and 46. Early access opens in August 2027.',
+    'Each coupon rises 6% every 3 more confirmed referrals, up to 30%. Coupons 2 and 3 unlock at 25 and 46. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
   );
   assert.equal(
     revised.heldText,
@@ -1183,7 +1176,7 @@ test('every figure comes from the ladder and the published rules: a changed fixt
         people: 4,
         discount: '6%',
         sentence:
-          '4 confirmed referrals → early access in August 2027 and a 6% coupon',
+          '4 confirmed referrals → wave 1 for early access and a 6% coupon',
       },
     ],
   );

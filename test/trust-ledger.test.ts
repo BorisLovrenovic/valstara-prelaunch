@@ -156,7 +156,17 @@ test('the schema holds P11 Part 2 word for word, and the page view renders every
   const rendered = viewText(view);
   const partTwo = await partTwoLines();
   // Every P11 heading is a section, in P11's order.
-  assert.deepEqual(rendered.headings, partTwo.headings);
+  const headings = [...partTwo.headings];
+  headings.splice(
+    headings.indexOf('Launch status'),
+    0,
+    'Changes to how we count',
+  );
+  assert.deepEqual(rendered.headings, headings);
+  const announcement =
+    'We now report what must happen before early access opens, so readers can see what is ready and what is still pending.';
+  assert.deepEqual(entry.howWeCountChanges, [announcement]);
+  assert.ok(rendered.lines.includes(announcement));
   assert.equal(partTwo.lines.length, 33);
   for (const line of partTwo.lines)
     assert.ok(rendered.lines.includes(line), `P11 Part 2 renders: ${line}`);
@@ -168,6 +178,7 @@ test('the schema holds P11 Part 2 word for word, and the page view renders every
       'Total: 1,287',
       'New this month: 1,287',
       'Joined through a referral: 412 of 1,287',
+      'We now report what must happen before early access opens, so readers can see what is ready and what is still pending.',
     ],
   );
 });
@@ -466,6 +477,7 @@ test('an entry file must be named for its own month, and any problem invalidates
 
 test('ordering and archive: every entry renders, newest first, each with its sections in the fixed order', async () => {
   const december = await fixtureEntry('2026-12');
+  delete december.howWeCountChanges; // This case also exercises the entry with no definition change.
   const january = await fixtureEntry('2027-01');
   const november: Record<string, unknown> = {
     ...clone(december),

@@ -69,10 +69,21 @@ export async function trustLedgerFixtureEntries() {
 export async function trustLedgerFixtureSite(
   months = trustLedgerFixtureMonths,
 ) {
+  const updatedHowWeCount = months.includes('2026-12')
+    ? (
+        await readFile(
+          join(projectRoot, 'docs/prerequisites/p11-trust-ledger-text.md'),
+          'utf8',
+        )
+      ).match(/^### Launch status\n\n([^\n]+)\n/mu)?.[1]
+    : undefined;
+  if (months.includes('2026-12') && updatedHowWeCount === undefined)
+    throw new Error('P11 must supply the revised Launch status paragraph.');
   const hash = createHash('sha256')
     .update(await inputDigest(projectRoot, process.env))
     .update(await readFile(fileURLToPath(import.meta.url)))
-    .update(`${months.length}\0`);
+    .update(`${months.length}\0`)
+    .update(updatedHowWeCount ?? '');
   for (const month of months) {
     hash
       .update(`${month}\0`)
@@ -127,6 +138,17 @@ export async function trustLedgerFixtureSite(
     join(root, 'config/trust-ledger-privacy-reviews.json'),
     JSON.stringify(reviews),
   );
+  if (updatedHowWeCount !== undefined) {
+    const howWeCount = join(root, 'src/content/trust-ledger-how-we-count.md');
+    const source = await readFile(howWeCount, 'utf8');
+    await writeFile(
+      howWeCount,
+      source.replace(
+        /^(##+ Launch status\n\n)[^\n]+/mu,
+        (_paragraph, heading) => heading + updatedHowWeCount,
+      ),
+    );
+  }
   // The rendered social cards are reused from the repository's cache when it
   // has one, so the copy renders only what changed.
   const cards = join(projectRoot, '.cache/social-cards');
