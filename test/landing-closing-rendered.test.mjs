@@ -102,7 +102,7 @@ const frameCopy = {
     ],
     [
       'When does Valstara launch?',
-      "We're in pre-launch. Join the waitlist and we'll email you when it's ready — we won't promise a date we can't hold.",
+      "Early access opens on 1 September 2027, and the public launch is on 1 October 2027. Join the waitlist and we'll email you when the store opens.",
     ],
     [
       'Can I leave the waitlist?',
