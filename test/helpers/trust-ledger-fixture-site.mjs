@@ -113,11 +113,20 @@ export async function trustLedgerFixtureSite(
   await mkdir(entryDirectory, { recursive: true });
   for (const name of await readdir(entryDirectory))
     if (name.endsWith('.json')) await rm(join(entryDirectory, name));
-  for (const month of months)
-    await copyFile(
-      join(trustLedgerFixtureDirectory, `${month}.json`),
-      join(entryDirectory, `${month}.json`),
-    );
+  const reviews = {};
+  for (const month of months) {
+    const name = `${month}.json`;
+    const source = await readFile(join(trustLedgerFixtureDirectory, name));
+    await writeFile(join(entryDirectory, name), source);
+    reviews[name] = {
+      reviewed_by: 'fixture-reviewer',
+      sha256: createHash('sha256').update(source).digest('hex'),
+    };
+  }
+  await writeFile(
+    join(root, 'config/trust-ledger-privacy-reviews.json'),
+    JSON.stringify(reviews),
+  );
   // The rendered social cards are reused from the repository's cache when it
   // has one, so the copy renders only what changed.
   const cards = join(projectRoot, '.cache/social-cards');

@@ -10,6 +10,8 @@ export interface QueuedEmailRow {
   readonly unsubscribe_token_id: string | null;
   readonly attempts: number;
   readonly expires_at?: Date | null;
+  readonly submission_started_at?: Date | null;
+  readonly submission_sha256?: string | null;
 }
 
 export interface EmailRecipientRow {
@@ -83,9 +85,10 @@ export function createEmailRepository(database: DatabaseConnection) {
             AND (next_attempt_at IS NULL OR next_attempt_at <= $1)
             AND ((provider = ANY($3::text[]) AND template = ANY($4::text[])) = $5)
           ORDER BY created_at, id
-          LIMIT $2 FOR UPDATE SKIP LOCKED
+          LIMIT $2
         ) SELECT e.id, e.subscriber_id, e.template, e.provider,
-          e.business_key, e.payload, e.unsubscribe_token_id, e.attempts, e.expires_at
+          e.business_key, e.payload, e.unsubscribe_token_id, e.attempts, e.expires_at,
+          e.submission_started_at, e.submission_sha256
           FROM email_send e JOIN due ON due.id = e.id
           ORDER BY e.created_at, e.id`,
           values: [now, limit, providers, templates, eligible],
@@ -93,12 +96,58 @@ export function createEmailRepository(database: DatabaseConnection) {
         limit,
       );
     },
-    recipient(subscriberId: string): Promise<EmailRecipientRow | null> {
+    lockDue(
+      id: string,
+      attempts: number,
+      now: Date,
+    ): Promise<QueuedEmailRow | null> {
+      return database.readOne({
+        text: `SELECT id, subscriber_id, template, provider, business_key, payload,
+          unsubscribe_token_id, attempts, expires_at, submission_started_at, submission_sha256
+          FROM email_send WHERE id=$1 AND state='queued' AND attempts=$2
+            AND (next_attempt_at IS NULL OR next_attempt_at <= $3)
+          FOR UPDATE SKIP LOCKED`,
+        values: [id, attempts, now],
+      });
+    },
+    async reserveSubmission(
+      id: string,
+      now: Date,
+      sha256: string,
+    ): Promise<void> {
+      const count = await database.execute({
+        text: `UPDATE email_send SET submission_started_at=$2, submission_sha256=$3
+          WHERE id=$1 AND state='queued' AND submission_started_at IS NULL`,
+        values: [id, now, sha256],
+      });
+      if (count !== 1) throw new Error('email_submission_reservation_failed');
+    },
+    async lockRecipient(
+      subscriberId: string,
+    ): Promise<EmailRecipientRow | null> {
+      const subject = await database.readOne<{ email_normalised: string }>({
+        text: `SELECT email_normalised FROM subscriber
+          WHERE id=$1 AND status NOT IN ('erasure_pending','erased') FOR SHARE`,
+        values: [subscriberId],
+      });
+      if (subject === null) return null;
+      await database.readOne({
+        text: `SELECT pg_advisory_xact_lock(hashtextextended('email-suppression:' || $1::text, 0))`,
+        values: [subject.email_normalised],
+      });
+      // READ COMMITTED takes a fresh snapshot after the suppression lock.
+      return this.recipient(subscriberId, false);
+    },
+    recipient(
+      subscriberId: string,
+      lock = true,
+    ): Promise<EmailRecipientRow | null> {
       return database.readOne<EmailRecipientRow>({
         text: `SELECT s.email, s.email_normalised, s.marketing_consent_at,
           s.status, EXISTS (SELECT 1 FROM suppression x
             WHERE x.email_normalised = s.email_normalised) AS suppressed
-          FROM subscriber s WHERE s.id = $1 AND s.status NOT IN ('erasure_pending','erased') FOR SHARE OF s`,
+          FROM subscriber s WHERE s.id = $1 AND s.status NOT IN ('erasure_pending','erased')
+          ${lock ? 'FOR SHARE OF s' : ''}`,
         values: [subscriberId],
       });
     },
@@ -119,13 +168,14 @@ export function createEmailRepository(database: DatabaseConnection) {
       providerMessageId: string,
       now: Date,
     ): Promise<void> {
-      await database.execute({
+      const changed = await database.execute({
         text: `UPDATE email_send SET state = 'sent', attempts = attempts + 1,
           accepted_at = COALESCE(accepted_at, $3),
           provider_message_id = $2, updated_at = $3, next_attempt_at = NULL,
           last_error = NULL WHERE id = $1 AND state = 'queued'`,
         values: [id, providerMessageId, now],
       });
+      if (changed !== 1) throw new Error('email_submission_result_not_saved');
     },
     async markDeferred(
       id: string,

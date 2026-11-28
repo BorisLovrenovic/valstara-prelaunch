@@ -3,11 +3,13 @@
 // passing the entry schema, with no forbidden-copy term. Any problem fails
 // the build. The site's bundle validates the same entries again
 // (src/server/trust-ledger/bundled.ts), so the build cannot pass over one.
+import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
   trustLedgerDirectory,
+  trustLedgerEntryFile,
   trustLedgerFileProblems,
 } from '../../src/server/trust-ledger/ledger.ts';
 
@@ -24,10 +26,40 @@ try {
   if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   names = [];
 }
+// The named operator reviews the exact bytes in the publication PR. A review
+// of an earlier draft cannot authorize a changed entry.
+const entryNames = names.filter((name) => trustLedgerEntryFile.test(name));
+const reviews: unknown =
+  entryNames.length === 0
+    ? {}
+    : JSON.parse(
+        await readFile(
+          join(root, 'config/trust-ledger-privacy-reviews.json'),
+          'utf8',
+        ),
+      );
+if (reviews === null || typeof reviews !== 'object' || Array.isArray(reviews))
+  throw new Error('Trust Ledger privacy reviews must be keyed by entry file.');
+const reviewByEntry = reviews as Record<
+  string,
+  { reviewed_by?: unknown; sha256?: unknown } | undefined
+>;
 const files: Record<string, unknown> = {};
 const problems: string[] = [];
 for (const name of names.sort()) {
-  const source = await readFile(join(directory, name), 'utf8');
+  const bytes = await readFile(join(directory, name));
+  const source = bytes.toString('utf8');
+  if (trustLedgerEntryFile.test(name)) {
+    const review = reviewByEntry[name];
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    if (
+      typeof review?.reviewed_by !== 'string' ||
+      review.reviewed_by.trim() === '' ||
+      review.reviewed_by.startsWith('system:') ||
+      review.sha256 !== hash
+    )
+      problems.push(`${name}: missing privacy review for these exact bytes`);
+  }
   for (const { term } of policy.entries) {
     if (
       new RegExp(

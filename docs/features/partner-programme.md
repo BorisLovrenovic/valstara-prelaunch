@@ -4,7 +4,7 @@ Founder-authorised 2026-11-17. The founder's wider growth decisions are in `docs
 
 ## Summary
 
-A **lightweight, temporary** partner layer on top of the existing waitlist and referral system. It recruits marketers, creators, student ambassadors and community owners to promote the pre-launch campaign through their own link or code. It runs from now until early access (1 September 2027). Then the main platform's full affiliate system takes over, and this layer is retired.
+A **lightweight, temporary** partner layer on top of the existing waitlist and referral system. It recruits marketers, creators, student ambassadors and community owners to promote the pre-launch campaign through their own link or code. It runs until the awards are resolved and the cutover is verified. The main platform's full affiliate system takes over at verified cutover (D-088).
 
 **Only two of its outputs last:**
 
@@ -25,7 +25,7 @@ A **lightweight, temporary** partner layer on top of the existing waitlist and r
 Commission is **shown in copy and never calculated here** (founder, 2026-11-22):
 - 10% of order value, on all products, one level;
 - only for customers a partner referred during the pre-launch campaign;
-- on every order they place from early access (1 September 2027) until one year after public launch (1 October 2028);
+- on every order they place from actual early-access orders after verified cutover until one year after public launch (1 October 2028);
 - the founding rate lock lasts that one year, with no lifetime lock;
 - customers referred after public launch fall under the post-launch rates, agreed separately.
 
@@ -133,12 +133,12 @@ These replace the brief's perks and the repository's current reward rules (ADR-0
 
 ### Waves
 
-- **Wave 1 is early access, 1 September 2027** (founder, 2026-11-22; previously early July 2027). **The first 1,000 verified members are in wave 1 by signup order, whatever their referrals** (founder, 2026-11-17, D1). That place is never lost. After the first 1,000, the following go straight into wave 1:
+- **Wave 1 opens after the awards are resolved and the cutover is verified** (D-088). **The first 1,000 verified members are in wave 1 by signup order, whatever their referrals** (founder, 2026-11-17, D1). That place is never lost. After the first 1,000, the following go straight into wave 1:
   - any member with **3 or more confirmed, non-voided referrals**;
   - **every active partner**;
   - **everyone who signed up through an active partner's link or code**, including retroactive attribution.
-- Everyone else keeps the existing signup-order logic for waves 2–4, unchanged, and does not get early access in September 2027.
-- **Every member's `/me` page, and every partner's dashboard, says plainly whether they get early access in September 2027.** If not, it says how many more confirmed referrals earn it. The only scarcity wording allowed is the founder-approved line, used while it stays true: "Some high-demand products have limited supply. Early access members get first pick." There are no counts and no countdowns, and nothing implies the public launch will be empty.
+- Everyone else keeps the existing signup-order logic for waves 2–4, unchanged, and does not get early access.
+- **Every member's `/me` page, and every partner's dashboard, says plainly whether they qualify for early access.** If not, it says how many more confirmed referrals earn it. The only scarcity wording allowed is the founder-approved line, used while it stays true: "Some high-demand products have limited supply. Early access members get first pick." There are no counts and no countdowns, and nothing implies the public launch will be empty.
 - **Wave 1 is recalculated in the same way as the coupons, up to handoff.** A member who drops below 3 confirmed referrals leaves wave 1. A friend whose own referral is voided loses a wave-1 place they got through a partner.
 
 ### The referrer coupon ladder (members and partners)
@@ -270,7 +270,7 @@ Progress shows on `/me`, on the partner dashboard and in the relevant emails. **
 
 - A code that is taken, blocklisted or malformed returns the form with the reason and up to three available alternatives.
 - The landing hero's native disclosure prefills the signed link's code. An untouched prefill requires a valid, unexpired capture and uses `link` attribution. A replacement uses `code` attribution. For an unknown or inactive replacement, signup still completes without a referral or partner perks and shows a neutral note (D-062).
-- The verification success page and transactional welcome email show the confirmed friend's fixed perk in the founder's form, using the registered partner code and September 2027 early access. A void on the friend's edge hides the line. If partner erasure leaves the friend-owned entitlement, the line states the retained perks without the partner code.
+- The verification success page and transactional welcome email show the confirmed friend's fixed perk in the founder's form, using the registered partner code and early-access eligibility. A void on the friend's edge hides the line. If partner erasure leaves the friend-owned entitlement, the line states the retained perks without the partner code.
 - Self-referral (the same normalised email) is blocked by the existing rule. Fraud flags still apply, and flagged signups count until voided.
 - A voided referral is kept for audit with its reason. Voiding removes it from counts, the leaderboard, the ladder, wave 1 and the export's active set. Un-voiding restores it.
 - Pausing a partner does not touch past attributions or the welcome discounts already fixed.
@@ -548,6 +548,6 @@ From the founder's message of 22 November 2026, which authorises the change:
 
 1. "Game Seal", "Game Sale", "game sale" and "GameZone" all mean **GameSeal**.
 2. The 22 November message first gives the public launch as "1st October 2028", then restates it as **1 October 2027**; the restatement is the decision.
-3. **The one-year founding rate lock is the commission window:** orders from early access (1 September 2027) to one year after public launch (1 October 2028).
+3. **The one-year founding rate lock is the commission window:** orders from early access after verified cutover to one year after public launch (1 October 2028).
 4. "More than triple in affiliate earnings" is written in copy as a commission rate ("more than triple GameSeal's commission rate"), because what a partner earns depends on their audience's purchases and only the rate can be compared truthfully (`docs/brand/copy-rules.md#claims-that-must-stay-true`).
 

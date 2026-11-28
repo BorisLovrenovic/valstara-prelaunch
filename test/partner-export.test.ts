@@ -80,6 +80,25 @@ async function exportThroughRoute(fixture: PartnerFixture): Promise<Response> {
   } as unknown as APIContext) as Promise<Response>;
 }
 
+test('the review CSV escapes formula-shaped applicant fields and leaves the stored text intact', async () => {
+  await withFixture(async (fixture) => {
+    const fullName = '  =SUM(1,2)';
+    const partner = await insertPartner(fixture, {
+      status: 'active',
+      fullName,
+    });
+    const response = await exportThroughRoute(fixture);
+    assert.equal(response.status, 200);
+    const [headers, row] = parseCsv(await response.text());
+    assert.equal(row?.[headers?.indexOf('FULL_NAME') ?? -1], "'" + fullName);
+    const stored = await fixture.owner.readOne<{ full_name: string }>({
+      text: 'SELECT full_name FROM partner WHERE id=$1',
+      values: [partner.id],
+    });
+    assert.equal(stored?.full_name, fullName);
+  });
+});
+
 test("the export's columns: one row per contracted partner, in the founder's order, with no referred person's data", async () => {
   await withFixture(async (fixture) => {
     const active = await insertPartner(fixture, {

@@ -38,7 +38,7 @@ The founder decided on 2026-10-01 that Valstara will not appoint EU or UK Articl
 
 [GDPR Articles 5 and 6](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/) · [EDPB guidelines on contractual necessity](https://www.edpb.europa.eu/documents/guideline/guidelines-22019-on-the-processing-of-personal-data-under-article-61b-gdpr-in_en).
 
-**No country or region is collected at signup** (ADR-026). The only location data the campaign holds is a provisional winner's country of residence, collected at award time.
+**No country or region is collected at signup** (ADR-026). The giveaway collects country of residence from provisional winners at award time. The partner application separately collects country of residence for contracting.
 
 **Joining and entering never depend on marketing consent** (ADR-027, GDPR Art. 7(4)). The ICO states in terms that consenting to a prize draw is not consenting to marketing. The signup form therefore carries a **separate, optional, unticked** marketing opt-in with versioned wording.
 

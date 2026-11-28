@@ -147,6 +147,9 @@ A ticket is done when **all** of the following hold:
 
 ## Known flakes
 
+**WSL Windows port inventory (Gate 8).** `UtilAcceptVsock` can time out while opening Windows interop. The helper launches `cmd.exe` once to obtain both the excluded TCP ranges and listening ports. A failed or incomplete inventory stops reservation before a WSL port is selected. To recover, verify Windows interop and both inventories with `node --test test/listen-port.test.mjs`, then rerun the affected browser file. The recovery test injects the timeout and requires a complete inventory that still rejects a reserved and a listening port.
+
+
 Recorded by E11.6-11a on 2026-11-20 (founder-authorised 2026-11-19). **A flake is fixed only at a cause shown with evidence**: a reproduction, a log or an injected fault, then a change at that cause and, where the cause reproduces, a test that fails before the fix. A retry, a longer timeout, a sleep or fixed wait, a skip, `--test-force-exit`-style masking, a weakened assertion or a gate exception is never a fix. **A flake whose cause cannot be shown gets no change**: it is recorded here, with what was tried, for a founder decision. The evidence below was gathered on the development host: WSL 2 with Docker Desktop 29.5.3.
 
 | Flake | Status |

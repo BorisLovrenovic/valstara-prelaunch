@@ -57,17 +57,30 @@ export interface UnsubscribeTokenRow {
 export async function assertCutoverEligible(
   database: DatabasePool,
 ): Promise<void> {
-  const row = await database.readOne<{
-    published: boolean;
-    open_awards: boolean;
-  }>({
-    text: `SELECT
-      EXISTS (SELECT 1 FROM giveaway_draw WHERE state = 'published') AS published,
-      EXISTS (SELECT 1 FROM giveaway_award
-        WHERE state NOT IN ('confirmed', 'delivered', 'exhausted')) AS open_awards`,
+  const row = await database.readOne<{ eligible: boolean }>({
+    text: `SELECT EXISTS (
+      SELECT 1 FROM giveaway_draw d
+      WHERE d.state = 'published' AND d.reproduced_at IS NOT NULL
+        AND d.prize_count = (SELECT count(*) FROM giveaway_award a WHERE a.draw_id = d.id)
+        AND NOT EXISTS (
+          SELECT 1 FROM giveaway_award a
+          WHERE a.draw_id = d.id AND (
+            a.prize_slot > d.prize_count OR
+            a.entry_snapshot_hash <> d.entry_snapshot_hash OR
+            a.state NOT IN ('confirmed', 'delivered', 'exhausted') OR
+            a.substitution_state = 'offered'
+          )
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM giveaway_award_candidate c
+          WHERE c.draw_id = d.id AND c.outcome = 'awaiting'
+        )
+    ) AS eligible`,
   });
-  if (!row?.published || row.open_awards)
-    throw new Error('Handoff requires a published draw and terminal awards.');
+  if (!row?.eligible)
+    throw new Error(
+      'Handoff requires a reproduced, published draw and all terminal awards with resolved responses.',
+    );
 }
 
 export async function openUnsubscribeTokenSnapshot(

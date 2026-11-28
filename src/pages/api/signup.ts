@@ -478,8 +478,14 @@ function defaultDependencies(): SignupRouteDependencies {
     },
     signup: (input) =>
       createSignupService(getDatabase(), {
-        attributeReferral: (referredId, code, allowAttribution, method) =>
-          createReferralService(getDatabase()).attribute(
+        attributeReferral: (
+          referredId,
+          code,
+          allowAttribution,
+          method,
+          connection,
+        ) =>
+          createReferralService(connection).attribute(
             referredId,
             code,
             allowAttribution,

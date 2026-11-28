@@ -194,7 +194,7 @@ export function createPartnerDigestRepository(db: DatabaseConnection) {
       return (
         (await db.readOne({
           text: `SELECT p.id FROM partner p JOIN subscriber s ON s.id = p.subscriber_id
-            WHERE s.id = $1 AND ${partnerOptionalMailAudience}`,
+            WHERE s.id = $1 AND ${partnerOptionalMailAudience} FOR SHARE OF p`,
           values: [subscriberId],
         })) !== null
       );

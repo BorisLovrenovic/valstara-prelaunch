@@ -28,6 +28,9 @@ export const partnerExportColumns = [
 function field(value: string | number | boolean | null): string {
   if (value === null) return '';
   const text = String(value);
+  // A quoted CSV field can still evaluate as a spreadsheet formula.
+  if (/^[\s\p{Cc}\p{Cf}]*[=+@\-＝＋＠－]|^[\t\r\n]/u.test(text))
+    return `"'${text.replaceAll('"', '""')}"`;
   return /[",\r\n]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

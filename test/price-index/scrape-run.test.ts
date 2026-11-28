@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 
@@ -87,6 +87,63 @@ const earlier: LatestFile = {
     }),
   ],
 };
+
+test('an interrupted build leaves latest unchanged and resumes the same complete generation', async () => {
+  const space = await workspace();
+  try {
+    await space.writeLatest(earlier, '2026-10-18');
+    const before = await latestOf(space);
+    const clock = fakeClock();
+    assert.equal(
+      (
+        await space.cli(['scrape'], {
+          environment: testEnvironment(fixtureDriver(), clock),
+        })
+      ).status,
+      0,
+    );
+    const markdown = join(space.root, 'reports/coverage-2026-11-18.md');
+    await rm(markdown);
+    await mkdir(markdown);
+    await assert.rejects(
+      space.cli(['build-data'], { clock }),
+      /EISDIR|ENOTDIR/u,
+    );
+    assert.deepEqual(await latestOf(space), before);
+    const incomplete = await space.cli(['validate']);
+    assert.equal(incomplete.status, 3);
+    assert.match(incomplete.err, /finish the interrupted build/u);
+
+    await rm(markdown, { recursive: true });
+    const resumeOptions = {
+      clock: { now: () => new Date('2026-11-19T09:30:00.000Z') },
+    };
+    const [first, second] = await Promise.all([
+      space.cli(['build-data'], resumeOptions),
+      space.cli(['build-data'], resumeOptions),
+    ]);
+    const resumed = first.status === 0 ? first : second;
+    const refused = first.status === 0 ? second : first;
+    assert.equal(resumed.status, 0, resumed.err);
+    assert.match(resumed.out, /completed interrupted run/u);
+    assert.match(refused.err, /another build owns the workspace/u);
+    const log = runLogFileSchema.parse(
+      await readJson(join(space.root, 'reports/runs', firstRun + '.json')),
+    );
+    assert.deepEqual(
+      await latestOf(space),
+      await readJson(join(space.dataDirectory, 'snapshots', log.snapshot)),
+    );
+    assert.deepEqual(
+      (await readdir(join(space.dataDirectory, 'snapshots'))).sort(),
+      ['2026-10-18.json', '2026-11-18.json'],
+    );
+    assert.ok((await readFile(markdown, 'utf8')).length > 0);
+    assert.equal((await space.cli(['validate'])).status, 0);
+  } finally {
+    await space.dispose();
+  }
+});
 
 test('scrape writes the observations and a preview, and never touches latest.json', async () => {
   const space = await workspace();

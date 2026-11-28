@@ -36,9 +36,9 @@ The page and the sitemap are rendered on request and read the flag on every requ
 | Partner programme | Applications received, partners approved and active |
 | Policy changes | Anything published or changed (guarantee terms, partner terms), with a date |
 | Corrections | Mistakes made and fixed, e.g. a wrong price on a price-index page |
-| Launch status | "On track for early access in September 2027", or an honest note if it moves and why. A status, never a countdown |
+| Launch status | Progress towards resolved awards and verified cutover, and an honest note if either is delayed. A status, never a countdown |
 
-### Phase 2: from early access (1 September 2027 →)
+### Phase 2: from early access after verified cutover
 
 Delivery, guarantee claims (resolved, replaced or refunded, in the guarantee's order), time to resolve, refunds, out-of-stock events, supplier incidents, reviews, partner payouts and support response, each with a fixed definition. Phase 2 figures come from the storefront, which does not exist yet. Before Phase 2 starts, the storefront's data source for each metric is defined.
 
@@ -87,6 +87,9 @@ One data file per month, `src/content/trust-ledger/YYYY-MM.json`, validated at b
 It is one aggregate query (`src/server/db/trust-ledger.ts`), and it refuses a malformed month and a month that has not begun. Every read is audited as `trust_ledger.waitlist_counted` with the actor, the month and the three counts, in the transaction that reads them.
 
 ## The monthly entry
+
+Before opening the publication pull request, the founder or a named reviewer reads every free-prose field and removes names, contact details, addresses and identifying context. Record the reviewer and `sha256sum` of the final entry bytes in `config/trust-ledger-privacy-reviews.json`, keyed by file name, with fields `reviewed_by` and `sha256`. Include the reviewer’s confirmation in the pull request. The build checks the digest against the entry, so edits require a fresh review. The schema rejects literal IP addresses and email addresses. A human review covers names and context.
+
 
 1. **Draft.** In the month after the one reported: `npm run trust-ledger -- draft --month 2026-12` (`src/server/trust-ledger/cli.ts`). It uses the admin command line's key, code and origin rules to call the route above, and writes `src/content/trust-ledger/2026-12.json` with the waitlist counts and every other section empty. It refuses a month that already has an entry before asking for anything or sending a request, and never overwrites a file. An empty section fails the schema, so a draft cannot be built until it is complete.
 2. **Complete.** Write the other sections and the three closing sections (about 1–2 hours a month).

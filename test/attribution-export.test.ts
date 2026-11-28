@@ -1,3 +1,4 @@
+import { seedPublishedDraw } from './helpers/giveaway-entry-rows.ts';
 // E11.7-14: the attribution export. Its Tests line: idempotency · schema
 // validation · graph completeness with voids · coupon and discount fields ·
 // the document–export reconciliation. The database tests run against a real,
@@ -808,6 +809,19 @@ test('idempotency: two exports of an unchanged database are byte-identical, and 
   t.after(() => rm(root, { recursive: true, force: true }));
   const first = join(root, 'first');
   const second = join(root, 'second');
+  const { drawId, entryId, personId } = await seedPublishedDraw(
+    f.owner,
+    graph.memberId,
+  );
+  await assert.rejects(exportWithCommand(f, first), /terminal awards/u);
+  await assert.rejects(stat(first), { code: 'ENOENT' });
+  await f.owner.execute({
+    text: `INSERT INTO giveaway_award
+      (id,draw_id,prize_slot,entry_snapshot_hash,selection_position,
+      entry_id,subscriber_id,state,notified_at,response_deadline_at)
+      VALUES ($1,$2,1,$3,1,$4,$5,'exhausted','2027-03-15','2027-03-29')`,
+    values: [randomUUID(), drawId, Buffer.alloc(32), entryId, personId],
+  });
   const printed = await exportWithCommand(f, first);
   await exportWithCommand(f, second);
 

@@ -8,7 +8,9 @@ import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -220,7 +222,7 @@ const siteverifyStub = `data:text/javascript,${encodeURIComponent(`
       if (body.includes('turnstile-reject'))
         return Response.json({ success: false, 'error-codes': ['invalid-input-response'] });
       if (body.includes('turnstile-down'))
-        return new Response('down', { status: 503 });
+        return new globalThis.Response('down', { status: 503 });
       return Response.json({ success: true });
     }
     return realFetch(input, init);
@@ -294,7 +296,12 @@ async function startBrowser() {
     assert.match(output, /Listening on/u);
     const browserEndpoint =
       'ws://127.0.0.1:' + (await publishedPort(browserContainer, 3000)) + '/';
-    return { server, browser: await chromium.connect(browserEndpoint) };
+    return {
+      server,
+      browser: await chromium.connect(browserEndpoint, {
+        exposeNetwork: '<loopback>',
+      }),
+    };
   } catch (error) {
     await executeFile('docker', ['rm', '--force', browserContainer]).catch(
       () => {},
@@ -511,6 +518,7 @@ function assertCanvasGeometry(m, width, label) {
 test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the award field error, geometry at rest, motion and axe', async () => {
   await ensureAppBuild();
   const data = await fixture();
+  const workspace = await mkdtemp(join(tmpdir(), 'valstara-task-award-'));
   const alerts = createServer((request, response) => {
     request.resume();
     request.on('end', () => response.writeHead(200).end());
@@ -520,8 +528,32 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
   let app;
   let remote;
   try {
+    await mkdir(join(workspace, 'src'), { recursive: true });
+    await cp(join(root, 'src/content'), join(workspace, 'src/content'), {
+      recursive: true,
+    });
+    await writeFile(
+      join(workspace, 'src/content/giveaway-award-catalog.json'),
+      JSON.stringify({
+        rulesVersion,
+        approvedBy: 'fixture-operator',
+        bundleProductIds: ['fixture-bundle'],
+        products: [
+          {
+            id: 'fixture-bundle',
+            name: 'Fixture bundle',
+            retailValueEurCents: 30000,
+            availableGlobally: true,
+            unavailableCountries: [],
+            replacementEligible: false,
+          },
+        ],
+      }),
+    );
     app = await startAppServer({
       label: 'Final task pages',
+      cwd: workspace,
+      entry: join(root, 'dist/server/entry.mjs'),
       readyPath: '/privacy',
       nodeArguments: ['--import', siteverifyStub],
       env: appEnvironment(data.appUrl, alerts.address().port),
@@ -644,15 +676,49 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
     assert.match(body, /<input[^>]*name="email"/u);
     assert.doesNotMatch(body, /name="token"/u);
 
-    const download = await post(exportPath, { token: data.exportToken });
-    assert.equal(download.status, 200);
-    assert.equal(download.headers.get('content-type'), 'application/x-ndjson');
+    remote = await startBrowser();
+    const origin = 'http://host.docker.internal:' + app.port;
+    const native = await remote.browser.newPage({ javaScriptEnabled: false });
+    await native.route('**/*', (route) =>
+      new URL(route.request().url()).origin === local
+        ? route.continue()
+        : route.abort(),
+    );
+    async function nativeSubmit(path, fill) {
+      const opened = await native.goto(local + path, {
+        waitUntil: 'domcontentloaded',
+      });
+      assert.equal(opened.headers()['referrer-policy'], 'no-referrer');
+      if (fill !== undefined) await fill();
+      const received = native.waitForResponse(
+        (response) => response.request().method() === 'POST',
+      );
+      await native.locator('form').evaluate((form) => form.requestSubmit());
+      const response = await received;
+      const headers = await response.request().allHeaders();
+      assert.equal(headers.origin, 'null');
+      assert.equal(headers.referer, undefined);
+      return response;
+    }
+
+    const downloadedFile = native.waitForEvent('download');
+    // A failing native POST throws before the browser emits a download.
+    void downloadedFile.catch(() => undefined);
+    const download = await nativeSubmit(
+      exportPath + '&t=' + encodeURIComponent(data.exportToken),
+    );
+    assert.equal(download.status(), 200);
+    assert.equal(download.headers()['content-type'], 'application/x-ndjson');
     assert.equal(
-      download.headers.get('content-disposition'),
+      download.headers()['content-disposition'],
       'attachment; filename="valstara-data.ndjson"',
     );
-    assert.equal(download.headers.get('cache-control'), 'private, no-store');
-    const lines = (await download.text()).trim().split('\n');
+    assert.equal(download.headers()['cache-control'], 'private, no-store');
+    const dataFile = await downloadedFile;
+    const stream = await dataFile.createReadStream();
+    let content = '';
+    for await (const chunk of stream) content += chunk.toString('utf8');
+    const lines = content.trim().split('\n');
     assert.ok(lines.length > 0);
     for (const line of lines) JSON.parse(line);
     assert.ok(lines.some((line) => line.includes(data.exporterId)));
@@ -669,10 +735,16 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
     assert.ok(body.includes(dsrCopy.exportUsed));
     assert.match(body, /<input[^>]*name="email"/u);
 
+    const erased = await nativeSubmit(
+      deletePath + '&t=' + encodeURIComponent(data.deleteToken),
+    );
     html = await capture(
       'delete-pending',
       deletePath + '&state=pending',
-      await post(deletePath, { token: data.deleteToken }),
+      new globalThis.Response(await erased.body(), {
+        status: erased.status(),
+        headers: erased.headers(),
+      }),
       200,
       'POST',
     );
@@ -868,6 +940,27 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
       200,
       'GET',
     );
+    const nativeAward = await nativeSubmit(awardPath, async () => {
+      await native.locator('form').evaluate((form) => {
+        const challenge = globalThis.document.createElement('input');
+        challenge.type = 'hidden';
+        challenge.name = 'turnstile_token';
+        challenge.value = 'turnstile-ok';
+        form.append(challenge);
+        form.elements.namedItem('country').value = 'SE';
+        form.elements.namedItem('age_confirmed').checked = true;
+      });
+    });
+    assert.equal(nativeAward.status(), 200);
+    assert.equal(
+      (
+        await data.database.query(
+          'SELECT state FROM giveaway_award WHERE id=$1',
+          [data.awardId],
+        )
+      ).rows[0].state,
+      'confirmed',
+    );
     await award("state='exhausted'");
     await capture(
       'exhausted',
@@ -941,8 +1034,7 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
       method: 'GET',
     });
 
-    remote = await startBrowser();
-    const origin = 'http://host.docker.internal:' + app.port;
+    await native.close();
     const open = async (context, entry) => {
       const page = await context.newPage();
       // Every transition that starts on the page, from its first style.
@@ -1251,5 +1343,6 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
     alerts.close();
     await once(alerts, 'close');
     await data.dispose();
+    await rm(workspace, { recursive: true, force: true });
   }
 });

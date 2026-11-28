@@ -8,6 +8,7 @@ export const utmConventionPath = 'config/utm-convention.json';
 export interface UtmConvention {
   readonly utm_source: readonly string[];
   readonly utm_medium: readonly string[];
+  readonly utm_campaign: readonly string[];
 }
 
 /**
@@ -17,7 +18,7 @@ export interface UtmConvention {
  */
 export const utmConventionValuePattern = /^[a-z0-9][a-z0-9_-]{0,63}$/u;
 
-/** A campaign is printed only when its normalised form matches this. */
+/** Registered campaign IDs use this canonical syntax. */
 export const utmCampaignPattern = /^[a-z0-9-]{1,64}$/u;
 
 /** The labels the report prints itself; no listed value may take one. */
@@ -28,12 +29,8 @@ export const sourceReportLabels = Object.freeze({
   none: 'none',
 });
 
-const reservedValues = new Set<string>([
-  sourceReportLabels.other,
-  sourceReportLabels.none,
-]);
-
-const conventionKeys = ['utm_source', 'utm_medium'] as const;
+const reservedValues = new Set<string>(Object.values(sourceReportLabels));
+const conventionKeys = ['utm_source', 'utm_medium', 'utm_campaign'] as const;
 
 /** Every problem with a candidate convention; empty when it is valid. */
 export function utmConventionProblems(value: unknown): string[] {
@@ -53,16 +50,20 @@ export function utmConventionProblems(value: unknown): string[] {
       problems.push(`${key} must be a list of values`);
       continue;
     }
-    if (list.length === 0) problems.push(`${key} lists no value`);
+    const campaign = key === 'utm_campaign';
+    if (!campaign && list.length === 0) problems.push(`${key} lists no value`);
+    const pattern = campaign ? utmCampaignPattern : utmConventionValuePattern;
     const seen = new Set<string>();
     for (const entry of list as unknown[]) {
       if (typeof entry !== 'string') {
         problems.push(`${key} holds a value that is not text`);
         continue;
       }
-      if (!utmConventionValuePattern.test(entry)) {
+      if (!pattern.test(entry) || entry.trim() !== entry) {
         problems.push(
-          `${key} value "${entry}" must be lower case letters, digits, hyphens or underscores, starting with a letter or digit, at most 64 characters`,
+          campaign
+            ? `${key} value "${entry}" must be lower case letters, digits or hyphens, at most 64 characters`
+            : `${key} value "${entry}" must be lower case letters, digits, hyphens or underscores, starting with a letter or digit, at most 64 characters`,
         );
       }
       if (reservedValues.has(entry)) {
@@ -87,5 +88,6 @@ export function parseUtmConvention(value: unknown): UtmConvention {
   return Object.freeze({
     utm_source: Object.freeze([...record.utm_source]),
     utm_medium: Object.freeze([...record.utm_medium]),
+    utm_campaign: Object.freeze([...record.utm_campaign]),
   });
 }

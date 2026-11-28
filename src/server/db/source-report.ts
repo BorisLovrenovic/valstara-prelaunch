@@ -6,16 +6,13 @@ import { countedSubscriberStatus } from './subscriber-maintenance.ts';
 // (docs/features/analytics.md#the-per-platform-signup-report-e118-02).
 //
 // The stored UTM values are visitor-supplied, so they are classified here, in
-// the query, and only a label leaves the database: a source or medium on the
-// convention list, a campaign matching the campaign pattern, `other` for any
+// the query, and only a label leaves the database: a source, medium or campaign on
+// the convention list, `other` for any
 // other value, or `(not set)` for an absent one. Values are trimmed of ASCII
 // white space and lower-cased in the "C" collation, which changes only A–Z,
 // so no non-ASCII character can be folded into a printable value. The query reads no row into
 // the application one by one: it returns at most `limit` grouped rows of
 // labels and counts, bounded by the `created_at` index.
-//
-// The regular expression is matched in the "C" collation too, so its ranges
-// are ASCII ranges.
 //
 // Erased rows and pending erasures are not counted: an erased row holds no
 // UTM, and a member who asked to be erased is not processed further.
@@ -61,7 +58,7 @@ export interface SourceReportQuery {
   readonly end: Date;
   readonly sources: readonly string[];
   readonly media: readonly string[];
-  readonly campaignPattern: string;
+  readonly campaigns: readonly string[];
   readonly labels: { readonly other: string; readonly notSet: string };
   /** The most grouped rows to return. */
   readonly limit: number;
@@ -114,7 +111,7 @@ export function createSourceReportRepository(
                 CASE
                   WHEN sg.without_utm THEN NULL
                   WHEN sg.campaign IS NULL OR sg.campaign = '' THEN $7
-                  WHEN sg.campaign COLLATE "C" ~ $5 THEN sg.campaign
+                  WHEN sg.campaign = ANY($5::text[]) THEN sg.campaign
                   ELSE $6
                 END AS campaign
               FROM signup sg
@@ -150,7 +147,7 @@ export function createSourceReportRepository(
             query.end,
             [...query.sources],
             [...query.media],
-            query.campaignPattern,
+            [...query.campaigns],
             query.labels.other,
             query.labels.notSet,
             countedSubscriberStatus,

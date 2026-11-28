@@ -1172,3 +1172,30 @@ test('prices.pages off answers 503 with Retry-After and noindex on every price r
   assert.equal(sitemap.status, 200);
   assert.match(sitemap.body, /prices\/spotify\/sweden/u);
 });
+
+test('a built price route stays paused when the flag lookup fails after restart', async () => {
+  await server.stop();
+  await database.query(
+    `INSERT INTO campaign_flag (key, enabled, updated_by)
+     VALUES ('prices.pages', false, 'price-pages-rendered-test') ON CONFLICT (key) DO NOTHING`,
+  );
+  await database.query(
+    'ALTER TABLE campaign_flag RENAME TO unavailable_campaign_flag',
+  );
+  try {
+    server = await startServer();
+    const route = await get('/prices/spotify/sweden');
+    assert.equal(route.status, 503);
+    assert.equal(route.headers.get('cache-control'), 'private, no-store');
+    assert.equal(route.headers.get('x-robots-tag'), 'noindex');
+    assert.doesNotMatch(route.body, /data-price-amount/u);
+    assert.match(
+      (await get('/sitemaps/prices-service-market.xml')).body,
+      /prices\/spotify\/sweden/u,
+    );
+  } finally {
+    await database.query(
+      'ALTER TABLE unavailable_campaign_flag RENAME TO campaign_flag',
+    );
+  }
+});

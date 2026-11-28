@@ -11,6 +11,8 @@ import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
 import { Pool } from 'pg';
+import { chromium } from 'playwright';
+import { startBrowserServer } from '../scripts/design/full-contact-sheet.mjs';
 import { partnersCopy } from '../src/copy/partners.ts';
 import { partnerApplicationFieldNames } from '../src/server/partner/fields.ts';
 import { createPool } from '../src/server/db/pool.ts';
@@ -77,7 +79,7 @@ async function startApp() {
       ADMIN_CREDENTIAL: 'partner-pages-admin-credential-32-chars',
       ADMIN_TOTP_SECRET: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
       DATABASE_URL: appUrl,
-      HOST: '127.0.0.1',
+      HOST: '0.0.0.0',
       IP_PREFIX_PEPPER: 'partner-pages-prefix-pepper',
       P1_ALERT_WEBHOOK_URL: 'http://127.0.0.1:9/alert',
       P1_ALERT_WEBHOOK_TOKEN: 'partner-pages-alert-token',
@@ -275,8 +277,58 @@ test('the auto-invite link pre-fills the email field only, and a malformed value
   }
 });
 
-test('a refused code returns the form with the typed values and the alternatives, with no JavaScript', async () => {
-  const response = await post(
+test('a refused code returns the form with the typed values and the alternatives, with no JavaScript', async (t) => {
+  const remote = await startBrowserServer(
+    'valstara-partner-native-' + process.pid,
+  );
+  t.after(() => remote.stop());
+  const browser = await chromium.connect(remote.endpoint, {
+    exposeNetwork: '<loopback>',
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  const address = origin();
+  await page.route('**/*', (route) =>
+    new URL(route.request().url()).origin === address
+      ? route.continue()
+      : route.abort(),
+  );
+  async function nativeSubmit(path, fields) {
+    const opened = await page.goto(address + path, {
+      waitUntil: 'domcontentloaded',
+    });
+    assert.equal(opened.headers()['referrer-policy'], 'no-referrer');
+    const result = page.waitForResponse(
+      (response) => response.request().method() === 'POST',
+    );
+    await page.locator('form').evaluate((form, controls) => {
+      if (controls !== undefined) {
+        // The fixture supplies the widget's response and fills the actual native form controls.
+        const challenge = globalThis.document.createElement('input');
+        challenge.type = 'hidden';
+        challenge.name = 'turnstile_token';
+        form.append(challenge);
+        for (const element of form.elements) {
+          const matching = controls.filter(([name]) => name === element.name);
+          if (element.type === 'checkbox' || element.type === 'radio')
+            element.checked = matching.some(
+              ([, value]) => value === element.value,
+            );
+          else if (matching.length) element.value = matching[0][1];
+        }
+      }
+      form.requestSubmit();
+    }, fields);
+    const response = await result;
+    const headers = await response.request().allHeaders();
+    assert.equal(headers.origin, 'null');
+    assert.equal(headers.referer, undefined);
+    return new globalThis.Response(await response.body(), {
+      status: response.status(),
+      headers: response.headers(),
+    });
+  }
+  const response = await nativeSubmit(
     '/partners/apply',
     applicationFields({ requested_code: 'netflixdeals' }),
   );
@@ -315,7 +367,7 @@ test('a refused code returns the form with the typed values and the alternatives
   assert.equal(stored.rows[0].count, 0);
 
   // The visitor takes an alternative and submits again: accepted.
-  const accepted = await post(
+  const accepted = await nativeSubmit(
     '/partners/apply',
     applicationFields({ requested_code: codes[0] }),
   );
@@ -346,7 +398,9 @@ test('a refused code returns the form with the typed values and the alternatives
   assert.match(linkHtml, /data-task-state="confirm"/u);
   assert.match(linkHtml, /<input type="hidden" name="token"/u);
   assert.doesNotMatch(linkHtml, /challenges\.cloudflare\.com/u);
-  const confirmed = await post('/partners/apply', { token });
+  const confirmed = await nativeSubmit(
+    '/partners/apply?token=' + encodeURIComponent(token),
+  );
   assert.equal(confirmed.status, 200);
   assert.match(await confirmed.text(), /data-task-state="confirmed"/u);
   const after = await database.query(

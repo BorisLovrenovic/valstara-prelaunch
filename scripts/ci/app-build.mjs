@@ -28,6 +28,7 @@ export const inputPaths = [
   'scripts/ci/partner-announcements-check.ts',
   // E11.8-01: the Trust Ledger entries check runs before the build.
   'scripts/ci/trust-ledger-check.ts',
+  'config/trust-ledger-privacy-reviews.json',
   // E11.8-03: the weekly notes check runs before the build.
   'scripts/ci/weekly-notes-check.ts',
   'scripts/forbidden-copy.json',
@@ -105,6 +106,7 @@ export async function inputDigest(
     ...new Set([
       ...tracked,
       ...environmentFiles,
+      'data/price-index/.pending-build.json',
       'node_modules/.package-lock.json',
     ]),
   ].sort();

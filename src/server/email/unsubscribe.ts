@@ -1,3 +1,4 @@
+import { createGiveawayDrawRepository } from '../db/giveaway-draw.ts';
 import { randomUUID } from 'node:crypto';
 
 import { createAuditService } from '../audit/service.ts';
@@ -204,18 +205,13 @@ export function createUnsubscribeService(
           const suppress =
             input.action === 'leave_waitlist' || bound?.provider === 'resend';
           if (suppress) {
+            if (input.action === 'leave_waitlist')
+              await createGiveawayDrawRepository(connection).lockEntryLedger();
             if (
               statusSubject?.suppressed &&
               statusSubject.status !== 'verified'
             )
               return 'already';
-            if (!(bound?.suppressed ?? false)) {
-              await repository.suppress(
-                bound?.email_normalised ?? statusSubject!.email_normalised,
-                bound?.template ?? 'member_status',
-                now,
-              );
-            }
             if (input.action === 'leave_waitlist') {
               const withdrewMarketing = await repository.withdrawMarketing(
                 auth.subscriberId,
@@ -227,6 +223,13 @@ export function createUnsubscribeService(
               );
               if (withdrewMarketing || leftWaitlist)
                 effectiveSourceTemplate = bound?.template ?? 'member_status';
+            }
+            if (!(bound?.suppressed ?? false)) {
+              await repository.suppress(
+                bound?.email_normalised ?? statusSubject!.email_normalised,
+                bound?.template ?? 'member_status',
+                now,
+              );
             }
             await audit.record({
               action: 'subscriber.unsubscribed',

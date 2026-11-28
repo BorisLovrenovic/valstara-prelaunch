@@ -143,6 +143,9 @@ function harness(
     providerFails?: boolean;
     registered?: boolean;
     text?: string;
+    clock?: () => Date;
+    onRender?: () => Promise<void>;
+    onSubmit?: () => Promise<void>;
   } = {},
 ) {
   const sent: {
@@ -154,10 +157,12 @@ function harness(
   const tasks: string[] = [];
   const provider: EmailProvider = {
     id: 'fixture',
+    safeReplayMilliseconds: 14 * 60_000,
     sendingDomain: 'example.test',
     capabilities: { broadcast: false, contactSync: false, dailyFreeCap: 100 },
     async send(input) {
       attempted.push(input);
+      await options.onSubmit?.();
       if (options.providerFails) throw new Error('secret vendor body');
       sent.push(input);
       return { providerMessageId: `fixture-${input.idempotencyKey}` };
@@ -166,6 +171,7 @@ function harness(
   const renderer = (kind: 'transactional' | 'broadcast'): TemplateRenderer => ({
     kind,
     async render({ email, payload, token, unsubscribePageUrl }) {
+      await options.onRender?.();
       const id = payload.token_id;
       assert.ok(typeof id === 'string');
       const confirmation = new URL(unsubscribePageUrl);
@@ -182,7 +188,7 @@ function harness(
     },
   });
   const service = createEmailService(db, {
-    clock: () => now,
+    clock: options.clock ?? (() => now),
     tokenSecret: options.secret ?? secret,
     baseUrl,
     providers:
@@ -292,6 +298,152 @@ test('E8-01 dispatch rechecks suppression, verification and broadcast consent af
       h.sent.map((item) => item.idempotencyKey),
       ['transactional'],
     );
+  } finally {
+    await f.close();
+  }
+});
+
+test('E8-01 a suppression or withdrawal committed during rendering prevents provider submission', async () => {
+  const f = await fixture();
+  try {
+    for (const operation of ['suppression', 'withdrawal'] as const) {
+      const person = await subscriber(f.owner, true);
+      const rendering = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const h = harness(f.app, {
+        onRender: async () => {
+          rendering.resolve();
+          await release.promise;
+        },
+      });
+      await queueWithToken(f.app, h.service, person, operation, 'broadcast');
+      const sending = h.service.dispatch(1);
+      await rendering.promise;
+      const writer = await f.owner.connect();
+      try {
+        await writer.execute({ text: 'BEGIN' });
+        await writer.execute({ text: "SET LOCAL lock_timeout='1s'" });
+        await writer.execute({
+          text:
+            operation === 'suppression'
+              ? `INSERT INTO suppression (email_normalised,reason,source)
+               SELECT email_normalised,'manual','test' FROM subscriber WHERE id=$1`
+              : `UPDATE subscriber SET marketing_consent_at=NULL, marketing_consent_version=NULL,
+                 marketing_consent_source=NULL WHERE id=$1`,
+          values: [person],
+        });
+        await writer.execute({ text: 'COMMIT' });
+      } finally {
+        await writer.execute({ text: 'ROLLBACK' });
+        writer.release();
+        release.resolve();
+        await sending;
+      }
+      assert.equal((await sending).suppressed, 1, operation);
+      assert.deepEqual(h.attempted, [], operation);
+    }
+  } finally {
+    await f.close();
+  }
+});
+
+test('E8-01 a submission in progress serializes a suppression and a consent withdrawal', async () => {
+  const f = await fixture();
+  const release = Promise.withResolvers<void>();
+  try {
+    const person = await subscriber(f.owner, true);
+    const submitted = Promise.withResolvers<void>();
+    const h = harness(f.app, {
+      onSubmit: async () => {
+        submitted.resolve();
+        await release.promise;
+      },
+    });
+    await queueWithToken(f.app, h.service, person, 'in-flight', 'broadcast');
+    const sending = h.service.dispatch(1);
+    await submitted.promise;
+    try {
+      for (const text of [
+        `INSERT INTO suppression (email_normalised,reason,source)
+         SELECT email_normalised,'manual','test' FROM subscriber WHERE id=$1`,
+        `UPDATE subscriber SET marketing_consent_at=NULL, marketing_consent_version=NULL,
+           marketing_consent_source=NULL WHERE id=$1`,
+      ]) {
+        const writer = await f.owner.connect();
+        try {
+          await writer.execute({ text: 'BEGIN' });
+          await writer.execute({ text: "SET LOCAL lock_timeout='50ms'" });
+          await assert.rejects(
+            writer.execute({ text, values: [person] }),
+            /lock timeout/u,
+          );
+        } finally {
+          await writer.execute({ text: 'ROLLBACK' });
+          writer.release();
+        }
+      }
+    } finally {
+      release.resolve();
+      assert.equal((await sending).sent, 1);
+    }
+  } finally {
+    await f.close();
+  }
+});
+
+test('E8-01 a crashed acceptance leaves durable evidence and cannot resend expired or changed content', async () => {
+  const f = await fixture();
+  try {
+    await f.owner.execute({
+      text: `CREATE FUNCTION crash_email_result() RETURNS trigger LANGUAGE plpgsql
+      AS $$ BEGIN RAISE EXCEPTION 'injected crash after provider acceptance'; END $$;
+      CREATE TRIGGER crash_email_result BEFORE UPDATE OF state ON email_send
+      FOR EACH ROW WHEN (NEW.state='sent') EXECUTE FUNCTION crash_email_result();`,
+    });
+    const person = await subscriber(f.owner, true);
+    for (const businessKey of ['changed', 'paused']) {
+      const first = harness(f.app);
+      await queueWithToken(
+        f.app,
+        first.service,
+        person,
+        businessKey,
+        'broadcast',
+      );
+      await assert.rejects(
+        first.service.dispatch(1),
+        /injected crash after provider acceptance/u,
+      );
+      assert.equal(first.sent.length, 1);
+      const pending = await f.owner.readOne<{
+        state: string;
+        submission_sha256: string;
+        submission_started_at: Date;
+      }>({
+        text: 'SELECT state, submission_sha256, submission_started_at FROM email_send WHERE business_key=$1',
+        values: [businessKey],
+      });
+      assert.equal(pending?.state, 'queued');
+      assert.match(pending?.submission_sha256 ?? '', /^[a-f0-9]{64}$/u);
+      assert.equal(
+        pending?.submission_started_at.toISOString(),
+        now.toISOString(),
+      );
+      if (businessKey === 'paused') {
+        const paused = harness(f.app, { broadcastEnabled: false });
+        assert.equal((await paused.service.dispatch(1)).broadcastPaused, 1);
+        assert.deepEqual(paused.attempted, []);
+      }
+      const recovered = harness(
+        f.app,
+        businessKey === 'changed'
+          ? { text: 'A changed template' }
+          : { clock: () => new Date(now.getTime() + 16 * 60_000) },
+      );
+      assert.equal((await recovered.service.dispatch(1)).failed, 1);
+      assert.deepEqual(recovered.attempted, []);
+      assert.deepEqual(recovered.tasks, ['provider_outcome_uncertain']);
+    }
   } finally {
     await f.close();
   }
@@ -498,6 +650,28 @@ test('E8-01 unregistered entries and disabled broadcast remain queued without at
     );
     assert.ok(
       rows.every((row) => row.attempts === 0 && row.state === 'queued'),
+    );
+    const expiresAt = new Date(now.getTime() + 1_000);
+    await registered.service.queue({
+      template: 'broadcast',
+      provider: 'fixture',
+      subscriberId: person,
+      businessKey: 'expires-while-paused',
+      payload: { token_id: issued.id },
+      expiresAt,
+    });
+    const expired = harness(f.app, {
+      broadcastEnabled: false,
+      clock: () => expiresAt,
+    });
+    assert.equal((await expired.service.dispatch(4)).failed, 1);
+    assert.deepEqual(expired.attempted, []);
+    assert.deepEqual(expired.tasks, []);
+    assert.deepEqual(
+      await f.owner.readOne({
+        text: "SELECT state, last_error FROM email_send WHERE business_key='expires-while-paused'",
+      }),
+      { state: 'failed', last_error: 'send_window_expired' },
     );
   } finally {
     await f.close();

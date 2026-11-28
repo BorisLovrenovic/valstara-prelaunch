@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import type { DatabasePool } from '../db/pool.ts';
+import type { DatabaseConnection, DatabasePool } from '../db/pool.ts';
 import type { AgePolicy } from '../giveaway/age-policy.ts';
 import type { UtmParameters } from '../referral/capture.ts';
 import type { AttributeResult } from '../referral/service.ts';
@@ -83,6 +83,7 @@ export interface SignupServiceDependencies {
     code: string,
     allowAttribution: boolean,
     method: 'link' | 'code',
+    connection: DatabaseConnection,
   ) => Promise<AttributeResult | void>;
   readonly isReferralEnabled?: () => Promise<boolean>;
   readonly flagDuplicateIdentity?: (subscriberId: string) => Promise<boolean>;
@@ -100,7 +101,7 @@ export interface SignupServiceDependencies {
 }
 
 async function upsertSubscriber(
-  database: DatabasePool,
+  connection: DatabaseConnection,
   email: NormalisedEmail,
   marketingOptInVersion: string | null,
   utm: UtmParameters | null,
@@ -109,54 +110,52 @@ async function upsertSubscriber(
   agePolicy: AgePolicy,
   giveawayOptIn: boolean,
 ): Promise<SignupSubscriber> {
-  return withTransaction(database, async (connection) => {
-    const repository = createSubscriberRepository(connection);
-    const subscriberId = randomUUID();
-    const inserted = await repository.insertPending({
-      email: email.raw,
-      emailDomain: email.domain,
-      emailNormalised: email.normalised,
-      id: subscriberId,
-      marketingOptInVersion,
-      signupHadRef,
-      signupIpPrefixHash,
-      utm,
-      admissionAgePolicy: agePolicy,
-      giveawayOptIn,
-    });
-
-    if (inserted === 1) {
-      return { created: true, id: subscriberId, status: 'pending' };
-    }
-
-    const existing = await repository.findByNormalised(email.normalised);
-
-    if (existing === null) {
-      // The conflicting row must exist — the insert reported a conflict.
-      throw new Error('Conflicting subscriber row could not be read back.');
-    }
-
-    // A pending row admitted under the 13+ policy takes no new marketing
-    // opt-in from an 18+ form after `waitlist.age_13` is switched off: the
-    // pending consent it holds, if any, stays as it is and is promoted at
-    // verification as usual (founder decisions 3 and 7, D-082/D-084).
-    const marketingPaused =
-      existing.admissionAgePolicy === '13_plus' && agePolicy === '18_plus';
-    if (
-      existing.status === 'pending' &&
-      marketingOptInVersion !== null &&
-      !marketingPaused
-    ) {
-      await repository.setPendingMarketingOptIn(
-        existing.id,
-        marketingOptInVersion,
-      );
-    }
-    if (existing.status === 'pending' && giveawayOptIn) {
-      await repository.setPendingGiveawayOptIn(existing.id);
-    }
-    return { created: false, id: existing.id, status: existing.status };
+  const repository = createSubscriberRepository(connection);
+  const subscriberId = randomUUID();
+  const inserted = await repository.insertPending({
+    email: email.raw,
+    emailDomain: email.domain,
+    emailNormalised: email.normalised,
+    id: subscriberId,
+    marketingOptInVersion,
+    signupHadRef,
+    signupIpPrefixHash,
+    utm,
+    admissionAgePolicy: agePolicy,
+    giveawayOptIn,
   });
+
+  if (inserted === 1) {
+    return { created: true, id: subscriberId, status: 'pending' };
+  }
+
+  const existing = await repository.findByNormalised(email.normalised);
+
+  if (existing === null) {
+    // The conflicting row must exist — the insert reported a conflict.
+    throw new Error('Conflicting subscriber row could not be read back.');
+  }
+
+  // A pending row admitted under the 13+ policy takes no new marketing
+  // opt-in from an 18+ form after `waitlist.age_13` is switched off: the
+  // pending consent it holds, if any, stays as it is and is promoted at
+  // verification as usual (founder decisions 3 and 7, D-082/D-084).
+  const marketingPaused =
+    existing.admissionAgePolicy === '13_plus' && agePolicy === '18_plus';
+  if (
+    existing.status === 'pending' &&
+    marketingOptInVersion !== null &&
+    !marketingPaused
+  ) {
+    await repository.setPendingMarketingOptIn(
+      existing.id,
+      marketingOptInVersion,
+    );
+  }
+  if (existing.status === 'pending' && giveawayOptIn) {
+    await repository.setPendingGiveawayOptIn(existing.id);
+  }
+  return { created: false, id: existing.id, status: existing.status };
 }
 
 /**
@@ -189,17 +188,44 @@ export function createSignupService(
     }
 
     const hasValidRef = input.hadSignedReferral ?? input.referralCode != null;
-    const subscriber = await upsertSubscriber(
+    const attribute = dependencies.attributeReferral;
+    const referralCode = input.referralCode;
+    const referralEnabled =
+      referralCode != null &&
+      attribute !== undefined &&
+      (await dependencies.isReferralEnabled?.()) === true;
+    const { subscriber, attribution } = await withTransaction(
       database,
-      normalised,
-      input.marketingOptInVersion ?? null,
-      input.utm ?? null,
-      hasValidRef,
-      input.signupIpPrefixHash ?? null,
-      input.agePolicy ?? '18_plus',
-      (input.agePolicy ?? '18_plus') === '13_plus' &&
-        input.giveawayOptIn === true,
+      async (connection) => {
+        const subscriber = await upsertSubscriber(
+          connection,
+          normalised,
+          input.marketingOptInVersion ?? null,
+          input.utm ?? null,
+          hasValidRef,
+          input.signupIpPrefixHash ?? null,
+          input.agePolicy ?? '18_plus',
+          (input.agePolicy ?? '18_plus') === '13_plus' &&
+            input.giveawayOptIn === true,
+        );
+        // Initial attribution and the row commit together. Repeats may still
+        // report an unavailable code or flag self-referral, without reassigning.
+        const attribution = referralEnabled
+          ? await attribute(
+              subscriber.id,
+              referralCode,
+              subscriber.created,
+              input.referralMethod ?? 'link',
+              connection,
+            )
+          : undefined;
+        return { subscriber, attribution };
+      },
     );
+    const referralUnavailable =
+      attribution?.kind === 'unavailable_code'
+        ? { referralUnavailable: true as const }
+        : {};
     if (subscriber.created) {
       try {
         dependencies.onCreated?.({
@@ -223,26 +249,6 @@ export function createSignupService(
       } catch {
         // The subscriber row remains the source of truth and can still verify.
       }
-    }
-
-    // Only the initial row can receive attribution. Existing subscribers are
-    // still checked for self-referral, but their original referrer is never
-    // reassigned.
-    let referralUnavailable: { readonly referralUnavailable?: true } = {};
-    if (
-      input.referralCode !== undefined &&
-      input.referralCode !== null &&
-      dependencies.attributeReferral !== undefined &&
-      (await (dependencies.isReferralEnabled?.() ?? Promise.resolve(false)))
-    ) {
-      const attribution = await dependencies.attributeReferral(
-        subscriber.id,
-        input.referralCode,
-        subscriber.created,
-        input.referralMethod ?? 'link',
-      );
-      if (attribution?.kind === 'unavailable_code')
-        referralUnavailable = { referralUnavailable: true };
     }
 
     // E5-02: this signal applies only to the newly inserted identity. Repeats

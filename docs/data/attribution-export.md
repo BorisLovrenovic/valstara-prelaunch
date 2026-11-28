@@ -18,6 +18,8 @@ It creates `<new directory>` (it refuses one that exists) with mode `0700` and w
 | `coupons.csv` | The `coupon` records |
 | `welcome_discounts.csv` | The `welcome_discount` records |
 
+Use `attribution.json` or parse the CSVs with a machine CSV reader that treats fields as data and disables formula evaluation. The CSVs preserve canonical values, including leading formula characters supplied by an applicant. Use the separately generated partner review CSV for spreadsheet review. Do not open the machine-import CSVs in a spreadsheet.
+
 The command prints the four record counts. A failure removes the directory, so no partial export remains. It writes no database row except one `export.run` audit record (`subjectType: 'attribution_export'`, the actor, the four counts, the computed expiry and the page size), committed before the first byte; an export that cannot be audited writes nothing.
 
 **Idempotent.** Every record comes from one repeatable-read, read-only database snapshot, in id order, in pages of at most 500 rows. The output holds no clock reading, run identifier or other generated value, so **two exports of an unchanged database are byte-identical.** The coupon and welcome-discount expiry is computed from configuration (`couponLadder.publicLaunchDate` and `expiryYears` in `src/server/referral/config.ts`), not from the clock: set the real launch date before export.
