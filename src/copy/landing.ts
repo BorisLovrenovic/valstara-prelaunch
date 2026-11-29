@@ -128,8 +128,10 @@ export const landingCopy = {
       },
       {
         question: 'When does Valstara launch?',
-        answer:
-          "We're in pre-launch. Join the waitlist and we'll email you when it's ready — we won't promise a date we can't hold.",
+        // The dates come from the configuration, through landingFaq() in
+        // ladder-presentation.ts, by the founder's launch-dates decision.
+        answer: (dates: { earlyAccess: string; publicLaunch: string }) =>
+          `Early access opens on ${dates.earlyAccess}, and the public launch is on ${dates.publicLaunch}. Join the waitlist and we'll email you when the store opens.`,
       },
       {
         question: 'Can I leave the waitlist?',

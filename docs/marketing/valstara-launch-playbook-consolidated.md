@@ -55,7 +55,7 @@ These are decided or built. A marketing action that contradicts one of them is w
 
 **Where the build stands today (25 Nov 2026):** the site is built and audited locally. The partner programme (Epic E11.7) is almost done: tickets 01–15 are merged (the `/partners` page and application, founder review, `/r/{CODE}`, retroactive attribution, the typed code, the dashboard, the leaderboard, the asset kit and welcome email, the auto-invite, the digest, the export, and the audit with founder sign-off), and 16 (partner announcements) is to do. Epic E11.8 follows, then GATE-8. **Production bring-up (Epic E12) has not started, so the site is not live yet.** Going live in December 2026 needs, in order: the production server (P6), Epic E12 through E12-07, and the four seed mailboxes (P7). Marketing that sends people to valstara.com must not start before E12-07 passes. The giveaway cannot open until the paid Resend and Brevo plans are bought (P5); Brevo's paid plan is not yet purchased.
 
-**Public timing copy:** the site's FAQ says *"we won't promise a date we can't hold."* Say "early access in September 2027" and "public launch in October 2027". Use an exact day only where the plan can hold it, and never as a countdown.
+**Public timing copy (founder, 28 Nov 2026):** the site's FAQ and About page say *"Early access opens on 1 September 2027, and the public launch is on 1 October 2027."* Use those two dates, or "early access in September 2027" and "public launch in October 2027" where space is tight. Never as a countdown.
 
 ## 0.3 What a member gets (decided 17 Nov 2026; on the site since E11.7-04)
 

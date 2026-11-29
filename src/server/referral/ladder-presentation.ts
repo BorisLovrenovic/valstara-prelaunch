@@ -1,3 +1,4 @@
+import { landingCopy } from '../../copy/landing.ts';
 import { referralLadderCopy } from '../../copy/referral-ladder.ts';
 
 import {
@@ -288,4 +289,70 @@ export function landingLadder(
         ),
     held: referralLadderCopy.landing.held(ladder.expiryYears),
   };
+}
+
+/** The launch dates as the copy names them: "1 September 2027". */
+export interface LaunchDates {
+  /** Early access opens on the first day of the configured month. */
+  readonly earlyAccess: string;
+  /** The configured public-launch date. */
+  readonly publicLaunch: string;
+}
+
+const dayLabel = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/**
+ * Early access on the first day of the configured month, and the configured
+ * public-launch date (founder, 2026-11-28: 1 September and 1 October 2027).
+ */
+export function launchDates(
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+): LaunchDates {
+  // Validates the month exactly as the month label does.
+  earlyAccessMonthLabel(configuration.earlyAccessMonth);
+  const [year, month] = configuration.earlyAccessMonth.split('-').map(Number);
+  const launch = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(
+    configuration.ladder.publicLaunchDate,
+  );
+  const launchDate =
+    launch === null
+      ? null
+      : new Date(
+          Date.UTC(Number(launch[1]), Number(launch[2]) - 1, Number(launch[3])),
+        );
+  if (
+    launch === null ||
+    launchDate === null ||
+    launchDate.getUTCDate() !== Number(launch[3]) ||
+    launchDate.getUTCMonth() !== Number(launch[2]) - 1
+  ) {
+    throw new RangeError('The public-launch date must be a valid YYYY-MM-DD.');
+  }
+  return {
+    earlyAccess: dayLabel.format(new Date(Date.UTC(year, month - 1, 1))),
+    publicLaunch: dayLabel.format(launchDate),
+  };
+}
+
+/** One landing-page FAQ item, as the page renders it. */
+export interface LandingFaqItem {
+  readonly question: string;
+  readonly answer: string;
+}
+
+/** The landing FAQ with the launch answer filled from the configuration. */
+export function landingFaq(
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+): readonly LandingFaqItem[] {
+  const dates = launchDates(configuration);
+  return landingCopy.faq.items.map((item) => ({
+    question: item.question,
+    answer:
+      typeof item.answer === 'function' ? item.answer(dates) : item.answer,
+  }));
 }
