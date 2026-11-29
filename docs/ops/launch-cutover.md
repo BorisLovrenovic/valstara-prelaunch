@@ -18,6 +18,7 @@ Status: authoritative. This describes the **store launch**, which happens after 
 | Redirects configured: `/waitlist`, `/leaderboard`, `/me` → `301` | Storefront | Manual |
 | Giveaway rules pages **retained**, not redirected | Both | Manual |
 | Draw published; every giveaway award `confirmed`, `delivered` or `exhausted` | This repository | Export preflight refuses otherwise |
+| Storefront rehearsal evidence attached: pinned storefront SHA, double import reconciled, four `/r/{CODE}` captures | Storefront | [Storefront rehearsal before the freeze](#storefront-rehearsal-before-the-freeze); no full freeze, no export and no `/r/` switch until it is attached (D-094) |
 | Unexpired unsubscribe tokens imported, with hash, owner, origin and expiry; one-click POST tested | Storefront | Scratch import and `scripts/cutover-check.ts` |
 | Storefront privacy-rights and email-preferences destinations serve `200` | Storefront | `scripts/cutover-check.ts` |
 | The attribution export imported, and `/r/{CODE}` served under the [URL contract](#the-rcode-url-contract) with the imported partner codes | Storefront | Manual: an imported `active` partner code redirects to `/?ref={CODE}`; a `paused` one, a member code and an unknown code redirect to `/` |
@@ -73,6 +74,8 @@ The retired API inventory is explicit: `/api/signup`, `/api/resend-verification`
 
 Rehearsed twice against a scratch database before the day (E11-06). **A rehearsal that is not idempotent — running it twice produces duplicate customers — is a blocking finding.**
 
+**Preconditions.** Two conditions hold the sequence. The giveaway awards resolve before the freeze (D-088 Q1, step 4), and the [storefront rehearsal](#storefront-rehearsal-before-the-freeze) evidence is attached before it (D-094): no full freeze, no export and no `/r/` switch until it is attached.
+
 1. **Close signups.** Set `signup.enabled` off and record the change in the audit log.
 2. **Send the final reminder** to every pending, unsuppressed subscriber with `scripts/send-final-reminder.ts --actor=<operator>`. The command is batch-capped and idempotent, and issues a fresh seven-day verify token. Drain the transactional queue before starting the window; record queued and delivered counts.
 3. **Verification window.** Keep `/verify` live for a configurable 72 hours, within the seven-day verify-token expiry.
@@ -111,15 +114,15 @@ This is the contract the main platform's affiliate system imports the pre-launch
 The attribution hand-over follows the [handoff sequence](#the-handoff-sequence):
 
 1. **Sign or reject every unsigned partner** (D-073 Q2, before step 1). Only a partner with a signed contract (`active`, `paused` or `terminated`) is exported, so no partner may be left `approved` or `contract_sent` at the freeze. List them with `npm run admin -- partners list --status approved` and `npm run admin -- partners list --status contract_sent`. Record each signed contract with `partners contract-signed`, which activates the partner; it accepts only a `contract_sent` partner, so an `approved` partner whose contract was signed first needs `partners contract-sent`, then `partners contract-signed`. Close each one that will not go ahead with `partners reject` ([Reviewing partners](runbook.md#reviewing-partners-e117-06)). Both lists must be empty before writes are frozen; do not freeze while either holds a partner.
-2. **Freeze writes** (steps 1–5): signups closed, the verification window run, public writes blocked, maintenance paused and the snapshot taken.
+2. **Freeze writes** (steps 1–5), only once the [storefront rehearsal](#storefront-rehearsal-before-the-freeze) evidence is attached: signups closed, the verification window run, public writes blocked, maintenance paused and the snapshot taken.
 3. **Export** (step 6): `npm run export:attribution -- --actor=<operator> --output=<new private directory>`, after the handoff export. Two runs of an unchanged database are byte-identical.
 4. **Import** (steps 7–9): customers first, then the attribution export, idempotently, by the keys in step 9.
 5. **Switch `/r/` routing** (step 11): the storefront serves `/r/{CODE}` under the contract below from the moment of the swap.
 6. **Keep this database read-only for 90 days** (step 12, ADR-022) as the record of how every attribution came about, then review it for deletion.
 
-### Storefront rehearsal before Gate 8
+### Storefront rehearsal before the freeze
 
-The storefront team owns the affiliate importer and four `/r/{CODE}` outcomes. Schedule the implementation and a pinned-revision synthetic rehearsal ahead of the Gate 8 rerun on `main` (D-089). Record the storefront SHA, the two exact import commands, the input hashes and before/after counts by customer, referral edge, partner, held coupon and welcome discount. Import the same two files again. Reconcile the second import to zero additional records and one held coupon when the same entitlement occurs in both inputs. Capture the four redirect responses from that same instance using the checks below. Attach the evidence to Gate 8. Keep the two live sets of checks at the routing switch.
+The storefront team owns the affiliate importer and four `/r/{CODE}` outcomes. The founder schedules the implementation in the storefront repository and a pinned-revision synthetic rehearsal to finish before the attribution freeze (D-094, amending D-089 Q6 B). Record the storefront SHA, the two exact import commands, the input hashes and before/after counts by customer, referral edge, partner, held coupon and welcome discount. Import the same two files again. Reconcile the second import to zero additional records and one held coupon when the same entitlement occurs in both inputs. Capture the four redirect responses from that same instance using the checks below. Attach the evidence before the full freeze. It is a precondition of the [handoff sequence](#the-handoff-sequence), beside the resolved-awards condition (D-088 Q1): no full freeze, no export and no `/r/` switch until it is attached. Keep the two live sets of checks at the routing switch.
 
 ### The `/r/{CODE}` URL contract
 

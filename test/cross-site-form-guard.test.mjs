@@ -46,7 +46,7 @@ after(async () => {
   await app?.stop();
 });
 
-function postForm(headers) {
+function postForm(headers, path = '/api/signup') {
   const body = new globalThis.URLSearchParams({
     email: 'guard@example.test',
   }).toString();
@@ -55,7 +55,7 @@ function postForm(headers) {
       {
         host: '127.0.0.1',
         port: app.port,
-        path: '/api/signup',
+        path,
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -121,3 +121,41 @@ test('behind Caddy, a foreign Origin gets 403 for Host valstara.com', async () =
     }),
   );
 });
+
+// G8-1-B1 and B2: under no-referrer a native form sends a literal null Origin.
+// The guard lets that through only as a same-origin top-level document
+// navigation, and only to the three no-referrer native forms.
+const nullOriginNavigation = {
+  Origin: 'null',
+  'Sec-Fetch-Site': 'same-origin',
+  'Sec-Fetch-Mode': 'navigate',
+  'Sec-Fetch-Dest': 'document',
+};
+
+for (const path of ['/partners/apply', '/dsr', '/giveaway/award']) {
+  test(`a null-Origin post to ${path} gets 403 unless it is a same-origin document navigation`, async () => {
+    for (const headers of [
+      { Origin: 'null' },
+      { ...nullOriginNavigation, 'Sec-Fetch-Site': 'cross-site' },
+      { ...nullOriginNavigation, 'Sec-Fetch-Site': 'same-site' },
+      { ...nullOriginNavigation, 'Sec-Fetch-Site': 'none' },
+      { ...nullOriginNavigation, 'Sec-Fetch-Mode': 'cors' },
+      { ...nullOriginNavigation, 'Sec-Fetch-Mode': 'no-cors' },
+      { ...nullOriginNavigation, 'Sec-Fetch-Dest': 'iframe' },
+      { ...nullOriginNavigation, 'Sec-Fetch-Dest': 'empty' },
+    ]) {
+      assertBlocked(await postForm(headers, path));
+    }
+    // The same headers with all three Fetch Metadata values reach the route.
+    const passed = await postForm(nullOriginNavigation, path);
+    assert.notEqual(passed.text, securityCopy.crossSiteForm, path);
+  });
+}
+
+// Every other native-form POST route. /partners/dashboard keeps its own
+// D-064 exception and is not one of them.
+for (const path of ['/api/signup', '/verify', '/me', '/unsubscribe']) {
+  test(`a null-Origin same-origin document navigation to ${path} gets 403`, async () => {
+    assertBlocked(await postForm(nullOriginNavigation, path));
+  });
+}

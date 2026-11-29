@@ -6,6 +6,7 @@ import { runMigrations } from '../src/server/db/migration.ts';
 import { createPool, type DatabasePool } from '../src/server/db/pool.ts';
 import {
   createEmailService,
+  EmailProviderRefusal,
   type EmailProvider,
   type Message,
   type TemplateRenderer,
@@ -141,6 +142,7 @@ function harness(
     secret?: string;
     broadcastEnabled?: boolean;
     providerFails?: boolean;
+    providerRefuses?: boolean;
     registered?: boolean;
     text?: string;
     clock?: () => Date;
@@ -164,6 +166,8 @@ function harness(
       attempted.push(input);
       await options.onSubmit?.();
       if (options.providerFails) throw new Error('secret vendor body');
+      if (options.providerRefuses)
+        throw new EmailProviderRefusal('fixture_rejected');
       sent.push(input);
       return { providerMessageId: `fixture-${input.idempotencyKey}` };
     },
@@ -444,6 +448,201 @@ test('E8-01 a crashed acceptance leaves durable evidence and cannot resend expir
       assert.deepEqual(recovered.attempted, []);
       assert.deepEqual(recovered.tasks, ['provider_outcome_uncertain']);
     }
+  } finally {
+    await f.close();
+  }
+});
+
+test('E8-01 a crashed acceptance replays the identical envelope under its business key inside the window', async () => {
+  const f = await fixture();
+  try {
+    await f.owner.execute({
+      text: `CREATE FUNCTION crash_email_result() RETURNS trigger LANGUAGE plpgsql
+      AS $$ BEGIN RAISE EXCEPTION 'injected crash after provider acceptance'; END $$;
+      CREATE TRIGGER crash_email_result BEFORE UPDATE OF state ON email_send
+      FOR EACH ROW WHEN (NEW.state='sent') EXECUTE FUNCTION crash_email_result();`,
+    });
+    const person = await subscriber(f.owner, true);
+    const first = harness(f.app);
+    await queueWithToken(f.app, first.service, person, 'replayed', 'broadcast');
+    await assert.rejects(
+      first.service.dispatch(1),
+      /injected crash after provider acceptance/u,
+    );
+    assert.equal(first.sent.length, 1);
+    await f.owner.execute({
+      text: 'DROP TRIGGER crash_email_result ON email_send',
+    });
+
+    // The fixture provider's window is 14 minutes; replay one minute short.
+    const recovered = harness(f.app, {
+      clock: () => new Date(now.getTime() + 13 * 60_000),
+    });
+    assert.equal((await recovered.service.dispatch(1)).sent, 1);
+    assert.deepEqual(recovered.attempted, first.attempted);
+    assert.deepEqual(recovered.tasks, []);
+    const row = await f.owner.readOne<{
+      state: string;
+      provider_message_id: string;
+      submission_started_at: Date;
+    }>({
+      text: 'SELECT state, provider_message_id, submission_started_at FROM email_send WHERE business_key=$1',
+      values: ['replayed'],
+    });
+    assert.equal(row?.state, 'sent');
+    assert.equal(row?.provider_message_id, 'fixture-replayed');
+    assert.equal(row?.submission_started_at.toISOString(), now.toISOString());
+  } finally {
+    await f.close();
+  }
+});
+
+test('E8-01 a definite refusal releases the envelope for a changed retry; an ambiguous error keeps it bound (G8-2-I1)', async () => {
+  const f = await fixture();
+  try {
+    const person = await subscriber(f.owner);
+    const at = (minutes: number, seconds = 0) =>
+      new Date(now.getTime() + minutes * 60_000 + seconds * 1_000);
+    const marker = (key: string) =>
+      f.owner.readOne<{
+        state: string;
+        attempts: number;
+        last_error: string | null;
+        submission_started_at: Date | null;
+        submission_sha256: string | null;
+      }>({
+        text: `SELECT state, attempts, last_error, submission_started_at,
+          submission_sha256 FROM email_send WHERE business_key=$1`,
+        values: [key],
+      });
+
+    // A live renderer whose text changes after a definite refusal still sends.
+    const refusing = harness(f.app, { providerRefuses: true });
+    await queueWithToken(f.app, refusing.service, person, 'refused');
+    assert.equal((await refusing.service.dispatch(1)).retried, 1);
+    assert.deepEqual(await marker('refused'), {
+      state: 'queued',
+      attempts: 1,
+      last_error: 'provider_rejected',
+      submission_started_at: null,
+      submission_sha256: null,
+    });
+    const changed = harness(f.app, {
+      text: 'A changed rank',
+      clock: () => at(1, 1),
+    });
+    assert.equal((await changed.service.dispatch(1)).sent, 1);
+    assert.equal(changed.sent[0]?.message.text, 'A changed rank');
+    assert.equal(changed.sent[0]?.idempotencyKey, 'refused');
+    assert.deepEqual(changed.tasks, []);
+    const sent = await marker('refused');
+    assert.equal(sent?.state, 'sent');
+    assert.equal(
+      sent?.submission_started_at?.toISOString(),
+      at(1, 1).toISOString(),
+    );
+
+    // An ambiguous error keeps the envelope bound: a changed retry closes.
+    const failing = harness(f.app, { providerFails: true });
+    await queueWithToken(f.app, failing.service, person, 'ambiguous');
+    assert.equal((await failing.service.dispatch(1)).retried, 1);
+    assert.equal(
+      (await marker('ambiguous'))?.submission_started_at?.toISOString(),
+      now.toISOString(),
+    );
+    const closed = harness(f.app, {
+      text: 'A changed rank',
+      clock: () => at(1, 1),
+    });
+    assert.equal((await closed.service.dispatch(1)).failed, 1);
+    assert.deepEqual(closed.attempted, []);
+    assert.deepEqual(closed.tasks, ['provider_outcome_uncertain']);
+
+    // A refusal of a replay cannot release an earlier ambiguous submission.
+    await queueWithToken(f.app, failing.service, person, 'replay-refused');
+    assert.equal((await failing.service.dispatch(1)).retried, 1);
+    const replayRefused = harness(f.app, {
+      providerRefuses: true,
+      clock: () => at(1, 1),
+    });
+    assert.equal((await replayRefused.service.dispatch(1)).retried, 1);
+    assert.deepEqual(replayRefused.attempted, failing.attempted.slice(1));
+    const held = await marker('replay-refused');
+    assert.equal(held?.attempts, 2);
+    assert.equal(held?.submission_started_at?.toISOString(), now.toISOString());
+    // The release is the refusal's own update, never a bare clear.
+    await assert.rejects(
+      f.app.execute({
+        text: `UPDATE email_send SET submission_started_at = NULL,
+          submission_sha256 = NULL WHERE business_key = 'replay-refused'`,
+      }),
+      /the email submission marker is immutable/u,
+    );
+    // Each release condition holds on its own: a clear that misses any one of
+    // the queued state, the added attempt or the refusal is refused.
+    assert.equal((await marker('ambiguous'))?.state, 'failed');
+    for (const [key, assignments] of [
+      [
+        'replay-refused',
+        `attempts = attempts + 1, last_error = 'provider_unavailable'`,
+      ],
+      ['replay-refused', `last_error = 'provider_rejected'`],
+      [
+        'ambiguous',
+        `state = 'queued', attempts = attempts + 1,
+          last_error = 'provider_rejected'`,
+      ],
+    ]) {
+      await assert.rejects(
+        f.app.execute({
+          text: `UPDATE email_send SET submission_started_at = NULL,
+            submission_sha256 = NULL, ${assignments} WHERE business_key = $1`,
+          values: [key],
+        }),
+        /the email submission marker is immutable/u,
+        assignments,
+      );
+    }
+    const stillBound = harness(f.app, {
+      text: 'A changed rank',
+      clock: () => at(4),
+    });
+    assert.equal((await stillBound.service.dispatch(1)).failed, 1);
+    assert.deepEqual(stillBound.attempted, []);
+    assert.deepEqual(stillBound.tasks, ['provider_outcome_uncertain']);
+  } finally {
+    await f.close();
+  }
+});
+
+test('E8-01 every retry of a bound envelope falls inside the provider window (G8-2-I1)', async () => {
+  const f = await fixture();
+  try {
+    const person = await subscriber(f.owner);
+    const first = harness(f.app, { providerFails: true });
+    await queueWithToken(f.app, first.service, person, 'window');
+    let at = now;
+    const due: number[] = [];
+    const attempted: (typeof first.attempted)[number][] = [];
+    for (let attempt = 1; attempt < 5; attempt += 1) {
+      const failing = harness(f.app, { providerFails: true, clock: () => at });
+      assert.equal((await failing.service.dispatch(1)).retried, 1);
+      attempted.push(...failing.attempted);
+      const row = await f.owner.readOne<{ next_attempt_at: Date }>({
+        text: "SELECT next_attempt_at FROM email_send WHERE business_key='window'",
+      });
+      at = row!.next_attempt_at;
+      due.push((at.getTime() - now.getTime()) / 60_000);
+    }
+    // The fixture provider's window is 14 minutes; the fifth attempt is due
+    // two dispatch passes before it closes, not at 15 minutes.
+    assert.deepEqual(due, [1, 3, 7, 12]);
+    const fifth = harness(f.app, { clock: () => at });
+    assert.equal((await fifth.service.dispatch(1)).sent, 1);
+    assert.deepEqual(fifth.tasks, []);
+    assert.equal(attempted.length, 4);
+    for (const envelope of [...attempted.slice(1), fifth.attempted[0]])
+      assert.deepEqual(envelope, attempted[0]);
   } finally {
     await f.close();
   }

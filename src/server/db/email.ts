@@ -190,6 +190,20 @@ export function createEmailRepository(database: DatabaseConnection) {
         values: [id, next, code, now],
       });
     },
+    /**
+     * A definite provider refusal of the attempt that wrote the marker: defer
+     * the send and release the marker, so the retry submits afresh (G8-2-I1).
+     */
+    async markRefused(id: string, now: Date, next: Date): Promise<void> {
+      const changed = await database.execute({
+        text: `UPDATE email_send SET attempts = attempts + 1,
+          next_attempt_at = $2, last_error = 'provider_rejected', updated_at = $3,
+          submission_started_at = NULL, submission_sha256 = NULL
+          WHERE id = $1 AND state = 'queued'`,
+        values: [id, next, now],
+      });
+      if (changed !== 1) throw new Error('email_submission_result_not_saved');
+    },
     async markFailed(id: string, now: Date, code: string): Promise<void> {
       await database.execute({
         text: `UPDATE email_send SET state = 'failed', attempts = attempts + 1,
