@@ -255,6 +255,10 @@ test('production Compose uses the SHA image and hard-disables swap', async () =>
     'EMAIL_TOKEN_SECRET',
     'GIVEAWAY_SANCTIONED_COUNTRIES',
     'GIVEAWAY_SUBSTITUTION_DAYS',
+    // GATE-8: the partner-form intake job runs in maintenance and reads the
+    // IP-velocity settings.
+    'IP_VELOCITY_THRESHOLD',
+    'IP_VELOCITY_WINDOW_MINUTES',
     'NODE_ENV',
     'P1_ALERT_WEBHOOK_TOKEN',
     'P1_ALERT_WEBHOOK_URL',
