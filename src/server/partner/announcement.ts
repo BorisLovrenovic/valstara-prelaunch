@@ -150,6 +150,8 @@ export function createPartnerAnnouncementService(
     announcementId: string,
     partnerId: string,
     subscriberId: string,
+    actor: string,
+    requestId?: string,
   ): Promise<boolean> {
     return withTransaction(database, async (connection) => {
       const digest = createPartnerDigestRepository(connection);
@@ -167,6 +169,14 @@ export function createPartnerAnnouncementService(
           ? {}
           : { tokenSecret: dependencies.tokenSecret }),
       }).issue(subscriberId, 'status');
+      await createAuditService(connection).record({
+        action: 'partner.announcement_queued',
+        actor,
+        subjectType: 'partner',
+        subjectId: partnerId,
+        detail: { announcement_id: announcementId },
+        ...(requestId === undefined ? {} : { requestId }),
+      });
       const queued = await queue(
         {
           template: partnerAnnouncementTemplate,
@@ -244,7 +254,13 @@ export function createPartnerAnnouncementService(
           let progressed = false;
           for (const candidate of due) {
             if (
-              await queueOne(id, candidate.partner_id, candidate.subscriber_id)
+              await queueOne(
+                id,
+                candidate.partner_id,
+                candidate.subscriber_id,
+                actor,
+                requestId,
+              )
             ) {
               queued += 1;
               progressed = true;

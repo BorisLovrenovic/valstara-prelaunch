@@ -14,6 +14,7 @@ import test, { after, before } from 'node:test';
 import { promisify } from 'node:util';
 
 import type { APIContext } from 'astro';
+import type { QueryResultRow } from 'pg';
 
 import { adminCopy } from '../src/copy/admin.ts';
 import { createSourceReportRoute } from '../src/pages/api/admin/reports/sources.ts';
@@ -31,6 +32,10 @@ import {
 } from '../src/server/admin/cli.ts';
 import { auditActions } from '../src/server/audit/actions.ts';
 import { DatabaseUnavailableError } from '../src/server/db/errors.ts';
+import type {
+  DatabaseConnection,
+  DatabasePool,
+} from '../src/server/db/pool.ts';
 import { withTransaction } from '../src/server/db/transaction.ts';
 import { utmConvention } from '../src/server/source-report/convention.ts';
 import {
@@ -78,20 +83,41 @@ test('the committed convention lists the ticket’s sources and media, and is va
       'press',
     ],
     utm_medium: ['social', 'email', 'referral', 'paid'],
+    utm_campaign: [],
   });
   assert.ok(Object.isFrozen(utmConvention));
   assert.ok(Object.isFrozen(utmConvention.utm_source));
+  assert.ok(Object.isFrozen(utmConvention.utm_campaign));
 });
 
 test('the convention’s validation refuses every malformed file with its reason', () => {
-  const valid = { utm_source: ['tiktok'], utm_medium: ['social'] };
+  const valid = {
+    utm_source: ['tiktok'],
+    utm_medium: ['social'],
+    utm_campaign: [],
+  };
   const redPaths: readonly [string, unknown, RegExp][] = [
     ['a list', [], /must be a JSON object/u],
     ['null', null, /must be a JSON object/u],
     [
+      'duplicate campaigns',
+      { ...valid, utm_campaign: ['test', 'test'] },
+      /utm_campaign lists "test" twice/u,
+    ],
+    [
+      'noncanonical campaign',
+      { ...valid, utm_campaign: ['Test_campaign'] },
+      /utm_campaign.*must be lower case/u,
+    ],
+    [
+      'reserved campaign',
+      { ...valid, utm_campaign: ['other'] },
+      /utm_campaign.*label the report prints itself/u,
+    ],
+    [
       'an unknown key',
-      { ...valid, utm_campaign: ['x'] },
-      /unknown key "utm_campaign"/u,
+      { ...valid, utm_content: ['x'] },
+      /unknown key "utm_content"/u,
     ],
     [
       'a missing list',
@@ -166,6 +192,7 @@ test('the convention’s validation refuses every malformed file with its reason
     utmConventionProblems({
       utm_source: ['a'.repeat(64), 'x2', 'a-b_c'],
       utm_medium: ['paid'],
+      utm_campaign: ['a'.repeat(64), 'launch-week'],
     }),
     [],
   );
@@ -349,7 +376,9 @@ async function survey(subscriberId: string, answered: boolean): Promise<void> {
 
 // Every visitor-supplied value planted in the seed that must never print,
 // compared case-insensitively.
+const personalCampaign = 'test-person-alex-example';
 const planted = [
+  personalCampaign,
   'someone',
   'example.com',
   'spring',
@@ -624,9 +653,11 @@ async function audits(): Promise<
   >;
 }
 
-function service() {
+const testConvention = { ...utmConvention, utm_campaign: ['launch-week'] };
+
+function service(convention = testConvention) {
   return createSourceReportService(fixture.app, {
-    convention: utmConvention,
+    convention,
     clock,
   });
 }
@@ -711,8 +742,18 @@ test('reconciliation against seeded data: every count matches, per source, mediu
   ]);
 });
 
-test('the unlisted-value red path: no planted value, email address or person ever reaches the output', async () => {
+test('the unlisted-value red path: no planted value, email address or person ever reaches the output', async (t) => {
   await seedOnce();
+  const plantedId = await signup({
+    at: '2027-03-07T10:00:00.000Z',
+    utm: { source: 'tiktok', medium: 'social', campaign: personalCampaign },
+  });
+  t.after(() =>
+    fixture.owner.execute({
+      text: 'DELETE FROM subscriber WHERE id=$1',
+      values: [plantedId],
+    }),
+  );
   const report = await service().report({
     from: '2027-03-01',
     to: '2027-03-31',
@@ -730,10 +771,19 @@ test('the unlisted-value red path: no planted value, email address or person eve
     assert.ok(
       row.campaign === sourceReportLabels.other ||
         row.campaign === sourceReportLabels.notSet ||
-        /^[a-z0-9-]{1,64}$/u.test(row.campaign),
+        testConvention.utm_campaign.includes(row.campaign),
       row.campaign,
     );
   }
+  assert.equal(
+    report.rows.find(
+      (row) =>
+        row.source === 'tiktok' &&
+        row.medium === 'social' &&
+        row.campaign === 'other',
+    )?.signups,
+    6,
+  );
   assertNothingPlanted(JSON.stringify(report), 'the report');
   // The HTTP body and the founder command's table and CSV print only what
   // the report holds.
@@ -753,6 +803,75 @@ test('the unlisted-value red path: no planted value, email address or person eve
   const csv = await command.complete(parsed, ['--csv']);
   assertNothingPlanted(table.join('\n'), 'the table');
   assertNothingPlanted(csv.join('\n'), 'the CSV');
+  assertNothingPlanted(JSON.stringify(await audits()), 'the audit log');
+});
+
+test('the report checks campaign membership again: a slug-shaped campaign the query let through is refused, unaudited, never printed', async () => {
+  await seedOnce();
+  // The real pool, except that the aggregate query answers with one group
+  // whose campaign is slug-shaped but unregistered, as a defect in the query's
+  // classification would.
+  const withGroup = (campaign: string): DatabasePool => ({
+    execute: (statement) => fixture.app.execute(statement),
+    readOne: (statement) => fixture.app.readOne(statement),
+    list: (statement, limit) => fixture.app.list(statement, limit),
+    close: async () => undefined,
+    async connect() {
+      const client = await fixture.app.connect();
+      return {
+        execute: (statement) => client.execute(statement),
+        readOne: (statement) => client.readOne(statement),
+        async list<Row extends QueryResultRow>(
+          statement: Parameters<DatabaseConnection['list']>[0],
+          limit: number,
+        ): Promise<readonly Row[]> {
+          if ('text' in statement && statement.text.includes('WITH signup AS'))
+            return [
+              {
+                without_utm: false,
+                signed_ref: null,
+                source: 'tiktok',
+                medium: 'social',
+                campaign,
+                signups: 1,
+                verified_signups: 1,
+                confirmed_referrals: 0,
+                first_survey_completions: 0,
+              },
+            ] as unknown as readonly Row[];
+          return client.list<Row>(statement, limit);
+        },
+        release: () => client.release(),
+      };
+    },
+  });
+  const range = { from: '2027-03-01', to: '2027-03-31', actor: 'founder:test' };
+  const before = (await audits()).length;
+
+  // The seam itself: a registered campaign is printed as itself.
+  const registered = await createSourceReportService(withGroup('launch-week'), {
+    convention: testConvention,
+    clock,
+  }).report(range);
+  assert.deepEqual(
+    registered.rows.map((row) => row.campaign),
+    ['launch-week'],
+  );
+  assert.equal((await audits()).length, before + 1);
+
+  const refused = await createSourceReportService(withGroup(personalCampaign), {
+    convention: testConvention,
+    clock,
+  })
+    .report(range)
+    .then(
+      (report) => JSON.stringify(report),
+      (error: unknown) => error,
+    );
+  assert.ok(refused instanceof Error, `the report printed ${String(refused)}`);
+  assert.ok(!(refused instanceof SourceReportRefusedError));
+  assertNothingPlanted(refused.message, 'the refusal');
+  assert.equal((await audits()).length, before + 1, 'the refusal is unaudited');
   assertNothingPlanted(JSON.stringify(await audits()), 'the audit log');
 });
 
@@ -922,6 +1041,13 @@ test('range bounds: the first and last instants count, the instants either side 
 test('the report is batch-capped: a range with more rows than one report prints is refused whole, and unaudited', async () => {
   await seedOnce();
   // Two no-UTM rows are always printed, so 1,998 campaigns fill the cap.
+  const capService = service({
+    ...utmConvention,
+    utm_campaign: Array.from(
+      { length: sourceReportMaximumRows - 1 },
+      (_, index) => 'c-' + (index + 1),
+    ),
+  });
   const campaigns = (day: string, first: number, last: number) =>
     fixture.owner.execute({
       text: `INSERT INTO subscriber (id, email, email_normalised, email_domain,
@@ -936,7 +1062,7 @@ test('the report is batch-capped: a range with more rows than one report prints 
       values: [day, `${day}T10:00:00Z`, first, last],
     });
   await campaigns('2027-08-01', 1, sourceReportMaximumRows - 2);
-  const full = await service().report({
+  const full = await capService.report({
     from: '2027-08-01',
     to: '2027-08-01',
     actor: 'founder:test',
@@ -952,7 +1078,7 @@ test('the report is batch-capped: a range with more rows than one report prints 
   );
   const before_ = (await audits()).length;
   await assert.rejects(
-    service().report({
+    capService.report({
       from: '2027-08-01',
       to: '2027-08-02',
       actor: 'founder:test',
@@ -962,6 +1088,24 @@ test('the report is batch-capped: a range with more rows than one report prints 
       error.refusal === 'too_many_rows',
   );
   assert.equal((await audits()).length, before_);
+  const handle = createSourceReportHandler(capService);
+  const long = await handle({
+    actor: 'founder:test',
+    url: new URL(
+      'https://valstara.com/api/admin/reports/sources?from=2027-08-01&to=2027-08-02',
+    ),
+  });
+  assert.equal(long.status, 400);
+  assert.doesNotMatch(await long.text(), /"rows"|c-1999/u);
+  assert.equal((await audits()).length, before_);
+  const retried = await handle({
+    actor: 'founder:test',
+    url: new URL(
+      'https://valstara.com/api/admin/reports/sources?from=2027-08-02&to=2027-08-02',
+    ),
+  });
+  assert.equal(retried.status, 200);
+  assert.equal((await retried.json()).row_count, 3);
 });
 
 // ── The route's shape ───────────────────────────────────────────────────────

@@ -8,6 +8,7 @@ import { once } from 'node:events';
 import { join } from 'node:path';
 import { finished } from 'node:stream/promises';
 
+import { assertCutoverEligible } from '../src/server/db/handoff.ts';
 import { createPool } from '../src/server/db/pool.ts';
 import {
   attributionExportFiles,
@@ -30,18 +31,21 @@ if (!databaseUrl) throw new Error('DATABASE_URL is required.');
 const output = argument('output');
 const actor = argument('actor');
 
-// `recursive: false` refuses an existing directory, so an earlier export is
-// never overwritten or mixed with this one.
-await mkdir(output, { recursive: false, mode: 0o700 });
-const streams = new Map<AttributionExportFile, WriteStream>(
-  attributionExportFiles.map((file) => [
-    file,
-    createWriteStream(join(output, file), { flags: 'wx', mode: 0o600 }),
-  ]),
-);
 const database = createPool(databaseUrl);
+const streams = new Map<AttributionExportFile, WriteStream>();
+let created = false;
 let completed = false;
 try {
+  await assertCutoverEligible(database);
+  // Refuse an existing directory, so an earlier export is never overwritten.
+  await mkdir(output, { recursive: false, mode: 0o700 });
+  created = true;
+  for (const file of attributionExportFiles) {
+    streams.set(
+      file,
+      createWriteStream(join(output, file), { flags: 'wx', mode: 0o600 }),
+    );
+  }
   const counts = await exportAttribution(
     database,
     actor,
@@ -61,7 +65,7 @@ try {
   completed = true;
   process.stdout.write(`${JSON.stringify(counts)}\n`);
 } finally {
-  if (!completed) {
+  if (created && !completed) {
     for (const stream of streams.values()) stream.destroy();
     await rm(output, { recursive: true, force: true });
   }

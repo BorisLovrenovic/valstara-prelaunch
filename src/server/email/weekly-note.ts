@@ -22,7 +22,8 @@ import {
 // Who receives the update is not decided here: queueing and dispatch keep the
 // E8-07 checks (docs/modules/email.md).
 
-export type WeeklyNoteLeftOutReason = 'changed' | 'missing' | 'invalid';
+export type WeeklyNoteLeftOutReason =
+  'changed' | 'missing' | 'invalid' | 'unreadable';
 
 export interface WeeklyNoteP3 {
   readonly isoWeek: string;
@@ -78,12 +79,13 @@ export function createWeeklyNoteService(
     isoWeek: string,
   ):
     | { readonly note: WeeklyNote | null }
-    | { readonly invalid: WeeklyNoteError } {
+    | { readonly reason: 'invalid' | 'unreadable' } {
     try {
       return { note: read(isoWeek) };
     } catch (error) {
-      if (error instanceof WeeklyNoteError) return { invalid: error };
-      throw error;
+      return {
+        reason: error instanceof WeeklyNoteError ? 'invalid' : 'unreadable',
+      };
     }
   }
 
@@ -91,12 +93,12 @@ export function createWeeklyNoteService(
     async atRunStart(isoWeek) {
       if (!(await enabled(dependencies.isEnabled))) return null;
       const current = deployed(isoWeek);
-      if ('invalid' in current) {
+      if ('reason' in current) {
         // The build check makes this a deploy defect; the update goes out
         // without the note rather than not at all.
         reportP3({
           isoWeek,
-          reason: 'invalid',
+          reason: current.reason,
           occurredAt: dependencies.clock(),
         });
         return null;
@@ -118,8 +120,8 @@ export function createWeeklyNoteService(
       if ('note' in current && current.note?.hash === run.note_hash)
         return current.note;
       const reason: WeeklyNoteLeftOutReason =
-        'invalid' in current
-          ? 'invalid'
+        'reason' in current
+          ? current.reason
           : current.note === null
             ? 'missing'
             : 'changed';

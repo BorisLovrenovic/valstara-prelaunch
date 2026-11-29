@@ -1,9 +1,11 @@
+import { isIP } from 'node:net';
+
 import { z } from 'astro/zod';
 
 import { trustLedgerMonthPattern } from './month.ts';
 
 // E11.8-01: one Trust Ledger entry, `src/content/trust-ledger/YYYY-MM.json`,
-// for Phase 1 (docs/features/trust-ledger.md#phase-1-pre-launch-december-2026--september-2027)
+// for Phase 1 (docs/features/trust-ledger.md#phase-1-pre-launch-december-2026-until-early-access)
 // and the three closing sections. Every object is strict, so a key the schema
 // does not name (a supplier's name, a price, revenue, a margin, a person) is
 // refused rather than ignored. Every figure is an exact count: a non-negative
@@ -30,6 +32,7 @@ export const buildProgressStatuses = ['done', 'in progress', 'next'] as const;
 const emailAddress = /[^\s@]+@[^\s@]+\.[^\s@]+/u;
 const webAddress = /(?:https?:\/\/|www\.)/iu;
 const ipv4Address = /(?:^|[^\d])(?:\d{1,3}\.){3}\d{1,3}(?!\d)/u;
+const addressCandidates = /[a-f0-9:.]+/giu;
 const markup = /[<>]/u;
 
 /** Why a piece of entry text is refused, or null when it is plain words. */
@@ -38,7 +41,17 @@ export function trustLedgerTextProblem(text: string): string | null {
   if (text === '') return 'is empty';
   if (/[\r\n\t]/u.test(text)) return 'spans more than one line';
   if (emailAddress.test(text)) return 'holds an email address';
-  if (ipv4Address.test(text)) return 'holds an IP address';
+  if (
+    ipv4Address.test(text) ||
+    (text.match(addressCandidates) ?? []).some((candidate) => {
+      const address = candidate.replace(/\.$/u, '');
+      return (
+        isIP(address) === 6 ||
+        (address.endsWith(':') && isIP(address.slice(0, -1)) === 6)
+      );
+    })
+  )
+    return 'holds an IP address';
   if (webAddress.test(text)) return 'holds a web address';
   if (markup.test(text)) return 'holds markup';
   if (text.includes('!')) return 'has an exclamation mark';

@@ -62,7 +62,7 @@ Each item is marked done, in progress or next. Done means it is finished and in 
 
 ### Launch status
 
-We say whether early access is on track for September 2027. If that changes, we say so here and give the reason.
+We report whether the giveaway awards are resolved and whether we have verified the handover to the store. We explain any delay to early access here.
 
 ---
 
@@ -70,7 +70,7 @@ We say whether early access is on track for September 2027. If that changes, we 
 
 ### Introduction
 
-This is our first entry. We take no orders until early access, so there are no deliveries, claims or refunds to report yet. Those figures start in September 2027.
+This is our first entry. We take no orders until early access, so there are no deliveries, claims or refunds to report yet. We will report those figures once early-access orders begin.
 
 ### Waitlist
 
@@ -120,7 +120,7 @@ None. This is our first entry.
 
 ### Launch status
 
-On track for early access in September 2027.
+Early access opens after the giveaway awards are resolved and we verify the handover to the store.
 
 ### What went wrong
 
@@ -132,7 +132,7 @@ Nothing yet. This is our first entry.
 
 ### Focus for next month
 
-- Building the store, where early access opens in September 2027.
+- Building the store and preparing to verify the handover.
 - Checking suppliers for any product we add to the launch list, so every launch product keeps verified supply.
 - Inviting creators to join the partner programme, and approving our first partners.
 

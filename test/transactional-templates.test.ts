@@ -46,7 +46,7 @@ const renderers = createTransactionalRenderers({
 test('a retained friend entitlement presents the perks without the erased partner code', () => {
   assert.equal(presentPartnerWelcomePerk(undefined), null);
   assert.deepEqual(presentPartnerWelcomePerk({ code: null, discount: 20 }), {
-    lead: 'Your partner referral gives you early access from September 2027 and 20% off your first order.',
+    lead: 'Your partner referral gives you wave 1 for early access and 20% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
     code: null,
     benefits: '',
   });
@@ -250,7 +250,7 @@ test('E8-03 verification begins with its purpose; E11.7-04 the milestone mail st
   );
   assert.ok(
     milestone.text.includes(
-      "You're in wave 1, with early access from September 2027, for reaching 3 confirmed referrals.",
+      "You're in wave 1 for reaching 3 confirmed referrals.",
     ),
   );
   for (const retired of [
@@ -275,7 +275,7 @@ test('E8-03 welcome and milestone use the same referral presentation as /me', as
       ],
       [memberStatusCopy.authenticated.confirmedReferrals, '4'],
       [memberStatusCopy.authenticated.rank, '4'],
-      [memberStatusCopy.authenticated.earlyAccess, 'Sep 2027'],
+      [memberStatusCopy.authenticated.earlyAccess, 'After handover'],
       [memberStatusCopy.authenticated.wave, 'wave-1'],
       [memberStatusCopy.authenticated.entries, '6'],
     ],

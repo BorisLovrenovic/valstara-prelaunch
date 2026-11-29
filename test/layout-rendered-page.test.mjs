@@ -9,6 +9,7 @@ import test, { after, before } from 'node:test';
 import { chromium } from 'playwright';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
+import { pricesPausedRetryAfterSeconds } from '../src/server/prices/route.ts';
 import {
   containerOwnerArguments,
   removeOrphanedContainers,
@@ -1085,6 +1086,24 @@ test('every header and footer link reaches a real route, and footer targets are 
       const response = await page.request.get(target.href, {
         maxRedirects: 0,
       });
+      if (target.pathname === '/prices') {
+        // This suite has no flag store, so flags take the lookup-failure
+        // fallback, where prices.pages reads off (D-092 Q1 B): /prices
+        // answers the documented paused response.
+        const headers = response.headers();
+        assert.equal(response.status(), 503, `${path}: ${href}`);
+        assert.equal(
+          headers['retry-after'],
+          String(pricesPausedRetryAfterSeconds),
+          `${path}: ${href} Retry-After`,
+        );
+        assert.equal(
+          headers['x-robots-tag'],
+          'noindex',
+          `${path}: ${href} noindex`,
+        );
+        continue;
+      }
       assert.equal(response.status(), 200, `${path}: ${href}`);
     }
     await context.close();

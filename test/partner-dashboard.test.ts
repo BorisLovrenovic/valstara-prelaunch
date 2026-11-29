@@ -11,7 +11,11 @@ import {
   createPartnerDashboardService,
   readPartnerSettings,
 } from '../src/server/partner/dashboard.ts';
-import { createPartnerDashboardRecovery } from '../src/server/partner/dashboard-recovery.ts';
+import {
+  createPartnerDashboardRecovery,
+  createPartnerRecoveryProcessor,
+} from '../src/server/partner/dashboard-recovery.ts';
+import { createPartnerIntakeJob } from '../src/server/partner/intake.ts';
 import { createPartnerLeaderboardJob } from '../src/server/partner/leaderboard.ts';
 import { presentPartnerDashboard } from '../src/server/partner/dashboard-presentation.ts';
 import { createPartnerApplicationPurgeJob } from '../src/server/partner/retention.ts';
@@ -70,7 +74,19 @@ function scenario() {
   const clock = () => current;
   const isEnabled = async () => enabled;
   const calls: string[] = [];
-  const delays: number[] = [];
+  let monotonic = 0;
+  let membershipChecks = 0;
+  const recovery = createPartnerRecoveryProcessor(fixture.app, clock, secret);
+  const job = createPartnerIntakeJob(fixture.app, {
+    clock,
+    isEnabled,
+    application: async () => assert.fail('unexpected application work'),
+    recovery: async (connection, intake) => {
+      membershipChecks += 1;
+      await recovery(connection, intake);
+    },
+    reportFailure: async () => assert.fail('unexpected recovery failure'),
+  });
   const dashboard = createPartnerDashboardService(fixture.app, {
     clock,
     isEnabled,
@@ -85,7 +101,7 @@ function scenario() {
     },
     async verifyTurnstile(token) {
       calls.push('challenge');
-      return token === 'valid'
+      return token.startsWith('valid')
         ? 'verified'
         : token === 'unavailable'
           ? 'unavailable'
@@ -95,15 +111,18 @@ function scenario() {
       calls.push('prefix');
       return address;
     },
+    monotonicClock: () => monotonic,
     async sleep(ms) {
-      delays.push(ms);
+      monotonic += ms;
     },
   });
   return {
     dashboard,
     recover,
     calls,
-    delays,
+    job,
+    elapsed: () => monotonic,
+    membershipChecks: () => membershipChecks,
     clock,
     advance(ms: number) {
       current = new Date(current.getTime() + ms);
@@ -136,6 +155,7 @@ async function requestLink(
     await state.recover(recoveryForm(partner.email), prefix),
     'accepted',
   );
+  await state.job.run();
   const link = await currentLink(partner);
   assert.ok(link);
   return { ...link, bearer: deriveEmailToken(link.id, secret) };
@@ -278,6 +298,7 @@ test('active and paused partners can recover, read and save; termination ends al
       'terminated',
     ),
   );
+  await state.job.run();
   assert.equal(await currentLink(partner), null);
   assert.deepEqual(
     await fixture.owner.readOne({
@@ -419,26 +440,41 @@ test('Turnstile runs before flag, rate and normalisation; address and IP limits 
   );
   assert.deepEqual(state.calls, ['challenge']);
   assert.equal(await currentLink(partner), null);
-  const before = state.delays.length;
+  const before = state.elapsed();
   const first = await state.recover(
     recoveryForm('D.A.S.H.LIMIT+test@gmail.com'),
     'prefix-a',
   );
+  const firstElapsed = state.elapsed() - before;
   const second = await state.recover(
     recoveryForm('unknown-dash@example.test'),
     'prefix-a',
   );
   assert.equal(first, 'accepted');
   assert.equal(second, first);
-  assert.deepEqual(state.delays.slice(before), [500, 500]);
-  assert.ok(await currentLink(partner));
+  assert.equal(firstElapsed, 500);
+  assert.equal(state.elapsed() - before - firstElapsed, firstElapsed);
+  assert.equal(state.membershipChecks(), 0);
+  assert.equal(await currentLink(partner), null);
+  await state.job.run();
+  const link = await currentLink(partner);
+  assert.ok(link);
   assert.equal(
-    await state.recover(recoveryForm(partner.email), 'prefix-b'),
+    await state.recover(recoveryForm(partner.email), 'dedup-prefix'),
+    'accepted',
+  );
+  await state.job.run();
+  assert.equal((await currentLink(partner))?.id, link.id);
+  assert.equal(
+    await state.recover(
+      recoveryForm(partner.email, 'valid-new-partner'),
+      'prefix-b',
+    ),
     'rate_limited',
   );
   assert.equal(
     await state.recover(
-      recoveryForm('unknown-dash+another@example.test'),
+      recoveryForm('unknown-dash+another@example.test', 'valid-new-unknown'),
       'prefix-b',
     ),
     'rate_limited',
@@ -462,6 +498,7 @@ test('Turnstile runs before flag, rate and normalisation; address and IP limits 
     await state.recover(recoveryForm('malformed'), 'prefix-b'),
     'invalid_email',
   );
+  await state.job.run();
 });
 
 test('unavailable Turnstile applies a strict bucket and flags eligible recovery; suppression is rechecked at dispatch', async () => {
@@ -486,6 +523,7 @@ test('unavailable Turnstile applies a strict bucket and flags eligible recovery;
     ),
     'rate_limited',
   );
+  await state.job.run();
   assert.deepEqual(
     await fixture.owner.readOne({
       text: "SELECT count(*)::int FROM fraud_flag WHERE subscriber_id = $1 AND kind = 'challenge_timeout'",
@@ -503,6 +541,7 @@ test('unavailable Turnstile applies a strict bucket and flags eligible recovery;
     await state.recover(recoveryForm(suppressed.email), 'ordinary'),
     'accepted',
   );
+  await state.job.run();
   assert.equal(await currentLink(suppressed), null);
 
   const sent: string[] = [];

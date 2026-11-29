@@ -951,6 +951,18 @@ if (
 ) {
   if (process.argv.includes('--check')) await checkSeoBuild(projectRoot, true);
   else if (process.argv.includes('--sitemap')) {
+    const pendingBuildFile = 'data/price-index/.pending-build.json';
+    const interrupted = await access(join(projectRoot, pendingBuildFile)).then(
+      () => true,
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === 'ENOENT') return false;
+        throw error;
+      },
+    );
+    if (interrupted)
+      throw new Error(
+        `${pendingBuildFile}: finish the interrupted price build before building the site.`,
+      );
     await generateSitemap();
     const { rendered, reused } = await generateOpenGraphImages();
     console.log(

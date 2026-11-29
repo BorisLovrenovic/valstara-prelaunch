@@ -185,7 +185,10 @@ test('an unregistered key throws without consulting the database', async () => {
   assert.equal(repository.readCount, 0);
 });
 
-test('a database lookup failure returns every code-declared default', async () => {
+// Founder decision 2026-11-29 (E11.6-10, D-092 Q1 B): prices.pages is the one
+// named exception to ADR-023's lookup-failure default, so a price pause set
+// during an incident survives a database outage.
+test('a database lookup failure returns every code-declared default except prices.pages, which pauses the price pages', async () => {
   const repository: CampaignFlagRepository = {
     async list() {
       throw new DatabaseUnavailableError(new Error('database stopped'));
@@ -199,10 +202,12 @@ test('a database lookup failure returns every code-declared default', async () =
   assert.deepEqual(
     await service.list(),
     campaignFlagKeys.map((key) => ({
-      enabled: campaignFlagRegistry[key],
+      enabled: key === 'prices.pages' ? false : campaignFlagRegistry[key],
       key,
     })),
   );
+  assert.equal(campaignFlagRegistry['prices.pages'], true);
+  assert.equal(await service.isEnabled('prices.pages'), false);
 });
 
 test('set invalidates the local cache immediately and records the supplied actor', async () => {

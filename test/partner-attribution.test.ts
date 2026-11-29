@@ -172,6 +172,7 @@ test('short links reach signed capture only for live partner codes; pause preser
   await review.contractSigned(partner.id, contract, actor);
   const location = await destination(partner.code.toLowerCase());
   assert.equal(location, '/?ref=' + partner.code);
+  assert.equal(await destination(personalCode), '/');
   const signed = capture.signRef(
     capture.capture(new URL(location!, 'https://valstara.com')),
   );

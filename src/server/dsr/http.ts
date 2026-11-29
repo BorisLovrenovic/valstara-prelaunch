@@ -136,7 +136,10 @@ export function createDsrService(
     let streaming = false;
     try {
       await connection.execute({
-        text: 'BEGIN ISOLATION LEVEL REPEATABLE READ',
+        text:
+          operation === 'export'
+            ? 'BEGIN ISOLATION LEVEL REPEATABLE READ'
+            : 'BEGIN',
       });
       const consumed = await createVerificationService(connection, {
         clock: deps.clock,

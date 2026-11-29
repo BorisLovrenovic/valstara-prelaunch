@@ -741,12 +741,26 @@ test('one email per partner per announcement across a restart, a repeat run and 
       queue: async (input, connection) => {
         calls += 1;
         if (calls > 1) throw new Error('process stopped');
+        const evidence = await connection.readOne<{ actor: string }>({
+          text: "SELECT actor FROM audit_log WHERE action='partner.announcement_queued' AND detail->>'announcement_id'=$1",
+          values: [id],
+        });
+        assert.deepEqual(evidence, { actor });
         return service.queue(input, connection);
       },
     }).run({ id, dryRun: false, actor }),
     /process stopped/u,
   );
   assert.equal((await announcementRows(id)).length, 1);
+  const evidence = await fixture.owner.readOne<{
+    actor: string;
+    subject_id: string;
+  }>({
+    text: "SELECT actor, subject_id FROM audit_log WHERE action='partner.announcement_queued' AND detail->>'announcement_id'=$1",
+    values: [id],
+  });
+  assert.equal(evidence?.actor, actor);
+  assert.ok(partners.some((partner) => partner.id === evidence?.subject_id));
 
   // A new run after the restart queues only the partners still due.
   assert.deepEqual(await announcer().run({ id, dryRun: false, actor }), {

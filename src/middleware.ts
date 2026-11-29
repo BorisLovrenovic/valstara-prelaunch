@@ -43,6 +43,14 @@ function requestOrigin(protocol: string, host: string | null): string | null {
   }
 }
 
+// These native forms protect emailed links with no-referrer. Fetch Metadata
+// distinguishes a same-origin navigation from a sandbox or cross-site form.
+const privateNativeFormPaths = new Set([
+  '/partners/apply',
+  '/dsr',
+  '/giveaway/award',
+]);
+
 export const onRequest = defineMiddleware(async (context, next) => {
   if (!context.isPrerendered) ensureMaintenanceWatchdog();
   const method = context.request.method;
@@ -76,8 +84,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
           expected !== null &&
           origin === 'null' &&
           method === 'POST' &&
-          context.url.pathname === '/partners/dashboard' &&
-          headers.get('sec-fetch-site') === 'same-origin'
+          headers.get('sec-fetch-site') === 'same-origin' &&
+          (context.url.pathname === '/partners/dashboard' ||
+            (privateNativeFormPaths.has(staticPath) &&
+              headers.get('sec-fetch-mode') === 'navigate' &&
+              headers.get('sec-fetch-dest') === 'document'))
         )
       ) {
         return new Response(securityCopy.crossSiteForm, { status: 403 });

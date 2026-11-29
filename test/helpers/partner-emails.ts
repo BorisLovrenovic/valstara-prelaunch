@@ -26,6 +26,7 @@ import {
   partnerDigestTemplate,
   partnerInviteTemplate,
 } from '../../src/server/partner/config.ts';
+import { partnerIntakeJob } from '../../src/server/partner/intake-job.ts';
 import { createPartnerDashboardRecovery } from '../../src/server/partner/dashboard-recovery.ts';
 import {
   partnerDigestData,
@@ -151,6 +152,9 @@ export async function queueRemainingTemplates(
     })(form, '203.0.113.7'),
     'accepted',
   );
+  await partnerIntakeJob(database, clock, async () =>
+    assert.fail('partner intake failed'),
+  ).run();
   // The milestone email: its renderer is registered and changed by E11.7-04,
   // although no code has queued it since E11.7-03 retired the tiers.
   const member = await one<{ id: string }>(

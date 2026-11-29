@@ -1,12 +1,15 @@
-import { mkdir } from 'node:fs/promises';
-import { join, relative, resolve } from 'node:path';
+import { open, unlink } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
 import { MergeError } from '../pipeline/index.ts';
 import { generatedPages, publishedUrlsFor } from '../publish/pages.ts';
 import {
+  buildCoverageReport,
   buildRunLog,
   formatSummary,
   runFigures,
+  renderCoverageMarkdown,
+  serialiseCoverageReport,
   serialiseRunLog,
 } from '../reports/index.ts';
 import { changesFile, type ChangeEntry } from '../schema/changes.ts';
@@ -14,12 +17,12 @@ import {
   publishedUrlsFile,
   type PublishedUrl,
 } from '../schema/published-urls.ts';
-import { runLogDirectory } from '../schema/run-files.ts';
-import { writeFileAtomic } from '../storage/atomic-write.ts';
-import { appendChanges } from '../storage/changes-file.ts';
-import { createJsonFileStore } from '../storage/json-file-store.ts';
+import { serialisePriceIndexFile } from '../storage/serialise.ts';
 import {
-  appendPublishedUrls,
+  createJsonFileStore,
+  maxSnapshotsPerDate,
+} from '../storage/json-file-store.ts';
+import {
   newPublishedUrls,
   readPublishedUrls,
 } from '../storage/published-urls-file.ts';
@@ -31,13 +34,17 @@ import {
   rawRootOf,
   readDataInputs,
 } from './run-files.ts';
-import { writeCoverageReport } from './report.ts';
+import {
+  finishBuildPaths,
+  publishPendingBuild,
+  readPendingBuild,
+  recordPendingBuild,
+  type BuildGeneration,
+} from './build-generation.ts';
 import {
   formatIssues,
-  latestFile,
   loadConfig,
   priceIndexDataDirectory,
-  snapshotsDirectory,
   validateDataFiles,
 } from './validate.ts';
 
@@ -106,6 +113,36 @@ export async function runBuildData(
     return buildDataExitCodes.refused;
   }
 
+  const lockPath = resolve(io.root, '.price-index-build.lock');
+  let lock;
+  try {
+    lock = await open(lockPath, 'wx');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    io.stderr(
+      'price-index build-data: another build owns the workspace. If it was interrupted, follow the build-data recovery procedure.\n',
+    );
+    return buildDataExitCodes.refused;
+  }
+  try {
+    await lock.writeFile(`${process.pid}\n`);
+    return await buildLocked(io, fail);
+  } finally {
+    await lock.close();
+    await unlink(lockPath);
+  }
+}
+
+async function buildLocked(io: BuildDataIo, fail: (message: string) => number) {
+  const pending = await readPendingBuild(io.root);
+  if (pending !== null) {
+    await publishPendingBuild(io.root, pending);
+    io.stdout(
+      `price-index build-data: completed interrupted run ${pending.runId}.\n`,
+    );
+    return buildDataExitCodes.done;
+  }
+
   const { config, settings, issues } = await loadConfig(io.root);
   if (config === undefined || settings === undefined || issues.length > 0) {
     return fail(`the configuration is invalid\n${formatIssues(issues)}`);
@@ -159,29 +196,25 @@ export async function runBuildData(
     throw error;
   }
 
-  // Everything is valid; only now is anything written. The changes first,
-  // then the newly published URLs, then latest.json, then its snapshot, then
-  // the run log that names the snapshot.
-  await appendChanges(resolve(io.root, changesFile), changes);
-  await appendPublishedUrls(resolve(io.root, publishedUrlsFile), publishedUrls);
   const store = createJsonFileStore({
     directory: resolve(io.root, priceIndexDataDirectory),
   });
-  await store.writeLatest(merged);
-  const snapshot = await store.writeSnapshot(
-    merged,
-    merged.built_at.slice(0, 10),
+  const date = merged.built_at.slice(0, 10);
+  const taken = (await store.listSnapshots()).filter(
+    (snapshot) => snapshot.date === date,
   );
+  const sequence =
+    Math.max(0, ...taken.map((snapshot) => snapshot.sequence)) + 1;
+  if (sequence > maxSnapshotsPerDate)
+    return fail('the snapshot sequence is exhausted');
+  const snapshot = `${date}${sequence === 1 ? '' : `-${sequence}`}.json`;
   const log = buildRunLog({
     observations,
     latest: merged,
-    snapshot: snapshot.name,
+    snapshot,
     changed: changes.length,
   });
-  const runLogPath = resolve(io.root, runLogDirectory, `${log.run_id}.json`);
-  await mkdir(resolve(io.root, runLogDirectory), { recursive: true });
-  await writeFileAtomic(runLogPath, serialiseRunLog(log), { mode: 'replace' });
-  const coverageReport = await writeCoverageReport(io.root, {
+  const coverage = buildCoverageReport({
     kind: 'final',
     observations,
     latest: merged,
@@ -190,6 +223,20 @@ export async function runBuildData(
     markets: config.markets,
     spotChecks: settings.reports.spot_checks,
   });
+  const generation: BuildGeneration = {
+    runId: log.run_id,
+    date,
+    snapshot,
+    latest: serialisePriceIndexFile(merged),
+    runLog: serialiseRunLog(log),
+    coverageJson: serialiseCoverageReport(coverage),
+    coverageMarkdown: renderCoverageMarkdown(coverage),
+    changes,
+    publishedUrls,
+  };
+  await recordPendingBuild(io.root, generation);
+  await publishPendingBuild(io.root, generation);
+  const paths = finishBuildPaths(generation);
 
   const partial =
     observations.fetch_status === 'completed'
@@ -203,10 +250,11 @@ export async function runBuildData(
       reports: [
         ...(changes.length === 0 ? [] : [changesFile]),
         ...(publishedUrls.length === 0 ? [] : [publishedUrlsFile]),
-        latestFile,
-        join(snapshotsDirectory, snapshot.name),
-        relative(io.root, runLogPath),
-        ...coverageReport,
+        paths.latest,
+        paths.snapshot,
+        paths.runLog,
+        paths.markdown,
+        paths.json,
       ],
     }) + partial,
   );

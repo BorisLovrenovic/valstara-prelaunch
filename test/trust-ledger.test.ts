@@ -7,7 +7,7 @@
 // test/trust-ledger-browser.test.mjs.
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   copyFile,
   mkdir,
@@ -156,7 +156,17 @@ test('the schema holds P11 Part 2 word for word, and the page view renders every
   const rendered = viewText(view);
   const partTwo = await partTwoLines();
   // Every P11 heading is a section, in P11's order.
-  assert.deepEqual(rendered.headings, partTwo.headings);
+  const headings = [...partTwo.headings];
+  headings.splice(
+    headings.indexOf('Launch status'),
+    0,
+    'Changes to how we count',
+  );
+  assert.deepEqual(rendered.headings, headings);
+  const announcement =
+    'We now report what must happen before early access opens, so readers can see what is ready and what is still pending.';
+  assert.deepEqual(entry.howWeCountChanges, [announcement]);
+  assert.ok(rendered.lines.includes(announcement));
   assert.equal(partTwo.lines.length, 33);
   for (const line of partTwo.lines)
     assert.ok(rendered.lines.includes(line), `P11 Part 2 renders: ${line}`);
@@ -168,6 +178,7 @@ test('the schema holds P11 Part 2 word for word, and the page view renders every
       'Total: 1,287',
       'New this month: 1,287',
       'Joined through a referral: 412 of 1,287',
+      'We now report what must happen before early access opens, so readers can see what is ready and what is still pending.',
     ],
   );
 });
@@ -466,6 +477,7 @@ test('an entry file must be named for its own month, and any problem invalidates
 
 test('ordering and archive: every entry renders, newest first, each with its sections in the fixed order', async () => {
   const december = await fixtureEntry('2026-12');
+  delete december.howWeCountChanges; // This case also exercises the entry with no definition change.
   const january = await fixtureEntry('2027-01');
   const november: Record<string, unknown> = {
     ...clone(december),
@@ -727,7 +739,39 @@ test('an entry that fails its schema fails the build: the check runs before ever
       join(fixtureDirectory, '2026-12.json'),
       join(folder, '2026-12.json'),
     );
+    await mkdir(join(root, 'config'));
+    const reviewPath = join(root, 'config/trust-ledger-privacy-reviews.json');
+    await writeFile(reviewPath, '{}');
+    await assert.rejects(
+      run(tsx, [script], { cwd: root }),
+      /missing privacy review for these exact bytes/u,
+    );
+    const entryPath = join(folder, '2026-12.json');
+    const safe = await readFile(entryPath, 'utf8');
+    await writeFile(
+      reviewPath,
+      JSON.stringify({
+        '2026-12.json': {
+          reviewed_by: 'fixture-reviewer',
+          sha256: createHash('sha256').update(safe).digest('hex'),
+        },
+      }),
+    );
     await run(tsx, [script], { cwd: root });
+    const changed = JSON.parse(safe);
+    changed.launchStatus = ['A named person, Alex Example, contributed.'];
+    await writeFile(entryPath, JSON.stringify(changed));
+    await assert.rejects(
+      run(tsx, [script], { cwd: root }),
+      /missing privacy review for these exact bytes/u,
+    );
+    changed.launchStatus = ['The address was [2001:db8::9].'];
+    await writeFile(entryPath, JSON.stringify(changed));
+    await assert.rejects(
+      run(tsx, [script], { cwd: root }),
+      /holds an IP address/u,
+    );
+    await writeFile(entryPath, safe);
     const broken = await fixtureEntry('2027-01');
     broken.launchStatus = [];
     await writeFile(join(folder, '2027-01.json'), JSON.stringify(broken));
@@ -1401,6 +1445,66 @@ test('admin authentication and audit: the route and the draft command are refuse
     '2026-11.json',
     '2026-12.json',
   ]);
+});
+
+test('an interrupted draft publish leaves no visible entry and a retry writes the whole draft', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'valstara-ledger-interrupted-'));
+  try {
+    const directory = join(root, 'ledger');
+    const loader = `data:text/javascript,${encodeURIComponent(
+      "import fs from 'node:fs/promises'; import { syncBuiltinESMExports } from 'node:module'; fs.link=()=>process.exit(86); syncBuiltinESMExports();",
+    )}`;
+    const body = {
+      month: '2026-12',
+      counted_at: '2026-12-23T12:00:00.000Z',
+      verified_total: 40,
+      verified_in_month: 12,
+      verified_in_month_through_referral: 4,
+    };
+    const program = `
+      import { trustLedgerCommands } from './src/server/trust-ledger/cli.ts';
+      await trustLedgerCommands(process.argv[1])['trust-ledger draft']
+        .complete(${JSON.stringify(body)}, ['--month', '2026-12']);
+    `;
+    await assert.rejects(
+      run(process.execPath, [
+        '--import',
+        loader,
+        '--input-type=module',
+        '--eval',
+        program,
+        directory,
+      ]),
+      { code: 86 },
+    );
+    assert.deepEqual(await readdir(directory), []);
+    await run(process.execPath, [
+      '--input-type=module',
+      '--eval',
+      program,
+      directory,
+    ]);
+    const draft = JSON.parse(
+      await readFile(join(directory, '2026-12.json'), 'utf8'),
+    );
+    assert.deepEqual(draft.waitlist, {
+      countedOn: '2026-12-23',
+      total: 40,
+      newThisMonth: 12,
+      joinedThroughReferral: 4,
+    });
+    await assert.rejects(
+      run(process.execPath, [
+        '--input-type=module',
+        '--eval',
+        program,
+        directory,
+      ]),
+      /already exists/u,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('the draft command loads under plain Node, as the founder runs it', async () => {

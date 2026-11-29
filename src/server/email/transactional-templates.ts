@@ -83,6 +83,7 @@ function referralFacts(status: ReferralStatus): readonly string[] {
     ...view.fields.map(({ label, value }) => `${label}: ${value}`),
     view.ladder.line,
     view.earlyAccess.line,
+    view.earlyAccess.timing,
   ];
 }
 

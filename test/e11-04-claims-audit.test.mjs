@@ -434,7 +434,7 @@ test('every showcase entry matches a current P8 confirmation and the landing pag
 });
 
 test('E11.5-12: every rendered reward figure matches the referral configuration and its documented source', async () => {
-  const { couponLadder, waveOneReferralThreshold, waveOneEarlyAccessMonth } =
+  const { couponLadder, waveOneReferralThreshold } =
     await import('../src/server/referral/config.ts');
   const { landingLadder, ladderProgress } =
     await import('../src/server/referral/ladder-presentation.ts');
@@ -476,7 +476,6 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
   // E11.7-04 (D-047): the landing card states the coupon ladder and wave 1
   // from the same configuration, and nothing states the retired tier.
   assert.equal(waveOneReferralThreshold, 3);
-  assert.equal(waveOneEarlyAccessMonth, '2027-09');
 
   const { body } = await renderLanding();
   // What a reader sees: the page's text, without its styles and scripts,
@@ -485,10 +484,19 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
     .replace(/<(style|script)\b[\s\S]*?<\/\1>/gu, ' ')
     .replace(/<[^>]+>/gu, ' ')
     .replace(/\s+/gu, ' ');
+  assert.ok(
+    visible.includes(
+      'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    ),
+  );
+  assert.doesNotMatch(
+    visible,
+    /early access (?:opens |starts )?(?:in|from|on) [^.!?]*2027/iu,
+  );
   const ladder = landingLadder();
   assert.equal(
     ladder.sentence,
-    `${first} confirmed referrals → early access in September 2027 and a ${couponLadder.stepPercent}% coupon`,
+    `${first} confirmed referrals → wave 1 for early access and a ${couponLadder.stepPercent}% coupon`,
   );
   for (const sentence of [
     ladder.sentence,

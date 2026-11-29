@@ -120,19 +120,24 @@ async function runWindows(command, args) {
  * null. On WSL it fails loudly rather than guess, because a port Windows holds
  * leaves the browser container unable to reach the server.
  */
-export async function windowsPortView() {
-  if (!isWsl()) return null;
+export async function windowsPortView({
+  wsl = isWsl(),
+  run = runWindows,
+} = {}) {
+  if (!wsl) return null;
   try {
-    const [excluded, listening] = await Promise.all([
-      runWindows('netsh.exe', [
-        'interface',
-        'ipv4',
-        'show',
-        'excludedportrange',
-        'protocol=tcp',
-      ]),
-      runWindows('netstat.exe', ['-ano']),
+    // One WSL interop launch for the two authoritative Windows inventories.
+    // The separator appears only after netsh exits successfully.
+    const separator = 'VALSTARA_LISTENING_PORTS';
+    const inventory = await run('cmd.exe', [
+      '/d',
+      '/c',
+      `netsh.exe interface ipv4 show excludedportrange protocol=tcp && echo ${separator} && netstat.exe -ano`,
     ]);
+    const sections = inventory.split(separator);
+    if (sections.length !== 2)
+      throw new Error('Windows returned an incomplete port inventory.');
+    const [excluded, listening] = sections;
     const ranges = parseExcludedPortRanges(excluded);
     const ports = parseListeningPorts(listening);
     return (port) =>

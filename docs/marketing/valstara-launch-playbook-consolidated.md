@@ -38,29 +38,30 @@ These are decided or built. A marketing action that contradicts one of them is w
 
 ## 0.2 Timeline
 
-**Decided (founder, 22 Nov 2026):** **early access on 1 September 2027** and **public launch on 1 October 2027**. These replace the earlier early-July and early-September dates in the plan, the partner-programme spec, the growth decisions and the site configuration. Wave 1's early-access month is September 2027, and coupons expire on 1 October 2032.
+**Timing (D-088 and D-089, 28 Nov 2026).** Early access opens after the giveaway awards are resolved and we verify the handover to the store. The published giveaway dates and all response windows still apply. Public launch remains scheduled for 1 October 2027. If the award or cutover timetable puts that date at risk, return to the founder for a launch-date decision. Coupons expire five years after public launch.
 
 | Date | Event |
 |---|---|
-| Now → 1 Sep 2027 | Pre-launch campaign: waitlist, referrals, giveaway, partner programme |
+| Now → verified store handover | Pre-launch campaign: waitlist, referrals, giveaway, partner programme |
 | **December 2026 (planned)** | The pre-launch website goes live. First Trust Ledger entry (3.6) |
 | **1 Oct 2026, or the day the waitlist goes live if later** | Giveaway entries open (in practice, at go-live) |
 | April–June 2027 | Most active partner recruiting. Partner email ramps up from about April |
 | July–August 2027 | Latest useful window for creator content (it must land before early access) |
 | **31 Aug 2027, 23:59:59 UTC** | Giveaway entries close (decided 24 Nov 2026; published in rules revision `VAL-GW-LAUNCH-20261126-r1`, E11.8-05) |
-| **1 Sep 2027** | Giveaway draw. **Early access** opens on the main platform for wave 1. First real orders. Pre-launch partner commission starts, and the post-launch partner competition opens |
+| **1 Sep 2027** | Giveaway draw. Keep the award flow open through the full response windows |
+| **After awards and verified handover** | Wave 1 early access opens. Commission starts with eligible orders |
 | **1 Oct 2027** | **Public launch.** Main student-ambassador push in the first weeks of the academic year |
 | 31 Dec 2027 | Post-launch partner competition closes |
-| **1 Oct 2028** | The pre-launch 10% commission window ends (0.4) |
+| **One year after public launch** | The pre-launch 10% commission window ends (0.4) |
 
 **Where the build stands today (25 Nov 2026):** the site is built and audited locally. The partner programme (Epic E11.7) is almost done: tickets 01–15 are merged (the `/partners` page and application, founder review, `/r/{CODE}`, retroactive attribution, the typed code, the dashboard, the leaderboard, the asset kit and welcome email, the auto-invite, the digest, the export, and the audit with founder sign-off), and 16 (partner announcements) is to do. Epic E11.8 follows, then GATE-8. **Production bring-up (Epic E12) has not started, so the site is not live yet.** Going live in December 2026 needs, in order: the production server (P6), Epic E12 through E12-07, and the four seed mailboxes (P7). Marketing that sends people to valstara.com must not start before E12-07 passes. The giveaway cannot open until the paid Resend and Brevo plans are bought (P5); Brevo's paid plan is not yet purchased.
 
-**Public timing copy (founder, 28 Nov 2026):** the site's FAQ and About page say *"Early access opens on 1 September 2027, and the public launch is on 1 October 2027."* Use those two dates, or "early access in September 2027" and "public launch in October 2027" where space is tight. Never as a countdown.
+**Public timing copy (D-090, 29 Nov 2026).** The site's FAQ and About page say *"Early access opens after the giveaway awards are resolved and we verify the handover to the store. The public launch is on 1 October 2027."* Never name an early-access date, and never use a countdown.
 
 ## 0.3 What a member gets (decided 17 Nov 2026; on the site since E11.7-04)
 
 - **Joining:** email only, with a separate, **unticked** marketing opt-in. **No country is asked.** The site says "Open to people aged 18 and over." **The founder decided on 24 Nov 2026 to open the waitlist to people aged 13 and over, with the giveaway for people aged 18 and over only**: the marketing box becomes 16 or over, a separate unticked 18+ box is needed to enter the giveaway, and a lawyer reviews the wording first (P12). It is ticket E11.8-06, not built yet. Double opt-in: **nothing counts until the address is verified.**
-- **Early access (wave 1, 1 Sep 2027):**
+- **Early access qualification (wave 1):**
   - the **first 1,000 verified members**, by signup order, whatever their referrals; that place is never lost;
   - after them, **any member with 3 or more confirmed, non-voided referrals**;
   - **every active partner**;
@@ -90,10 +91,10 @@ These are decided or built. A marketing action that contradicts one of them is w
 
 | | All partners |
 |---|---|
-| **Commission: pre-launch terms** (founder, 21 Nov 2026) | **10% of order value, on all products**, for customers referred **during the pre-launch campaign** only. It counts every order those customers place **from early access (1 Sep 2027) until one year after public launch (1 Oct 2028)**. After that window, the customer is no longer attributed to the partner under these terms. Paid by the main platform. **Nothing is earned before real orders exist** |
+| **Commission: pre-launch terms** (founder, 21 Nov 2026) | **10% of order value, on all products**, for customers referred **during the pre-launch campaign** only. It counts every order those customers place **from eligible early-access orders after verified handover until one year after public launch**. After that window, the customer is no longer attributed to the partner under these terms. Paid by the main platform. **Nothing is earned before real orders exist** |
 | **After public launch** (founder, 24 Nov 2026) | This pre-launch partner programme ends, and two separate things replace it on the main platform. **Partners** (creators, influencers and community owners) get terms **agreed case by case**, by their size and what they ask for. **Affiliates** join a separate, more comprehensive **affiliate system** with the same rates for every affiliate, possibly on a ladder they climb. Customers a pre-launch partner refers after public launch fall under whichever of these the partner then has. A customer whose pre-launch window has ended can be referred again only under those terms. Neither is decided in this repository |
 | **Levels** | **One only.** No commission for recruiting other partners |
-| **Founding terms** | The 10% applies only to partners accepted during the pre-launch campaign, and only to the customers they referred in it. **It is not a lifetime rate lock.** **The founding rate lock lasts one year** (founder, 22 Nov 2026): orders until 1 Oct 2028. This replaced "the life of the programme" in the plan, the spec and the growth decisions |
+| **Founding terms** | The 10% applies only to partners accepted during the pre-launch campaign, and only to the customers they referred in it. **It is not a lifetime rate lock.** **The founding rate lock lasts one year** (founder, 22 Nov 2026): orders through one year after public launch. This replaced "the life of the programme" in the plan, the spec and the growth decisions |
 | **Contract** | Every partner signs a short, plain-English contract, sent by the founder through **signfree.io**. Recording the signature (`contract-signed`) activates the partner: the code and `/r/{CODE}` go live and retroactive attribution runs. While `partners.enabled` is off, the signature is recorded and activation waits until it is on |
 | **Own perks** | Wave 1 early access while active, and the same coupon ladder as members. **No $5 credit** (they earn commission instead) |
 | **Link and code** | A code they choose (4–16 letters and digits, e.g. MAYA), checked for uniqueness and against a blocklist of brand, provider and reserved words. A **permanent** link `valstara.com/r/{CODE}` that keeps working after the main platform launches, plus server-generated QR codes (PNG and SVG) |
@@ -107,7 +108,7 @@ These are decided or built. A marketing action that contradicts one of them is w
 
 **What the programme deliberately does not do before launch:** calculate commission or earnings, pay out, take payout or tax details, track orders, offer sub-IDs, deep links, UTM builders or click analytics, or run pre-launch partner competitions (dropped: signups are too easy to fake).
 
-**A post-launch partner competition** runs on the main platform from **1 September 2027 (early access) to 31 December 2027** (founder, 21 Nov 2026). It is ranked on real referred order value after refunds, with prizes for the top 3 and a bonus for everyone who passes a set amount. **Announce it before launch so it motivates partners now.** Its prizes, bonus threshold, written rules and announcement date are a to-do item, settled when that task is worked on (founder, 24 Nov 2026).
+**A post-launch partner competition** runs on the main platform from **1 September 2027 to 31 December 2027** (founder, 21 Nov 2026). It is ranked on real referred order value after refunds, with prizes for the top 3 and a bonus for everyone who passes a set amount. **Announce it before launch so it motivates partners now.** Its prizes, bonus threshold, written rules and announcement date are a to-do item, settled when that task is worked on (founder, 24 Nov 2026).
 
 **Positioning lines (founder, 21–22 Nov 2026, GameSeal line scoped to subscriptions 26 Nov 2026; recorded in the plan for E11.7-05).** Compare only with **GameSeal, G2A and Eneba**:
 
@@ -126,7 +127,7 @@ Rules for using the line:
 
 1. **Say "commission rate", not "earnings".** Ten percent is a rate. What a partner earns depends on what their audience buys, and "triple the earnings" is not provable.
 2. **Compare with the base or standard rate, and say so.** GameSeal offers bonus deals to top publishers and pays 10% on software, so an unqualified "more than triple" could be false; the line is scoped to subscriptions (26 Nov 2026).
-3. **State our window beside the comparison.** Ours is 10% for a fixed window (until 1 Oct 2028); competitors' rates run on with no end date. Leaving that out would mislead.
+3. **State our window beside the comparison.** Ours is 10% for a fixed window (until one year after public launch); competitors' rates run on with no end date. Leaving that out would mislead.
 4. **Capture dated evidence before first use, and re-check it each quarter.** Screenshots of each programme's current terms (ideally the official pages, not network listings), with the date.
 
 ## 0.5 Student ambassadors and creators (locked 17 Nov 2026)
@@ -143,7 +144,7 @@ Rules for using the line:
 - **Target small and mid-size creators.** No upfront fee.
 - **The offer:** a free subscription (3, 6 or 12 months, depending on the product) to review honestly. For example, YouTube Premium for 12 months costs Valstara about $50–60, while the creator sees about $160–180 of retail value.
 - **The contract:** the creator posts an honest review video. Valstara may reuse it on its own Instagram and TikTok for **12 months**. The creator becomes a partner as soon as the contract is signed, with their own link and code.
-- **Content should land before early access (1 Sep 2027);** July–August is the latest useful window.
+- **Content should land before early access;** July–August is the latest useful window.
 
 ## 0.6 SubSlush
 
@@ -203,7 +204,7 @@ Rules for using the line:
 1. **Trust is the wedge; price is the reason to care.** The site leads with *"Digital goods you know are real"* and follows with *"Premium digital goods, for less."* Keep that order everywhere. **Never lead with "up to 80% off".** In this category a deep discount raises perceived risk until the buyer has a reason to trust it. That is the reports' unanimous finding, and the site has been designed around it.
 2. **The competitive message is direct-seller accountability.** One seller, one checkout, one support team, one guarantee, and no anonymous marketplace seller to chase. **Attack uncertainty, not competitors.** *"You should know who is responsible before you pay. Every order on Valstara is sold and guaranteed by Valstara."*
 3. **Valstara is a new brand, publicly.** No SubSlush story (0.6).
-4. **The pre-launch campaign has one job: verified, category-qualified members who will buy at early access (1 Sep 2027) and public launch (1 Oct 2027).** Its engines are:
+4. **The pre-launch campaign has one job: verified, category-qualified members who will buy once early access opens and public launch (1 Oct 2027).** Its engines are:
    - the referral loop (wave 1 and the coupon ladder);
    - partners, meaning creators, student ambassadors and community owners;
    - the price index, its pages and its monthly report;
@@ -223,17 +224,17 @@ Rules for using the line:
 1. **Land** — from social, search, a partner's `/r/{CODE}`, or a member's `?ref=` link.
 2. **Join** — email only, the unticked marketing box, a collapsed "Have a referral code?" field (a typed code beats the link's), "No purchase necessary" beside the CTA while the giveaway is open, and an invisible Turnstile check.
 3. **Verify** — one link, then reminders at +1h, +24h and +72h. An unverified signup expires.
-4. **Success page** — the access wave, a partner-referred person's perks ("You joined through MAYA: early access from September 2027 and 15% off your first order"), the referral link with copy and share, and a two-question survey: categories (multi-select: AI tools, Streaming and subscriptions, Software, Gift cards, Game keys, Game top-ups, In-game currency) and buying frequency. Skipping is fine and never nagged.
+4. **Success page** — the access wave, a partner-referred person's perks ("You joined through MAYA: wave 1 for early access and 15% off your first order"), the referral link with copy and share, and a two-question survey: categories (multi-select: AI tools, Streaming and subscriptions, Software, Gift cards, Game keys, Game top-ups, In-game currency) and buying frequency. Skipping is fine and never nagged.
 5. **Welcome email** — referral link, status link and trust-page link.
 6. **`/me`** — status, wave, own rank, confirmed referrals, ladder progress, giveaway entries, the marketing switch, the survey re-answer and data rights.
 7. **Weekly update** — only for those who opted in to marketing.
 
 ## 2.2 How to market the loop
 
-- **Say what each referral is worth, in the site's own words.** Lead with early access: *"3 confirmed referrals and you get early access."* Then mention the coupon ladder, always with its first-order condition. **Never quote a coupon without saying it is held until a referred friend's first order.**
+- **Say what each referral is worth, in the site's own words.** Lead with early access: *"3 confirmed referrals qualify you for wave 1."* Then mention the coupon ladder, always with its first-order condition. **Never quote a coupon without saying it is held until a referred friend's first order.**
 - **For the first 1,000 the pitch is simply "join early"** (founder, 21 Nov 2026). It is an honest, real advantage, and the count is real. For example: *"Pre-register free, no card needed. The first 1,000 verified members get early access before everyone else."* **There is never a running count of places left.** That reads as a countdown and conflicts with ADR-024. "The first 1,000 verified members get early access" is a rule; "312 places left" is a scarcity device.
   - **"No card needed" is accurate:** the signup asks for an email only.
-  - **Say "a month before everyone else" or "before public launch", not "2 months before everyone else".** Early access on 1 Sep 2027 and public launch on 1 Oct 2027 are one month apart.
+  - **Use the conditional opening statement in §0.2.** The interval before public launch depends on when the awards and handover finish.
 - **Referral reminders work** (founder, 21 Nov 2026: adopted). Field research (Journal of Marketing Research, 2025) found that merely reminding referred customers they had joined through a referral raised their own referral likelihood. Tell referred members that a friend brought them in.
   - **Where it can go today:** the verification success page already names the partner for a partner-referred person. **The weekly update cannot carry it:** E11.7-04's founder decision (D-048) keeps the weekly free of per-recipient lines (its payload is only the snapshot and a status token), and "a friend brought you here" is true only for some recipients. **Decided (founder, 24 Nov 2026):** both. A line in the welcome email for every member referred by another member, naming no one (ticket E11.8-04), and the storefront's day-7 email after launch (9.2, step 3).
 - **Survey completion is the leading quality signal.** Target 35%+ of verified members (a report benchmark, not our data). The category answers decide which products and stories lead each launch email.
@@ -408,7 +409,7 @@ The prize draw runs **on the site, under its published rules**.
 - **It gives partners something to point to.** A partner puts their own reputation on the line. *"Here are Valstara's real numbers, refunds included"* is their best answer to "is this legit?"
 - **It is ready-made content every month.** One entry feeds the partner digest's founder note, a building-in-public post and the founder note in the weekly update (E11.8-03).
 
-### Phase 1: pre-launch (December 2026 → September 2027)
+### Phase 1: pre-launch (December 2026 until early access)
 
 There are no orders yet, so it reports progress and readiness:
 
@@ -420,9 +421,9 @@ There are no orders yet, so it reports progress and readiness:
 | Partner programme | Applications received, partners approved and active |
 | Policy changes | Anything published or changed (guarantee terms, partner terms), with a date |
 | Corrections | Mistakes made and fixed, e.g. a wrong price on a price-index page |
-| Launch status | "On track for early access in September 2027", or an honest note if it moves and why. A status, never a countdown |
+| Launch status | Whether the awards are resolved and the store handover is verified, with an explanation of any delay |
 
-### Phase 2: from early access (1 September 2027 →)
+### Phase 2: from early access
 
 It starts reporting real operations, with **fixed definitions that are never changed silently**:
 
@@ -492,7 +493,7 @@ It starts reporting real operations, with **fixed definitions that are never cha
 - Small and mid-size creators, **no upfront fee**.
 - A **free subscription for 3, 6 or 12 months**, chosen per creator and product by the founder, case by case.
 - An **honest review video** in return. Valstara may reuse it on its own Instagram and TikTok for 12 months.
-- The creator becomes a **partner** at once (`creator` type): their own code and link, the pre-launch 10% commission (0.4) on referred customers' orders from early access until 1 Oct 2028, and friends get the welcome discount and wave 1.
+- The creator becomes a **partner** at once (`creator` type): their own code and link, the pre-launch 10% commission (0.4) on referred customers' orders from early access until one year after public launch, and friends get the welcome discount and wave 1.
 - **The brief is to demonstrate and give an honest opinion, not to praise the brand.** After early access, the strongest content shows a real checkout, the real delivery time, real activation and real support.
 - **The 12-month reuse right needs the original file.** Part 3.2 rules out watermarked reposts, which lose reach, so the creator contract should require delivery of the original video without platform watermarks, a licence to repost it natively on Valstara's Instagram and TikTok for 12 months, and the disclosure kept on every reuse.
 - **To-do (11.4): how a review subscription reaches a creator before the store exists,** and what the review can show. It goes hand in hand with the asset kit files. Before early access there is no Valstara checkout or order, so a pre-launch review can cover the product and Valstara's delivery and support, but not the buying experience.
@@ -877,7 +878,7 @@ Kept, with changes. Hooks that named and attacked competitors were rewritten to 
 | Hero: "Digital subscriptions, sold with accountability"; CTA "Join Founding Access"; country selector | Live: eyebrow "Digital goods you know are real.", H1 "Premium digital goods, for less.", CTA "Join the waitlist". No country selector | E11.5 final design; landing copy |
 | Waitlist tools: LaunchList, KickoffLabs, Viral Loops | **Built, not bought.** Hosted waitlist and referral SaaS is permanently out of scope (it sells ranking inflation and taxes success) | ADR-020; AGENTS.md |
 | GA4, a consent platform, server-side conversion tracking; retarget site visitors | **Cookieless Umami only, no banner, no pixels.** GA4 and a CMP return at store launch. No site-visitor retargeting pre-launch | ADR-007; compliance §3 |
-| Affiliate: 5–10% on first order, 30-day cookie, Rewardful or Tolt | **10% on all orders by customers referred during pre-launch, from early access until 1 Oct 2028; one level; a contract per partner** (founder, 21 Nov 2026). No cookie: server-side attribution fixed at signup, with a permanent `/r/{CODE}`. Built in-house pre-launch; the main platform's system after | Partner-programme spec |
+| Affiliate: 5–10% on first order, 30-day cookie, Rewardful or Tolt | **10% on all orders by customers referred during pre-launch, from early access until one year after public launch; one level; a contract per partner** (founder, 21 Nov 2026). No cookie: server-side attribution fixed at signup, with a permanent `/r/{CODE}`. Built in-house pre-launch; the main platform's system after | Partner-programme spec |
 | Creator rate card ($10–800 per post) | **No upfront fees.** A free 3/6/12-month subscription, an honest review, 12-month reuse rights, partner status | Growth decisions (creator seeding) |
 | Don't programmatically generate country pages | Programmatic **price** pages exist by founder decision, justified by genuinely different data per page. The warning still applies to product pages | Growth decisions; E11.6 |
 | `llms.txt`: low cost, some upside | Ships; **expect nothing from it** | `docs/features/seo.md` |
@@ -895,8 +896,8 @@ Kept, with changes. Hooks that named and attacked competitors were rewritten to 
 | Topic | Decision | Where applied |
 |---|---|---|
 | Positioning line | Compare only with GameSeal, G2A and Eneba. Lead with "more than triple GameSeal's commission rate on subscriptions", in pre-launch only | 0.4 |
-| Pre-launch commission | 10% for customers referred during pre-launch, on orders from early access (1 Sep 2027) to 1 Oct 2028. Post-launch referrals earn a new rate | 0.4, 4.4 |
-| Dates | Early access 1 Sep 2027, public launch 1 Oct 2027 (made final on 22 Nov) | 0.2 |
+| Pre-launch commission | 10% for customers referred during pre-launch, on eligible orders from early access after verified handover to one year after public launch. Post-launch referrals earn a new rate | 0.4, 4.4 |
+| Dates | Early access after resolved awards and verified handover. Public launch scheduled for 1 Oct 2027 | 0.2 |
 | Partner competition | 1 Sep – 31 Dec 2027 | 0.4 |
 | SubSlush announcement | Sent by hand from SubSlush's own marketing email; the list is never copied to Valstara | 0.6 |
 | Private credentials | 1:1 only, accepted | 0.6 |

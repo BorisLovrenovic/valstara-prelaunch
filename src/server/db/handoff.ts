@@ -54,20 +54,59 @@ export interface UnsubscribeTokenRow {
   readonly expires_at: Date;
 }
 
-export async function assertCutoverEligible(
-  database: DatabasePool,
-): Promise<void> {
-  const row = await database.readOne<{
-    published: boolean;
-    open_awards: boolean;
-  }>({
-    text: `SELECT
-      EXISTS (SELECT 1 FROM giveaway_draw WHERE state = 'published') AS published,
-      EXISTS (SELECT 1 FROM giveaway_award
-        WHERE state NOT IN ('confirmed', 'delivered', 'exhausted')) AS open_awards`,
+/** Excludes new intake while the operator verifies and records the freeze. */
+export async function lockHandoffFreeze(
+  db: DatabaseConnection,
+  shared = false,
+) {
+  await db.readOne({
+    text: `SELECT pg_advisory_xact_lock${shared ? '_shared' : ''}(hashtext('valstara:handoff-freeze'))`,
   });
-  if (!row?.published || row.open_awards)
-    throw new Error('Handoff requires a published draw and terminal awards.');
+}
+
+export async function isHandoffFrozen(db: DatabaseConnection) {
+  return (
+    (await db.readOne({
+      text: "SELECT id FROM audit_log WHERE action = 'handoff.frozen' AND detail->>'mode' = 'operational'",
+    })) !== null
+  );
+}
+
+export async function assertCutoverEligible(
+  database: DatabaseConnection,
+): Promise<void> {
+  const row = await database.readOne<{ eligible: boolean }>({
+    text: `SELECT EXISTS (
+      SELECT 1 FROM giveaway_draw d
+      WHERE d.state = 'published' AND d.reproduced_at IS NOT NULL
+        AND d.prize_count = (SELECT count(*) FROM giveaway_award a WHERE a.draw_id = d.id)
+        AND NOT EXISTS (
+          SELECT 1 FROM giveaway_award a
+          WHERE a.draw_id = d.id AND (
+            a.prize_slot > d.prize_count OR
+            a.entry_snapshot_hash <> d.entry_snapshot_hash OR
+            a.state NOT IN ('confirmed', 'delivered', 'exhausted') OR
+            a.substitution_state = 'offered'
+          )
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM giveaway_award_candidate c
+          WHERE c.draw_id = d.id AND c.outcome = 'awaiting'
+        )
+    ) AS eligible`,
+  });
+  if (!row?.eligible)
+    throw new Error(
+      'Handoff requires a reproduced, published draw and all terminal awards with resolved responses.',
+    );
+  if (
+    (await database.readOne({
+      text: 'SELECT id FROM partner_form_intake',
+    })) !== null
+  )
+    throw new Error(
+      'Handoff requires partner application and recovery intake to be drained.',
+    );
 }
 
 export async function openUnsubscribeTokenSnapshot(

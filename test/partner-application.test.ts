@@ -1,3 +1,7 @@
+import {
+  createPartnerIntakeJob,
+  recordPartnerIntake,
+} from '../src/server/partner/intake.ts';
 // E11.7-05: the partner application, against a real database. The Tests line:
 // Turnstile-first and rate limit · the field schema · each conditional rule ·
 // the refused code (the no-JavaScript round trip itself is in
@@ -22,6 +26,7 @@ import { exportSubject } from '../src/server/dsr/export.ts';
 import { createErasureService } from '../src/server/dsr/service.ts';
 import {
   createPartnerApplicationHandler,
+  createPartnerApplicationProcessor,
   createPartnerSubmitService,
   partnerConfirmationBusinessKey,
   partnerReceivedBusinessKey,
@@ -46,7 +51,10 @@ import { createFinalReminderJob } from '../src/server/subscriber/final-reminder.
 import { createRecordedPurgeJob } from '../src/server/subscriber/purge-run.ts';
 import { createVerificationReminderJob } from '../src/server/subscriber/reminder.ts';
 import type { TurnstileOutcome } from '../src/server/turnstile/verify.ts';
-import { deriveEmailToken } from '../src/server/verification/token-derivation.ts';
+import {
+  deriveEmailToken,
+  emailTokenSecret,
+} from '../src/server/verification/token-derivation.ts';
 
 const defaultDatabaseUrl =
   'postgresql://valstara:valstara-local-only@127.0.0.1:5434/postgres';
@@ -137,7 +145,7 @@ function realHandler(
   } = {},
 ) {
   const clock = overrides.clock ?? (() => submittedAt);
-  return createPartnerApplicationHandler({
+  const handler = createPartnerApplicationHandler({
     verifyTurnstile: async () => overrides.turnstile ?? 'verified',
     isEnabled: async () => true,
     hashIpPrefix: (address) =>
@@ -154,18 +162,33 @@ function realHandler(
     submit: createPartnerSubmitService(fixture.app, {
       clock,
       screenEmailDomain: allowAll,
-      raiseFraudFlag: async () => undefined,
-      async flagChallengeTimeout(subscriberId) {
-        await createFraudFlagRepository(fixture.app).insertChallengeTimeoutFlag(
-          { id: randomUUID(), subscriberId },
-        );
-      },
     }),
     clock,
     monotonicClock: () => 0,
     sleep: async () => undefined,
     ...overrides,
   });
+  const work = createPartnerIntakeJob(fixture.app, {
+    clock,
+    isEnabled: async () => true,
+    application: createPartnerApplicationProcessor(fixture.app, {
+      clock,
+      raiseFraudFlag: async () => undefined,
+      async flagChallengeTimeout(subscriberId, connection) {
+        await createFraudFlagRepository(connection).insertChallengeTimeoutFlag({
+          id: randomUUID(),
+          subscriberId,
+        });
+      },
+    }),
+    recovery: async () => assert.fail('unexpected recovery work'),
+    reportFailure: async () => assert.fail('unexpected application failure'),
+  });
+  return async (...args: Parameters<typeof handler>) => {
+    const result = await handler(...args);
+    await work.run();
+    return result;
+  };
 }
 
 function confirmation(
@@ -303,7 +326,7 @@ test('Turnstile is verified before any other work, then the flag, then the rate 
       },
       async submit() {
         calls.push('submit');
-        return { kind: 'accepted', subscriberId: null };
+        return { kind: 'accepted' };
       },
       monotonicClock: () => 0,
       sleep: async () => undefined,
@@ -952,9 +975,37 @@ test('the DSR export carries the member’s applications, and erasure clears eve
     assert.ok(subject);
     assert.equal(subjectExportTables.partner, 'subscriber_id=$1');
 
+    await recordPartnerIntake(
+      fixture.app,
+      {
+        email: 'dsr@example.test',
+        kind: 'recovery',
+        challengeTimedOut: false,
+      },
+      submittedAt,
+      emailTokenSecret(),
+    );
+    await recordPartnerIntake(
+      fixture.app,
+      {
+        email: 'separate@example.test',
+        kind: 'recovery',
+        challengeTimedOut: false,
+      },
+      submittedAt,
+      emailTokenSecret(),
+    );
+
     const lines: string[] = [];
     for await (const line of exportSubject(fixture.app, subject.id))
       lines.push(line);
+    const intake = lines
+      .map((line) => JSON.parse(line))
+      .filter(({ table }) => table === 'partner_form_intake');
+    assert.deepEqual(
+      intake.map(({ data }) => data?.email_normalised),
+      ['dsr@example.test'],
+    );
     const rows = lines
       .map(
         (line) =>
@@ -984,6 +1035,15 @@ test('the DSR export carries the member’s applications, and erasure clears eve
     });
     await withTransaction(fixture.app, (connection) =>
       erasure.request(connection, subject.id),
+    );
+    assert.deepEqual(
+      await fixture.owner.list(
+        {
+          text: 'SELECT email_normalised FROM partner_form_intake ORDER BY email_normalised',
+        },
+        10,
+      ),
+      [{ email_normalised: 'separate@example.test' }],
     );
     assert.equal(await erasure.run(), 1);
     const erased = await fixture.owner.readOne<Record<string, unknown>>({
@@ -1151,6 +1211,40 @@ test('flag off pauses applications honestly and accepts nothing, and a paused co
   }
 });
 
+test('a suppressed address is accepted neutrally, and the intake worker creates nothing for it and raises no alert', async () => {
+  const fixture = await createFixture();
+  try {
+    const email = 'suppressedapplicant@example.test';
+    await fixture.owner.execute({
+      text: `INSERT INTO suppression (email_normalised, reason, source)
+        VALUES ($1, 'manual', 'test')`,
+      values: [email],
+    });
+    // realHandler drains the intake worker after the submission, and its
+    // failure alert is assert.fail.
+    assert.deepEqual(
+      await realHandler(fixture)(
+        applicationForm({ email_address: email }),
+        '192.0.2.61',
+      ),
+      { kind: 'accepted' },
+    );
+    assert.equal(await subscriberRow(fixture, email), null);
+    const left = await fixture.owner.readOne<{
+      partners: string;
+      intake: string;
+      sends: string;
+    }>({
+      text: `SELECT (SELECT count(*) FROM partner)::text AS partners,
+        (SELECT count(*) FROM partner_form_intake)::text AS intake,
+        (SELECT count(*) FROM email_send)::text AS sends`,
+    });
+    assert.deepEqual(left, { partners: '0', intake: '0', sends: '0' });
+  } finally {
+    await fixture.dispose();
+  }
+});
+
 test('confirmation consumes its token first and is rate-limited per hashed prefix', async () => {
   const fixture = await createFixture();
   try {
@@ -1208,6 +1302,92 @@ test('a concurrent double submission creates one subscriber, one application and
     ]);
   } finally {
     await fixture.dispose();
+  }
+});
+
+test('partner intake survives restart, retries four times, and purges expired work', async () => {
+  const f = await createFixture();
+  try {
+    const input = {
+      kind: 'recovery',
+      email: 'intakeretry@example.test',
+      challengeTimedOut: false,
+    } as const;
+    let now = submittedAt;
+    let attempts = 0;
+    const alerts: string[] = [];
+    const job = () =>
+      createPartnerIntakeJob(f.app, {
+        clock: () => now,
+        reportFailure: async () => {
+          alerts.push('intake_failed');
+        },
+        application: async () => assert.fail('unexpected application'),
+        recovery: async () => {
+          attempts += 1;
+          throw new Error('synthetic transient failure');
+        },
+        isEnabled: async () => true,
+      });
+    assert.equal(
+      await recordPartnerIntake(f.app, input, now, emailTokenSecret()),
+      true,
+    );
+    assert.equal(
+      await recordPartnerIntake(f.app, input, now, emailTokenSecret()),
+      false,
+    );
+    assert.equal(attempts, 0);
+    const receipt = () =>
+      f.owner.readOne<{ attempts: number; next_attempt_at: Date }>({
+        text: 'SELECT attempts, next_attempt_at FROM partner_form_intake',
+      });
+
+    for (const [index, minutes] of [1, 5, 30, 120].entries()) {
+      await Promise.all([job().run(), job().run()]);
+      const next = new Date(now.getTime() + minutes * 60_000);
+      assert.deepEqual(await receipt(), {
+        attempts: index + 1,
+        next_attempt_at: next,
+      });
+      now = new Date(next.getTime() - 1);
+      await job().run();
+      assert.equal(attempts, index + 1);
+      now = next;
+    }
+    await job().run();
+    assert.equal(attempts, 5);
+    assert.equal(await receipt(), null);
+    assert.deepEqual(alerts, ['intake_failed']);
+
+    await recordPartnerIntake(f.app, input, now, emailTokenSecret());
+    now = new Date(now.getTime() + 24 * 60 * 60_000);
+    await job().run();
+    assert.equal(attempts, 5);
+    assert.equal(await receipt(), null);
+
+    // Flag off at processing time: the receipt completes silently, with no
+    // membership work and no alert.
+    assert.equal(
+      await recordPartnerIntake(
+        f.app,
+        { ...input, email: 'intakepaused@example.test' },
+        now,
+        emailTokenSecret(),
+      ),
+      true,
+    );
+    await createPartnerIntakeJob(f.app, {
+      clock: () => now,
+      reportFailure: async () => assert.fail('unexpected paused alert'),
+      application: async () => assert.fail('unexpected paused application'),
+      recovery: async () => assert.fail('unexpected paused recovery'),
+      isEnabled: async () => false,
+    }).run();
+    assert.equal(await receipt(), null);
+    assert.deepEqual(alerts, ['intake_failed']);
+  } finally {
+    await f.dispose();
   }
 });
 

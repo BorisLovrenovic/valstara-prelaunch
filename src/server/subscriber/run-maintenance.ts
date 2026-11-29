@@ -1,3 +1,5 @@
+import { runPartnerIntake } from '../partner/intake.ts';
+import { partnerIntakeJob } from '../partner/intake-job.ts';
 import { createErasureService, runErasureJob } from '../dsr/service.ts';
 import {
   getDatabaseUrl,
@@ -323,7 +325,25 @@ const drawWorker = createDrawWorker(
   createAwardService(database, { flags: createFlagService(database), clock }),
 );
 
+async function reportPartnerIntakeFailure() {
+  const event = 'partner_intake_failed';
+  try {
+    await alerts.send({
+      event,
+      severity: 'P2',
+      occurredAt: clock(),
+      detail: {},
+    });
+  } catch {
+    process.stderr.write(`${JSON.stringify({ event, severity: 'P2' })}\n`);
+  }
+}
 const running = [
+  runPartnerIntake(
+    partnerIntakeJob(database, clock, reportPartnerIntakeFailure),
+    reportPartnerIntakeFailure,
+    shutdown.signal,
+  ),
   runErasureJob(
     createErasureService(database, {
       clock,

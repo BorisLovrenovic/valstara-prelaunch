@@ -69,10 +69,21 @@ export async function trustLedgerFixtureEntries() {
 export async function trustLedgerFixtureSite(
   months = trustLedgerFixtureMonths,
 ) {
+  const updatedHowWeCount = months.includes('2026-12')
+    ? (
+        await readFile(
+          join(projectRoot, 'docs/prerequisites/p11-trust-ledger-text.md'),
+          'utf8',
+        )
+      ).match(/^### Launch status\n\n([^\n]+)\n/mu)?.[1]
+    : undefined;
+  if (months.includes('2026-12') && updatedHowWeCount === undefined)
+    throw new Error('P11 must supply the revised Launch status paragraph.');
   const hash = createHash('sha256')
     .update(await inputDigest(projectRoot, process.env))
     .update(await readFile(fileURLToPath(import.meta.url)))
-    .update(`${months.length}\0`);
+    .update(`${months.length}\0`)
+    .update(updatedHowWeCount ?? '');
   for (const month of months) {
     hash
       .update(`${month}\0`)
@@ -113,11 +124,31 @@ export async function trustLedgerFixtureSite(
   await mkdir(entryDirectory, { recursive: true });
   for (const name of await readdir(entryDirectory))
     if (name.endsWith('.json')) await rm(join(entryDirectory, name));
-  for (const month of months)
-    await copyFile(
-      join(trustLedgerFixtureDirectory, `${month}.json`),
-      join(entryDirectory, `${month}.json`),
+  const reviews = {};
+  for (const month of months) {
+    const name = `${month}.json`;
+    const source = await readFile(join(trustLedgerFixtureDirectory, name));
+    await writeFile(join(entryDirectory, name), source);
+    reviews[name] = {
+      reviewed_by: 'fixture-reviewer',
+      sha256: createHash('sha256').update(source).digest('hex'),
+    };
+  }
+  await writeFile(
+    join(root, 'config/trust-ledger-privacy-reviews.json'),
+    JSON.stringify(reviews),
+  );
+  if (updatedHowWeCount !== undefined) {
+    const howWeCount = join(root, 'src/content/trust-ledger-how-we-count.md');
+    const source = await readFile(howWeCount, 'utf8');
+    await writeFile(
+      howWeCount,
+      source.replace(
+        /^(##+ Launch status\n\n)[^\n]+/mu,
+        (_paragraph, heading) => heading + updatedHowWeCount,
+      ),
     );
+  }
   // The rendered social cards are reused from the repository's cache when it
   // has one, so the copy renders only what changed.
   const cards = join(projectRoot, '.cache/social-cards');

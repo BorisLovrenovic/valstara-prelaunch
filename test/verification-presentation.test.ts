@@ -63,7 +63,8 @@ test('a new member sees the first coupon and early access as the next step', () 
         span: 3,
         target: 3,
         coupon: { number: 1, percent: 5 },
-        earlyAccessMonth: 'September 2027',
+        earlyAccessTiming:
+          'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
       },
     },
   });
@@ -90,7 +91,7 @@ test('the meter runs from the last step reached to the next', () => {
     target: 21,
     coupon: { number: 2, percent: 5 },
     // Already in wave 1, so the next step promises only the coupon.
-    earlyAccessMonth: null,
+    earlyAccessTiming: null,
   });
 });
 
@@ -100,7 +101,7 @@ test('a first-1,000 member is never promised early access they already have', ()
     accessWindow: 'wave-1',
     verificationOrderWindow: 'wave-1',
   });
-  assert.equal(figures.ladder.meter?.earlyAccessMonth, null);
+  assert.equal(figures.ladder.meter?.earlyAccessTiming, null);
 });
 
 test('a complete ladder has no meter', () => {
@@ -140,7 +141,7 @@ test('the figures follow a changed ladder configuration', () => {
       span: 4,
       target: 8,
       coupon: { number: 1, percent: 20 },
-      earlyAccessMonth: null,
+      earlyAccessTiming: null,
     },
   });
 });
@@ -164,7 +165,8 @@ test('the meter ends at a wave-1 threshold that falls before the next ladder ste
     span: 4,
     target: 4,
     coupon: null,
-    earlyAccessMonth: 'September 2027',
+    earlyAccessTiming:
+      'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
   });
   // Past the threshold, the meter runs on to the ladder step.
   assert.deepEqual(
@@ -177,7 +179,7 @@ test('the meter ends at a wave-1 threshold that falls before the next ladder ste
       span: 6,
       target: 6,
       coupon: { number: 1, percent: 5 },
-      earlyAccessMonth: null,
+      earlyAccessTiming: null,
     },
   );
 });

@@ -26,7 +26,7 @@ The page and the sitemap are rendered on request and read the flag on every requ
 
 ## What it contains
 
-### Phase 1: pre-launch (December 2026 → September 2027)
+### Phase 1: pre-launch (December 2026 until early access)
 
 | Section | What it shows |
 |---|---|
@@ -36,9 +36,9 @@ The page and the sitemap are rendered on request and read the flag on every requ
 | Partner programme | Applications received, partners approved and active |
 | Policy changes | Anything published or changed (guarantee terms, partner terms), with a date |
 | Corrections | Mistakes made and fixed, e.g. a wrong price on a price-index page |
-| Launch status | "On track for early access in September 2027", or an honest note if it moves and why. A status, never a countdown |
+| Launch status | Progress towards resolved awards and verified cutover, and an honest note if either is delayed. A status, never a countdown |
 
-### Phase 2: from early access (1 September 2027 →)
+### Phase 2: from early access after verified cutover
 
 Delivery, guarantee claims (resolved, replaced or refunded, in the guarantee's order), time to resolve, refunds, out-of-stock events, supplier incidents, reviews, partner payouts and support response, each with a fixed definition. Phase 2 figures come from the storefront, which does not exist yet. Before Phase 2 starts, the storefront's data source for each metric is defined.
 
@@ -88,11 +88,17 @@ It is one aggregate query (`src/server/db/trust-ledger.ts`), and it refuses a ma
 
 ## The monthly entry
 
+Before opening the publication pull request, the founder or a named reviewer reads every free-prose field and removes names, contact details, addresses and identifying context. Record the reviewer and `sha256sum` of the final entry bytes in `config/trust-ledger-privacy-reviews.json`, keyed by file name, with fields `reviewed_by` and `sha256`. Include the reviewer’s confirmation in the pull request. The build checks the digest against the entry, so edits require a fresh review. The schema rejects literal IP addresses and email addresses. A human review covers names and context.
+
+
 1. **Draft.** In the month after the one reported: `npm run trust-ledger -- draft --month 2026-12` (`src/server/trust-ledger/cli.ts`). It uses the admin command line's key, code and origin rules to call the route above, and writes `src/content/trust-ledger/2026-12.json` with the waitlist counts and every other section empty. It refuses a month that already has an entry before asking for anything or sending a request, and never overwrites a file. An empty section fails the schema, so a draft cannot be built until it is complete.
 2. **Complete.** Write the other sections and the three closing sections (about 1–2 hours a month).
 3. **Publish.** A pull request, CI, merge and deploy. The page is built from the committed entry files.
 
 **December 2026, the first entry (D-076 Q2):** run `npm run trust-ledger -- draft --month 2026-12`; paste in P11 Part 2 (`docs/prerequisites/p11-trust-ledger-text.md`) into the sections above, word for word, as the test fixture `test/fixtures/trust-ledger/2026-12.json` shows (each build-progress line as `{ "item", "status" }`, each policy change as `{ "date": "2026-12-01", "text": "we published …" }`, Corrections as `{ "none": "None. This is our first entry." }`); confirm P11's three checks (the go-live date in the policy changes, the partner counts against `partners list`, and the giveaway line in build progress); merge; then turn `trust_ledger.page` on. The links appear with that entry's deploy; the page and its sitemap follow the flag. The same steps are in `docs/ops/launch-cutover.md` and `docs/ops/runbook.md`.
+
+**D-089 publication sequence.** P11 stages the approved Launch status paragraph and the December fixture uses the approved introduction, status and next-month store line. When genuine figures are available, update the live “How we count” with the staged P11 paragraph and publish both files together. The entry includes `howWeCountChanges` as shown in the fixture. A named reviewer verifies the exact entry bytes after the P11 checks, and the flag may be enabled only after that change deploys.
+
 
 ## User flows
 
@@ -123,7 +129,7 @@ Page views (an estimate, like every view count) and trust-page-to-signup rate. N
 
 ## Founder definition, 22 November 2026 (verbatim)
 
-**Reading note:** the definition was written before the 22 November date change. Its "early access in July 2027" now reads September 2027 (Epic E11.7 founder decision 1), and its "Supplier Register" mention is superseded by the 2026-11-24 decision above.
+**Reading note:** D-088 and D-089 supersede the calendar estimates below. Launch status tracks whether awards are resolved and the store handover is verified. The 2026-11-24 decision supersedes the historical Supplier Register reference.
 
 > **What it is**
 >

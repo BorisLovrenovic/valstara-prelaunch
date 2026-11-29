@@ -7,6 +7,7 @@ export interface RateLimitBucketRepository {
     now: Date,
     windowThreshold: Date,
   ): Promise<{ count: number; windowStart: Date }>;
+  hasFreshWindow(key: string, threshold: Date): Promise<boolean>;
   purgeOlderThan(before: Date, limit: number): Promise<number>;
 }
 
@@ -62,6 +63,14 @@ export function createRateLimitBucketRepository(
       return (await consumeWithWindow(key, now, windowThreshold)).count;
     },
     consumeWithWindow,
+    async hasFreshWindow(key, threshold) {
+      return (
+        (await database.readOne({
+          text: 'SELECT key FROM rate_limit_bucket WHERE key = $1 AND window_start > $2',
+          values: [key, threshold],
+        })) !== null
+      );
+    },
     async purgeOlderThan(before, limit) {
       if (!Number.isInteger(limit) || limit < 1) {
         throw new RangeError('A rate-limit retention limit must be positive.');

@@ -413,7 +413,11 @@ test('the flyer shows the QR code, code, link and welcome perk; invalid, paused 
   assert.ok(text.includes(siteLink(active.code)));
   assert.ok(text.includes(active.code));
   // A creator's guaranteed floor: at least 10%.
-  assert.ok(text.includes(copy.flyer.perk('September 2027', 10)));
+  assert.ok(
+    text.includes(
+      'Join with this code and confirm your email for wave 1 for early access and at least 10% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    ),
+  );
   const svg = /<svg\b[\s\S]*?<\/svg>/u.exec(flyer)?.[0];
   assert.equal(await scan(Buffer.from(svg)), siteLink(active.code));
   assert.doesNotMatch(html, /data-kit-downloads/u);
@@ -462,7 +466,11 @@ test('the flyer prints the guaranteed floor of the welcome discount, never the c
   // get 15%, but the printed flyer states the standard floor (D-069).
   const ladderFlyer = await flyerText(ladder);
   assert.ok(ladderFlyer.includes('at least 10% off your first order'));
-  assert.ok(ladderFlyer.includes(copy.flyer.perk('September 2027', 10)));
+  assert.ok(
+    ladderFlyer.includes(
+      'Join with this code and confirm your email for wave 1 for early access and at least 10% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    ),
+  );
   assert.doesNotMatch(ladderFlyer, /15%|20%|\b22\b/u);
   const ladderDashboard = visibleText(
     await (await get(dashboardPath(ladder.token))).text(),
@@ -472,7 +480,11 @@ test('the flyer prints the guaranteed floor of the welcome discount, never the c
   // A student ambassador's floor is 15%.
   const ambassadorFlyer = await flyerText(ambassador);
   assert.ok(ambassadorFlyer.includes('at least 15% off your first order'));
-  assert.ok(ambassadorFlyer.includes(copy.flyer.perk('September 2027', 15)));
+  assert.ok(
+    ambassadorFlyer.includes(
+      'Join with this code and confirm your email for wave 1 for early access and at least 15% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    ),
+  );
 });
 
 test('the flyer prints on exactly one page at A4 and US Letter, and its printed QR code scans', async () => {

@@ -123,6 +123,8 @@ export function createBrevoProvider(
   return {
     id: 'brevo',
     sendingDomain,
+    // Use the shorter documented 15-minute transactional-email TTL.
+    safeReplayMilliseconds: 14 * 60_000,
     capabilities: { broadcast: true, contactSync: true, dailyFreeCap: 300 },
     async send({ message, idempotencyKey, headers }) {
       const from = sender(message.from);

@@ -39,7 +39,10 @@ import { withTransaction } from '../src/server/db/transaction.ts';
 import { createEmailQueue } from '../src/server/email/queue.ts';
 import { createFlagService } from '../src/server/flags/service.ts';
 import { createPartnerActivationJob } from '../src/server/partner/activation.ts';
-import { createPartnerSubmitService } from '../src/server/partner/application.ts';
+import {
+  createPartnerApplicationProcessor,
+  createPartnerSubmitService,
+} from '../src/server/partner/application.ts';
 import { createPartnerConfirmationService } from '../src/server/partner/confirm.ts';
 import { createPartnerDashboardService } from '../src/server/partner/dashboard.ts';
 import {
@@ -47,6 +50,7 @@ import {
   parsePartnerApplication,
 } from '../src/server/partner/fields.ts';
 import { createPartnerLeaderboardJob } from '../src/server/partner/leaderboard.ts';
+import { createPartnerIntakeJob } from '../src/server/partner/intake.ts';
 import { createPartnerFirstSignupJob } from '../src/server/partner/milestone-mail.ts';
 import { partnerApplicationIpWindowMs } from '../src/server/partner/config.ts';
 import { createPartnerReviewService } from '../src/server/partner/review.ts';
@@ -60,6 +64,7 @@ import {
 import { createPartnerCodeRules } from '../src/server/referral/partner-code.ts';
 import { createReferralService } from '../src/server/referral/service.ts';
 import { createReferralVoidService } from '../src/server/referral/void.ts';
+import { normaliseEmail } from '../src/server/subscriber/normalise-email.ts';
 import { createSignupService } from '../src/server/subscriber/signup.ts';
 import { currentSurveyVersion } from '../src/server/survey/questions.ts';
 import { createSurveyService } from '../src/server/survey/service.ts';
@@ -165,7 +170,6 @@ export async function seedPartnerProgramme(
     return new Date(last);
   };
   const flags = createFlagService(database);
-  const referrals = createReferralService(database, { clock });
   const review = createPartnerReviewService(database, clock);
   const voids = createReferralVoidService(database, clock);
   const codeRules = createPartnerCodeRules(database);
@@ -175,8 +179,20 @@ export async function seedPartnerProgramme(
   const pendingTokens = new Map<string, string>();
   const signup = createSignupService(database, {
     clock,
-    attributeReferral: (referredId, code, allowAttribution, method) =>
-      referrals.attribute(referredId, code, allowAttribution, method),
+    // Attribution commits with the signup row, as the signup route wires it.
+    attributeReferral: (
+      referredId,
+      code,
+      allowAttribution,
+      method,
+      connection,
+    ) =>
+      createReferralService(connection, { clock }).attribute(
+        referredId,
+        code,
+        allowAttribution,
+        method,
+      ),
     isReferralEnabled: () => flags.isEnabled('referral.enabled'),
     raiseFraudFlag: async () => undefined,
     // Sample addresses use a reserved domain with no mail exchanger, so the
@@ -323,11 +339,25 @@ export async function seedPartnerProgramme(
   }
 
   // ---------------------------------------------------------------------------
-  // Partners: an application as the form submits it, confirmed by its link.
+  // Partners: an application as the form submits it, applied by the intake
+  // worker, confirmed by its link.
   const submit = createPartnerSubmitService(database, {
     clock,
+    tokenSecret,
     screenEmailDomain: async () => ({ flags: [] }),
-    raiseFraudFlag: async () => undefined,
+  });
+  const intake = createPartnerIntakeJob(database, {
+    clock,
+    application: createPartnerApplicationProcessor(database, {
+      clock,
+      raiseFraudFlag: async () => undefined,
+    }),
+    recovery: async () => {
+      throw new Error('The seed submits no dashboard recovery.');
+    },
+    reportFailure: async () => {
+      throw new Error('A sample application failed in the intake worker.');
+    },
   });
   const confirm = createPartnerConfirmationService(database, {
     clock,
@@ -378,19 +408,27 @@ export async function seedPartnerProgramme(
       throw new Error(
         `A sample application was refused: ${Object.keys(parsed.errors).join(', ')}.`,
       );
-    const submitted = await submit({
-      fields: parsed.fields,
-      requestedCode,
-      signupIpPrefixHash: null,
-      challengeTimedOut: false,
-    });
-    if (submitted.kind !== 'accepted' || submitted.subscriberId === null)
+    const submitted = await submit(
+      {
+        fields: parsed.fields,
+        requestedCode,
+        signupIpPrefixHash: randomBytes(32),
+        challengeTimedOut: false,
+        challengeToken: prefix(),
+      },
+      () => undefined,
+    );
+    if (submitted.kind !== 'accepted')
       throw new Error(`A sample application ended ${submitted.kind}.`);
-    const subscriberId = submitted.subscriberId;
+    await intake.run();
+    const normalised = normaliseEmail(email)?.normalised;
     const unconfirmed =
-      await seedRepository.unconfirmedApplication(subscriberId);
+      normalised === undefined
+        ? null
+        : await seedRepository.unconfirmedApplication(normalised);
     if (unconfirmed === null)
       throw new Error('A sample application has no confirmation link.');
+    const subscriberId = unconfirmed.subscriber_id;
     if (confirmed) {
       const outcome = await confirm(
         deriveEmailToken(unconfirmed.confirmation_token_id, tokenSecret),

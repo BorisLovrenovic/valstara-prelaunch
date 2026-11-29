@@ -214,8 +214,14 @@ test('self-referral is flagged while the repeat signup remains accepted and has 
     const signup = createSignupService(fixture.applicationDatabase, {
       raiseFraudFlag: async () => undefined,
       screenEmailDomain: async () => ({ flags: [] }),
-      attributeReferral: (referredId, code, allowAttribution) =>
-        createReferralService(fixture.applicationDatabase).attribute(
+      attributeReferral: (
+        referredId,
+        code,
+        allowAttribution,
+        _method,
+        connection,
+      ) =>
+        createReferralService(connection).attribute(
           referredId,
           code,
           allowAttribution,

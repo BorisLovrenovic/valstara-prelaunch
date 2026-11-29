@@ -16,7 +16,10 @@ import {
 
 const words = (value: string): number => value.trim().split(/\s+/u).length;
 
-test('landing marketing copy stays inside its heading, line, card and FAQ budgets', () => {
+function landingRulesFigures(): {
+  prizeCount: number;
+  prizeApproxRetailValueEur: number;
+} {
   const rulesSource = readFileSync(
     new URL(
       '../src/content/giveaway-rules/VAL-GW-LAUNCH-20261126-r1.md',
@@ -30,6 +33,59 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
   );
   assert.ok(Number.isFinite(prizeCount));
   assert.ok(Number.isFinite(prizeApproxRetailValueEur));
+  return { prizeCount, prizeApproxRetailValueEur };
+}
+
+// The landing card, step and badge text, by key, under the 15-word card
+// budget.
+function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
+  const figures = landingRulesFigures();
+  return [
+    ...landingCopy.hero.facts.map(
+      (fact, index) => [`landingCopy.hero.facts[${index}]`, fact.text] as const,
+    ),
+    ...landingCopy.how.steps.map(
+      (step, index) => [`landingCopy.how.steps[${index}]`, step] as const,
+    ),
+    ...landingCopy.trustLinks.items.map(
+      (item, index) =>
+        [`landingCopy.trustLinks.items[${index}].line`, item.line] as const,
+    ),
+    ['landingCopy.rewards.accessBody', landingCopy.rewards.accessBody],
+    ...[1, 2, 3, 4].map(
+      (wave) =>
+        [
+          `landingCopy.rewards.waveLabel(${wave})`,
+          landingCopy.rewards.waveLabel(wave),
+        ] as const,
+    ),
+    ['landingLadder().sentence', landingLadder().sentence],
+    ['landingLadder().steps', landingLadder().steps],
+    ['landingLadder().moreCoupons', landingLadder().moreCoupons ?? ''],
+    ['landingLadder().waveOne', landingLadder().waveOne],
+    ['referralLadderCopy.earlyAccessPill', referralLadderCopy.earlyAccessPill],
+    ['landingLadder().held', landingLadder().held],
+    ['landingCopy.rewards.verifiedOnly', landingCopy.rewards.verifiedOnly],
+    ['landingCopy.rewards.prize', landingCopy.rewards.prize(figures)],
+    [
+      'landingCopy.rewards.freeEntry · age',
+      `${landingCopy.rewards.freeEntry} · ${landingCopy.rewards.age}`,
+    ],
+    ['landingCopy.rewards.rulesLink', landingCopy.rewards.rulesLink],
+  ];
+}
+// Founder-authorised 2026-11-29 (E11.8-05 decision 5, D-091 Q1): the
+// referral card's early-access sentence is 17 words. It is the only
+// exception, and only to the card budget.
+const landingCardBudgetExceptions = ['landingLadder().waveOne'];
+
+function landingCardsOverBudget(exceptions: readonly string[]): string[] {
+  return landingCards()
+    .filter(([key, text]) => words(text) > 15 && !exceptions.includes(key))
+    .map(([key]) => key);
+}
+
+test('landing marketing copy stays inside its heading, line, card and FAQ budgets', () => {
   const headings = [
     landingCopy.hero.heading,
     landingCopy.paused.heading,
@@ -59,28 +115,18 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
   ];
   for (const line of lines) assert.ok(words(line) <= 20, line);
 
-  const cards = [
-    ...landingCopy.hero.facts.map((fact) => fact.text),
-    ...landingCopy.how.steps,
-    ...landingCopy.trustLinks.items.map((item) => item.line),
-    landingCopy.rewards.accessBody,
-    ...[1, 2, 3, 4].map(landingCopy.rewards.waveLabel),
-    landingLadder().sentence,
-    landingLadder().steps,
-    landingLadder().moreCoupons ?? '',
-    landingLadder().waveOne,
-    referralLadderCopy.earlyAccessPill,
-    landingLadder().held,
-    landingCopy.rewards.verifiedOnly,
-    landingCopy.rewards.prize({ prizeCount, prizeApproxRetailValueEur }),
-    `${landingCopy.rewards.freeEntry} · ${landingCopy.rewards.age}`,
-    landingCopy.rewards.rulesLink,
-  ];
-  for (const card of cards) assert.ok(words(card) <= 15, card);
+  assert.deepEqual(landingCardsOverBudget(landingCardBudgetExceptions), []);
+  assert.equal(words(landingLadder().waveOne), 17);
   for (const item of landingFaq()) {
     assert.ok(words(item.question) <= 7, item.question);
     assert.ok(words(item.answer) <= 45, item.answer);
   }
+});
+
+test('the landing card copy-budget exception is narrow: without it the early-access sentence fails', () => {
+  assert.deepEqual(landingCardBudgetExceptions, ['landingLadder().waveOne']);
+  assert.equal(words(landingLadder().waveOne), 17);
+  assert.deepEqual(landingCardsOverBudget([]), ['landingLadder().waveOne']);
 });
 
 // E11.5-11g: the signup states' copy, by key, under the marketing-surface

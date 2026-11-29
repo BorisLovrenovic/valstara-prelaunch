@@ -1,4 +1,5 @@
 import type { DatabaseConnection } from './pool.ts';
+import { createPartnerIntakeRepository } from './partner-intake.ts';
 import { purgedPersonalFields } from './partner.ts';
 import { earnedPartnerPerkEdge } from './partner-attribution.ts';
 
@@ -24,6 +25,14 @@ export function createDsrRepository(db: DatabaseConnection) {
     do {
       count = await db.execute({ text, values });
     } while (count === dsrBatchSize);
+  }
+  async function purgePartnerIntake(email: string | null) {
+    if (email === null) return;
+    const intake = createPartnerIntakeRepository(db);
+    await intake.lockIntakeAddress(email);
+    while ((await intake.purgeAddress(email, dsrBatchSize)) === dsrBatchSize) {
+      // Each delete stays bounded.
+    }
   }
   return {
     async lockDraw() {
@@ -88,6 +97,8 @@ export function createDsrRepository(db: DatabaseConnection) {
         text: `DELETE FROM brevo_contact_sync WHERE email_normalised=(SELECT email_normalised FROM subscriber WHERE id=$1)`,
         values: [id],
       });
+      const subject = await this.subject(id);
+      await purgePartnerIntake(subject?.email_normalised ?? null);
       // Old request, signup and resend throttles may contain the address.
       // Remove those copies before the pending state becomes visible.
       await bounded(
@@ -136,6 +147,7 @@ export function createDsrRepository(db: DatabaseConnection) {
     },
     async erase(subject: ErasureSubject, now: Date, actor: string) {
       const id = subject.id;
+      await purgePartnerIntake(subject.email_normalised);
       // Locking the entry ledger serialises this with snapshot commitment.
       let after: string | null = null;
       for (;;) {

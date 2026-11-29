@@ -23,6 +23,8 @@ export interface Message {
 export interface EmailProvider {
   readonly id: string;
   readonly sendingDomain: string;
+  /** Conservative replay window, including allowance for the network call. */
+  readonly safeReplayMilliseconds?: number;
   readonly capabilities: {
     readonly broadcast: boolean;
     readonly contactSync: boolean;
@@ -258,6 +260,222 @@ export function createEmailService(
     return token;
   }
 
+  type DispatchResult =
+    'sent' | 'suppressed' | 'broadcastPaused' | 'retried' | 'failed';
+  type PreparedEmail = Awaited<ReturnType<typeof prepareDispatchMessage>>;
+
+  async function failSend(
+    repo: ReturnType<typeof createEmailRepository>,
+    row: QueuedEmailRow,
+    code: string,
+    report: boolean,
+  ): Promise<'failed'> {
+    await repo.markFailed(row.id, dependencies.clock(), code);
+    if (report)
+      await dependencies.operatorTask({
+        emailSendId: row.id,
+        code,
+        provider: row.provider,
+      });
+    return 'failed';
+  }
+
+  async function dispatchOne(
+    candidate: QueuedEmailRow,
+    renderer: TemplateRenderer,
+    provider: EmailProvider,
+  ): Promise<DispatchResult | null> {
+    const replayWindow = provider.safeReplayMilliseconds ?? 0;
+    const initialRecipient = await createEmailRepository(database).recipient(
+      candidate.subscriber_id,
+      false,
+    );
+    let prepared: PreparedEmail | undefined;
+    let renderError = 'recipient_ineligible';
+    if (
+      initialRecipient !== null &&
+      !initialRecipient.suppressed &&
+      (await dispatchConsent(
+        renderer,
+        database,
+        candidate.subscriber_id,
+        initialRecipient,
+      ))
+    ) {
+      try {
+        prepared = await prepareDispatchMessage({
+          row: candidate,
+          recipient: initialRecipient.email,
+          renderer,
+          baseUrl: base.origin,
+          token: (id, purpose) =>
+            verifiedToken(database, id, candidate.subscriber_id, purpose),
+        });
+      } catch (error) {
+        renderError =
+          error instanceof Error &&
+          [
+            'email_token_missing',
+            'email_token_expired',
+            'token_secret_rotated',
+            'unsubscribe_token_missing',
+            'text_alternative_missing',
+            'recipient_mismatch',
+          ].includes(error.message)
+            ? error.message
+            : 'render_failed';
+      }
+    }
+    const hash =
+      prepared === undefined
+        ? ''
+        : createHash('sha256')
+            .update(
+              JSON.stringify([
+                prepared.message.from,
+                prepared.message.to,
+                prepared.message.subject,
+                prepared.message.text,
+                prepared.message.html ?? null,
+                prepared.headers,
+              ]),
+            )
+            .digest('hex');
+
+    // The marker commits before the provider call. A crash rolling back
+    // the local result cannot erase the original request's age or identity.
+    const reservation = await withTransaction<
+      { outcome: DispatchResult } | { created: boolean; startedAt: Date } | null
+    >(database, async (connection) => {
+      const repo = createEmailRepository(connection);
+      const now = dependencies.clock();
+      const row = await repo.lockDue(candidate.id, candidate.attempts, now);
+      if (row === null) return null;
+      const startedAt = row.submission_started_at;
+      if (
+        startedAt != null &&
+        (row.submission_sha256 !== hash ||
+          now < startedAt ||
+          now.getTime() - startedAt.getTime() >= replayWindow ||
+          (row.expires_at != null && row.expires_at <= now))
+      )
+        return {
+          outcome: await failSend(
+            repo,
+            row,
+            'provider_outcome_uncertain',
+            true,
+          ),
+        } as const;
+      if (row.expires_at != null && row.expires_at <= now)
+        return {
+          outcome: await failSend(repo, row, 'send_window_expired', false),
+        } as const;
+      if (prepared === undefined) {
+        if (renderError === 'recipient_ineligible') {
+          await repo.markFailed(row.id, now, renderError);
+          return { outcome: 'suppressed' } as const;
+        }
+        return {
+          outcome: await failSend(repo, row, renderError, true),
+        } as const;
+      }
+      if (startedAt == null) await repo.reserveSubmission(row.id, now, hash);
+      return {
+        created: startedAt == null,
+        startedAt: startedAt ?? now,
+      } as const;
+    });
+    if (reservation === null) return null;
+    if ('outcome' in reservation) return reservation.outcome;
+    if (prepared === undefined)
+      throw new Error('email_submission_without_render');
+    const outgoing = prepared;
+
+    return withTransaction(database, async (connection) => {
+      const repo = createEmailRepository(connection);
+      // Lock in subscriber, suppression, then email order. Consent updates
+      // and suppression writes can commit during rendering, before this lock.
+      const recipient = await repo.lockRecipient(candidate.subscriber_id);
+      const row = await repo.lockDue(
+        candidate.id,
+        candidate.attempts,
+        dependencies.clock(),
+      );
+      if (row === null) return null;
+      if (
+        renderer.kind === 'broadcast' &&
+        !(await dependencies.isBroadcastEnabled().catch(() => false))
+      )
+        return 'broadcastPaused';
+      if (
+        recipient === null ||
+        recipient.suppressed ||
+        recipient.email !== outgoing.message.to ||
+        !(await dispatchConsent(
+          renderer,
+          connection,
+          row.subscriber_id,
+          recipient,
+        ))
+      ) {
+        if (!reservation.created)
+          return failSend(repo, row, 'provider_outcome_uncertain', true);
+        await repo.markFailed(
+          row.id,
+          dependencies.clock(),
+          'recipient_ineligible',
+        );
+        return 'suppressed';
+      }
+      const now = dependencies.clock();
+      const elapsed = now.getTime() - reservation.startedAt.getTime();
+      const submissionWindow = reservation.created
+        ? Math.max(replayWindow, 60_000)
+        : replayWindow;
+      if (
+        row.submission_sha256 !== hash ||
+        elapsed < 0 ||
+        elapsed >= submissionWindow
+      )
+        return failSend(repo, row, 'provider_outcome_uncertain', true);
+      if (row.expires_at != null && row.expires_at <= now)
+        return failSend(
+          repo,
+          row,
+          reservation.created
+            ? 'send_window_expired'
+            : 'provider_outcome_uncertain',
+          !reservation.created,
+        );
+
+      let sent: Awaited<ReturnType<EmailProvider['send']>>;
+      try {
+        sent = await provider.send({
+          message: outgoing.message,
+          headers: outgoing.headers,
+          idempotencyKey: row.business_key,
+        });
+      } catch {
+        const after = dependencies.clock();
+        if (replayWindow === 0)
+          return failSend(repo, row, 'provider_outcome_uncertain', true);
+        if (row.attempts + 1 >= maxSendAttempts)
+          return failSend(repo, row, 'provider_unavailable', true);
+        await repo.markDeferred(
+          row.id,
+          after,
+          new Date(after.getTime() + backoffMs(row.attempts + 1)),
+          'provider_unavailable',
+        );
+        return 'retried';
+      }
+      // Database errors propagate and leave the durable reservation in place.
+      await repo.markSent(row.id, sent.providerMessageId, dependencies.clock());
+      return 'sent';
+    });
+  }
+
   return {
     quotaProjection() {
       return quotaHealth(
@@ -303,154 +521,74 @@ export function createEmailService(
             renderer.kind === 'transactional' || broadcastEnabled,
         )
         .map(([template]) => template);
-      return withTransaction(database, async (connection) => {
-        const repo = createEmailRepository(connection);
-        const ready = await repo.listDue(
-          now,
-          limit,
-          providerIds,
-          activeTemplates,
-          true,
-        );
-        const blocked =
-          ready.length < limit
-            ? await repo.listDue(
-                now,
-                limit - ready.length,
-                providerIds,
-                activeTemplates,
-                false,
-              )
-            : [];
-        const due = [...ready, ...blocked];
-        const summary = {
-          scanned: due.length,
-          sent: 0,
-          suppressed: 0,
-          unregistered: 0,
-          broadcastPaused: 0,
-          retried: 0,
-          failed: 0,
-        };
-        for (const row of due) {
-          if (
-            row.expires_at != null &&
-            row.expires_at <= dependencies.clock()
-          ) {
-            await repo.markFailed(
-              row.id,
-              dependencies.clock(),
-              'send_window_expired',
-            );
-            summary.failed += 1;
-            continue;
-          }
-          const provider = dependencies.providers.get(row.provider);
-          const renderer = dependencies.renderers.get(row.template);
-          if (provider === undefined || renderer === undefined) {
-            summary.unregistered += 1;
-            continue;
-          }
-          if (renderer.kind === 'broadcast' && !broadcastEnabled) {
-            summary.broadcastPaused += 1;
-            continue;
-          }
-          const recipient = await repo.recipient(row.subscriber_id);
-          if (
-            recipient === null ||
-            recipient.suppressed ||
-            !(await dispatchConsent(
-              renderer,
-              connection,
-              row.subscriber_id,
-              recipient,
-            ))
-          ) {
-            await repo.markFailed(row.id, now, 'recipient_ineligible');
-            summary.suppressed += 1;
-            continue;
-          }
-          let prepared: {
-            message: Message;
-            headers: Readonly<Record<string, string>>;
-          };
-          try {
-            prepared = await prepareDispatchMessage({
-              row,
-              recipient: recipient.email,
-              renderer,
-              baseUrl: base.origin,
-              token: (id, purpose) =>
-                verifiedToken(connection, id, row.subscriber_id, purpose),
-            });
-          } catch (error) {
-            const code =
-              error instanceof Error &&
-              [
-                'email_token_missing',
-                'email_token_expired',
-                'token_secret_rotated',
-                'unsubscribe_token_missing',
-                'text_alternative_missing',
-                'recipient_mismatch',
-              ].includes(error.message)
-                ? error.message
-                : 'render_failed';
-            await repo.markFailed(row.id, now, code);
-            await dependencies.operatorTask({
-              emailSendId: row.id,
-              code,
-              provider: row.provider,
-            });
-            summary.failed += 1;
-            continue;
-          }
-          try {
-            if (
-              row.expires_at != null &&
-              row.expires_at <= dependencies.clock()
-            ) {
-              await repo.markFailed(
+      const repo = createEmailRepository(database);
+      const ready = await repo.listDue(
+        now,
+        limit,
+        providerIds,
+        activeTemplates,
+        true,
+      );
+      const blocked =
+        ready.length < limit
+          ? await repo.listDue(
+              now,
+              limit - ready.length,
+              providerIds,
+              activeTemplates,
+              false,
+            )
+          : [];
+      const due = [...ready, ...blocked];
+      const summary = {
+        scanned: due.length,
+        sent: 0,
+        suppressed: 0,
+        unregistered: 0,
+        broadcastPaused: 0,
+        retried: 0,
+        failed: 0,
+      };
+      for (const row of due) {
+        const checkedAt = dependencies.clock();
+        if (row.expires_at != null && row.expires_at <= checkedAt) {
+          const outcome = await withTransaction(
+            database,
+            async (connection) => {
+              const repository = createEmailRepository(connection);
+              const locked = await repository.lockDue(
                 row.id,
-                dependencies.clock(),
-                'send_window_expired',
+                row.attempts,
+                checkedAt,
               );
-              summary.failed += 1;
-              continue;
-            }
-            const sent = await provider.send({
-              message: prepared.message,
-              headers: prepared.headers,
-              idempotencyKey: row.business_key,
-            });
-            await repo.markSent(
-              row.id,
-              sent.providerMessageId,
-              dependencies.clock(),
-            );
-            summary.sent += 1;
-          } catch {
-            if (row.attempts + 1 >= maxSendAttempts) {
-              await repo.markFailed(row.id, now, 'provider_unavailable');
-              await dependencies.operatorTask({
-                emailSendId: row.id,
-                code: 'provider_unavailable',
-                provider: row.provider,
-              });
-              summary.failed += 1;
-            } else {
-              await repo.markDeferred(
-                row.id,
-                now,
-                new Date(now.getTime() + backoffMs(row.attempts + 1)),
-                'provider_unavailable',
-              );
-              summary.retried += 1;
-            }
-          }
+              if (locked === null) return null;
+              return locked.submission_started_at == null
+                ? failSend(repository, locked, 'send_window_expired', false)
+                : failSend(
+                    repository,
+                    locked,
+                    'provider_outcome_uncertain',
+                    true,
+                  );
+            },
+          );
+          if (outcome !== null) summary.failed += 1;
+          continue;
         }
-        return summary;
-      });
+        const provider = dependencies.providers.get(row.provider);
+        const renderer = dependencies.renderers.get(row.template);
+        if (provider === undefined || renderer === undefined) {
+          summary.unregistered += 1;
+          continue;
+        }
+        if (renderer.kind === 'broadcast' && !broadcastEnabled) {
+          summary.broadcastPaused += 1;
+          continue;
+        }
+        const outcome = await dispatchOne(row, renderer, provider);
+        if (outcome !== null) summary[outcome] += 1;
+      }
+      return summary;
     },
   };
 }

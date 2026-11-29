@@ -1,3 +1,4 @@
+import { readPendingBuild, pendingBuildFile } from './build-generation.ts';
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
@@ -217,6 +218,21 @@ export async function validateDataFiles(
       optional: true,
     })),
   ];
+  try {
+    if ((await readPendingBuild(root)) !== null)
+      issues.push({
+        file: pendingBuildFile,
+        path: '',
+        message:
+          'finish the interrupted build with build-data before publishing',
+      });
+  } catch {
+    issues.push({
+      file: pendingBuildFile,
+      path: '',
+      message: 'the pending build could not be read',
+    });
+  }
   for (const name of await directoryNames(root, snapshotsDirectory)) {
     const file = `${snapshotsDirectory}/${name}`;
     if (name.startsWith('.') && name.endsWith('.tmp')) {

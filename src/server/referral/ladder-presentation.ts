@@ -7,7 +7,6 @@ import {
   assertCouponLadder,
   computeCouponLadder,
   couponLadder,
-  waveOneEarlyAccessMonth,
   waveOneReferralThreshold,
   type AccessWindow,
   type AccessWindowBand,
@@ -25,8 +24,6 @@ export interface LadderPresentationConfiguration {
   readonly ladder: CouponLadder;
   readonly waveOneReferrals: number;
   readonly bands: readonly AccessWindowBand[];
-  /** `YYYY-MM`. */
-  readonly earlyAccessMonth: string;
 }
 
 export const ladderPresentationConfiguration: LadderPresentationConfiguration =
@@ -34,46 +31,7 @@ export const ladderPresentationConfiguration: LadderPresentationConfiguration =
     ladder: couponLadder,
     waveOneReferrals: waveOneReferralThreshold,
     bands: accessWindowBands,
-    earlyAccessMonth: waveOneEarlyAccessMonth,
   });
-
-/** "September 2027", from the configured `YYYY-MM`. */
-export function earlyAccessMonthLabel(month: string): string {
-  const match = /^(\d{4})-(\d{2})$/u.exec(month);
-  const date =
-    match === null
-      ? null
-      : new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
-  if (
-    match === null ||
-    date === null ||
-    date.getUTCMonth() !== Number(match[2]) - 1
-  ) {
-    throw new RangeError('The early-access month must be a valid YYYY-MM.');
-  }
-  return new Intl.DateTimeFormat('en-GB', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(date);
-}
-
-/**
- * "Sep 2027", from the configured `YYYY-MM`: the short month for the early-access
- * fact, whose box holds one line (founder, 2026-11-24). Sentences keep the full
- * month from `earlyAccessMonthLabel`.
- */
-export function earlyAccessMonthShortLabel(month: string): string {
-  // Validates the month exactly as the full label does.
-  earlyAccessMonthLabel(month);
-  const [year, monthNumber] = month.split('-').map(Number);
-  // en-US, because en-GB abbreviates September as "Sept".
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(Date.UTC(year, monthNumber - 1, 1)));
-}
 
 /** Every count at which the ladder changes, ascending. */
 function ladderMarks(ladder: CouponLadder): readonly number[] {
@@ -166,7 +124,7 @@ export interface EarlyAccess {
   readonly reason: WaveOneReason;
   /** Confirmed referrals still needed; 0 in wave 1. */
   readonly remaining: number;
-  readonly month: string;
+  readonly timing: string;
   readonly line: string;
 }
 
@@ -183,7 +141,6 @@ export function earlyAccess(
   },
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): EarlyAccess {
-  const month = earlyAccessMonthLabel(configuration.earlyAccessMonth);
   const threshold = configuration.waveOneReferrals;
   const inWaveOne =
     state.partnerWaveReason !== undefined ||
@@ -200,8 +157,8 @@ export function earlyAccess(
       inWaveOne,
       reason: null,
       remaining,
-      month,
-      line: referralLadderCopy.waveOne.notYet(month, remaining),
+      timing: referralLadderCopy.earlyAccessOpens,
+      line: referralLadderCopy.waveOne.notYet(remaining),
     };
   }
   const reason: WaveOneReason =
@@ -217,20 +174,19 @@ export function earlyAccess(
     inWaveOne,
     reason,
     remaining: 0,
-    month,
+    timing: referralLadderCopy.earlyAccessOpens,
     line:
       reason === 'first_members' && firstMembers !== null
         ? referralLadderCopy.waveOne.firstMembers(
-            month,
             firstMembers.toLocaleString('en-US'),
           )
         : reason === 'referrals'
-          ? referralLadderCopy.waveOne.referrals(month, threshold)
+          ? referralLadderCopy.waveOne.referrals(threshold)
           : reason === 'active_partner'
-            ? referralLadderCopy.waveOne.activePartner(month)
+            ? referralLadderCopy.waveOne.activePartner
             : reason === 'partner_referral'
-              ? referralLadderCopy.waveOne.partnerReferral(month)
-              : referralLadderCopy.waveOne.other(month),
+              ? referralLadderCopy.waveOne.partnerReferral
+              : referralLadderCopy.waveOne.other,
   };
 }
 
@@ -238,7 +194,7 @@ export interface LandingLadder {
   readonly threshold: number;
   readonly percent: number;
   /** Set when the first coupon's unlock also puts a member in wave 1. */
-  readonly earlyAccessMonth: string | null;
+  readonly qualifiesForWaveOne: boolean;
   readonly sentence: string;
   readonly steps: string;
   readonly moreCoupons: string | null;
@@ -257,17 +213,15 @@ export function landingLadder(
   const { ladder } = configuration;
   assertCouponLadder(ladder);
   const [threshold, ...later] = ladder.unlocks as [number, ...number[]];
-  const month = earlyAccessMonthLabel(configuration.earlyAccessMonth);
   const together = configuration.waveOneReferrals === threshold;
-  const earlyAccessMonth = together ? month : null;
   return {
     threshold,
     percent: ladder.stepPercent,
-    earlyAccessMonth,
+    qualifiesForWaveOne: together,
     sentence: referralLadderCopy.landing.sentence(
       threshold,
       ladder.stepPercent,
-      earlyAccessMonth,
+      together,
     ),
     steps: referralLadderCopy.landing.steps(
       ladder.stepPercent,
@@ -282,19 +236,18 @@ export function landingLadder(
             later,
           ),
     waveOne: together
-      ? referralLadderCopy.landing.earlyAccessOpens(month)
-      : referralLadderCopy.landing.waveOne(
-          configuration.waveOneReferrals,
-          month,
-        ),
+      ? referralLadderCopy.earlyAccessOpens
+      : `${referralLadderCopy.landing.waveOne(configuration.waveOneReferrals)} ${referralLadderCopy.earlyAccessOpens}`,
     held: referralLadderCopy.landing.held(ladder.expiryYears),
   };
 }
 
-/** The launch dates as the copy names them: "1 September 2027". */
+/**
+ * The launch date as the copy names it: "1 October 2027". No surface names an
+ * early-access date (D-090 Q1 A): early access opens after the giveaway awards
+ * are resolved and the store handover is verified.
+ */
 export interface LaunchDates {
-  /** Early access opens on the first day of the configured month. */
-  readonly earlyAccess: string;
   /** The configured public-launch date. */
   readonly publicLaunch: string;
 }
@@ -307,15 +260,12 @@ const dayLabel = new Intl.DateTimeFormat('en-GB', {
 });
 
 /**
- * Early access on the first day of the configured month, and the configured
- * public-launch date (founder, 2026-11-28: 1 September and 1 October 2027).
+ * The configured public-launch date (founder, 2026-11-28: 1 October 2027;
+ * kept by D-090 Q1 A, 2026-11-29).
  */
 export function launchDates(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): LaunchDates {
-  // Validates the month exactly as the month label does.
-  earlyAccessMonthLabel(configuration.earlyAccessMonth);
-  const [year, month] = configuration.earlyAccessMonth.split('-').map(Number);
   const launch = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(
     configuration.ladder.publicLaunchDate,
   );
@@ -333,10 +283,7 @@ export function launchDates(
   ) {
     throw new RangeError('The public-launch date must be a valid YYYY-MM-DD.');
   }
-  return {
-    earlyAccess: dayLabel.format(new Date(Date.UTC(year, month - 1, 1))),
-    publicLaunch: dayLabel.format(launchDate),
-  };
+  return { publicLaunch: dayLabel.format(launchDate) };
 }
 
 /** One landing-page FAQ item, as the page renders it. */

@@ -38,10 +38,10 @@ export function verificationReferralFigures(
               span: (accessFirst ? threshold : next.target) - next.from,
               target: accessFirst ? threshold : next.target,
               coupon: accessFirst ? null : next.coupon,
-              // Reaching wave 1's threshold opens early access.
-              earlyAccessMonth:
+              // Reaching this threshold qualifies the member for wave 1.
+              earlyAccessTiming:
                 !access.inWaveOne && next.target >= threshold
-                  ? access.month
+                  ? access.timing
                   : null,
             },
     },

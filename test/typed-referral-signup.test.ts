@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { signupCopy } from '../src/copy/signup.ts';
 import { createSignupRoute } from '../src/pages/api/signup.ts';
+import { DatabaseUnavailableError } from '../src/server/db/errors.ts';
 import { createCampaignFlagRepository } from '../src/server/db/campaign-flags.ts';
 import { createPartnerAttributionRepository } from '../src/server/db/partner-attribution.ts';
 import { createTransactionalTemplateData } from '../src/server/email/transactional-template-data.ts';
@@ -26,7 +27,7 @@ const clock = () => new Date('2090-11-23T10:00:00Z');
 const referralSecret = 'typed-referral-test-secret';
 const actor = 'founder:typed-referral-test';
 const expectedLine =
-  'You joined through MAYA: early access from September 2027 and 15% off your first order.';
+  'You joined through MAYA: wave 1 for early access and 15% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.';
 
 test('signup resolves signed and typed codes, preserves a single immutable edge, and confirms only the fixed partner perks', async (t) => {
   const fixture = await createPartnerFixture('typed-referral-signup');
@@ -63,10 +64,24 @@ test('signup resolves signed and typed codes, preserves a single immutable edge,
   }).signRef({ ref: 'MAYA', utm: null });
   const tampered = signed('MAYA').replace(/\..+$/u, '.broken');
   const verificationUrls = new Map<string, string>();
+  let failAttribution: 'before' | 'after' | undefined;
   const signup = createSignupService(fixture.app, {
     clock,
-    attributeReferral: (id, code, allow, method) =>
-      referrals.attribute(id, code, allow, method),
+    attributeReferral: async (id, code, allow, method, connection) => {
+      const failure = failAttribution;
+      failAttribution = undefined;
+      if (failure === 'before')
+        throw new DatabaseUnavailableError('before edge insert');
+      const result = await createReferralService(connection).attribute(
+        id,
+        code,
+        allow,
+        method,
+      );
+      if (failure === 'after')
+        throw new DatabaseUnavailableError('after edge insert');
+      return result;
+    },
     isReferralEnabled: async () =>
       (await flags.list(['referral.enabled']))[0]?.enabled ?? true,
     screenEmailDomain: async () => ({ flags: [] }),
@@ -90,7 +105,7 @@ test('signup resolves signed and typed codes, preserves a single immutable edge,
     sleep: async () => undefined,
   });
 
-  async function submit(label: string, fields: Record<string, string>) {
+  async function submitResponse(label: string, fields: Record<string, string>) {
     const request = new Request('http://valstara.test/api/signup', {
       method: 'POST',
       body: new URLSearchParams({
@@ -99,10 +114,14 @@ test('signup resolves signed and typed codes, preserves a single immutable edge,
         ...fields,
       }),
     });
-    const response = await route({
+    return route({
       request,
       clientAddress: '203.0.113.42',
     } as never);
+  }
+
+  async function submit(label: string, fields: Record<string, string>) {
+    const response = await submitResponse(label, fields);
     assert.equal(response.status, 200, label);
     assert.equal(response.headers.get('set-cookie'), null, label);
     return response.json();
@@ -141,6 +160,25 @@ test('signup resolves signed and typed codes, preserves a single immutable edge,
     referral_prefill: memberCode,
     referral_code: ' maya ',
   };
+  // Fail before the edge on the signed-link path and after it on the typed path.
+  for (const [label, fields, method] of [
+    ['retry-link', { referral_capture: signed('MAYA') }, 'link'],
+    ['retry-code', typed, 'code'],
+  ] as const) {
+    failAttribution = method === 'link' ? 'before' : 'after';
+    assert.equal((await submitResponse(label, fields)).status, 503, label);
+    const stored = await fixture.owner.readOne({
+      text: 'SELECT id FROM subscriber WHERE email_normalised = $1',
+      values: [`${label}@example.test`],
+    });
+    assert.equal(stored, null, label);
+    assert.deepEqual(await submit(label, fields), normal);
+    const retried = await state(label);
+    assert.equal(retried.edge?.attribution_method, method);
+    assert.equal(retried.subscriber.referred_by_id, partner.subscriberId);
+    assert.equal(retried.edge?.partner_id, partner.id);
+  }
+
   assert.deepEqual(
     await Promise.all([
       submit('typed-partner', typed),

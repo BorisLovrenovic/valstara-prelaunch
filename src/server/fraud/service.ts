@@ -7,7 +7,7 @@ import { createDomainAllowRepository } from '../db/domain-allow.ts';
 import { findDuplicateIdentityMatches } from '../db/duplicate-identity.ts';
 import { createFraudFlagRepository } from '../db/fraud-flag.ts';
 import { createIpVelocityRepository } from '../db/ip-velocity.ts';
-import type { DatabasePool } from '../db/pool.ts';
+import type { DatabaseConnection, DatabasePool } from '../db/pool.ts';
 import { withTransaction } from '../db/transaction.ts';
 
 import { isBlocklistedDomain } from './blocklist.ts';
@@ -38,17 +38,22 @@ export interface ScreenResult {
 
 export interface FraudService extends FraudReviewService {
   allowDomain(domain: string, actor: string): Promise<void>;
-  flagDuplicateIdentity(subscriberId: string): Promise<boolean>;
+  flagDuplicateIdentity(
+    subscriberId: string,
+    connection?: DatabaseConnection,
+  ): Promise<boolean>;
   raise(
     subscriberId: string,
     kind: FraudScreenFlag,
     detail: Readonly<Record<string, string>>,
+    connection?: DatabaseConnection,
   ): Promise<void>;
   screen(input: ScreenInput): Promise<ScreenResult>;
   flagIpVelocity(
     subscriberId: string,
     prefixHash: Buffer,
     configuration: IpVelocityConfiguration,
+    connection?: DatabaseConnection,
   ): Promise<boolean>;
   purgeIpHashes(before: Date, limit: number): Promise<number>;
 }
@@ -193,8 +198,8 @@ export function createFraudService(
         });
       });
     },
-    async flagDuplicateIdentity(subscriberId) {
-      return withTransaction(database, async (connection) => {
+    async flagDuplicateIdentity(subscriberId, transaction) {
+      const flag = async (connection: DatabaseConnection) => {
         const matches = await findDuplicateIdentityMatches(connection, {
           limit: duplicateIdentityEvidenceLimit,
           subscriberId,
@@ -218,13 +223,16 @@ export function createFraudService(
           },
         );
         return true;
-      });
+      };
+      return transaction === undefined
+        ? withTransaction(database, flag)
+        : flag(transaction);
     },
-    async raise(subscriberId, kind, detail) {
+    async raise(subscriberId, kind, detail, connection = database) {
       if (kind !== 'no_mx') {
         throw new RangeError('Unsupported fraud flag kind.');
       }
-      await createFraudFlagRepository(database).insertNoMxFlag({
+      await createFraudFlagRepository(connection).insertNoMxFlag({
         detail,
         id: randomUUID(),
         subscriberId,
@@ -251,14 +259,19 @@ export function createFraudService(
       }
       return { flags: [] };
     },
-    async flagIpVelocity(subscriberId, prefixHash, configuration) {
+    async flagIpVelocity(
+      subscriberId,
+      prefixHash,
+      configuration,
+      connection = database,
+    ) {
       const windowMs = configuration.windowMinutes * 60 * 1_000;
-      const count = await createIpVelocityRepository(database).countSince(
+      const count = await createIpVelocityRepository(connection).countSince(
         prefixHash,
         new Date(clock().getTime() - windowMs),
       );
       if (count < configuration.threshold) return false;
-      await createFraudFlagRepository(database).insertIpVelocityFlag({
+      await createFraudFlagRepository(connection).insertIpVelocityFlag({
         detail: {
           count,
           prefix_hash: prefixHash.toString('hex'),

@@ -2,13 +2,13 @@
   "ticket": "E11-07",
   "mode": "local disposable database and route fixture",
   "verificationWindowHours": 72,
-  "measuredMs": 5678.93,
-  "projectedLocalTimelineMs": 259205679,
+  "measuredMs": 37923.59,
+  "projectedLocalTimelineMs": 259237924,
   "steps": [
     {
       "step": 1,
       "name": "Close signups and audit",
-      "elapsedMs": 16.3,
+      "elapsedMs": 20.23,
       "result": {
         "flag": "signup.enabled",
         "enabled": false
@@ -17,7 +17,7 @@
     {
       "step": 2,
       "name": "Queue final reminder and verify idempotency",
-      "elapsedMs": 235.13,
+      "elapsedMs": 426.09,
       "result": {
         "queued": 1,
         "replayQueued": 0
@@ -26,7 +26,7 @@
     {
       "step": 3,
       "name": "Verify within the configured window",
-      "elapsedMs": 24.57,
+      "elapsedMs": 41.9,
       "result": {
         "configuredHours": 72,
         "tokenLifetimeHours": 168,
@@ -36,9 +36,10 @@
     },
     {
       "step": 4,
-      "name": "Record operational full freeze",
-      "elapsedMs": 8.34,
+      "name": "Verify resolved awards and record operational full freeze",
+      "elapsedMs": 21.6,
       "result": {
+        "awardPreflight": "missing and awaiting slots refused; resolved slot accepted",
         "publicWriteBlock": "local route fixture",
         "maintenance": "not running"
       }
@@ -46,46 +47,47 @@
     {
       "step": 5,
       "name": "pgBackRest differential snapshot",
-      "elapsedMs": 4398.53,
+      "elapsedMs": 36380.18,
       "result": {
         "kind": "pgBackRest differential",
-        "label": "20261015-050852F_20261015-053159D",
+        "label": "20261117-054829F_20261128-063306D",
         "includesDisposableSource": true
       }
     },
     {
       "step": 6,
       "name": "Export frozen handoff",
-      "elapsedMs": 255.87,
+      "elapsedMs": 200.5,
       "result": {
         "customers": 2,
-        "heldDiscounts": 1,
+        "heldCoupons": 1,
         "confirmedReferrals": 1,
         "unsubscribeTokens": 3,
         "voidedIneligibleDiscounts": 0,
-        "voidedLegacyBonusEntries": 0
+        "voidedLegacyBonusEntries": 0,
+        "recomputedRewards": 0
       }
     },
     {
       "step": 7,
       "name": "Import twice into two scratch databases",
-      "elapsedMs": 436.59,
+      "elapsedMs": 384.05,
       "result": {
         "ticket": "E11-06",
-        "inputSha256": "19269368e752156ae8569f90dc9ffca49bb105aefb8703af87566948624051c0",
+        "inputSha256": "ad18956c787683abb3eaea70c8a3b930b371901e8aaa0c44819535a5fc8d754f",
         "rehearsals": [
           {
             "rehearsal": 1,
             "firstImport": {
               "createdCustomers": 2,
-              "createdDiscounts": 1,
+              "createdCoupons": 1,
               "createdGroups": 2,
               "createdReferrals": 1,
               "createdTokens": 3
             },
             "secondImport": {
               "createdCustomers": 0,
-              "createdDiscounts": 0,
+              "createdCoupons": 0,
               "createdGroups": 0,
               "createdReferrals": 0,
               "createdTokens": 0
@@ -93,7 +95,7 @@
             "finalCounts": {
               "customers": 2,
               "groups": 2,
-              "discounts": 1,
+              "coupons": 1,
               "referrals": 1,
               "tokens": 3
             }
@@ -102,14 +104,14 @@
             "rehearsal": 2,
             "firstImport": {
               "createdCustomers": 2,
-              "createdDiscounts": 1,
+              "createdCoupons": 1,
               "createdGroups": 2,
               "createdReferrals": 1,
               "createdTokens": 3
             },
             "secondImport": {
               "createdCustomers": 0,
-              "createdDiscounts": 0,
+              "createdCoupons": 0,
               "createdGroups": 0,
               "createdReferrals": 0,
               "createdTokens": 0
@@ -117,7 +119,7 @@
             "finalCounts": {
               "customers": 2,
               "groups": 2,
-              "discounts": 1,
+              "coupons": 1,
               "referrals": 1,
               "tokens": 3
             }
@@ -144,17 +146,17 @@
     },
     {
       "step": 10,
-      "name": "Verify held discount and token import",
-      "elapsedMs": 0.03,
+      "name": "Verify held coupon and token import",
+      "elapsedMs": 0.05,
       "result": {
-        "heldDiscounts": 1,
+        "heldCoupons": 1,
         "unsubscribeTokens": 3
       }
     },
     {
       "step": 11,
       "name": "Run local route cutover fixture",
-      "elapsedMs": 280.52,
+      "elapsedMs": 425.27,
       "result": {
         "localProbe": "passed",
         "dnsChanged": false
@@ -163,7 +165,7 @@
     {
       "step": 12,
       "name": "Restrict routine database writes",
-      "elapsedMs": 22.97,
+      "elapsedMs": 23.64,
       "result": {
         "routineWriteDenied": true,
         "operatorExceptionAvailable": true

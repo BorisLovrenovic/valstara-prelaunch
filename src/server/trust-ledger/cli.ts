@@ -1,5 +1,5 @@
-import { access, mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { access, link, mkdir, mkdtemp, open, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -87,17 +87,34 @@ export function trustLedgerCommands(
             'The admin API returned unexpected figures. Nothing was written.',
           );
         }
+        let staging: string | undefined;
         try {
           await mkdir(directory, { recursive: true });
-          await writeFile(entryPath(month), trustLedgerDraftSource(figures), {
-            flag: 'wx',
-          });
+          staging = await mkdtemp(
+            join(dirname(directory), '.trust-ledger-draft-'),
+          );
+          const source = join(staging, 'entry');
+          const draft = await open(source, 'wx', 0o600);
+          try {
+            await draft.writeFile(trustLedgerDraftSource(figures), 'utf8');
+            await draft.sync();
+          } finally {
+            await draft.close();
+          }
+          // A hard link publishes the complete draft without replacing a
+          // target that a different command created first.
+          await link(source, entryPath(month));
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code === 'EEXIST')
             throw entryExists(month);
           throw new AdminCommandError(
             'The entry could not be written. Nothing was written.',
           );
+        } finally {
+          if (staging !== undefined)
+            await rm(staging, { recursive: true, force: true }).catch(
+              () => undefined,
+            );
         }
         return [
           `Wrote src/content/trust-ledger/${month}.json with the waitlist figures counted at ${figures.countedAt}:`,

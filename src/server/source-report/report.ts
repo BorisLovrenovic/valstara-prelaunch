@@ -7,11 +7,7 @@ import {
 } from '../db/source-report.ts';
 import { withTransaction } from '../db/transaction.ts';
 
-import {
-  sourceReportLabels,
-  utmCampaignPattern,
-  type UtmConvention,
-} from './convention-rules.ts';
+import { sourceReportLabels, type UtmConvention } from './convention-rules.ts';
 
 // E11.8-02: the founder's per-platform signup report, read through
 // GET /api/admin/reports/sources and `npm run report:sources`. For the
@@ -163,6 +159,7 @@ export function createSourceReportService(
   const clock = options.clock ?? (() => new Date());
   const sources = new Set(options.convention.utm_source);
   const media = new Set(options.convention.utm_medium);
+  const campaigns = new Set(options.convention.utm_campaign);
   return {
     async report({ from, to, actor }) {
       if (actor.trim() === '' || actor.startsWith('system:'))
@@ -175,13 +172,13 @@ export function createSourceReportService(
           ...range,
           sources: options.convention.utm_source,
           media: options.convention.utm_medium,
-          campaignPattern: utmCampaignPattern.source,
+          campaigns: options.convention.utm_campaign,
           labels: sourceReportLabels,
           // One more than the cap: a result cut at the limit always holds
           // more rows than the cap, so it is refused, never shown in part.
           limit: sourceReportMaximumRows + 1,
         });
-        const report = shape(groups, sources, media, {
+        const report = shape(groups, sources, media, campaigns, {
           from,
           to,
           countedAt,
@@ -206,6 +203,7 @@ function shape(
   groups: readonly SourceReportGroup[],
   sources: ReadonlySet<string>,
   media: ReadonlySet<string>,
+  campaigns: ReadonlySet<string>,
   meta: { from: string; to: string; countedAt: Date },
 ): SourceReport {
   const rows: SourceReportRow[] = [];
@@ -220,9 +218,7 @@ function shape(
     rows.push({
       source: printable(group.source, (value) => sources.has(value)),
       medium: printable(group.medium, (value) => media.has(value)),
-      campaign: printable(group.campaign, (value) =>
-        utmCampaignPattern.test(value),
-      ),
+      campaign: printable(group.campaign, (value) => campaigns.has(value)),
       ...counts(group),
     });
   }

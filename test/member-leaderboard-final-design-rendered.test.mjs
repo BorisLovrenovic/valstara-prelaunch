@@ -589,7 +589,29 @@ function canvasIssues(actual, expected, label, issues = []) {
 // The canvas's boxes for a state, with the build's deliberate differences
 // applied (docs/brand/page-design.md). Each is checked on its own here, so
 // no box is left unmeasured.
-function canvasFor(board, width, state, actual) {
+// The early-access fact on /me (E11.8-05 decision 7): its index among the
+// facts, its value's text, rendered height and one line of the fact type.
+// Null when the status card has no such fact.
+function measureEarlyAccessFact(page) {
+  return page.evaluate(() => {
+    const facts = [...globalThis.document.querySelectorAll('.member-fact')];
+    const index = facts.findIndex(
+      (fact) => fact.dataset.memberField === 'earlyAccess',
+    );
+    if (index === -1) return null;
+    const value = facts[index].querySelector('dd');
+    const style = globalThis.getComputedStyle(value);
+    return {
+      index,
+      text: value.textContent.trim(),
+      height: value.getBoundingClientRect().height,
+      line: Number.parseFloat(style.lineHeight),
+      minimum: Number.parseFloat(style.minBlockSize),
+    };
+  });
+}
+
+function canvasFor(board, width, state, actual, earlyAccess = null) {
   const expected = globalThis.structuredClone(
     canvas.boards[board][width][state],
   );
@@ -719,6 +741,33 @@ function canvasFor(board, width, state, actual) {
     referral.meterValue[3] += meterGrow;
     referral.track[1] += meterGrow;
     referral.well[3] += meterGrow;
+    // E11.8-05 decision 7: the early-access fact's value ("After handover")
+    // keeps the fact type and may take a second line. The canvas draws it on
+    // one line, so its growth is zero (always for "Not yet") or exactly one
+    // more line of the fact type. Every fact in its grid row takes that
+    // row's height, facts in later rows and the facts box move and grow by
+    // it, and the early-access line and cards below follow in the cascade.
+    // Every other fact keeps the canvas's box apart from its row's height.
+    if (earlyAccess !== null) {
+      const oneLine = Math.max(earlyAccess.minimum, earlyAccess.line);
+      const growth = earlyAccess.height - oneLine;
+      const label = `${width} ${state}: the early-access fact`;
+      if (earlyAccess.text === memberStatusCopy.authenticated.earlyAccessNotYet)
+        assert.ok(Math.abs(growth) <= tolerance, `${label} "Not yet" grew`);
+      assert.ok(
+        Math.abs(growth) <= tolerance ||
+          Math.abs(earlyAccess.height - 2 * earlyAccess.line) <= tolerance,
+        `${label} is ${earlyAccess.height}px, neither one line nor two lines of the fact type`,
+      );
+      if (Math.abs(growth) > tolerance) {
+        const rowTop = expected.status.fact[earlyAccess.index][1];
+        for (const fact of expected.status.fact) {
+          if (fact[1] === rowTop) fact[3] += growth;
+          else if (fact[1] > rowTop) fact[1] += growth;
+        }
+        expected.status.facts[3] += growth;
+      }
+    }
     const facts = expected.status.facts;
     expected.status.access = [
       facts[0],
@@ -798,10 +847,11 @@ async function measureStates(boardStates, issues) {
         });
         try {
           const actual = await measure(page);
+          const earlyAccess = await measureEarlyAccessFact(page);
           issues.push(
             ...canvasIssues(
               actual,
-              canvasFor(board, width, state, actual),
+              canvasFor(board, width, state, actual, earlyAccess),
               `${board} ${state} ${width} ${theme}`,
             ),
           );
@@ -892,10 +942,15 @@ test('/me renders only the bearer’s data, every fact from the shared status co
         ladder.meter.progress,
       );
       // E11.7-04: early access, its reason or what earns it, and every
-      // coupon with its first-order condition.
+      // coupon with its first-order condition. E11.8-05 decision 6: the
+      // line is followed by its timing, which is decision 3's sentence.
+      assert.equal(
+        view.earlyAccess.timing,
+        'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      );
       assert.equal(
         (await page.locator('[data-early-access]').textContent()).trim(),
-        view.earlyAccess.line,
+        `${view.earlyAccess.line} ${view.earlyAccess.timing}`,
       );
       assert.deepEqual(
         await page

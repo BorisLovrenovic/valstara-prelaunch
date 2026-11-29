@@ -21,6 +21,8 @@ export function createResendProvider(
   return {
     id: 'resend',
     sendingDomain,
+    // Resend retains keys for 24 hours. Leave margin before its expiry.
+    safeReplayMilliseconds: (24 * 60 - 1) * 60_000,
     capabilities: {
       broadcast: false,
       contactSync: false,

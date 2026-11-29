@@ -242,6 +242,35 @@ test('a port Windows reserves or listens on is never reserved for a server the b
   assert.equal(consulted, 1);
 });
 
+test('a failed Windows inventory refuses reservation and a later complete inventory still checks both port sets', async () => {
+  let calls = 0;
+  const windowsPorts = () =>
+    windowsPortView({
+      wsl: true,
+      async run(executable, args) {
+        calls += 1;
+        assert.equal(executable, 'cmd.exe');
+        assert.match(args.at(-1), /netsh.*&&.*netstat/u);
+        if (calls === 1) throw new Error('UtilAcceptVsock: timed out');
+        return '     16000       16010\r\nVALSTARA_LISTENING_PORTS\r\n  TCP    [::]:17000    [::]:0    LISTENING    20';
+      },
+    });
+  await assert.rejects(
+    reserveListenPort({ windowsPorts }),
+    /port use could not be read.*UtilAcceptVsock/u,
+  );
+  assert.equal(calls, 1, 'a failed inventory is not silently retried');
+  const recovered = await windowsPorts();
+  assert.equal(recovered(16005), true);
+  assert.equal(recovered(17000), true);
+  assert.equal(recovered(18000), false);
+  assert.equal(calls, 2);
+  await assert.rejects(
+    windowsPortView({ wsl: true, run: async () => '16000 16010' }),
+    /incomplete port inventory/u,
+  );
+});
+
 test('with no Windows view, as off WSL, reservation is unchanged', async () => {
   const ceiling = await ephemeralPortStart();
   const port = await reserveListenPort({ windowsPorts: async () => null });

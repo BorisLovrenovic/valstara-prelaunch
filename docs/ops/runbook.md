@@ -282,7 +282,7 @@ npm run trust-ledger -- draft --month 2026-12
   edit or deletion, so a mistake is corrected, dated, in the next entry.
 - **A changed definition** in `src/content/trust-ledger-how-we-count.md` ships
   only with the new entry, whose `howWeCountChanges` section says what changed
-  and why.
+  and why. Apply the staged D-089 Launch status paragraph and announcement with the first genuine entry. Complete the P11 checks, record a named privacy review for the exact entry bytes and deploy before enabling the flag.
 - **A serious wrong figure in a published entry:** set `trust_ledger.page` off
   ([Setting a campaign flag](#setting-a-campaign-flag)). The page answers 404
   within five seconds. The links on `/guarantee`, `/partners` and the footer
@@ -326,6 +326,11 @@ Static pages continue serving from Cloudflare throughout, which means **the trus
 ## "A deploy failed"
 
 If it aborted at the health gate, the previous version is still serving and nothing is required. If it aborted on a **migration checksum mismatch**, a migration file was edited after it ran — restore the file to its applied content and treat the change as a new migration.
+
+For `0067-partner-attribution.sql`, Gate 8 found a local database with the applied SHA-256 `a1f26ae2e7b521f63f92ee4f6152dc020634839aa72be9234e275327f6103d71` (release `local`, 2026-11-23 UTC). The committed migration has SHA-256 `4363dea96f1091132b445c9fa3d6430b6edeb30bfb8be3614902b10ac5d75515`. The applied file was reconstructed byte for byte (3,868 bytes) from the committed SQL and the applied database's `protect_partner_attribution()` body. It runs `referral_edge_partner_attribution` on UPDATE only and lacks `partner_activation_flag_write` and its function. The committed version adds the INSERT ownership check and serializes partner activation with flag changes. Compare the ledger using `SELECT filename, checksum, applied_by_release FROM migration_ledger WHERE filename = '0067-partner-attribution.sql';` and the checked-in file with `sha256sum src/server/db/migrations/0067-partner-attribution.sql`.
+
+For a disposable database, create a fresh local database and migrate it from the checked-in files. Leave the old volume available until it is known to hold only disposable data. For a database with records to retain, isolate it, preserve a backup, and recover from a verified backup before 0067 only if all subsequent writes can be accounted for and replayed under the erasure restore gate below. Otherwise obtain the applied SQL and a reviewed forward reconciliation for its schema and data before resuming. Never change the recorded checksum or rerun 0067 over existing objects.
+
 
 The PostgreSQL Compose health check probes the TCP listener on `127.0.0.1`, matching the connection type used by the migrator and app. A healthy database therefore means the final server accepts their connections, not just the temporary local socket used during first-time initialization.
 
@@ -411,6 +416,11 @@ audits the refusal, while either email provider is on its free tier (E8-09).
 There is no admin HTTP route for flags.
 
 ---
+
+### Price comparison prerequisite
+
+Keep `prices.valstara_comparison` off until the separate narrow-screen layout is designed and built under D-041. Review that layout at the supported narrow widths before using the flag.
+
 
 ## Restore from backup
 

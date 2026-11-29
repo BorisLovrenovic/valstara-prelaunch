@@ -38,7 +38,7 @@ The founder decided on 2026-10-01 that Valstara will not appoint EU or UK Articl
 
 [GDPR Articles 5 and 6](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/) · [EDPB guidelines on contractual necessity](https://www.edpb.europa.eu/documents/guideline/guidelines-22019-on-the-processing-of-personal-data-under-article-61b-gdpr-in_en).
 
-**No country or region is collected at signup** (ADR-026). The only location data the campaign holds is a provisional winner's country of residence, collected at award time.
+**No country or region is collected at signup** (ADR-026). The giveaway collects country of residence from provisional winners at award time. The partner application separately collects country of residence for contracting.
 
 **Joining and entering never depend on marketing consent** (ADR-027, GDPR Art. 7(4)). The ICO states in terms that consenting to a prize draw is not consenting to marketing. The signup form therefore carries a **separate, optional, unticked** marketing opt-in with versioned wording.
 
@@ -61,6 +61,16 @@ E6-06's email unsubscribe POST consumes a single-use signed token without Turnst
 **E11.7-12 auto-invite and first-signup email (D-070): no new collection.** Both emails use data already held: the member's confirmed referral count and marketing choice, and the partner's credited referrals. The auto-invite goes only to members who opted in to marketing (ADR-027); the first-signup email is a transactional programme milestone sent under the partner contract. The invite link carries the member's own address so `/partners/apply` can fill in the email field. The page stores, logs and looks up nothing from it, and an application submitted from it is collected exactly as before. The reasoning is in the [threat model](../security/threat-model.md#the-auto-invites-address-in-its-own-link-e117-12-d-070). The send records hold business keys and identifiers only, never an address.
 
 **Erasure anonymises referral edges rather than dropping them.** The edge survives with its subject nulled, so counts stay defensible. Erasure leaves no personal data outside the documented award-record retention below. The reasoning is recorded here because it is the kind of decision a supervisory authority would ask about.
+
+**Waitlist admission and giveaway choice (D-089).** The admission age policy applies eligibility safeguards across policy changes. Publish the approved contract-basis row in the 18+ notice before go-live. For the 13+ flow, P12 must review and publish the separately approved giveaway box row before E11.8-07 enables the flag:
+
+| Data | Purpose | Basis | Retention |
+| --- | --- | --- | --- |
+| When you ticked the separate 18+ giveaway box and whether you did so at signup or on your status page | Check your eligibility for giveaway entries and whether you had opted in when a referral was confirmed. | Contract, to administer the giveaway entry you requested. | Until handoff or earlier erasure. If your place expires or you leave, use is limited to resolving eligibility disputes. At handoff, any remaining record stays in the restricted read-only audit copy for up to 90 days. |
+
+The subject can access these records and erase them. They are excluded from the commerce export and six-year award archive. Disposal of the restricted audit copy at day 90 follows [ADR-022](../architecture/adr/022-waitlist-db-read-only.md) and the existing backup rotation.
+
+**Temporary partner-form intake (D-089).** The application and dashboard recovery may briefly retain validated request details for requested pre-contract steps or existing contract access. They are removed on completion, erasure or expiry within 24 hours. The subject's own data export includes any queued request for their address.
 
 **Award-record retention exception (founder-authorised 2026-10-01, E9-05).** Erasure removes the email address and every other personal field for everyone, winners included, except the `giveaway_award` and `giveaway_award_candidate` records of anyone who reached the award stage. Those records remain unchanged for six years, including country of residence, age confirmation, check outcomes, substitution, values and timestamps. They reference only the opaque subscriber ID and never an email. The basis for this erasure exception is GDPR Art. 17(3)(b) for sanctions checks and Art. 17(3)(e) for legal claims. `/privacy` discloses the exception. Retained draw snapshot and selection rows keep only the opaque subscriber ID as the subject reference; nothing may link it back to a person after erasure. Retention does not authorise retaining an email or an identity mapping.
 

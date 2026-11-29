@@ -307,8 +307,11 @@ test('the landing, verification and member pages state the ladder, each coupon w
       'the founder form on /me',
     );
     assert.ok(
+      member.includes("You're in wave 1 for reaching 3 confirmed referrals."),
+    );
+    assert.ok(
       member.includes(
-        "You're in wave 1, with early access from September 2027, for reaching 3 confirmed referrals.",
+        'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
       ),
     );
     // Each coupon row carries the condition itself.

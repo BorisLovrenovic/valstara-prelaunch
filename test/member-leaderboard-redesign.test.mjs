@@ -469,13 +469,16 @@ test('the member page and the leaderboard render every state from their sources,
     );
     // E11.7-04: two confirmed referrals hold no coupon and no early access
     // yet; the page says exactly what earns each.
+    const earlyAccessText = (
+      await page.locator('[data-early-access]').textContent()
+    ).trim();
     assert.equal(
-      (await page.locator('[data-early-access]').textContent()).trim(),
-      memberView.earlyAccess.line,
+      earlyAccessText,
+      `${memberView.earlyAccess.line} ${memberView.earlyAccess.timing}`,
     );
     assert.match(
-      memberView.earlyAccess.line,
-      /1 more confirmed referral and you get early access in September 2027/u,
+      earlyAccessText,
+      /1 more confirmed referral to qualify for wave 1\.\s+Early access opens after the giveaway awards are resolved and we verify the handover to the store\./u,
     );
     // E11.5-11r named rewrite (founder-authorised 2026-11-11, decision 2):
     // the link is /verify's wrapping box, a paragraph, so it is read from its

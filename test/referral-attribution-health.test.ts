@@ -204,8 +204,14 @@ test('real database attribution health counts edge rows, not signup ref hints', 
       raiseFraudFlag: async () => undefined,
       screenEmailDomain: async () => ({ flags: [] }),
       sendVerificationMail: async () => undefined,
-      attributeReferral: (referredId, code, allowAttribution) =>
-        createReferralService(applicationDatabase, {}).attribute(
+      attributeReferral: (
+        referredId,
+        code,
+        allowAttribution,
+        _method,
+        connection,
+      ) =>
+        createReferralService(connection).attribute(
           referredId,
           code,
           allowAttribution,

@@ -1,3 +1,5 @@
+import { createGiveawayDrawRepository } from '../src/server/db/giveaway-draw.ts';
+import { createTopTwentyReviewRepository } from '../src/server/db/top-twenty-review.ts';
 import { createErasureService } from '../src/server/dsr/service.ts';
 import { withTransaction } from '../src/server/db/transaction.ts';
 import assert from 'node:assert/strict';
@@ -177,6 +179,52 @@ function setup(
     },
   );
 }
+
+test('E7-05 excludes departures from the draw count, review and snapshot but keeps non-marketing entrants', async () => {
+  const f = await fixture();
+  try {
+    const left = await entrant(f.owner, 'left-before-draw', 4);
+    const kept = await entrant(f.owner, 'gave-no-consent', 1);
+    await f.owner.execute({
+      text: "UPDATE subscriber SET status='unsubscribed', unsubscribed_at=$2 WHERE id=$1",
+      values: [left, new Date('2027-08-31T12:00:00.000Z')],
+    });
+    const repo = createGiveawayDrawRepository(f.app);
+    assert.equal(await repo.eligiblePersonCount(), 1);
+    assert.deepEqual(
+      (await createTopTwentyReviewRepository(f.app).listCurrentMembers(20)).map(
+        (row) => row.subscriber_id,
+      ),
+      [kept],
+    );
+    assert.deepEqual(
+      (await repo.ledgerPage(null)).map((row) => row.subscriber_id),
+      [kept],
+    );
+    const drawId = randomUUID();
+    await repo.createPending(drawId, 'founder:test');
+    const stalePage = await f.owner.list<{ id: string }>(
+      {
+        text: 'SELECT id FROM giveaway_entry WHERE subscriber_id IN ($1,$2)',
+        values: [left, kept],
+      },
+      10,
+    );
+    assert.equal(
+      await repo.copySnapshot(
+        drawId,
+        stalePage.map((row) => row.id),
+      ),
+      1,
+    );
+    assert.deepEqual(
+      (await repo.snapshotPage(drawId, null)).map((row) => row.subscriber_id),
+      [kept],
+    );
+  } finally {
+    await f.close();
+  }
+});
 
 test('E7-05 commits the ledger before the seed, retries a relay outage, then publishes only a reproducible draw', async () => {
   const f = await fixture();

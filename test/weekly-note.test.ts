@@ -852,6 +852,42 @@ test('E11.8-03 a note changed during the send window is left out of the rest of 
   }
 });
 
+test('E11.8-03 an unreadable note is omitted at run start and at dispatch', async () => {
+  const notes = await mkdtemp(join(tmpdir(), 'valstara-weekly-unreadable-'));
+  try {
+    await withDatabase('unreadable', async ({ owner, app }) => {
+      await insertMembers(owner, 2);
+      const h = await harness(app, notes);
+      h.setFlag(true);
+      // A directory at the expected filename deterministically gives EISDIR.
+      await mkdir(join(notes, '2026-W41.md'));
+      h.setNow('2026-10-06T09:00:00Z');
+      assert.equal((await h.job.run()).state, 'completed');
+      assert.equal((await runRow(owner, '2026-W41'))?.note_hash, null);
+      assert.equal((await h.dispatch(10)).sent, 2);
+
+      const next = join(notes, '2026-W42.md');
+      await writeFile(next, noteA);
+      h.setNow('2026-10-13T09:00:00Z');
+      assert.equal((await h.job.run()).state, 'completed');
+      await unlink(next);
+      await mkdir(next);
+      assert.equal((await h.dispatch(10)).sent, 2);
+      assert.ok((await runRow(owner, '2026-W42'))?.note_left_out_at);
+      assert.ok(h.sent.every(({ message }) => !hasNote(message, noteAProse)));
+      assert.deepEqual(
+        h.p3.map(({ isoWeek, reason }) => [isoWeek, reason]),
+        [
+          ['2026-W41', 'unreadable'],
+          ['2026-W42', 'unreadable'],
+        ],
+      );
+    });
+  } finally {
+    await rm(notes, { recursive: true, force: true });
+  }
+});
+
 test('E11.8-03 the dispatch re-check still refuses an unsubscribed or suppressed member while a note is present', async () => {
   const notes = await mkdtemp(join(tmpdir(), 'valstara-weekly-notes-check-'));
   try {

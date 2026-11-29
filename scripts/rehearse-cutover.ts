@@ -1,3 +1,4 @@
+import { assertCutoverEligible } from '../src/server/db/handoff.ts';
 import assert from 'node:assert/strict';
 import { execFile as execFileCallback } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
@@ -232,9 +233,27 @@ try {
     text: `INSERT INTO giveaway_draw(id,executed_by) VALUES ($1,$2)`,
     values: [drawId, actor],
   });
+  const entryId = randomUUID();
+  await owner.execute({
+    text: `INSERT INTO giveaway_entry
+      (id,subscriber_id,method,entries,rules_version,rules_sha256)
+      VALUES ($1,$2,'base',1,'VAL-GW-LAUNCH-20261126-r1',$3)`,
+    values: [entryId, verifiedId, Buffer.alloc(32)],
+  });
+  await owner.execute({
+    text: `INSERT INTO giveaway_draw_snapshot_row
+      (draw_id,entry_id,subscriber_id,method,rules_version,rules_sha256)
+      VALUES ($1,$2,$3,'base','VAL-GW-LAUNCH-20261126-r1',$4)`,
+    values: [drawId, entryId, verifiedId, Buffer.alloc(32)],
+  });
+  await owner.execute({
+    text: `INSERT INTO giveaway_draw_selection
+      (draw_id,position,subscriber_id,entry_id,is_winner) VALUES ($1,1,$2,$3,true)`,
+    values: [drawId, verifiedId, entryId],
+  });
   await owner.execute({
     text: `UPDATE giveaway_draw SET snapshot_committed_at=$2,
-      entry_snapshot_hash=$3,prize_count=1,rules_version='VAL-GW-LAUNCH-20261126-r1',
+      entry_snapshot_hash=$3,snapshot_count=1,prize_count=1,rules_version='VAL-GW-LAUNCH-20261126-r1',
       rules_sha256=$3,drand_chain_hash=$3,drand_chain_info='{}'::jsonb,
       target_round=1,target_round_at=$4 WHERE id=$1`,
     values: [drawId, snapshotAt, Buffer.alloc(32), targetAt],
@@ -244,18 +263,60 @@ try {
       seed_generated_at=$3,beacon_round=1,beacon_randomness=$4,
       beacon_signature=$4,beacon_relay_used='local-fixture',
       beacon_verified_relays='["local-a","local-b"]'::jsonb,
-      winners='["local-fixture"]'::jsonb,
+      winners=$5::jsonb,
       executed_at=$3,reproduced_at=$3,published_at=$3 WHERE id=$1`,
-    values: [drawId, '0'.repeat(64), seededAt, Buffer.alloc(32)],
+    values: [
+      drawId,
+      '0'.repeat(64),
+      seededAt,
+      Buffer.alloc(32),
+      JSON.stringify([verifiedId]),
+    ],
   });
 
-  await timeStep(4, 'Record operational full freeze', async () => {
-    await recordHandoffFreeze(application!, actor, 'local_rehearsal');
-    return {
-      publicWriteBlock: 'local route fixture',
-      maintenance: 'not running',
-    };
-  });
+  await timeStep(
+    4,
+    'Verify resolved awards and record operational full freeze',
+    async () => {
+      await assert.rejects(
+        assertCutoverEligible(application!),
+        /terminal awards/u,
+      );
+      const awardId = randomUUID();
+      await owner!.execute({
+        text: `INSERT INTO giveaway_award
+        (id,draw_id,prize_slot,entry_snapshot_hash,selection_position,entry_id,subscriber_id,
+         notified_at,response_deadline_at)
+        VALUES ($1,$2,1,$3,1,$4,$5,$6,$7)`,
+        values: [
+          awardId,
+          drawId,
+          Buffer.alloc(32),
+          entryId,
+          verifiedId,
+          seededAt,
+          new Date(seededAt.getTime() + 14 * 24 * HOUR_MS),
+        ],
+      });
+      await assert.rejects(
+        assertCutoverEligible(application!),
+        /terminal awards/u,
+      );
+      await owner!.execute({
+        text: `UPDATE giveaway_award SET state='confirmed',country_of_residence='HK',
+        age_confirmed=true,sanctions_passed=true WHERE id=$1`,
+        values: [awardId],
+      });
+      await assertCutoverEligible(application!);
+      await recordHandoffFreeze(application!, actor, 'local_rehearsal');
+      return {
+        awardPreflight:
+          'missing and awaiting slots refused; resolved slot accepted',
+        publicWriteBlock: 'local route fixture',
+        maintenance: 'not running',
+      };
+    },
+  );
 
   await timeStep(5, 'pgBackRest differential snapshot', async () => {
     await execFile(

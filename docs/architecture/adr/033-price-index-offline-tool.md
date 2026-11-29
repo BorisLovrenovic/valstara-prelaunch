@@ -34,6 +34,8 @@ Its red path is a planted fixture in `test/fixtures/security/gates.json`, and `t
 
 The package adds **one direct runtime dependency, `zod` 4.6.7 (MIT)**, at the version Astro already installs, so it adds no code to the tree. Nothing in the package reaches the browser.
 
+Gate 8 gives `build-data` an exclusive workspace lock and an on-disk journal. It publishes `latest.json` after the snapshot, ledgers and reports and removes the journal once publication finishes. Price validation and the site build refuse a checkout with a pending journal. The site build only checks for the marker file and remains independent of the tool. The [operator procedure](../../features/price-index.md#the-coverage-report-and-manual-entries) covers interruption and recovery.
+
 ## Alternatives rejected
 
 - **A scheduled job inside the site or the maintenance process.** It would give a scraper failure a path to the running site, and the founder ruled out any automation (2026-11-17).

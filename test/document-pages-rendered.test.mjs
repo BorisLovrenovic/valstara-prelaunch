@@ -53,8 +53,9 @@ const tableRoutes = ['/legit', '/privacy', '/privacy/storage'];
 // E11.7-05 re-records it again: its Build discloses the partner application's
 // fields, purpose and retention there. E11.7-06 re-records it once more: the
 // founder's notes and contract record, and the partners' Brevo import (D-052).
-// The About page is re-recorded for its launch dates: early access on
-// 1 September 2027 and public launch on 1 October 2027 (founder, 2026-11-28).
+// The About page is re-recorded for its launch timing: early access opens
+// after the giveaway awards are resolved and the store handover is verified,
+// and the public launch is on 1 October 2027 (D-090 Q1 A, 2026-11-29).
 const recordedContent = new Map([
   [
     'src/content/.gitkeep',
@@ -62,7 +63,7 @@ const recordedContent = new Map([
   ],
   [
     'src/content/about.md',
-    '6202abe6ada55351078e45f7c7c0b13923051d99a0185789c66207d9b45a1a71',
+    'b6cf7fc1e43069b8ba3be6b28234402cdd4839d96f8db6b92ad44cd98aafebbc',
   ],
   [
     'src/content/giveaway-award-catalog.json',
@@ -94,7 +95,7 @@ const recordedContent = new Map([
   ],
   [
     'src/content/privacy.md',
-    '79aeeb5899e1a01dcfc1e79e6ec6c4f2cd28c8a82d96530cc3e2a87155a16817',
+    '96811b50dfc2d9af6d3ad9711c34d253a95622c7e8295d3ba06e5f65876db207',
   ],
   [
     'src/content/terms.md',

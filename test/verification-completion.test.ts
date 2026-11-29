@@ -192,12 +192,8 @@ test('submit, verify and refer reconstruct from server transition events alone',
         assert.ok(token);
         tokens.push(token);
       },
-      attributeReferral: (id, code, allowed) =>
-        createReferralService(fixture.applicationDatabase).attribute(
-          id,
-          code,
-          allowed,
-        ),
+      attributeReferral: (id, code, allowed, _method, connection) =>
+        createReferralService(connection).attribute(id, code, allowed),
       isReferralEnabled: async () => true,
       onCreated: ({ utm, hasValidRef, marketingOptIn }) =>
         events.push({

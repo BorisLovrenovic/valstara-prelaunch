@@ -13,5 +13,6 @@
     "newsletter",
     "press"
   ],
-  "utm_medium": ["social", "email", "referral", "paid"]
+  "utm_medium": ["social", "email", "referral", "paid"],
+  "utm_campaign": []
 }

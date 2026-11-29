@@ -16,7 +16,7 @@ Each is re-derived from this campaign and traces to an ADR.
 
 2. **A signup is not a subscriber until it is verified.** Double opt-in is unconditional. Nothing is counted, ranked, rewarded or broadcast to before verification, because the entire funnel's honesty rests on that one boundary. → ADR-011
 
-3. **No non-essential cookie, ever — so there is no consent banner.** This is not a shortcut. Referral attribution is captured **server-side on the rendering request** and carried as a signed hidden field, analytics is cookieless, and the site runs no device-fingerprinting API. Because nothing is stored on or read from the visitor's device for a non-essential purpose, the site is outside ePrivacy Article 5(3); Cloudflare Turnstile's separate server-side processing of IP, TLS and user-agent security signals is disclosed as processor activity (`docs/legal/compliance.md`). That is the reason the measurement is trustworthy rather than a self-selected subset. → ADR-007, ADR-008
+3. **No non-essential cookie, ever — so there is no consent banner.** This is not a shortcut. Referral attribution is captured **server-side on the rendering request** and carried as a signed hidden field, analytics is cookieless, and the site runs no device-fingerprinting API. The theme preference and `cf.turnstile.u` on protected forms are the two strictly necessary entries disclosed under ePrivacy Article 5(3). Turnstile loads on protected forms under ADR-006. Cloudflare Turnstile's separate server-side processing of IP, TLS and user-agent security signals is disclosed as processor activity (`docs/legal/compliance.md`). That is the reason the measurement is trustworthy rather than a self-selected subset. → ADR-007, ADR-008
 
 4. **Fraud is answered by economics, not detection.** Cheap rewards confirm on verification; **milestone discounts are held until any one of the owner's confirmed referred people places a first order within 90 days after store launch.** Detection layers exist, they *flag*, and a human decides. Nothing auto-bans. → ADR-012, ADR-013
 
@@ -219,11 +219,11 @@ flowchart TD
 
 | Concern | Approach | ADR |
 |---|---|---|
-| **Bot defence** | Cloudflare Turnstile, verified **server-side** on every public write route. Article 5(3): no device storage/access; the site runs no device-fingerprinting API; Cloudflare processes IP/TLS/UA server-side as security processor | 006 |
+| **Bot defence** | Cloudflare Turnstile is verified **server-side** on unauthenticated public writes. Signed single-use confirmation writes consume the purpose-bound token first and are rate limited. The protected forms' `cf.turnstile.u` entry is strictly necessary. Cloudflare processes IP/TLS/UA separately as security processor | 006 |
 | **Feature flags** | A small `campaign_flag` table with **code-registered fail-safe defaults**. Exists so the leaderboard or the giveaway can be switched off during an incident without a deploy | 023 |
 | **Audit** | Append-only `audit_log`, enforced by database permissions. Records disqualifications, flag decisions, exports, draw execution, admin actions and consent-relevant events | — |
 | **Analytics** | Umami self-hosted only (Cloudflare Web Analytics dropped 2026-11-25). Cookieless by construction; **a test asserts no non-essential cookie and no browser-storage identifier is ever set** | 007 |
-| **Geo** | **None.** No country is collected and `CF-IPCountry` is not read. Location is collected only from provisional giveaway winners at award time | 026 |
+| **Geo** | `CF-IPCountry` is not read. Country of residence is collected from provisional giveaway winners at award time and from partner applicants for contracting | 026 |
 | **Rate limiting** | Per-IP-prefix and per-normalised-email limits on every write route, ahead of the database, with honest error copy | — |
 | **Retention** | Truncated hashed IP prefixes purge at 90 days; unverified rows expire; the whole database goes read-only 90 days after handoff | 011, 022 |
 | **i18n** | None. English at the **root**, not `/en/`, so adding `/de/` later is additive rather than a site-wide redirect | 014 |
