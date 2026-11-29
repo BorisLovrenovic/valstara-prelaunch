@@ -449,6 +449,50 @@ test('E8-01 a crashed acceptance leaves durable evidence and cannot resend expir
   }
 });
 
+test('E8-01 a crashed acceptance replays the identical envelope under its business key inside the window', async () => {
+  const f = await fixture();
+  try {
+    await f.owner.execute({
+      text: `CREATE FUNCTION crash_email_result() RETURNS trigger LANGUAGE plpgsql
+      AS $$ BEGIN RAISE EXCEPTION 'injected crash after provider acceptance'; END $$;
+      CREATE TRIGGER crash_email_result BEFORE UPDATE OF state ON email_send
+      FOR EACH ROW WHEN (NEW.state='sent') EXECUTE FUNCTION crash_email_result();`,
+    });
+    const person = await subscriber(f.owner, true);
+    const first = harness(f.app);
+    await queueWithToken(f.app, first.service, person, 'replayed', 'broadcast');
+    await assert.rejects(
+      first.service.dispatch(1),
+      /injected crash after provider acceptance/u,
+    );
+    assert.equal(first.sent.length, 1);
+    await f.owner.execute({
+      text: 'DROP TRIGGER crash_email_result ON email_send',
+    });
+
+    // The fixture provider's window is 14 minutes; replay one minute short.
+    const recovered = harness(f.app, {
+      clock: () => new Date(now.getTime() + 13 * 60_000),
+    });
+    assert.equal((await recovered.service.dispatch(1)).sent, 1);
+    assert.deepEqual(recovered.attempted, first.attempted);
+    assert.deepEqual(recovered.tasks, []);
+    const row = await f.owner.readOne<{
+      state: string;
+      provider_message_id: string;
+      submission_started_at: Date;
+    }>({
+      text: 'SELECT state, provider_message_id, submission_started_at FROM email_send WHERE business_key=$1',
+      values: ['replayed'],
+    });
+    assert.equal(row?.state, 'sent');
+    assert.equal(row?.provider_message_id, 'fixture-replayed');
+    assert.equal(row?.submission_started_at.toISOString(), now.toISOString());
+  } finally {
+    await f.close();
+  }
+});
+
 test('E8-01 retry reproduces tokens and URLs; outage preserves queued row and bounds backoff', async () => {
   const f = await fixture();
   try {
