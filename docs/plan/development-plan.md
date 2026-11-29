@@ -5014,9 +5014,9 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
    - Nothing in CI depends on the skill. `.taste-skill/` working folders are git-ignored and never committed.
 9. **Evidence in every PR:** the contact sheet (E11.5-01's script) for the pages touched, at small, medium and large widths, in both themes.
 
-### E11.9-01 — Redesign foundations: the Taste Skill for every agent, the design source, the rules and the tokens
+### E11.9-01 — Redesign foundations: the Taste Skill for every agent, the design source, the rules, the tokens and the shared components
 **Model:** Opus 5.5 — High · **Priority:** Highest · **Flag:** — · **Area:** frontend
-**Why this model:** it installs the design tooling every later session depends on, on two agent platforms; it amends two LOCKED brand rules into tokens that the storefront inherits verbatim (ADR-015); and it changes the motion guards that every later ticket runs through.
+**Why this model:** it installs the design tooling every later session depends on, on two agent platforms; it amends two LOCKED brand rules into tokens that the storefront inherits verbatim (ADR-015); it restyles every shared component that all later tickets compose pages from; and it changes the motion guards that every later ticket runs through.
 
 **Build:**
 0. **Install the Taste Skill and prove every agent loads it. Do this first** (decision 6). The skill must not be committed: it is 40 MB, and its kit trips this repository's third-party and fingerprinting scans.
@@ -5035,7 +5035,7 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
    - **`docs/engineering/prompts/`**: the implementation and pre-PR review prompts gain one step for E11.9 tickets, naming design rule 8. The orchestrator's prompts are not edited here.
    - **`.gitignore`** gains `.taste-skill/`.
    - **`docs/engineering/taste-skill.md`** records the pin, the install and check commands, the orchestrator's `--codex-home` call, the Chrome fallback, and how to move the pin (a founder-authorised change to decision 6, then `install`).
-   - **This ticket's own session runs `install` and `check` before item 1, and builds items 1 to 6 with the skill loaded,** as design rule 8 says for every later ticket.
+   - **This ticket's own session runs `install` and `check` before item 1, and builds items 1 to 7 with the skill loaded,** as design rule 8 says for every later ticket.
 1. **The design source** was committed with this epic (2026-11-29) at `docs/design/redesign-2026-11/`: the prototype's `index.html`, renders at 1440 and 390 px, a `README.md` and `SHA256SUMS`. This ticket adds a test that verifies the hashes and that nothing under `src/` imports the folder.
 2. **The brand amendments (decision 4)**, recorded in `docs/brand/identity-guidelines.md` as a dated, founder-authorised amendment:
    - §6.1 gains `Display 1` (72/74 at 1440, 38/40 at 390) and `Display 2` (48/52 at 1440, 30/36 at 390), for the waitlist's hero and section headings only;
@@ -5053,21 +5053,34 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
    - The reduced-motion assertion in `test/accessibility.test.mjs` stays as written.
    - A new **loop guard**: with motion allowed, every infinite animation on a rendered route must sit inside an element carrying `data-loop` that also contains a labelled pause control (E11.9-09 builds the one loop). Planted fixtures must fail: an infinite animation outside `data-loop`, and a `data-loop` element without a pause control. The in-flight spinner is exempt, as E11.5's rule 12 exempts it.
    - A new **moment guard** walks a page that carries `data-moment` at ten scroll positions. At each, it asserts that no descendant of the moment paints outside the moment's section box, and that every text node in it is either at full opacity with no transform or at zero opacity (never cut or partly drawn). Planted fixtures must fail: a letter that starts outside its section, and a cover that stops mid-word.
-6. **The `data-reveal` removal rule.** A test asserts that no route this epic has redesigned carries `data-reveal`. It reads the list of redesigned routes from one constant, which each later ticket extends.
+6. **The shared components, restyled once for every page** (founder, 2026-11-30: "Yes, add it"). The later tickets compose pages from these and restyle no component themselves, except the page-local controls E11.5-11j left to their pages.
+   - **Which components.** Every existing primitive in `src/components/` and its states, in both themes, restyled to the prototype's look with this ticket's tokens:
+     - buttons: primary, secondary and on-`midnight`; the 48, 44 and `xs` sizes; full width; default, hover, focus-visible, active, disabled and loading;
+     - text links, with and without an arrow;
+     - the input with its label, hint and error, and the checkbox with its Optional pill;
+     - pills and badges, including the coral savings pill E11.9-04 uses;
+     - cards: static, interactive, side, success panel and paused panel. The card on a drawn picture's panel uses `--panel-ground` and `--shadow-mock`;
+     - notices (error, neutral, info, success), the FAQ item as a collapsed native `<details>` that opens on its own (E11.9-11), the theme toggle and the spinner.
+   - **The look.** The prototype draws it: buttons with the tonal look and a small press, inputs 44px or taller with a visible label, soft realistic shadows instead of hairline outlines (§7 Depth), radii from the existing tokens, and every value from `tokens.css`. The guidance comes from the Taste Skill's `system.md` and `motion.md`, read through design rule 8. Where the skill's recipe and the brand guidelines differ, the brand wins.
+   - **Motion.** State transitions only, as E11.5-11j's motion table sets them: hover, press, focus and the FAQ chevron and answer. No component moves on scroll.
+   - **What does not change.** No component's props, slots, markup contract, accessible name or behaviour. A page that uses a component before its own E11.9 ticket runs takes on the new look from here, and its tests may change only by this ticket's named rewrites.
+7. **The `data-reveal` removal rule.** A test asserts that no route this epic has redesigned carries `data-reveal`. It reads the list of redesigned routes from one constant, which each later ticket extends.
 
 **Acceptance criteria:**
 - **On the founder's machine, `npm run taste-skill -- check` passes with the orchestrator's Codex home given:** Claude and both Codex homes load the skill at the pinned commit, and the skill's Chrome renders. The PR includes its output
 - `install` is idempotent and never overwrites a foreign link or folder, which tests prove against a temporary `HOME` with a local fixture repository standing in for GitHub (no network in CI)
 - `AGENTS.md`, the two prompts, `.gitignore` and `docs/engineering/taste-skill.md` say what the Build says
+- Every shared component matches item 6 in every state it has, in both themes, as geometry and computed-style tests at rest, and keeps its props, markup contract and behaviour. Every text pairing clears its WCAG threshold (the contrast matrix extended). The FAQ item is collapsed by default and opens by keyboard and pointer. Each component stops moving under reduced motion
+- The Taste Skill's report on the component fixture page (`test/fixtures/interface-primitives/`) at 1440 and 390 is attached to the PR
 - The snapshot's hashes verify, and nothing under `src/` imports it
 - The display and panel tokens have their stated values in every theme block, with identical name sets. **No new hue**
 - The amended motion guards fail on every planted fixture and pass on `main`
 - `identity-guidelines.md` records both amendments, dated and founder-authorised. `page-design.md` records the rules, the known Taste conflicts and the command line
 - `tokens.css` can still be copied verbatim: the port-checklist test passes
 
-**Tests:** The installer against a temporary `HOME` and a local fixture repository: the links made, idempotence, a foreign link and a real folder left alone, a wrong commit refused, and `check`'s failure messages (a helper under `test/` no-ops when run bare) · Token presence, values and dark-set identity · the no-new-hue assertion · the loop-guard fixtures · the moment-guard fixtures · the `data-reveal` route-list test · the snapshot hash check · the port-checklist reconciliation.
-**Named test rewrites:** `test/motion-system.test.mjs` and `test/motion-properties.test.mjs` gain the loop guard and the moment guard, additively; no existing assertion changes.
-**Docs:** `github.com/Leonxlnx/taste-skill` at the pinned commit (`README.md`, `install.sh`, `skills/taste-skill/SKILL.md`) · `docs/design/redesign-2026-11/` · `docs/brand/identity-guidelines.md` §5–§7 · `docs/brand/page-design.md` · `docs/brand/tokens.md` · `docs/architecture/adr/015-portable-design-tokens.md` · `docs/engineering/prompts/00-USAGE.md` · E11.5-11i
+**Tests:** The installer against a temporary `HOME` and a local fixture repository: the links made, idempotence, a foreign link and a real folder left alone, a wrong commit refused, and `check`'s failure messages (a helper under `test/` no-ops when run bare) · Token presence, values and dark-set identity · the no-new-hue assertion · the loop-guard fixtures · the moment-guard fixtures · shared-component geometry, computed styles and states in both themes, the extended contrast matrix, the FAQ item's collapsed default and keyboard operation, and component motion with its reduced-motion stop · axe on the component fixture page in both themes · the `data-reveal` route-list test · the snapshot hash check · the port-checklist reconciliation.
+**Named test rewrites:** `test/motion-system.test.mjs` and `test/motion-properties.test.mjs` gain the loop guard and the moment guard, additively; no existing assertion changes. `test/interface-primitives.test.mjs`: the geometry and computed-style assertions for each component read item 6's look, and the FAQ item's default reads collapsed. Every behaviour, accessible-name and state-coverage assertion stays unchanged. Any page suite that pins a component's old geometry is named in the PR, and only that assertion changes.
+**Docs:** `github.com/Leonxlnx/taste-skill` at the pinned commit (`README.md`, `install.sh`, `skills/taste-skill/SKILL.md`, `references/system.md`, `references/motion.md`) · E2-04 · E11.5-11j · `docs/design/redesign-2026-11/` · `docs/brand/identity-guidelines.md` §5–§7 · `docs/brand/page-design.md` · `docs/brand/tokens.md` · `docs/architecture/adr/015-portable-design-tokens.md` · `docs/engineering/prompts/00-USAGE.md` · E11.5-11i
 
 ### E11.9-02 — The site shell: the header with its products menu, and the midnight footer
 **Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** — · **Area:** frontend
@@ -5532,7 +5545,7 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 | E11.5 Frontend design | 32 | Foundations, survey v2, shell, **provider showcase**, landing, **mobile sticky signup bar**, verify, `/me` and leaderboard, content pages, task and error pages, email layout, **the eight wireframe tickets**, **the twelve final-design tickets and the motion system**, design QA and re-audits |
 | E11.6 Price index and price pages | 17 | Discovery spike, config and schemas, exact money, **the browser fetcher**, the source adapter, **merge and the publish gate**, the run and its isolation from the site, coverage and overrides, change log and monthly report, the price pages and hubs, the index and monthly pages, social cards, the first real run and its runbook, the audit, and **faster local checks, eight CI shards and the known test flakes** |
 | E11.7 Pre-launch partner programme | 15 | Shared code registry, voids, **the coupon ladder and wave 1 under the reward-gating invariant**, ladder copy, the application, founder commands, activation and `/r/{CODE}`, the typed code, the private dashboard, the partner leaderboard, the asset kit, the invite and first-signup emails, the digest, **the attribution export and hand-over**, the audit |
-| E11.9 The redesign | 18 | The design source and amended brand rules, the shell, **the hero with its product price cards**, signup states, the products in four groups, the two scroll moments rebuilt in CSS, the guarantee band, "How it works" with the arrow loop, rewards with their own pictures, ten questions and the support photo, every other page, design QA and re-audits |
+| E11.9 The redesign | 18 | The Taste Skill for every agent, the design source and amended brand rules, **the shared components**, the shell, **the hero with its product price cards**, signup states, the products in four groups, the two scroll moments rebuilt in CSS, the guarantee band, "How it works" with the arrow loop, rewards with their own pictures, ten questions and the support photo, every other page, design QA and re-audits |
 | E12 Production bring-up | 7 | Provision, deploy, **timed rollback**, **restore from R2**, Cloudflare, drills, readiness gate |
 | **Total** | **179** | |
 
@@ -5633,7 +5646,7 @@ The founder's brief targeted 40–60 hours for the partner programme. The founde
 
 | Ticket | Depends on | Estimate |
 |---|---|---:|
-| E11.9-01 Redesign foundations, with the Taste Skill installer | GATE-8 | 8 h |
+| E11.9-01 Redesign foundations, with the Taste Skill installer and the shared components | GATE-8 | 10 h |
 | E11.9-02 The site shell | 01 | 5 h |
 | E11.9-03 The hero | 01, 02 | 6 h |
 | E11.9-04 The hero's product price cards | 03; E11.6-11 (the comparison rules); P13 only to switch the flag on | 6 h |
@@ -5651,7 +5664,7 @@ The founder's brief targeted 40–60 hours for the partner programme. The founde
 | E11.9-16 Price pages and the price index | 01, 02, 04 | 5 h |
 | E11.9-17 Task pages, and the 404 and 500 pages | 01, 02 | 3 h |
 | E11.9-18 Design QA, the re-audits and founder sign-off | 01–17 | 6 h |
-| **E11.9 total** | | **89 h** |
+| **E11.9 total** | | **91 h** |
 
 ---
 

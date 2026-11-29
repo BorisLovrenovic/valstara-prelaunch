@@ -191,7 +191,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 169 | E11.8-06 | The waitlist at 13 and over, with an 18+ giveaway box | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | done | auto |
 | 170 | E11.8-08 | Perplexity Pro leaves the launch list | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | done | auto |
 | 171 | GATE-8 | QA gate 8 — E11.6 + E11.7 + E11.8 | E11.6 + E11.7 + E11.8 | done | auto |
-| 172 | E11.9-01 | Redesign foundations: the Taste Skill for every agent, the design source, the rules and the tokens | Epic E11.9 — The redesign | todo | auto |
+| 172 | E11.9-01 | Redesign foundations: the Taste Skill for every agent, the design source, the rules, the tokens and the shared components | Epic E11.9 — The redesign | todo | auto |
 | 173 | E11.9-02 | The site shell: the header with its products menu, and the midnight footer | Epic E11.9 — The redesign | todo | auto |
 | 174 | E11.9-03 | The hero: centred text, the signup form and the entrance | Epic E11.9 — The redesign | todo | auto |
 | 175 | E11.9-04 | The hero's product price cards | Epic E11.9 — The redesign | todo | auto |
