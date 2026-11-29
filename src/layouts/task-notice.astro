@@ -49,7 +49,7 @@ const icons: Record<Props['tone'], IconName> = {
     color: var(--ink);
     background-color: var(--surface);
     border-radius: var(--radius-control);
-    box-shadow: var(--inset-line), var(--edge);
+    box-shadow: var(--shadow-1);
   }
 
   .task-card__notice p {
@@ -73,6 +73,10 @@ const icons: Record<Props['tone'], IconName> = {
 
   .task-card__notice[data-tone='error'] :global(.task-card__notice-icon) {
     color: var(--error);
+  }
+
+  .task-card__notice[data-tone='success'] {
+    background-color: var(--success-tint);
   }
 
   .task-card__notice[data-tone='success'] :global(.task-card__notice-icon) {

@@ -26,6 +26,7 @@ import '../../../../../src/styles/tokens.css';
   <body>
     <main>
       <div class="sheet">
+        <h1>Waitlist controls</h1>
         <div class="row">
           <Button id="primary">Join the waitlist</Button>
           <Button id="primary-disabled" disabled>Join the waitlist</Button>
@@ -82,12 +83,9 @@ import '../../../../../src/styles/tokens.css';
             aria-describedby="sheet-error-hint sheet-error-message"
           />
         </Field>
-        <Input
-          id="sheet-input-disabled"
-          type="email"
-          aria-label="Disabled email address"
-          disabled
-        />
+        <Field controlId="sheet-input-disabled" label="Disabled email address">
+          <Input id="sheet-input-disabled" type="email" disabled />
+        </Field>
         <Checkbox id="sheet-check" name="marketing" optional
           >Yes, email me weekly updates and product news from Valstara. I can
           switch this off at any time.</Checkbox
@@ -107,7 +105,7 @@ import '../../../../../src/styles/tokens.css';
           <p>Referral rewards</p>
         </Card>
         <Card id="sheet-card-link" interactive>
-          <a href="#join">Is Valstara legit?</a>
+          <TextLink href="#join">Is Valstara legit?</TextLink>
         </Card>
         <div class="faq-card" id="faq">
           <Accordion id="faq-closed" summary="What happens when I sign up?"
@@ -169,6 +167,13 @@ import '../../../../../src/styles/tokens.css';
     flex-wrap: wrap;
     gap: var(--space-2);
     align-items: center;
+  }
+
+  .sheet h1 {
+    margin: var(--space-0);
+    font-size: var(--text-display-2);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
   }
 
   .body {

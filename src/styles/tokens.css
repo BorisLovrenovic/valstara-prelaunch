@@ -111,6 +111,37 @@
   --tracking-tight: -0.01em;
   --tracking-normal: 0;
 
+  /* E11.9-01 waitlist display scale and shared surfaces. */
+  --text-display-1: clamp(
+    2.375rem,
+    2.375rem + (100vw - 24.375rem) * 34 / 1050,
+    4.5rem
+  );
+  --leading-display-1: clamp(
+    2.5rem,
+    2.5rem + (100vw - 24.375rem) * 34 / 1050,
+    4.625rem
+  );
+  --text-display-2: clamp(
+    1.875rem,
+    1.875rem + (100vw - 24.375rem) * 18 / 1050,
+    3rem
+  );
+  --leading-display-2: clamp(
+    2.25rem,
+    2.25rem + (100vw - 24.375rem) * 16 / 1050,
+    3.25rem
+  );
+  --tracking-display: -0.025em;
+  --section-min: var(--section-min-at-width);
+  --loop-cycle: 3.2s;
+  --button-tone: color-mix(in srgb, var(--ink) 8%, transparent);
+  --button-tone-hover: color-mix(in srgb, var(--ink) 14%, transparent);
+  --section-min-at-width: 0px;
+  --panel-ground: linear-gradient(to bottom, var(--coral-tint), var(--paper));
+  --shadow-mock:
+    0 4px 10px rgba(16, 16, 20, 0.08), 0 16px 32px rgba(16, 16, 20, 0.14);
+
   /* spacing */
   --space-0: 0;
   --space-1: 0.5rem;
@@ -183,7 +214,7 @@
   --edge: 0 0 0 0 transparent;
   --shadow-button: 0 1px 2px rgba(16, 16, 20, 0.14);
   --overlay-hover: inset 0 0 0 100px rgba(16, 16, 20, 0.08);
-  --overlay-active: inset 0 0 0 100px rgba(16, 16, 20, 0.16);
+  --overlay-active: inset 0 0 0 100px rgba(16, 16, 20, 0.12);
   --on-midnight-border: rgba(250, 250, 250, 0.45);
   --on-midnight-hover: rgba(250, 250, 250, 0.08);
   --on-midnight-active: rgba(250, 250, 250, 0.14);
@@ -333,6 +364,34 @@
     --error-text: var(--ink);
     --success-icon: var(--ink);
     --well: var(--midnight-deep);
+    --text-display-1: clamp(
+      2.375rem,
+      2.375rem + (100vw - 24.375rem) * 34 / 1050,
+      4.5rem
+    );
+    --leading-display-1: clamp(
+      2.5rem,
+      2.5rem + (100vw - 24.375rem) * 34 / 1050,
+      4.625rem
+    );
+    --text-display-2: clamp(
+      1.875rem,
+      1.875rem + (100vw - 24.375rem) * 18 / 1050,
+      3rem
+    );
+    --leading-display-2: clamp(
+      2.25rem,
+      2.25rem + (100vw - 24.375rem) * 16 / 1050,
+      3.25rem
+    );
+    --tracking-display: -0.025em;
+    --section-min: var(--section-min-at-width);
+    --loop-cycle: 3.2s;
+    --button-tone: color-mix(in srgb, var(--ink) 8%, transparent);
+    --button-tone-hover: color-mix(in srgb, var(--ink) 14%, transparent);
+    --panel-ground: linear-gradient(to bottom, var(--surface), var(--paper));
+    --shadow-mock:
+      0 4px 10px rgba(0, 0, 0, 0.25), 0 16px 32px rgba(0, 0, 0, 0.46);
     --on-midnight-600: rgba(240, 240, 238, 0.74);
     --wash: rgba(240, 240, 238, 0.06);
     --wash-strong: rgba(240, 240, 238, 0.1);
@@ -368,6 +427,34 @@
   --error-text: var(--ink);
   --success-icon: var(--ink);
   --well: var(--midnight-deep);
+  --text-display-1: clamp(
+    2.375rem,
+    2.375rem + (100vw - 24.375rem) * 34 / 1050,
+    4.5rem
+  );
+  --leading-display-1: clamp(
+    2.5rem,
+    2.5rem + (100vw - 24.375rem) * 34 / 1050,
+    4.625rem
+  );
+  --text-display-2: clamp(
+    1.875rem,
+    1.875rem + (100vw - 24.375rem) * 18 / 1050,
+    3rem
+  );
+  --leading-display-2: clamp(
+    2.25rem,
+    2.25rem + (100vw - 24.375rem) * 16 / 1050,
+    3.25rem
+  );
+  --tracking-display: -0.025em;
+  --section-min: var(--section-min-at-width);
+  --loop-cycle: 3.2s;
+  --button-tone: color-mix(in srgb, var(--ink) 8%, transparent);
+  --button-tone-hover: color-mix(in srgb, var(--ink) 14%, transparent);
+  --panel-ground: linear-gradient(to bottom, var(--surface), var(--paper));
+  --shadow-mock:
+    0 4px 10px rgba(0, 0, 0, 0.25), 0 16px 32px rgba(0, 0, 0, 0.46);
   --on-midnight-600: rgba(240, 240, 238, 0.74);
   --wash: rgba(240, 240, 238, 0.06);
   --wash-strong: rgba(240, 240, 238, 0.1);
@@ -388,4 +475,10 @@
     0 -1px 0 rgba(240, 240, 238, 0.1), 0 -16px 40px rgba(0, 0, 0, 0.5);
   --shadow-band:
     0 0 0 1px rgba(240, 240, 238, 0.1), 0 24px 64px rgba(0, 0, 0, 0.6);
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --section-min-at-width: 100svh;
+  }
 }

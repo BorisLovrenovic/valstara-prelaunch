@@ -27,6 +27,7 @@ dist/
 .DS_Store
 coverage/
 .design-contact-sheets/
+.taste-skill/
 
 # WSL alternate-data-stream artifacts
 *:Zone.Identifier

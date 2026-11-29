@@ -36,10 +36,8 @@ let browserServerError;
 let server;
 
 function relativeLuminance(color) {
-  const channels = color
-    .match(/[\d.]+/gu)
+  const channels = parseColor(color)
     .slice(0, 3)
-    .map(Number)
     .map((channel) => channel / 255)
     .map((channel) =>
       channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
@@ -57,10 +55,11 @@ function contrastRatio(first, second) {
   );
 }
 
-// An rgb() or rgba() string as [r, g, b, alpha].
+// A computed RGB or color(srgb) string as [r, g, b, alpha].
 function parseColor(color) {
   const [red, green, blue, alpha = 1] = color.match(/[\d.]+/gu).map(Number);
-  return [red, green, blue, alpha];
+  const scale = color.startsWith('color(srgb ') ? 255 : 1;
+  return [red * scale, green * scale, blue * scale, alpha];
 }
 
 // A translucent fill as the opaque colour it shows over its background.
@@ -666,7 +665,7 @@ test('buttons show distinct hover, active, focus-visible and disabled states at 
   for (const colorScheme of ['light', 'dark']) {
     const { context, page } = await statesPage({ colorScheme });
     try {
-      const properties = ['backgroundColor', 'boxShadow', 'cursor'];
+      const properties = ['backgroundColor', 'boxShadow', 'color', 'cursor'];
       const coral = await resolvedToken(page, 'backgroundColor', '--coral');
       // E11.5-11a (founder-authorised rewrite, 2026-10-26): primary rests on
       // its own shadow, and hover and active darken through an inset overlay
@@ -696,7 +695,7 @@ test('buttons show distinct hover, active, focus-visible and disabled states at 
       );
       assert.equal(
         activeShadow,
-        'rgba(16, 16, 20, 0.16) 0px 0px 0px 100px inset',
+        'rgba(16, 16, 20, 0.12) 0px 0px 0px 100px inset',
       );
 
       const rest = await computed(page, '#primary', properties);
@@ -707,11 +706,23 @@ test('buttons show distinct hover, active, focus-visible and disabled states at 
       const hover = await computed(page, '#primary', properties);
       assert.equal(hover.backgroundColor, coral, colorScheme);
       assert.equal(hover.boxShadow, hoverShadow);
+      assert.ok(
+        contrastRatio(
+          hover.color,
+          composite(shadowColors(hover.boxShadow)[0], coral),
+        ) >= 4.5,
+      );
 
       await page.mouse.down();
       const active = await computed(page, '#primary', properties);
       assert.equal(active.backgroundColor, coral);
       assert.equal(active.boxShadow, activeShadow);
+      assert.ok(
+        contrastRatio(
+          active.color,
+          composite(shadowColors(active.boxShadow)[0], coral),
+        ) >= 4.5,
+      );
       await page.mouse.up();
 
       // A fresh load, so the first Tab is keyboard focus with no prior click.
@@ -794,7 +805,7 @@ test('a button with an href is a native link, and on-midnight reads on the band'
       // midnight band it sits on.
       assert.equal(
         hovered.backgroundColor,
-        await resolvedToken(page, 'backgroundColor', '--on-midnight-hover'),
+        await resolvedToken(page, 'backgroundColor', '--on-midnight-active'),
       );
       assert.ok(
         contrastRatio(
@@ -882,24 +893,14 @@ test('cards rest on shadow-1 and only an interactive card rises to shadow-2 on h
   for (const colorScheme of ['light', 'dark']) {
     const { context, page } = await statesPage({ colorScheme });
     try {
-      // E11.5-11a (founder-authorised rewrite, 2026-10-26): every elevated
-      // surface adds --edge, transparent in light and a 1px edge in dark.
-      const shadow1 = await resolvedValue(
-        page,
-        'boxShadow',
-        'var(--shadow-1), var(--edge)',
-      );
-      const shadow2 = await resolvedValue(
-        page,
-        'boxShadow',
-        'var(--shadow-2), var(--edge)',
-      );
+      const shadow1 = await resolvedValue(page, 'boxShadow', 'var(--shadow-1)');
+      const shadow2 = await resolvedValue(page, 'boxShadow', 'var(--shadow-2)');
       assert.notEqual(shadow1, shadow2);
       assert.equal(
         shadowColors(shadow1).at(-1),
         colorScheme === 'dark'
-          ? 'rgba(240, 240, 238, 0.1)'
-          : 'rgba(0, 0, 0, 0)',
+          ? 'rgba(0, 0, 0, 0.35)'
+          : 'rgba(16, 16, 20, 0.06)',
       );
       for (const selector of ['#static-card', '#interactive-card']) {
         assert.equal(
@@ -1115,7 +1116,7 @@ test('the primary button matches the sheet in every state and size, with the ink
       assert.equal(active.backgroundColor, coral);
       assert.equal(
         active.boxShadow,
-        'rgba(16, 16, 20, 0.16) 0px 0px 0px 100px inset',
+        'rgba(16, 16, 20, 0.12) 0px 0px 0px 100px inset',
       );
       await page.mouse.up();
       await page.mouse.move(0, 0);
@@ -1202,33 +1203,24 @@ test('the secondary button matches the sheet in every state, and is 44px with 14
         assert.deepEqual([rest.fontSize, rest.lineHeight], font);
         assert.equal(
           rest.backgroundColor,
-          await resolvedToken(page, 'backgroundColor', '--surface'),
+          await resolvedToken(page, 'backgroundColor', '--button-tone'),
         );
         assert.equal(rest.color, await resolvedToken(page, 'color', '--ink'));
         assert.equal(
           rest.boxShadow,
-          await resolvedValue(
-            page,
-            'boxShadow',
-            // E11.5-11j, rule-7 rewrite: the library adds --edge.
-            'var(--inset-line), var(--shadow-1), var(--edge)',
-          ),
+          await resolvedToken(page, 'boxShadow', '--shadow-button'),
         );
-        assert.match(rest.boxShadow, /0px 0px 0px 1px inset/u);
+        assert.doesNotMatch(rest.boxShadow, /inset/u);
 
         await page.locator('#secondary').hover();
         assert.equal(
           (await computed(page, '#secondary', ['boxShadow'])).boxShadow,
-          await resolvedValue(
-            page,
-            'boxShadow',
-            'var(--inset-strong), var(--shadow-2), var(--edge)',
-          ),
+          await resolvedToken(page, 'boxShadow', '--shadow-1'),
         );
         await page.mouse.down();
         assert.equal(
           (await computed(page, '#secondary', ['boxShadow'])).boxShadow,
-          await resolvedToken(page, 'boxShadow', '--inset-strong'),
+          'none',
         );
         await page.mouse.up();
         await page.mouse.move(0, 0);
@@ -1251,12 +1243,9 @@ test('the secondary button matches the sheet in every state, and is 44px with 14
         ]);
         assert.equal(
           disabled.color,
-          await resolvedToken(page, 'color', '--ink-300'),
+          await resolvedToken(page, 'color', '--ink-600'),
         );
-        assert.equal(
-          disabled.boxShadow,
-          await resolvedToken(page, 'boxShadow', '--inset-line'),
-        );
+        assert.equal(disabled.boxShadow, 'none');
       } finally {
         await context.close();
       }
@@ -1285,17 +1274,17 @@ test('the on-midnight button and the text links match the sheet, on paper and on
           'boxShadow',
         ]);
         assert.deepEqual(rest, {
-          backgroundColor: 'rgba(0, 0, 0, 0)',
+          backgroundColor: 'rgba(250, 250, 250, 0.08)',
           color: await resolvedToken(page, 'color', '--on-midnight'),
           paddingLeft: '20px',
-          boxShadow: 'rgba(250, 250, 250, 0.45) 0px 0px 0px 1px inset',
+          boxShadow: await resolvedToken(page, 'boxShadow', '--shadow-button'),
         });
         await page.locator('#sheet-on-midnight').hover();
         const hover = await computed(page, '#sheet-on-midnight', [
           'backgroundColor',
           'color',
         ]);
-        assert.equal(hover.backgroundColor, 'rgba(250, 250, 250, 0.08)');
+        assert.equal(hover.backgroundColor, 'rgba(250, 250, 250, 0.14)');
         assert.ok(
           contrastRatio(
             hover.color,
@@ -1324,9 +1313,8 @@ test('the on-midnight button and the text links match the sheet, on paper and on
             'boxShadow',
           ]),
           {
-            color: 'rgba(250, 250, 250, 0.45)',
-            // E11.5-11j, rule-7 rewrite: --on-midnight-line, not .2.
-            boxShadow: 'rgba(250, 250, 250, 0.12) 0px 0px 0px 1px inset',
+            color: await resolvedToken(page, 'color', '--on-midnight-600'),
+            boxShadow: 'none',
           },
         );
 
@@ -1344,7 +1332,7 @@ test('the on-midnight button and the text links match the sheet, on paper and on
           color: await resolvedToken(page, 'color', '--ink'),
           fontWeight: '500',
           textDecorationLine: 'underline',
-          textDecorationColor: await resolvedToken(page, 'color', '--coral'),
+          textDecorationColor: await resolvedToken(page, 'color', '--ink-600'),
           textDecorationThickness: '2px',
           textUnderlineOffset: '3px',
           paddingTop: width < 768 ? '12px' : '0px',
@@ -1391,6 +1379,7 @@ test('the input, label, hint and error match the sheet in every state', async ()
         'paddingLeft',
         'fontSize',
         'lineHeight',
+        'boxShadow',
       ]);
       assert.deepEqual(input, {
         borderTopWidth: '1px',
@@ -1399,6 +1388,7 @@ test('the input, label, hint and error match the sheet in every state', async ()
         paddingLeft: '16px',
         fontSize: '16px',
         lineHeight: '24px',
+        boxShadow: await resolvedToken(page, 'boxShadow', '--shadow-button'),
       });
       near((await box(page, '#sheet-email')).height, 48, 'field height');
       // The placeholder is ink-600 in both themes (founder-authorised
@@ -1625,6 +1615,7 @@ test('the checkbox is 20px, never pre-ticked, ticks to ink with a paper check, a
           'marginRight',
           'borderTopLeftRadius',
           'boxShadow',
+          'backgroundColor',
           'fontSize',
           'lineHeight',
           'fontWeight',
@@ -1637,7 +1628,12 @@ test('the checkbox is 20px, never pre-ticked, ticks to ink with a paper check, a
           paddingRight: '8px',
           marginRight: '6px',
           borderTopLeftRadius: '999px',
-          boxShadow: await resolvedToken(page, 'boxShadow', '--inset-line'),
+          boxShadow: 'none',
+          backgroundColor: await resolvedToken(
+            page,
+            'backgroundColor',
+            '--wash',
+          ),
           fontSize: '13px',
           lineHeight: '18px',
           fontWeight: '600',
@@ -1747,12 +1743,17 @@ test('the pills, step badge, card and icon tile match the sheet in both themes',
         'backgroundColor',
         'color',
         'fontFamily',
+        'boxShadow',
       ]);
       assert.equal(
         coral.backgroundColor,
         await resolvedToken(page, 'backgroundColor', '--coral'),
       );
       assert.equal(coral.color, 'rgb(16, 16, 20)');
+      assert.equal(
+        coral.boxShadow,
+        await resolvedToken(page, 'boxShadow', '--shadow-button'),
+      );
       assert.doesNotMatch(coral.fontFamily, /Mono/u);
       assert.ok(contrastRatio(coral.color, coral.backgroundColor) >= 4.5);
       const figure = await computed(page, '#coral-pill .tabular-figure', [
@@ -1802,16 +1803,12 @@ test('the pills, step badge, card and icon tile match the sheet in both themes',
         borderTopLeftRadius: '12px',
         paddingTop: '24px',
         paddingLeft: '24px',
-        boxShadow: await resolvedValue(
-          page,
-          'boxShadow',
-          'var(--shadow-1), var(--edge)',
-        ),
+        boxShadow: await resolvedValue(page, 'boxShadow', 'var(--shadow-1)'),
       });
       await page.locator('#sheet-card-link').hover();
       assert.equal(
         (await computed(page, '#sheet-card-link', ['boxShadow'])).boxShadow,
-        await resolvedValue(page, 'boxShadow', 'var(--shadow-2), var(--edge)'),
+        await resolvedValue(page, 'boxShadow', 'var(--shadow-2)'),
       );
       await page.mouse.move(0, 0);
 
@@ -1851,6 +1848,10 @@ test('the FAQ item is an unboxed native disclosure with dividers, a 72px summary
     const { context, page } = await sheetPage({ colorScheme });
     try {
       const summary = '#faq-closed summary';
+      assert.equal(
+        await page.locator('#faq-closed').getAttribute('open'),
+        null,
+      );
       near((await box(page, summary)).height, 72, 'summary height');
       assert.deepEqual(
         await computed(page, summary, [
@@ -1865,7 +1866,7 @@ test('the FAQ item is an unboxed native disclosure with dividers, a 72px summary
           paddingBottom: '20px',
           fontSize: '16px',
           lineHeight: '24px',
-          fontWeight: '600',
+          fontWeight: '500',
         },
       );
       const chevron = await computed(page, '#faq-closed svg', [
@@ -1950,7 +1951,7 @@ test('the FAQ item is an unboxed native disclosure with dividers, a 72px summary
   }
 });
 
-test('the theme toggle is a 44px inset-line icon button offering the other theme, and the stars render at 12 × 18 and 16 × 24', async () => {
+test('the theme toggle is a 44px tonal icon button offering the other theme, and the stars render at 12 × 18 and 16 × 24', async () => {
   for (const colorScheme of themes) {
     const { context, page } = await sheetPage({ colorScheme });
     try {
@@ -1963,8 +1964,6 @@ test('the theme toggle is a 44px inset-line icon button offering the other theme
       const toggle = await box(page, button);
       near(toggle.width, 44, 'toggle width');
       near(toggle.height, 44, 'toggle height');
-      // E11.5-11j, rule-7 rewrite: the library's inset line plus E1, not the
-      // wireframes' 1px border.
       assert.deepEqual(
         await computed(page, button, [
           'borderTopWidth',
@@ -1974,16 +1973,12 @@ test('the theme toggle is a 44px inset-line icon button offering the other theme
         ]),
         {
           borderTopWidth: '0px',
-          boxShadow: await resolvedValue(
-            page,
-            'boxShadow',
-            'var(--inset-line), var(--shadow-1), var(--edge)',
-          ),
+          boxShadow: await resolvedToken(page, 'boxShadow', '--shadow-button'),
           borderTopLeftRadius: '8px',
           backgroundColor: await resolvedToken(
             page,
             'backgroundColor',
-            '--surface',
+            '--button-tone',
           ),
         },
       );
@@ -2190,15 +2185,12 @@ test('the loading state is the disabled button with a 16px spinner, in every var
         secondary.color,
         await resolvedToken(page, 'color', '--ink-600'),
       );
-      assert.equal(
-        secondary.boxShadow,
-        await resolvedToken(page, 'boxShadow', '--inset-line'),
-      );
+      assert.equal(secondary.boxShadow, 'none');
       assert.deepEqual(
         await computed(page, '#midnight-loading', ['color', 'boxShadow']),
         {
-          color: 'rgba(250, 250, 250, 0.45)',
-          boxShadow: 'rgba(250, 250, 250, 0.12) 0px 0px 0px 1px inset',
+          color: await resolvedToken(page, 'color', '--on-midnight-600'),
+          boxShadow: 'none',
         },
       );
       for (const button of [
@@ -2291,7 +2283,7 @@ test('text links underline in the text colour on hover, and an arrow link is a 6
     const { context, page } = await finalPage({ colorScheme });
     try {
       for (const [selector, rest, hover] of [
-        ['#arrow-link', '--coral', '--ink'],
+        ['#arrow-link', '--ink-600', '--ink'],
         ['#arrow-link-midnight', '--coral-lift', '--on-midnight'],
       ]) {
         const style = await computed(page, selector, [
@@ -2375,16 +2367,8 @@ test('an interactive card rises on hover, its arrow moves 3px, and focus adds on
       reducedMotion: 'no-preference',
     });
     try {
-      const shadow1 = await resolvedValue(
-        page,
-        'boxShadow',
-        'var(--shadow-1), var(--edge)',
-      );
-      const shadow2 = await resolvedValue(
-        page,
-        'boxShadow',
-        'var(--shadow-2), var(--edge)',
-      );
+      const shadow1 = await resolvedValue(page, 'boxShadow', 'var(--shadow-1)');
+      const shadow2 = await resolvedValue(page, 'boxShadow', 'var(--shadow-2)');
       const arrow = '#link-card .card__arrow';
       assert.deepEqual(
         await computed(page, '#link-card', [
@@ -2448,7 +2432,7 @@ test('an interactive card rises on hover, its arrow moves 3px, and focus adds on
   }
 });
 
-test('notices match the library: neutral on a line, error on a 1.5px rule, success with its own icon colour', async () => {
+test('notices match the library: neutral elevated, error on a 1.5px rule, success with its own icon colour', async () => {
   for (const colorScheme of themes) {
     const { context, page } = await finalPage({ colorScheme });
     try {
@@ -2464,17 +2448,25 @@ test('notices match the library: neutral on a line, error on a 1.5px rule, succe
         borderTopWidth: '0px',
       };
       const properties = [...Object.keys(shared), 'boxShadow'];
-      const lined = await resolvedValue(
-        page,
-        'boxShadow',
-        'var(--inset-line), var(--edge)',
-      );
-      for (const selector of ['#notice-neutral', '#notice-success']) {
-        assert.deepEqual(await computed(page, selector, properties), {
-          ...shared,
-          boxShadow: lined,
-        });
-      }
+      const shadow = await resolvedToken(page, 'boxShadow', '--shadow-1');
+      assert.deepEqual(await computed(page, '#notice-neutral', properties), {
+        ...shared,
+        boxShadow: shadow,
+      });
+      assert.deepEqual(await computed(page, '#notice-success', properties), {
+        ...shared,
+        backgroundColor: await resolvedToken(
+          page,
+          'backgroundColor',
+          '--success-tint',
+        ),
+        boxShadow: shadow,
+      });
+      assert.deepEqual(await computed(page, '#notice-info', properties), {
+        ...shared,
+        backgroundColor: await resolvedToken(page, 'backgroundColor', '--wash'),
+        boxShadow: 'none',
+      });
       const error = await computed(page, '#notice-error', properties);
       assert.deepEqual(error, {
         ...shared,
@@ -2491,6 +2483,7 @@ test('notices match the library: neutral on a line, error on a 1.5px rule, succe
         ['#notice-neutral', '--ink-600'],
         ['#notice-error', '--error'],
         ['#notice-success', '--success-icon'],
+        ['#notice-info', '--ink-600'],
       ]) {
         assert.equal(
           (await computed(page, `${selector} svg`, ['color'])).color,
@@ -2538,7 +2531,7 @@ test('a notice keeps a visible edge in forced-colours mode, where box shadows ar
   }
 });
 
-test('the theme toggle hovers on the strong line and E2, presses flat, and rests on the line while disabled before hydration', async () => {
+test('the theme toggle lifts its shadow on hover, presses flat, and rests on a quiet fill before hydration', async () => {
   const button = 'valstara-theme-toggle button';
   for (const colorScheme of themes) {
     const { context, page } = await finalPage({ colorScheme, path: '/sheet' });
@@ -2551,17 +2544,13 @@ test('the theme toggle hovers on the strong line and E2, presses flat, and rests
       await page.locator(button).hover();
       assert.equal(
         (await computed(page, button, ['boxShadow'])).boxShadow,
-        await resolvedValue(
-          page,
-          'boxShadow',
-          'var(--inset-strong), var(--shadow-2), var(--edge)',
-        ),
+        await resolvedToken(page, 'boxShadow', '--shadow-1'),
         `${colorScheme} hover`,
       );
       await page.mouse.down();
       assert.equal(
         (await computed(page, button, ['boxShadow'])).boxShadow,
-        await resolvedToken(page, 'boxShadow', '--inset-strong'),
+        'none',
         `${colorScheme} pressed`,
       );
       await page.mouse.move(0, 0);
@@ -2579,11 +2568,7 @@ test('the theme toggle hovers on the strong line and E2, presses flat, and rests
       assert.deepEqual(
         await computed(servedPage, button, ['boxShadow', 'color']),
         {
-          boxShadow: await resolvedToken(
-            servedPage,
-            'boxShadow',
-            '--inset-line',
-          ),
+          boxShadow: 'none',
           color: await resolvedToken(servedPage, 'color', '--ink-600'),
         },
         `${colorScheme} disabled`,
@@ -2619,7 +2604,7 @@ test('the FAQ chevron sits on its 32px disc, and the answer keeps its right gutt
             backgroundColor: await resolvedToken(
               page,
               'backgroundColor',
-              '--wash',
+              '--button-tone',
             ),
             color: await resolvedToken(page, 'color', '--ink-600'),
             borderTopLeftRadius: '999px',
@@ -2640,7 +2625,7 @@ test('the FAQ chevron sits on its 32px disc, and the answer keeps its right gutt
             backgroundColor: await resolvedToken(
               page,
               'backgroundColor',
-              '--wash-strong',
+              '--button-tone-hover',
             ),
             color: await resolvedToken(page, 'color', '--ink'),
           },
@@ -3081,6 +3066,117 @@ test('the primitive sheets pass axe in both themes', async () => {
           })),
         );
         assert.deepEqual(violations, [], `${path} in ${colorScheme}`);
+      } finally {
+        await context.close();
+      }
+    }
+  }
+});
+
+test('the display scale, screen minimum, mock card and compact tonal controls resolve in light and dark', async () => {
+  for (const colorScheme of themes) {
+    for (const [width, display1, display2, sectionMin] of [
+      [390, [38, 40], [30, 36], 0],
+      [1023, [58.497, 60.497], [40.851, 45.646], 0],
+      [1024, [58.53, 60.53], [40.8686, 45.661], 900],
+      [1440, [72, 74], [48, 52], 900],
+    ]) {
+      const { context, page } = await finalPage({
+        colorScheme,
+        viewport: { width, height: 900 },
+      });
+      try {
+        for (const [selector, size] of [
+          ['#target h2', display1],
+          ['#target p', display2],
+        ]) {
+          const { fontSize, lineHeight, letterSpacing } = await computed(
+            page,
+            selector,
+            ['fontSize', 'lineHeight', 'letterSpacing'],
+          );
+          near(
+            Number.parseFloat(fontSize),
+            size[0],
+            `${colorScheme} ${width} ${selector} font`,
+          );
+          near(
+            Number.parseFloat(lineHeight),
+            size[1],
+            `${colorScheme} ${width} ${selector} leading`,
+          );
+          assert.ok(
+            Math.abs(Number.parseFloat(letterSpacing) + size[0] * 0.025) < 0.01,
+          );
+        }
+        assert.equal(
+          await resolvedToken(page, 'minBlockSize', '--section-min'),
+          `${sectionMin}px`,
+        );
+        const card = await computed(page, '#mock-card', [
+          'backgroundImage',
+          'boxShadow',
+          'borderRadius',
+          'paddingLeft',
+          'color',
+        ]);
+        assert.deepEqual(card, {
+          backgroundImage: await resolvedValue(
+            page,
+            'backgroundImage',
+            colorScheme === 'dark'
+              ? 'linear-gradient(to bottom, var(--surface), var(--paper))'
+              : 'linear-gradient(to bottom, var(--coral-tint), var(--paper))',
+          ),
+          boxShadow: await resolvedToken(page, 'boxShadow', '--shadow-mock'),
+          borderRadius: '12px',
+          paddingLeft: '24px',
+          color: await resolvedToken(page, 'color', '--ink'),
+        });
+        for (const [selector, ground] of [
+          ['#secondary-xs', '--paper'],
+          ['#midnight-xs', '--midnight'],
+        ]) {
+          const target = await box(page, selector);
+          near(target.height, 44, selector);
+          const background = await resolvedToken(
+            page,
+            'backgroundColor',
+            ground,
+          );
+          const properties = [
+            'color',
+            'backgroundColor',
+            'fontSize',
+            'lineHeight',
+          ];
+          const rest = await computed(page, selector, properties);
+          assert.deepEqual([rest.fontSize, rest.lineHeight], ['14px', '20px']);
+          assert.ok(
+            contrastRatio(
+              rest.color,
+              composite(rest.backgroundColor, background),
+            ) >= 4.5,
+          );
+          await page.locator(selector).hover();
+          const hover = await computed(page, selector, properties);
+          assert.notEqual(hover.backgroundColor, rest.backgroundColor);
+          assert.ok(
+            contrastRatio(
+              hover.color,
+              composite(hover.backgroundColor, background),
+            ) >= 4.5,
+          );
+          await page.mouse.down();
+          const active = await computed(page, selector, properties);
+          assert.ok(
+            contrastRatio(
+              active.color,
+              composite(active.backgroundColor, background),
+            ) >= 4.5,
+          );
+          await page.mouse.up();
+        }
       } finally {
         await context.close();
       }

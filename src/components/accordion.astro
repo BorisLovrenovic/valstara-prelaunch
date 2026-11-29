@@ -43,7 +43,7 @@ const { class: className, summary, ...attributes } = Astro.props;
     padding-block: var(--space-2-5);
     padding-inline: var(--space-0);
     font-size: var(--step-2);
-    font-weight: var(--weight-semibold);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-2);
     list-style: none;
     cursor: pointer;
@@ -68,7 +68,7 @@ const { class: className, summary, ...attributes } = Astro.props;
     inline-size: var(--space-4);
     block-size: var(--space-4);
     color: var(--ink-600);
-    background-color: var(--wash);
+    background-color: var(--button-tone);
     border-radius: var(--radius-pill);
     transition-property: background-color, color;
     transition-duration: var(--duration-fast);
@@ -77,7 +77,7 @@ const { class: className, summary, ...attributes } = Astro.props;
 
   .accordion__summary:hover .accordion__disc {
     color: var(--ink);
-    background-color: var(--wash-strong);
+    background-color: var(--button-tone-hover);
   }
 
   .accordion[open] .accordion__disc {

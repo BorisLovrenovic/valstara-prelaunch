@@ -48,11 +48,41 @@ const expectedRootTokens = {
   '--ease-out': 'cubic-bezier(0.16, 1, 0.3, 1)',
 };
 
+// E11.9-01: the founder-authorised waitlist display scale and shared surfaces.
+const redesignSharedTokens = {
+  '--text-display-1':
+    'clamp(2.375rem, 2.375rem + (100vw - 24.375rem) * 34 / 1050, 4.5rem)',
+  '--leading-display-1':
+    'clamp(2.5rem, 2.5rem + (100vw - 24.375rem) * 34 / 1050, 4.625rem)',
+  '--text-display-2':
+    'clamp(1.875rem, 1.875rem + (100vw - 24.375rem) * 18 / 1050, 3rem)',
+  '--leading-display-2':
+    'clamp(2.25rem, 2.25rem + (100vw - 24.375rem) * 16 / 1050, 3.25rem)',
+  '--tracking-display': '-0.025em',
+  '--section-min': 'var(--section-min-at-width)',
+  '--loop-cycle': '3.2s',
+  '--button-tone': 'color-mix(in srgb, var(--ink) 8%, transparent)',
+  '--button-tone-hover': 'color-mix(in srgb, var(--ink) 14%, transparent)',
+};
+
+const redesignLightTokens = {
+  ...redesignSharedTokens,
+  '--section-min-at-width': '0px',
+  '--panel-ground':
+    'linear-gradient(to bottom, var(--coral-tint), var(--paper))',
+  '--shadow-mock':
+    '0 4px 10px rgba(16, 16, 20, 0.08), 0 16px 32px rgba(16, 16, 20, 0.14)',
+};
+
 // Values in both dark blocks. E11.5-11a replaces the E11.5-01 dark
 // --shadow-1 and --shadow-2 with the wireframe values and adds the dark line,
 // coral-tint, error text and edges; --shadow-3 keeps its E11.5-01 value,
 // because the wireframes give no dark overlay shadow.
 const expectedDarkTokens = {
+  ...redesignSharedTokens,
+  '--panel-ground': 'linear-gradient(to bottom, var(--surface), var(--paper))',
+  '--shadow-mock':
+    '0 4px 10px rgba(0, 0, 0, 0.25), 0 16px 32px rgba(0, 0, 0, 0.46)',
   '--paper': '#0F0F1A',
   '--surface': '#171733',
   '--ink': '#F0F0EE',
@@ -126,7 +156,7 @@ const wireframeTokens = {
   '--radius-check': '4px',
   '--shadow-button': '0 1px 2px rgba(16,16,20,.14)',
   '--overlay-hover': 'inset 0 0 0 100px rgba(16,16,20,.08)',
-  '--overlay-active': 'inset 0 0 0 100px rgba(16,16,20,.16)',
+  '--overlay-active': 'inset 0 0 0 100px rgba(16,16,20,.12)',
   '--on-midnight-border': 'rgba(250,250,250,.45)',
   '--on-midnight-hover': 'rgba(250,250,250,.08)',
   '--on-midnight-active': 'rgba(250,250,250,.14)',
@@ -423,7 +453,7 @@ test('tokens exactly transcribe the locked colour and typography sources', async
   }
 });
 
-test('every colour value reuses the locked §5 palette and the type scale has no new size', async () => {
+test('every colour value reuses the locked §5 palette and only the authorised type sizes are present', async () => {
   const [source, guidelines] = await Promise.all([
     readFile(tokenPath, 'utf8'),
     readFile(brandGuidelinesPath, 'utf8'),
@@ -463,6 +493,7 @@ test('every colour value reuses the locked §5 palette and the type scale has no
       ...Object.keys(wireframeTokens),
       ...Object.keys(motionTokens),
       ...Object.keys(finalDesignTokens),
+      ...Object.keys(redesignLightTokens),
       '--space-0',
       ...Array.from({ length: 10 }, (_, index) => `--space-${index + 1}`),
     ].sort(),
@@ -484,8 +515,8 @@ test('every colour value reuses the locked §5 palette and the type scale has no
   );
   assert.equal(
     [...source.matchAll(/--[\w-]+\s*:/gu)].length,
-    root.size + dark.size * 2,
-    'tokens are declared only in the base and paired dark blocks',
+    root.size + dark.size * 2 + 1,
+    'only the section viewport token is additionally declared at the large breakpoint',
   );
   const expectedColourNames = new Set([
     ...Object.entries(expectedRootTokens)
@@ -518,7 +549,7 @@ test('every colour value reuses the locked §5 palette and the type scale has no
     [...root.keys()]
       .filter((name) => /^--(?:step|leading)-/u.test(name))
       .sort(),
-    Object.keys(expectedRootTokens)
+    [...Object.keys(expectedRootTokens), ...Object.keys(redesignSharedTokens)]
       .filter((name) => /^--(?:step|leading)-/u.test(name))
       .sort(),
   );
@@ -611,7 +642,7 @@ test('the token delta is built as stated, and what is not built stays out', asyn
       'inset 0 0 0 100px rgba(16,16,20,.08)',
       'inset 0 0 0 100px rgba(16,16,20,.10)',
     ],
-    ['--overlay-active', 'inset 0 0 0 100px rgba(16,16,20,.16)', null],
+    ['--overlay-active', 'inset 0 0 0 100px rgba(16,16,20,.12)', null],
     ['--ease-out', 'cubic-bezier(.16,1,.3,1)', null],
   ];
   for (const [name, light, darkValue] of delta) {
@@ -819,6 +850,7 @@ function colourLiterals(value) {
   const allowedWords = new Set([
     'bottom',
     'calc',
+    'clamp',
     'color-mix',
     // E11.5-11n: the connector's drawing range ends in the cover range.
     'cover',
@@ -928,6 +960,15 @@ test('no new hue: every colour token is a locked palette value, an alpha variant
   };
   const checked = assertNoNewHue(blocks);
   assert.throws(
+    () =>
+      assertNoNewHue([
+        new Map([
+          ['--panel-ground', 'linear-gradient(to bottom, #f00, var(--paper))'],
+        ]),
+      ]),
+    /--panel-ground adds the hue #ff0000/u,
+  );
+  assert.throws(
     () => assertNoNewHue([new Map([['--on-coral', '#f00']])]),
     /--on-coral adds the hue #ff0000/u,
   );
@@ -999,6 +1040,8 @@ test('every text pairing on the component sheet clears its WCAG threshold in bot
       // Reward pill text on coral-tint, over a card and over the page.
       ['--ink', '--coral-tint', '--surface', 4.5],
       ['--ink', '--coral-tint', '--paper', 4.5],
+      ['--ink-600', '--coral-tint', '--surface', 4.5],
+      ['--ink-600', '--coral-tint', '--paper', 4.5],
       // Step badge and the ticked checkbox's check.
       ['--paper', '--ink', null, 4.5],
       // On-midnight label at rest and over its hover and active fills.
@@ -1024,6 +1067,7 @@ test('every text pairing on the component sheet clears its WCAG threshold in bot
       ['--success-icon', '--surface', null, 3],
       ['--success-icon', '--paper', null, 3],
       ['--success-icon', '--success-tint', '--surface', 3],
+      ['--ink', '--success-tint', '--surface', 4.5],
       ['--error-text', '--error-tint', '--surface', 3],
       // The invalid focus ring's --error.
       ['--error', '--surface', null, 3],
@@ -1053,11 +1097,22 @@ test('every text pairing on the component sheet clears its WCAG threshold in bot
     // The primary label is #101014 on coral in both themes.
     assert.equal(resolve('--on-coral').toLowerCase(), '#101014');
   }
-  // Disabled states (primary ink-600 on coral-tint, secondary ink-300, the
-  // on-midnight .45 label) are inactive controls, exempt from 1.4.3.
   // Light --ink-300 is never a placeholder or text colour on the sheet:
   assert.ok(
     contrastRatio(root.get('--ink-300'), root.get('--surface')) < 4.5,
     'ink-300 would fail as placeholder text, hence ink-600',
   );
+});
+
+test('the redesign types, backgrounds, elevation and loop have the recorded base and dark values', async () => {
+  const source = await readFile(tokenPath, 'utf8');
+  const root = blockOf(source, /:root\s*\{(?<block>[\s\S]*?)\}/u);
+  for (const [name, value] of Object.entries(redesignLightTokens)) {
+    assert.equal(cssValue(root.get(name)), cssValue(value), name);
+  }
+  const min = blockOf(
+    source,
+    /@media\s*\(min-width:\s*64rem\)\s*\{\s*:root\s*\{(?<block>[\s\S]*?)\}\s*\}/u,
+  );
+  assert.deepEqual([...min], [['--section-min-at-width', '100svh']]);
 });

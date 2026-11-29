@@ -66,10 +66,25 @@ const sizes = ['sm', 'base', 'md'] as const;
             /></span
           >
         </Card>
-        <p id="target">Target</p>
+        <div class="display-probe" id="target">
+          <h2>Display heading</h2>
+          <p>Section heading</p>
+        </div>
+        <Card id="mock-card" class="card--mock">
+          <h2>Order details</h2>
+          <p>Review the order before confirming it.</p>
+        </Card>
+        <div class="row">
+          <Button id="secondary-xs" variant="secondary" size="xs"
+            >Go back</Button
+          >
+        </div>
       </div>
       <Section id="final-midnight" variant="midnight">
         <div class="row">
+          <Button id="midnight-xs" variant="on-midnight" size="xs"
+            >Read the rules</Button
+          >
           <Button id="midnight-loading" variant="on-midnight" disabled
             ><span class="button__spinner" aria-hidden="true"></span>Read the
             guarantee</Button
@@ -97,6 +112,7 @@ const sizes = ['sm', 'base', 'md'] as const;
           live
         />
         <TaskNotice id="notice-success" tone="success" message="Saved." live />
+        <TaskNotice id="notice-info" tone="info" message="Check your email." />
       </TaskCard>
     </main>
   </body>
@@ -122,6 +138,18 @@ const sizes = ['sm', 'base', 'md'] as const;
     flex-wrap: wrap;
     gap: var(--space-2);
     align-items: center;
+  }
+
+  .display-probe h2 {
+    font-size: var(--text-display-1);
+    line-height: var(--leading-display-1);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .display-probe p {
+    font-size: var(--text-display-2);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
   }
 
   .body {

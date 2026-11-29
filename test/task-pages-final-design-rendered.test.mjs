@@ -1110,7 +1110,11 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
               );
               assert.equal(
                 m.noticeBackground,
-                noticeTone === 'info' ? m.wash : m.surface,
+                noticeTone === 'info'
+                  ? m.wash
+                  : noticeTone === 'success'
+                    ? m.tileTones.success
+                    : m.surface,
                 `${label} notice fill`,
               );
               if (noticeTone === 'error')

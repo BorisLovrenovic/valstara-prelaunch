@@ -84,6 +84,7 @@ if (checked !== undefined && checked !== false) {
     background-color: var(--surface);
     border: var(--border-check) solid var(--field);
     border-radius: var(--radius-check);
+    box-shadow: var(--shadow-button);
     pointer-events: none;
     transition-property: background-color, border-color, box-shadow;
     transition-duration: var(--duration-fast);
@@ -125,6 +126,7 @@ if (checked !== undefined && checked !== false) {
   .checkbox__input:disabled + .checkbox__box {
     background-color: var(--paper);
     border-color: var(--ink-300);
+    box-shadow: none;
   }
 
   .checkbox__optional {
@@ -136,7 +138,7 @@ if (checked !== undefined && checked !== false) {
     line-height: var(--leading-0);
     vertical-align: var(--border-thin);
     border-radius: var(--radius-pill);
-    box-shadow: var(--inset-line);
+    background-color: var(--wash);
   }
 
   @media (prefers-reduced-motion: reduce) {

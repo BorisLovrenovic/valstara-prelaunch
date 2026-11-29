@@ -344,6 +344,8 @@ Body text must clear WCAG AA (4.5:1). `ink` on `paper` and `paper` on `midnight`
 ### 6.1 Scale
  
 H1 32/40 · H2 24/32 · H3 20/28 · Body 16/24 · Small 14/20 · Label 13/18
+
+**Waitlist amendment, founder-authorised 2026-11-29 (E11.9 decision 4).** Display 1 is 72/74 at 1440px and 38/40 at 390px for the waitlist hero. Display 2 is 48/52 at 1440px and 30/36 at 390px for waitlist section headings. Both interpolate between their endpoints. The storefront keeps the scale above.
  
 Tight headline tracking, clear weight hierarchy. Section headings **left-aligned, sentence case** — never centred, never small caps, never letterspaced.
  
@@ -395,6 +397,8 @@ The guarantee sits **above the fold, next to the price.** Not a footer element.
 ### 7.3 Anti-patterns
  
 Cream or warm backgrounds · centred section headings · centred hero text · narrow content columns with wide empty margins · editorial, magazine or newspaper layouts · small caps or letterspaced labels · hairline rules as section dividers · serif type in the interface · text-only product cards · logos on flat colour blocks in place of artwork · cramped padding · wireframe or template aesthetics · countdown timers · fake stock scarcity · starbursts · exit-intent popups · claims of instant delivery.
+
+**Waitlist amendment, founder-authorised 2026-11-29 (E11.9 decision 4).** The landing hero may centre its heading, supporting text and signup form. Waitlist section headings stay left-aligned.
  
 ---
  
