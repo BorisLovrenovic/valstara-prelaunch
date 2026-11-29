@@ -15,7 +15,7 @@ Seven reusable prompts run a coding agent through this repository's workflow, by
 | `03-integrated-qa.md` | Audits a group of epics at a QA gate | Fresh, on `main` | Per plan §6 | `{GATE_ID}` `{EPICS}` `{TICKET_LIST}` `{RUN}` `{PRIOR_BLOCKERS}` `{FOCUS_NOTES}` |
 | `04-fix-and-verify.md` | Fixes an explicit list of findings | Fresh, on the branch | The ticket's Model line (High for a gate) | `{TICKET_ID}` `{TICKET_TITLE}` `{EPIC}` `{BRANCH}` `{SOURCE}` `{DECISIONS}` `{FINDINGS}` |
 | `05-ci-triage.md` | Diagnoses and fixes a CI failure — **the only prompt for CI failures** | Fresh, on the branch | Medium | `{TICKET_ID}` `{TICKET_TITLE}` `{EPIC}` `{BRANCH}` `{PIPELINE}` `{FAILURE_LOG}` |
-| `06-decision.md` | Recommends a decision, explains it, and records it once accepted | Fresh; **resumed** for every founder reply on that decision | High | `{DECISION_ID}` `{TICKET_ID}` `{TICKET_TITLE}` `{EPIC}` `{BRANCH}` `{SOURCE_STEP}` `{QUESTIONS}` `{SOURCE_REPORT}` `{PRIOR_DECISIONS}` |
+| `06-decision.md` | Recommends a decision, explains it, and records it once accepted | Fresh; **resumed** for every answer on that decision | High | `{DECISION_ID}` `{TICKET_ID}` `{TICKET_TITLE}` `{EPIC}` `{BRANCH}` `{SOURCE_STEP}` `{QUESTIONS}` `{SOURCE_REPORT}` `{PRIOR_DECISIONS}` |
 | `07-pre-push-checks.md` | Runs the relevant local checks, fixes failures, marks the ticket done, writes the PR body | **The same session** that made the last change on the branch | That session's model | `{TICKET_ID}` `{TICKET_TITLE}` `{BRANCH}` `{PUSH_AND_PR}` `{PR_BODY_FILE}` |
 
 **Where the values come from:**
@@ -94,12 +94,17 @@ So a ticket gets at most four reviews; a fourth runs only when the third still f
 
 A decision opens whenever a step cannot continue on its own: an implementation `BLOCKED`, a `NEEDS-DECISION` from fix-and-verify, CI triage or the pre-push checks, questions in a `DONE` implementation, four failing reviews, a merge conflict that cannot be resolved with certainty, or a QA plan defect.
 
-1. **Recommend** — `06` in a fresh session, with the stopped step's questions and full report, and the earlier decisions that bear on it. Each question gets its own thread with the founder; all of a stop's questions share one decision session.
-2. **Discuss** — every founder reply resumes **that same session**, with a header that names the question: `FOUNDER REPLY (Q<n>)`, `EXPLAIN SIMPLY (Q<n>)`, `FOUNDER ACCEPTED (Q<n>)` or `FOUNDER REJECTED (Q<n>)`.
-3. **Record** — once every question is accepted, the same session records the decision (below).
-4. **Continue** — the stopped step runs again in a **fresh** session, with the decisions in `{NOTES}` (for `01`) or `{DECISIONS}` (for `04`).
+**The founder's standing rule (2026-11-11): only what is uncertain reaches the founder.**
 
-**The rule for recording a decision (founder-authorised 2026-11-11).** A decision that changes what gets built — a ticket's scope, behaviour, interfaces, acceptance criteria, Tests line or order, or a named test rewrite — is written into the ticket's plan entry as a `**Founder decisions (YYYY-MM-DD):**` block, in the founder's accepted wording, by the decision session, in one commit `docs(plan): record the <ticket ID> founder decisions [<ticket ID>]` on the ticket branch, **after the founder accepts and before any work builds on it.** A decision that only steers one run — accepting a dispute, resolving a conflict, re-running a job — changes no file and lives in the decision log. **No other session edits the plan**, and no session edits the register except the pre-push step marking its own ticket done.
+1. **Recommend** — `06` in a fresh session, with the stopped step's questions and full report, and the earlier decisions that bear on it. For each question it gives a recommendation, a confidence, and `needs_founder`.
+2. **Settle the clear ones** — every question with high confidence and `needs_founder: false` is accepted automatically: the orchestrator resumes the decision session with `ACCEPT RECOMMENDED (Q<n>, …)`. The founder is not asked.
+3. **Ask about the rest, in one message** — the uncertain and founder-only questions go to the founder together: each with its options and buttons, an **Explain** button per question, and **Accept all recommended**. A reply to that message, starting with the question's number ("Q3: why not A?"), goes to the same decision session as `FOUNDER REPLY`; buttons send `FOUNDER ACCEPTED` or `EXPLAIN SIMPLY`. Answers given while the decision session is busy are queued, never dropped.
+4. **Record** — once every question is accepted, the same decision session records it (below).
+5. **Back into the session that asked** — the settled answers go back into **the same session that stopped** (implementation, fix-and-verify, pre-push checks or CI triage), resumed, as a message headed `DECISIONS ON YOUR QUESTIONS`; it carries on from where it stopped. Only when that session cannot be resumed does the step run fresh with the decisions in `{NOTES}` (for `01`) or `{DECISIONS}` (for `04`). A QA plan defect's decision goes to the fix-and-verify that follows. Four failing reviews always go to the founder, who chooses the next step.
+
+The founder is told what was settled, and by whom, in one short message.
+
+**The rule for recording a decision (founder-authorised 2026-11-11).** A decision that changes what gets built — a ticket's scope, behaviour, interfaces, acceptance criteria, Tests line or order, or a named test rewrite — is written into the ticket's plan entry as a `**Founder decisions (YYYY-MM-DD):**` block by the decision session, in one commit `docs(plan): record the <ticket ID> founder decisions [<ticket ID>]` on the ticket branch, **once every question is accepted and before any work builds on it.** Items accepted under the standing rule say so. A decision that only steers one run — accepting a dispute, resolving a conflict, re-running a job — changes no file and lives in the decision log. **No other session edits the plan**, and no session edits the register except the pre-push step marking its own ticket done.
 
 ## QA gates
 

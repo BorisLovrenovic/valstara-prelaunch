@@ -1,3 +1,4 @@
+import { landingCopy } from '../../copy/landing.ts';
 import { referralLadderCopy } from '../../copy/referral-ladder.ts';
 
 import {
@@ -239,4 +240,66 @@ export function landingLadder(
       : `${referralLadderCopy.landing.waveOne(configuration.waveOneReferrals)} ${referralLadderCopy.earlyAccessOpens}`,
     held: referralLadderCopy.landing.held(ladder.expiryYears),
   };
+}
+
+/**
+ * The launch date as the copy names it: "1 October 2027". No surface names an
+ * early-access date (D-090 Q1 A): early access opens after the giveaway awards
+ * are resolved and the store handover is verified.
+ */
+export interface LaunchDates {
+  /** The configured public-launch date. */
+  readonly publicLaunch: string;
+}
+
+const dayLabel = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+/**
+ * The configured public-launch date (founder, 2026-11-28: 1 October 2027;
+ * kept by D-090 Q1 A, 2026-11-29).
+ */
+export function launchDates(
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+): LaunchDates {
+  const launch = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(
+    configuration.ladder.publicLaunchDate,
+  );
+  const launchDate =
+    launch === null
+      ? null
+      : new Date(
+          Date.UTC(Number(launch[1]), Number(launch[2]) - 1, Number(launch[3])),
+        );
+  if (
+    launch === null ||
+    launchDate === null ||
+    launchDate.getUTCDate() !== Number(launch[3]) ||
+    launchDate.getUTCMonth() !== Number(launch[2]) - 1
+  ) {
+    throw new RangeError('The public-launch date must be a valid YYYY-MM-DD.');
+  }
+  return { publicLaunch: dayLabel.format(launchDate) };
+}
+
+/** One landing-page FAQ item, as the page renders it. */
+export interface LandingFaqItem {
+  readonly question: string;
+  readonly answer: string;
+}
+
+/** The landing FAQ with the launch answer filled from the configuration. */
+export function landingFaq(
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+): readonly LandingFaqItem[] {
+  const dates = launchDates(configuration);
+  return landingCopy.faq.items.map((item) => ({
+    question: item.question,
+    answer:
+      typeof item.answer === 'function' ? item.answer(dates) : item.answer,
+  }));
 }

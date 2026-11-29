@@ -11,6 +11,7 @@ import axe from 'axe-core';
 import sharp from 'sharp';
 
 import { landingCopy } from '../src/copy/landing.ts';
+import { landingFaq } from '../src/server/referral/ladder-presentation.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded, scrollSettled } from './helpers/motion.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
@@ -102,7 +103,7 @@ const frameCopy = {
     ],
     [
       'When does Valstara launch?',
-      "We're in pre-launch. Join the waitlist and we'll email you when it's ready — we won't promise a date we can't hold.",
+      "Early access opens after the giveaway awards are resolved and we verify the handover to the store. The public launch is on 1 October 2027. Join the waitlist and we'll email you when the store opens.",
     ],
     [
       'Can I leave the waitlist?',
@@ -1119,7 +1120,7 @@ test('every string in the four sections matches the canvas verbatim and comes fr
   );
   assert.equal(landingCopy.faq.heading, frameCopy.faqHeading);
   assert.deepEqual(
-    landingCopy.faq.items.map((item) => [item.question, item.answer]),
+    landingFaq().map((item) => [item.question, item.answer]),
     frameCopy.faq,
   );
   assert.equal(landingCopy.final.heading, frameCopy.ctaHeading);

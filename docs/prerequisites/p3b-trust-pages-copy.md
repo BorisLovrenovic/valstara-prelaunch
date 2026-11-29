@@ -176,7 +176,7 @@ The company's registration details, how to reach us, and how to check us for you
 
 ## When we open
 
-The store is not open yet. Join the waitlist and we will email you when it is. We will not name a launch date until we are sure we can keep it.
+The store is not open yet. Early access opens after the giveaway awards are resolved and we verify the handover to the store. The public launch is on 1 October 2027. Join the waitlist and we will email you when the store opens.
 
 Premium for less.
 
@@ -191,5 +191,5 @@ Premium for less.
 7. No countdown timers, no invented scarcity and no inflated figures come from `docs/brand/copy-rules.md`, "Never build", and the brand guidelines, section 3.1. That the waitlist position is the real database figure comes from copy-rules, "Claims that must stay true" ("The count shown is the count in the database").
 8. The meaning of the name comes from the brand guidelines, section 1.2 (locked).
 9. That Valstara was founded by Boris Lovrenovic comes from the founder's instruction of 2026-10-01. That 3NITY Digital Limited runs Valstara comes from the brand guidelines, section 1.1.
-10. The launch-timing paragraph comes from `docs/brand/copy-rules.md`, "Claims that must stay true" ("Never a date the campaign cannot hold"), and matches the landing-page FAQ in `src/copy/landing.ts`.
+10. The launch-timing paragraph states that early access opens after the giveaway awards are resolved and the store handover is verified, and names the public launch on 1 October 2027 (D-090 Q1 A, founder 2026-11-29, reconciling #208 of 2026-11-28 with D-089 Q4 A; it replaces "We will not name a launch date until we are sure we can keep it"). No early-access date is named. The date is the configured `couponLadder.publicLaunchDate` in `src/server/referral/config.ts`, which `test/launch-dates-copy.test.ts` checks, and the paragraph matches the landing-page FAQ in `src/copy/landing.ts`.
 11. "Premium for less." is the tagline from the brand guidelines, section 1.3, set in sentence case with a full stop as that section requires.

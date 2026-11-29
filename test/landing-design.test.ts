@@ -10,6 +10,7 @@ import { signupCopy, signupFormCopy } from '../src/copy/signup.ts';
 import { couponLadder } from '../src/server/referral/config.ts';
 import {
   ladderPresentationConfiguration,
+  landingFaq,
   landingLadder,
 } from '../src/server/referral/ladder-presentation.ts';
 
@@ -76,7 +77,7 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
     landingCopy.rewards.rulesLink,
   ];
   for (const card of cards) assert.ok(words(card) <= 15, card);
-  for (const item of landingCopy.faq.items) {
+  for (const item of landingFaq()) {
     assert.ok(words(item.question) <= 7, item.question);
     assert.ok(words(item.answer) <= 45, item.answer);
   }
