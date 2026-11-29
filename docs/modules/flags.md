@@ -19,7 +19,7 @@ interface FlagService {
 
 ## Rules
 - **Every flag is registered in code with a fail-safe default.** An unregistered key **throws** — never a silent `false`.
-- **A lookup failure returns the code default.** A flag-service problem is safe, never fail-open.
+- **A lookup failure returns the code default.** A flag-service problem is safe, never fail-open. **The one named exception is `prices.pages`, which reads as off on a lookup failure** (ADR-023; founder decision 2026-11-29, E11.6-10, D-092 Q1 B): a price pause survives a database outage. The fallback is a non-default flag state, so the landing is `private, no-store` while it lasts.
 - Reads are cached in-process for **five seconds**; **`set()` invalidates the local process immediately**. Other processes observe the database override on their next read after cache expiry, so the documented worst-case propagation delay is **five seconds**. A flag whose effect is invisible for an unknown period is not an incident lever.
 - **`leaderboard.public` off must remove the section, not break it** — drilled, not assumed.
 - Every change is audited with an actor.
@@ -31,4 +31,4 @@ interface FlagService {
 `db`, `audit`.
 
 ## Contract tests
-Unregistered key throws · database unavailable returns the code default · every registered flag has a declared default, asserted over the registry · `set()` takes effect within the TTL · flipping `leaderboard.public` removes the section and returns `503` from the route.
+Unregistered key throws · database unavailable returns the code default, except `prices.pages`, which reads off · every registered flag has a declared default, asserted over the registry · `set()` takes effect within the TTL · flipping `leaderboard.public` removes the section and returns `503` from the route.

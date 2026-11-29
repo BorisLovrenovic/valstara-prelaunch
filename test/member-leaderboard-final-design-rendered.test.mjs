@@ -892,10 +892,15 @@ test('/me renders only the bearer’s data, every fact from the shared status co
         ladder.meter.progress,
       );
       // E11.7-04: early access, its reason or what earns it, and every
-      // coupon with its first-order condition.
+      // coupon with its first-order condition. E11.8-05 decision 6: the
+      // line is followed by its timing, which is decision 3's sentence.
+      assert.equal(
+        view.earlyAccess.timing,
+        'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      );
       assert.equal(
         (await page.locator('[data-early-access]').textContent()).trim(),
-        view.earlyAccess.line,
+        `${view.earlyAccess.line} ${view.earlyAccess.timing}`,
       );
       assert.deepEqual(
         await page

@@ -439,8 +439,29 @@ const stateOptions = {
   'invalid-nojs': { state: 'invalid', javaScriptEnabled: false },
 };
 
-function measure(page) {
-  return page.evaluate(measureVerify, buildSelectors);
+// E11.8-05 decision 6: the referral card's timing sentence, the paragraph
+// after the well, has no canvas box, so this suite measures it beside the
+// shared measurer, relative to its card as every referral box is.
+const timingSelector = '[data-referral-card] .verification-well + p';
+
+async function measure(page) {
+  const result = await page.evaluate(measureVerify, buildSelectors);
+  if (result.referral)
+    result.referral.timing = await page.evaluate((selector) => {
+      const element = globalThis.document.querySelector(selector);
+      if (element === null || element.getClientRects().length === 0)
+        return null;
+      const card = element.closest('[data-referral-card]');
+      const from = card.getBoundingClientRect();
+      const rect = element.getBoundingClientRect();
+      return [
+        rect.left - from.left,
+        rect.top - from.top,
+        rect.width,
+        rect.height,
+      ].map((value) => Math.round(value * 100) / 100);
+    }, timingSelector);
+  return result;
 }
 
 // Compares a measured structure with the canvas's, box by box, collecting
@@ -556,9 +577,21 @@ function canvasFor(width, state, actual) {
     ]);
     ref.well[3] += meterGrow + pillsGrow;
     ref.held[1] += meterGrow + pillsGrow;
+    // E11.8-05 decision 6: the timing sentence has no canvas box. It sits on
+    // the well's bottom with the held note's left edge and width, at its own
+    // rendered height, and the held note keeps the canvas's gap below it, so
+    // every box below moves by exactly the sentence's height.
+    ref.timing = [
+      ref.held[0],
+      ref.well[1] + ref.well[3],
+      ref.held[2],
+      rendered.timing[3],
+    ];
+    const timingGrow = rendered.timing[3];
+    ref.held[1] += timingGrow;
     const heldGrow = rendered.held[3] - ref.held[3];
     ref.held[3] = rendered.held[3];
-    const grow = meterGrow + pillsGrow + heldGrow;
+    const grow = meterGrow + pillsGrow + timingGrow + heldGrow;
     ref.card[3] += grow;
     for (const section of [expected.survey, expected.status])
       if (section?.card && section.card[1] >= cardBottom)

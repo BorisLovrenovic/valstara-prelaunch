@@ -110,6 +110,11 @@ before(async () => {
   admin = new Pool({ connectionString: adminUrl.toString() });
   await admin.query('CREATE DATABASE "' + name + '"');
   database = new Pool({ connectionString: fixtureUrl.toString() });
+  // pg-pool's end() resolves before its clients' sockets close, so the
+  // teardown's pg_terminate_backend can reach a backend this pool is still
+  // closing; pg-pool re-emits that as 'error' on the pool, which crashes the
+  // file with no listener. Query errors still reject their own promises.
+  database.on('error', () => undefined);
   await executeFile(
     'npx',
     ['tsx', 'src/server/db/run-migrations.ts', 'e11-7-05-pages-test'],
