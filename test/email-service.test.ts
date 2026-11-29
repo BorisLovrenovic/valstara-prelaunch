@@ -578,6 +578,31 @@ test('E8-01 a definite refusal releases the envelope for a changed retry; an amb
       }),
       /the email submission marker is immutable/u,
     );
+    // Each release condition holds on its own: a clear that misses any one of
+    // the queued state, the added attempt or the refusal is refused.
+    assert.equal((await marker('ambiguous'))?.state, 'failed');
+    for (const [key, assignments] of [
+      [
+        'replay-refused',
+        `attempts = attempts + 1, last_error = 'provider_unavailable'`,
+      ],
+      ['replay-refused', `last_error = 'provider_rejected'`],
+      [
+        'ambiguous',
+        `state = 'queued', attempts = attempts + 1,
+          last_error = 'provider_rejected'`,
+      ],
+    ]) {
+      await assert.rejects(
+        f.app.execute({
+          text: `UPDATE email_send SET submission_started_at = NULL,
+            submission_sha256 = NULL, ${assignments} WHERE business_key = $1`,
+          values: [key],
+        }),
+        /the email submission marker is immutable/u,
+        assignments,
+      );
+    }
     const stillBound = harness(f.app, {
       text: 'A changed rank',
       clock: () => at(4),

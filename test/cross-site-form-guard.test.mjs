@@ -152,6 +152,10 @@ for (const path of ['/partners/apply', '/dsr', '/giveaway/award']) {
   });
 }
 
-test('a null-Origin same-origin document navigation to any other form route gets 403', async () => {
-  assertBlocked(await postForm(nullOriginNavigation));
-});
+// Every other native-form POST route. /partners/dashboard keeps its own
+// D-064 exception and is not one of them.
+for (const path of ['/api/signup', '/verify', '/me', '/unsubscribe']) {
+  test(`a null-Origin same-origin document navigation to ${path} gets 403`, async () => {
+    assertBlocked(await postForm(nullOriginNavigation, path));
+  });
+}
