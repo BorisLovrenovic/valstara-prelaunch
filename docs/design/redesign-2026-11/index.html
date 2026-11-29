@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="tonal" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Valstara: subscriptions and AI tools below list price</title>
+<meta name="description" content="Join the waitlist for Valstara, a direct seller of digital goods. Every order is covered by the Triple Guarantee.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Valstara: subscriptions and AI tools below list price">
+<meta property="og:description" content="A direct seller of digital goods, backed by the Triple Guarantee. Free to join.">
+<meta property="og:image" content="share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#fafafa">
+<!-- <link rel="canonical" href="https://valstara.com/"> -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preload" href="assets/fonts/instrument-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+/* The brand typeface, self-hosted (the site's ADR-016): no request leaves the page's own origin */
+@font-face { font-family: "Instrument Sans"; src: url("assets/fonts/instrument-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 400 600; font-style: normal; font-display: swap; }
+:root {
+  --ui-font: "Instrument Sans", system-ui, sans-serif;
+  --p-bg: #fafafa; --p-surface: #ffffff; --p-ink: #101014; --p-muted: #55555e;
+  --p-accent: #e8654a; --p-accent-ink: #101014; --p-action: #e8654a; --p-action-ink: #101014;
+  --p-inv-bg: #101014; --p-inv-surface: #1d1d21; --p-inv-ink: #fafafa; --p-inv-muted: #979799;
+  --p-inv-accent: #e8654a; --p-inv-accent-ink: #101014; --p-inv-action: #e8654a; --p-inv-action-ink: #101014;
+  --font-display: "Instrument Sans", system-ui, sans-serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+  --ly-scale: 0.97;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/letters-assemble/moment.js">
+<link rel="modulepreload" href="assets/moments/line-carries-colour/moment.js">
+<!-- page CSS: only what sits inside a visual -->
+<style>
+  /* the hero's join form: one field and the main action on one line */
+  .hero-join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3); width: min(520px, 100%); margin-top: var(--s-3); text-align: center; }
+  @media (max-width: 1023px) { .hero--centred .pill .muted { display: none; } .hero-join { width: 100%; } }
+  .hero-join label { grid-column: 1 / -1; justify-self: center; font-size: var(--t-small); font-weight: 500; }
+  .hero-join input { text-align: left; height: var(--btn-h); padding: 0 var(--s-4); border: 1px solid var(--line-strong, var(--line)); border-radius: var(--r-btn); background: var(--surface); font: 400 var(--t-body) var(--font-text); color: var(--ink); min-width: 0; }
+  .hero-join .form__status { grid-column: 1 / -1; margin: 0; }
+  .hero-note { font-size: var(--t-small); color: var(--muted); margin: 0; }
+  @media (max-width: 639px) { .hero-join { grid-template-columns: minmax(0, 1fr); } }
+
+  /* the product window in the hero: the list of products beside the open product */
+  .vw { background: var(--p-surface); color: var(--p-ink); border-radius: var(--r-md); overflow: hidden; font: 400 var(--t-small)/1.45 var(--font-text); box-shadow: 0 0 0 1px rgb(16 16 20 / .08), 0 30px 70px -30px rgb(16 16 20 / .45); text-align: left; }
+  .vw__bar { display: flex; align-items: center; gap: var(--s-3); height: 40px; padding: 0 var(--s-4); border-bottom: 1px solid rgb(16 16 20 / .07); color: var(--p-muted); font-size: var(--t-label); }
+  .vw__bar b { color: var(--p-ink); font-weight: 500; }
+  .vw__bar .sp { flex: 1; }
+  .vw__dots { display: flex; gap: 6px; } .vw__dots i { width: 10px; height: 10px; border-radius: 50%; background: #dcdcdf; }
+  .vw__body { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
+  .vw__list { border-right: 1px solid rgb(16 16 20 / .07); padding: var(--s-2); display: grid; gap: 2px; align-content: start; }
+  .vw__row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); }
+  .vw__row.is-on { background: #f3f3f5; }
+  .vw__row img { width: 52px; height: 20px; object-fit: contain; object-position: left center; }
+  .vw__row b { font-weight: 500; display: block; }
+  .vw__row small { color: var(--p-muted); font-size: var(--t-label); }
+  .vw__row .price { font: 500 var(--t-label) var(--font-mono); }
+  .vw__open { padding: var(--s-4) var(--s-6); display: grid; gap: var(--s-2); align-content: start; }
+  .vw__head { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: var(--s-4); padding-bottom: var(--s-3); border-bottom: 1px solid rgb(16 16 20 / .07); }
+  .vw__head img { width: 72px; height: 40px; object-fit: contain; }
+  .vw__head b { display: block; font-size: var(--t-lead); font-weight: 500; }
+  .vw__head small { color: var(--p-muted); font-size: var(--t-label); }
+  .vw__head .list { text-align: right; } .vw__head .list b { font: 500 var(--t-lead) var(--font-mono); }
+  .vw__line { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--s-4); align-items: baseline; }
+  .vw__line dt { color: var(--p-muted); font-size: var(--t-label); }
+  .vw__line dd { margin: 0; }
+  .vw__line .mono { font: 500 var(--t-body) var(--font-mono); }
+  .vw__chips { display: inline-flex; gap: var(--s-1); margin-left: var(--s-2); vertical-align: middle; }
+  .vw__chips i { font: 600 11px/20px var(--font-text); font-style: normal; min-width: 24px; padding: 0 6px; text-align: center; border-radius: 999px; background: #fdeee9; color: #8a2f1c; }
+  .vw__acts { display: flex; gap: var(--s-2); margin-top: var(--s-2); }
+  .vw__acts span { height: 32px; padding: 0 var(--s-4); display: inline-flex; align-items: center; border-radius: var(--r-sm); font-weight: 500; font-size: var(--t-label); background: #f3f3f5; }
+  .vw__acts span:first-child { background: var(--p-accent); color: var(--p-ink); }
+  @media (max-width: 1023px) { .vw__body { grid-template-columns: minmax(0, 1fr); } .vw__list { display: none; } }
+  @media (max-width: 639px) { .vw__ctx { display: none; } .vw__steps { display: none; } .hero--centred .hero__window { min-height: 200px; } .vw__open { padding: var(--s-4); } .vw__line { grid-template-columns: 110px minmax(0, 1fr); } }
+
+  /* the range: each group's marks on a lit panel */
+  #range .panel { --p-h: 212px; }
+  #range .grid + .grid { margin-top: var(--s-6); }
+  .marks { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: var(--s-3); padding: var(--s-5); }
+  .marks span { height: 56px; min-width: 72px; padding: 0 var(--s-4); display: inline-flex; align-items: center; justify-content: center; background: #ffffff; border-radius: var(--r-md); box-shadow: 0 1px 2px rgb(16 16 20 / .08); }
+  .marks img { height: 26px; width: auto; max-width: 128px; object-fit: contain; }
+  .marks img.sq { height: 36px; }
+  .group-count { font: 500 var(--t-small) var(--font-mono); color: var(--muted); }
+  @media (max-width: 639px) { #range .panel { --p-h: 236px; } .marks { gap: var(--s-2); padding: var(--s-4); } .marks span { height: 40px; min-width: 52px; padding: 0 var(--s-3); } .marks img { height: 18px; } }
+
+  /* the guarantee's three small interfaces */
+  #guarantee .panel { --p-h: 344px; background: var(--p-inv-surface); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .08); }
+  #guarantee .gx { color: var(--p-inv-ink); }
+  .gx { position: absolute; inset: var(--s-5); display: grid; align-content: center; gap: var(--s-2); }
+  .gx__row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-radius: var(--r-sm); background: rgb(255 255 255 / .06); font-size: var(--t-small); }
+  .gx__row svg { width: 16px; height: 16px; flex: none; color: var(--p-accent); }
+  .gx__flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: var(--s-2); }
+  .gx__flow span { text-align: center; padding: var(--s-4) var(--s-2); border-radius: var(--r-sm); background: rgb(255 255 255 / .06); font-size: var(--t-small); }
+  .gx__flow i { color: var(--p-accent); font-style: normal; }
+  .numeral { font: 500 var(--t-stat)/1 var(--font-display); color: var(--accent); letter-spacing: -0.02em; }
+
+  /* how it works: three steps that arrive in turn; the arrow out of each step arrives before the next */
+  #how .panel { --p-h: 220px; }
+  .jstep__top { display: flex; align-items: center; gap: var(--s-3); height: 32px; }
+  .jstep__n { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 500 var(--t-small) var(--font-mono); background: var(--ink); color: var(--bg); }
+  .jarrow { flex: 1; height: 24px; margin-right: calc(-1 * var(--gutter)); color: var(--ink); }
+  .jstep__ui { position: absolute; inset: auto var(--s-5); top: 50%; transform: translateY(-50%); background: #ffffff; color: #101014; border-radius: var(--r-md); padding: var(--s-4); box-shadow: 0 1px 2px rgb(16 16 20 / .08), 0 12px 32px -18px rgb(16 16 20 / .35); font-size: var(--t-small); display: grid; gap: var(--s-2); }
+  .fake-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-2); }
+  .fake-field span:first-child { height: 36px; border: 1px solid rgb(16 16 20 / .16); border-radius: var(--r-sm); display: flex; align-items: center; padding: 0 var(--s-3); color: #55555e; }
+  .fake-field span:last-child { height: 36px; padding: 0 var(--s-4); border-radius: var(--r-sm); background: #e8654a; display: flex; align-items: center; font-weight: 500; }
+  .mail { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--s-3); align-items: center; }
+  .mail i { width: 32px; height: 32px; border-radius: 8px; background: #101014; color: #fafafa; display: grid; place-items: center; font: 600 13px var(--font-display); font-style: normal; }
+  .mail b { font-weight: 500; display: block; } .mail small { color: #55555e; }
+  .chip-btn { justify-self: start; height: 28px; padding: 0 var(--s-3); border-radius: var(--r-sm); background: #e8654a; display: inline-flex; align-items: center; font-weight: 500; }
+  .meter { height: 8px; border-radius: 999px; background: #ececef; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 66.6%; background: #e8654a; border-radius: inherit; }
+  .meter-row { display: flex; justify-content: space-between; gap: var(--s-3); font-size: var(--t-label); color: #55555e; }
+  .meter-row b { color: #101014; font-weight: 500; }
+  @media (max-width: 1023px) { .jarrow { display: none; } }
+
+  /* the questions' picture: the support reply card */
+  #faq .panel { --p-h: 260px; margin-top: var(--s-6); }
+  .reply { position: absolute; inset: auto var(--s-5); top: 50%; transform: translateY(-50%); background: #ffffff; color: #101014; border-radius: var(--r-md); padding: var(--s-5); box-shadow: 0 1px 2px rgb(16 16 20 / .08), 0 12px 32px -18px rgb(16 16 20 / .35); display: grid; gap: var(--s-2); font-size: var(--t-small); }
+  .reply b { font-weight: 500; } .reply small { color: #55555e; }
+
+  /* rewards: the member status beside the rows */
+  .status-frame { --p-h: auto; position: relative; min-height: 560px; display: grid; place-items: center; padding: var(--s-7); }
+  .status { width: min(440px, 100%); background: #ffffff; color: #101014; border-radius: var(--r-md); padding: var(--s-6); display: grid; gap: var(--s-4); box-shadow: 0 1px 2px rgb(16 16 20 / .08), 0 24px 48px -24px rgb(16 16 20 / .35); font-size: var(--t-small); line-height: 1.45; }
+  .status__head { display: flex; justify-content: space-between; align-items: center; }
+  .status__head b { font: 500 var(--t-card) var(--font-text); }
+  .wave { height: 28px; padding: 0 var(--s-3); border-radius: 999px; background: #fdeee9; color: #8a2f1c; display: inline-flex; align-items: center; font-weight: 600; font-size: var(--t-label); }
+  .status p { margin: 0; }
+  .status__line, .status__held { color: #3d3d44; }
+  .status__coupon { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid #ececef; padding-top: var(--s-4); }
+  .status__coupon b { font: 500 var(--t-stat)/1 var(--font-mono); letter-spacing: -0.02em; }
+  .ladder { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: var(--s-2); height: 150px; }
+  .ladder div { display: grid; gap: var(--s-1); justify-items: center; font-size: var(--t-label); }
+  .ladder i { display: block; width: 100%; border-radius: 6px 6px 2px 2px; background: #e4e4e8; height: calc(var(--v) * 4px); }
+  .ladder .is-on i { background: #101014; }
+  .ladder .is-now i { background: #e8654a; }
+  .ladder small { color: #3d3d44; }
+  .status__next { font-weight: 500; }
+  .status__foot { display: flex; justify-content: space-between; border-top: 1px solid #ececef; padding-top: var(--s-4); }
+  .status__foot b { font: 500 var(--t-body) var(--font-mono); }
+  @media (max-width: 1023px) { .status-frame { min-height: 0; margin-top: var(--s-6); } }
+  @media (max-width: 639px) { .status-frame { padding: var(--s-4); } .status { padding: var(--s-5); } .ladder { height: 120px; } .ladder i { height: calc(var(--v) * 3px); } }
+
+  /* the footer on a phone: the links in two columns, so the close and the links share one screen */
+  @media (max-width: 639px) { .footer__lede { display: none; } .closing__links .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .closing__links .grid > .span-6 { grid-column: 1 / -1; } .closing__links .grid > .span-3 { grid-column: auto; } }
+
+  /* screens on a tablet and a phone: the stacked cards take two */
+  @media (min-width: 640px) and (max-width: 1023px) { #range, #guarantee, #rewards, #how, #faq { --h: 2; } }
+  @media (max-width: 639px) { #range, #guarantee, #rewards, #how, #faq { --hm: 2; } }
+  @media (max-width: 639px) { #guarantee .panel { --p-h: 232px; } #range .panel { --p-h: 272px; } #how .panel { --p-h: 260px; } #faq .panel { --p-h: 440px; } .status-frame { min-height: 860px; } }
+</style>
+</head>
+<body>
+<!-- type: software
+     deal: hero centred, nav nav-cards (re-dealt from nav-mega), close close-type, footer footer-statement,
+     rhythm dark-band, buttons tonal, mark wordmark (the client's own), ground sage, effect painterly-landscape
+     (re-dealt from halftone-screen) in the hero frame
+     moments: letters-assemble on #seller (the seller claim, built letter by letter), line-carries-colour
+     on #guarantee (the page turns dark where the promises start) -->
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top">Valstara</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#range">Products <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <a class="menu-card span-4" href="#ai">
+              <div class="panel frame--lit"><div class="ui marks"><span><img src="assets/logos/chatgpt.svg" alt="" width="20" height="20" loading="lazy" decoding="async"></span><span><img src="assets/logos/gemini.svg" alt="" width="20" height="20" loading="lazy" decoding="async"></span><span><img src="assets/logos/cursor.svg" alt="" width="82" height="20" loading="lazy" decoding="async"></span></div></div>
+              <span class="t-card">AI tools</span>
+              <span class="t-small muted">ChatGPT, Gemini, Cursor, Lovable and two more</span>
+            </a>
+            <a class="menu-card span-4" href="#streaming">
+              <div class="panel frame--lit"><div class="ui marks"><span><img src="assets/logos/netflix.svg" alt="" width="74" height="20" loading="lazy" decoding="async"></span><span><img src="assets/logos/spotify.svg" alt="" width="40" height="20" loading="lazy" decoding="async"></span><span><img src="assets/logos/youtube-premium.svg" alt="" width="97" height="20" loading="lazy" decoding="async"></span></div></div>
+              <span class="t-card">Streaming and subscriptions</span>
+              <span class="t-small muted">Netflix, Spotify, YouTube Premium and ten more</span>
+            </a>
+            <a class="menu-card span-4" href="#software">
+              <div class="panel frame--lit"><div class="ui marks"><span><img src="assets/logos/microsoft-365.svg" alt="" width="18" height="20" loading="lazy" decoding="async"></span><span><img src="assets/logos/canva.svg" alt="" width="62" height="20" loading="lazy" decoding="async"></span><span><img src="assets/logos/nordvpn.svg" alt="" width="92" height="20" loading="lazy" decoding="async"></span></div></div>
+              <span class="t-card">Software and game currency</span>
+              <span class="t-small muted">Microsoft 365, Canva, NordVPN and eleven more</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#guarantee">Guarantee</a></div>
+      <div class="nav__item"><a class="nav__link" href="#how">Steps</a></div>
+      <div class="nav__item"><a class="nav__link" href="#rewards">Rewards</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#join">Join the waitlist</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#rewards"><span>Early access opens 1 September 2027</span><span class="muted">Public launch 1 October 2027</span></a>
+        <h1 id="hero-h">Subscriptions and AI tools for less</h1>
+        <p class="hero__lead">ChatGPT, Netflix, Spotify and 30 more, below list price. Valstara is the seller, so every order is covered by the Triple Guarantee.</p>
+        <form class="form hero-join" id="join" action="mailto:waitlist@valstara.example" method="post" enctype="text/plain" data-endpoint="" novalidate>
+          <label for="f-email">Email address</label>
+          <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
+          <button class="btn btn--primary" type="submit">Join the waitlist</button>
+          <p class="field__error" id="f-email-err" hidden>Write an email address with an @, like name@example.com.</p>
+          <p class="form__status" role="status" data-form-status></p>
+        </form>
+        <p class="hero-note">Free to join. The first 1,000 verified members get early access.</p>
+      </div>
+      <div class="hero__window" data-fx="painterly-landscape" data-fx-seed="7" role="img" aria-label="A Valstara product card: Netflix Premium for one month in Germany, its list price of €21.99, delivered within 24 hours and covered by the Triple Guarantee">
+        <div class="ly-piece vw" aria-hidden="true">
+          <div class="vw__bar"><span class="vw__dots"><i></i><i></i><i></i></span><span><b>Valstara</b><span class="vw__ctx"> · Streaming and subscriptions</span></span><span class="sp"></span><span class="vw__ctx">Germany · list prices on 20 Nov 2026</span></div>
+          <div class="vw__body">
+            <div class="vw__list">
+              <div class="vw__row is-on"><img src="assets/logos/netflix.svg" alt="" width="74" height="20"><span><b>Netflix</b><small>Premium · 1 month</small></span><span class="price">€21.99</span></div>
+              <div class="vw__row"><img src="assets/logos/chatgpt.svg" alt="" width="20" height="20"><span><b>ChatGPT</b><small>Plus · 1 month</small></span><span class="price">€23.00</span></div>
+              <div class="vw__row"><img src="assets/logos/spotify.svg" alt="" width="40" height="20"><span><b>Spotify</b><small>Individual · 1 month</small></span><span class="price">€12.99</span></div>
+            </div>
+            <div class="vw__open">
+              <div class="vw__head"><img src="assets/logos/netflix.svg" alt="" width="148" height="40"><span><b>Netflix Premium</b><small>1 month · Germany</small></span><span class="list"><b>€21.99</b><small>List price</small></span></div>
+              <dl class="vw__steps" data-ly-steps="800">
+                <!-- the Valstara price slot: "Below list price" until the founder sets launch prices (config/valstara-prices.json) -->
+                <div class="vw__line" data-step><dt>Valstara price</dt><dd>Below list price, shown at launch</dd></div>
+                <div class="vw__line" data-step><dt>Delivery</dt><dd>Within 24 hours, Monday to Friday</dd></div>
+                <div class="vw__line" data-step><dt>Covered by</dt><dd>The Triple Guarantee <span class="vw__chips"><i>I</i><i>II</i><i>III</i></span></dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="range" aria-labelledby="range-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="range-h">33 products at launch. <span class="muted">Each sold under its provider’s own name.</span></h2>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6" id="ai">
+          <h3>AI tools</h3>
+          <div class="panel frame--lit"><div class="ui marks">
+            <span><img src="assets/logos/chatgpt.svg" alt="ChatGPT" width="26" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/gemini.svg" alt="Gemini" width="26" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/cursor.svg" alt="Cursor" width="107" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/bolt-new.svg" alt="Bolt.new" width="93" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/lovable.svg" alt="Lovable" width="144" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/n8n.svg" alt="n8n" width="65" height="26" loading="lazy" decoding="async"></span>
+          </div></div>
+        </article>
+        <article class="card card--row card--open span-6" id="streaming">
+          <h3>Streaming and subscriptions</h3>
+          <div class="panel frame--lit"><div class="ui marks">
+            <span><img src="assets/logos/spotify.svg" alt="Spotify" width="52" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/youtube-premium.svg" alt="YouTube Premium" width="126" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/prime-video.svg" alt="Prime Video" width="84" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/netflix.svg" alt="Netflix" width="96" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/apple-music.svg" alt="Apple Music" width="26" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/apple-tv.svg" alt="Apple TV" width="51" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/crunchyroll.svg" alt="Crunchyroll" width="23" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/discord.svg" alt="Discord" width="26" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/duolingo.svg" alt="Duolingo" width="23" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/linkedin.svg" alt="LinkedIn" width="107" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/myfitnesspal.svg" alt="MyFitnessPal" width="173" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/playstation.svg" alt="PlayStation" width="34" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/xbox.svg" alt="Xbox" width="26" height="26" loading="lazy" decoding="async"></span>
+          </div></div>
+        </article>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6" id="software">
+          <h3>Software</h3>
+          <div class="panel frame--lit"><div class="ui marks">
+            <span><img src="assets/logos/microsoft.svg" alt="Microsoft" width="26" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/microsoft-365.svg" alt="Microsoft 365" width="24" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/figma.svg" alt="Figma" width="17" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/canva.svg" alt="Canva" width="81" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/capcut.svg" alt="CapCut" width="26" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/notion.svg" alt="Notion" width="26" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/dropbox.svg" alt="Dropbox" width="132" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/nordvpn.svg" alt="NordVPN" width="120" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/norton.svg" alt="Norton" width="111" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/kaspersky.svg" alt="Kaspersky" width="126" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/adobe-creative-cloud.svg" alt="Adobe Creative Cloud" width="27" height="26" loading="lazy" decoding="async"></span><span><img src="assets/logos/cyberghost.svg" alt="CyberGhost" width="114" height="26" loading="lazy" decoding="async"></span>
+          </div></div>
+        </article>
+        <article class="card card--row card--open span-6" id="games">
+          <h3>World of Warcraft and AION2</h3>
+          <div class="panel frame--lit"><div class="ui marks">
+            <span><img src="assets/logos/world-of-warcraft.svg" alt="World of Warcraft" width="26" height="26" loading="lazy" decoding="async"></span><span><img class="sq" src="assets/logos/aion2.webp" alt="AION2" width="26" height="26" loading="lazy" decoding="async"></span>
+          </div></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section statement" id="seller" data-moment="letters-assemble" aria-labelledby="seller-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="seller-h">Sold and guaranteed by us</h2>
+      <p class="mo-la__sub">On a marketplace, the site steps back and you chase a stranger. Valstara is the seller, so a problem with your order is ours to put right.</p>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="guarantee" data-moment="line-carries-colour" data-moment-opts='{"from": "base"}' aria-labelledby="guarantee-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="guarantee-h">The Triple Guarantee. <span class="muted">Every order at launch is covered by three promises.</span></h2>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-4">
+          <span class="numeral">I</span>
+          <h3>Delivered within 24 hours</h3>
+          <p>Every order is fulfilled by hand, Monday to Friday, within 24 hours of purchase.</p>
+          <div class="panel"><div class="ui gx">
+            <div class="gx__row"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Order paid</div>
+            <div class="gx__row"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Fulfilled by hand</div>
+            <div class="gx__row"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Delivered within 24 hours</div>
+          </div></div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <span class="numeral">II</span>
+          <h3>Protected, start to finish</h3>
+          <p>256-bit encryption throughout. PCI-compliant payment handling. Your data is never sold.</p>
+          <div class="panel"><div class="ui gx">
+            <div class="gx__row"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>256-bit encryption</div>
+            <div class="gx__row"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4" width="12" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2 7h12" stroke="currentColor" stroke-width="1.6"/></svg>PCI-compliant payments</div>
+            <div class="gx__row"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l5 2v4c0 3-2.2 5-5 6-2.8-1-5-3-5-6V4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>Your data is never sold</div>
+          </div></div>
+        </article>
+        <article class="card card--row card--open span-4">
+          <span class="numeral">III</span>
+          <h3>Resolved, replaced, or refunded</h3>
+          <p>If it cannot be resolved, we replace it. If it cannot be replaced, we refund you.</p>
+          <div class="panel"><div class="ui gx">
+            <div class="gx__flow"><span>Resolved</span><i aria-hidden="true">→</i><span>Replaced</span><i aria-hidden="true">→</i><span>Refunded</span></div>
+          </div></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="how-h">Join in 3 steps. <span class="muted">Free, with a one-click unsubscribe in every email.</span></h2>
+      </div>
+      <div class="grid steps-grid" data-ly-steps="1000" data-ly-hold="2200" data-ui-pause-host>
+        <article class="card card--row card--open span-4 jstep">
+          <div class="jstep__top"><span class="jstep__n" aria-hidden="true">1</span><svg class="jarrow" data-step viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12h112M106 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div>
+          <h3>Join with your email address</h3>
+          <p>One field, nothing else. No card and no password.</p>
+          <div class="panel frame--lit"><div class="ui jstep__ui" aria-hidden="true"><div class="fake-field"><span>Email address</span><span>Join</span></div></div></div>
+        </article>
+        <article class="card card--row card--open span-4 jstep" data-step>
+          <div class="jstep__top"><span class="jstep__n" aria-hidden="true">2</span><svg class="jarrow" data-step viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><path d="M2 12h112M106 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></div>
+          <h3>Confirm the email link</h3>
+          <p>Your place, your giveaway entries and your referrals count from that click.</p>
+          <div class="panel frame--lit"><div class="ui jstep__ui" aria-hidden="true"><div class="mail"><i>V</i><span><b>Confirm your place</b><small>Valstara waitlist · one link, one click</small></span></div><span class="chip-btn">Confirm</span></div></div>
+        </article>
+        <article class="card card--row card--open span-4 jstep" data-step>
+          <div class="jstep__top"><span class="jstep__n" aria-hidden="true">3</span></div>
+          <h3>Share your referral link</h3>
+          <p>3 confirmed friends put you in wave 1 and earn your first coupon.</p>
+          <div class="panel frame--lit"><div class="ui jstep__ui" aria-hidden="true"><div class="meter-row"><b>2 of 3 confirmed referrals</b><span>Wave 1 at 3</span></div><div class="meter"><i></i></div></div></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="rewards" aria-labelledby="rewards-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-6">
+          <div class="section-head">
+            <h2 id="rewards-h">Rewards for joining. <span class="muted">Early access, coupons and a giveaway.</span></h2>
+          </div>
+          <ul class="rows">
+            <li><span class="rows__name">Early access in wave 1</span><p>The first 1,000 verified members are in. After that, 3 confirmed referrals get you in.</p></li>
+            <li><span class="rows__name">Coupons up to 30%</span><p>Each coupon rises 5% every 3 more confirmed referrals. It applies once a referred friend places a first order.</p></li>
+            <li><span class="rows__name">5 bundles worth €300 each</span><p>1 entry when you verify, 1 more for each friend who verifies. No purchase necessary, 18 and over.</p></li>
+          </ul>
+        </div>
+        <div class="panel frame--lit span-6 status-frame" role="img" aria-label="A member's waitlist status: in wave 1 after 6 confirmed referrals, holding a 10% coupon, 3 more referrals to 15%, and 7 giveaway entries.">
+          <div class="ui status" aria-hidden="true">
+            <div class="status__head"><b>Your waitlist status</b><span class="wave">Wave 1</span></div>
+            <p class="status__line">You’re in wave 1 for reaching 3 confirmed referrals.</p>
+            <div class="status__coupon"><span>Coupon 1</span><b>10%</b></div>
+            <div class="ladder">
+              <div class="is-on"><i style="--v: 5"></i><small>3</small></div>
+              <div class="is-on is-now"><i style="--v: 10"></i><small>6</small></div>
+              <div><i style="--v: 15"></i><small>9</small></div>
+              <div><i style="--v: 20"></i><small>12</small></div>
+              <div><i style="--v: 25"></i><small>15</small></div>
+              <div><i style="--v: 30"></i><small>18</small></div>
+            </div>
+            <p class="status__next">3 more confirmed referrals to 15%</p>
+            <p class="status__held">Usable once one of your referred friends places their first order.</p>
+            <div class="status__foot"><span>Giveaway entries</span><b>7</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <h2 id="faq-h">Questions</h2>
+          <p>Something else on your mind? Our support team reads every message.</p>
+          <p><a class="link" href="mailto:support@valstara.com">Email support</a></p>
+          <div class="panel frame--lit" role="img" aria-label="A reply from Valstara support: we aim to answer every message within 24 to 48 hours."><div class="ui reply" aria-hidden="true"><b>Valstara support</b><span>We aim to answer every message within 24–48 hours. It can take up to 7 days when a question needs investigation.</span><small>support@valstara.com</small></div></div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>How is it below list price?</h3><p>We buy from verified suppliers or directly, then sell under our own name at our own prices. We won’t always be the cheapest online. We state our terms and keep them.</p></div>
+          <div class="faq__item"><h3>Is Valstara a real company?</h3><p>Yes. Valstara is a trading brand of 3NITY Digital Limited, registered in Hong Kong.</p></div>
+          <div class="faq__item"><h3>Do I need referrals for early access?</h3><p>No. Joining is free, and the first 1,000 verified members get early access without a single referral.</p></div>
+          <div class="faq__item"><h3>What do you do with my email?</h3><p>We use it to run your waitlist place and send launch updates. Our email providers process it to deliver them. It is never sold.</p></div>
+          <div class="faq__item"><h3>Can I leave the waitlist?</h3><p>Yes. Every email we send carries a one-click unsubscribe.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Join the Valstara waitlist</h2>
+        <p>Free, with early access for the first 1,000 verified members.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="#join">Join the waitlist<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top">Valstara</a>
+          <p class="footer__lede">Valstara sells digital goods with a guarantee.</p>
+        </div>
+        <div class="span-3 footer__col"><h3>Products</h3><ul><li><a href="#ai">AI tools</a></li><li><a href="#streaming">Streaming</a></li><li><a href="#software">Software</a></li><li><a href="#games">Game currency</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Company</h3><ul><li><a href="#guarantee">Guarantee</a></li><li><a href="#rewards">Rewards</a></li><li><a href="#faq">Questions</a></li><li><a href="mailto:support@valstara.com">Contact</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 3NITY Digital Limited</span>
+        <span>Product names and logos are trademarks of their owners. Valstara is an independent seller, not affiliated with or endorsed by them.</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+</body>
+</html>
