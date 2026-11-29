@@ -62,6 +62,8 @@ Items no agent can complete. Each gates something, and the gate is stated so it 
 | **P11** | **The Trust Ledger's "How we count" text and its first entry's founder sections**: build progress, supply readiness counts with the founder's definitions of an evaluated, verified and rejected supplier, partner-programme counts, policy changes, corrections, launch status and the three closing sections; plus the line that links `/guarantee` to the Ledger (founder-authorised 2026-11-24). **SUPPLIED 2026-11-25**, recorded in `docs/prerequisites/p11-trust-ledger-text.md`: 207 suppliers evaluated, 27 verified, 180 rejected; 33 launch products, all with verified supply; policy dates 1 December 2026, the planned go-live. The launch list moves as products come and go (34 in P8, 33 on 2026-11-25, when Perplexity Pro left it), and each entry states the count on its day | Founder input | **E11.8-01** only. A Ledger page with placeholder text is not a deliverable | Done |
 | **P12** | **A lawyer's review of the privacy notice, the terms and the age change** (widened by the founder, 2026-11-25): the whole of `/privacy` and `/terms`, which ADR-030 waived; and, for the age change, the wording of the 13+ age statement, the 16+ marketing box, the 18+ giveaway box (at signup and on `/me`), the rules revision's entry sentence, and whether a referral by a member who did not tick the 18+ box earns their referrer a giveaway entry; **and the rules revision's platform section and sharing paragraph** (added by the founder, 2026-11-26, from VAL-13; see E11.8-07) | Founder input (lawyer) | **Only E11.8-07, which runs after E12.** No development before it waits on P12 (founder, 2026-11-25): E11.8-06 builds the mechanics with draft wording behind a flag that stays off | Before `waitlist.age_13` is switched on |
 | **P10** | **Partner asset kit files** — the images and PDFs partners download (committed under `public/partners/kit/`), and the links to any videos, each with the right to share it (founder-authorised 2026-11-17) | Founder input | **Nothing.** E11.7-11 ships without them, and the founder adds files and video links later as a content change (founder, 2026-11-24, amending D-068). No placeholder file ever ships | Any time |
+| **P13** | **Valstara launch prices for the hero's products** — for each product the founder wants in the landing hero (up to three), its Valstara launch price for one market, plan and term, in that market's currency, entered in `config/valstara-prices.json` with its `hero` position (founder-authorised 2026-11-29) | Founder input | **Only switching `prices.valstara_comparison` on.** E11.9-04 builds and tests the cards with fixtures; with no entries the hero shows its no-saving form. No Valstara price is ever invented | Before `prices.valstara_comparison` is switched on |
+| **P14** | **A photograph of the person who answers Valstara support** — a real, recent photograph the founder has the right to publish, with the person's consent, for the questions section (founder-authorised 2026-11-29) | Founder input | **Nothing.** E11.9-11 ships the support card alone until it is supplied; adding it later is a content change. No stock photograph stands in | Any time |
 
 **A ticket blocked on one of these reports `BLOCKED:` and stops.** It does not invent a placeholder and it does not build around it.
 
@@ -138,7 +140,8 @@ flowchart TD
   E115 --> E116[E11.6 Price index and price pages]
   E116 --> E117[E11.7 Pre-launch partner programme]
   E117 --> E118[E11.8 Trust Ledger, reporting and pre-launch revisions]
-  E118 --> E12[E12 Production bring-up]
+  E118 --> E119[E11.9 The redesign]
+  E119 --> E12[E12 Production bring-up]
 ```
 
 **E11.5 runs after E11 and before E12 (founder-authorised 2026-10-19).** It redesigns every surface a visitor sees without changing behaviour, then re-runs E11's accessibility, claims and privacy audits on the new surfaces, so E12 deploys and measures the final build.
@@ -150,6 +153,8 @@ flowchart TD
 **E11.7-11 runs after E11.7-14 and before E11.7-15 (founder-authorised 2026-11-24, D-068).** D-068 placed it there to wait on P10. Later the same day the founder decided it no longer waits on P10 (E11.7-11, founder decision 2); it keeps its place in the register.
 
 **E11.8 runs after E11.7 and before E12 (founder-authorised 2026-11-24).** It adds the Trust Ledger page, whose first entry is due when the site goes live in December 2026, the founder's per-platform signup report, the founder note in the weekly update, the referral reminder, the giveaway's new dates and the 13+ waitlist mechanics, so E12 deploys and gates the site with them. **E11.8-08** (added 2026-11-25) takes Perplexity Pro off the site's launch list and runs after E11.8-06, before GATE-8. **E11.8-07, the lawyer's reviewed wording (P12), runs after E12-07** and is the only ticket that waits on the lawyer (founder, 2026-11-25).
+
+**E11.9 runs after GATE-8 and before E12, with its own gate, GATE-9 (founder-authorised 2026-11-29).** It rebuilds every surface a visitor can reach to the redesign the founder accepted on 2026-11-29, so E12 deploys, load-tests and gates the final design. P13 (the hero's prices) and P14 (the support photograph) gate no development.
 
 **Everything through E11 is built and verified locally.** The VPS is provisioned once, at the end, and **E12 collects every piece of evidence that needs real infrastructure** — the rollback RTO, a restore from R2, capacity on the actual box (founder decision, 2026-08-27).
 
@@ -175,8 +180,9 @@ A gate runs after the listed epics, in a fresh session on `main`, using the inte
 | 6 | E9 + E10 | Opus 5.5 — High |
 | 7 | E11 + E11.5 | Opus 5.5 — Extra High |
 | 8 | E11.6 + E11.7 + E11.8 | Opus 5.5 — Extra High |
+| 9 | E11.9 | Opus 5.5 — Extra High |
 
-**Gates 2, 3, 4, 5, 7 and 8 run at Extra High because each covers something unrecoverable**: the privacy properties, the fraud invariants, the prize draw, the sending reputation, the launch surface with its privacy re-audit, and, in gate 8, hundreds of new public pages carrying the signup island and published price claims (E11.6) together with partners' personal data and the rewritten reward rules under the reward-gating invariant (E11.7) (founder-authorised 2026-11-17). **Gate 8 runs once, after E11.8, and audits E11.6, E11.7 and E11.8 together** (founder-authorised 2026-11-17; E11.8 added 2026-11-24); it replaces the separate gates 8 and 9 first planned for them. A gate added with new epics names its model here, at Extra High when it covers personal data, privacy, security, money or email, and at High otherwise.
+**Gates 2, 3, 4, 5, 7 and 8 run at Extra High because each covers something unrecoverable**: the privacy properties, the fraud invariants, the prize draw, the sending reputation, the launch surface with its privacy re-audit, and, in gate 8, hundreds of new public pages carrying the signup island and published price claims (E11.6) together with partners' personal data and the rewritten reward rules under the reward-gating invariant (E11.7) (founder-authorised 2026-11-17). **Gate 8 runs once, after E11.8, and audits E11.6, E11.7 and E11.8 together** (founder-authorised 2026-11-17; E11.8 added 2026-11-24); it replaces the separate gates 8 and 9 first planned for them. **Gate 9 audits E11.9 at Extra High** (founder-authorised 2026-11-29): it is the launch surface again, with the signup island restyled, savings claims published in the hero, and the privacy and accessibility re-audits on every route. It also confirms that every E11.9 pull request carries the Taste Skill report its design rule 8 requires. A gate added with new epics names its model here, at Extra High when it covers personal data, privacy, security, money or email, and at High otherwise.
 
 **Founder decisions (2026-11-28):**
 1. **Require a pinned storefront rehearsal before the Gate 8 rerun (D-089 Q6 B).** Schedule the affiliate attribution importer and `/r/{CODE}` implementation in the storefront repository. On a pinned runnable revision and isolated synthetic staging data, import the same handoff and attribution files twice. Record counts and reconciliation by record kind, with zero additional records on the second import and one held coupon when present in both inputs. Record the four exact redirects for lowercase active, paused, member and unknown codes with the documented status, location, cache, body and cookie checks. Keep the live pre- and post-switch checks. The waitlist gate remains NO-GO until the rehearsal evidence is attached and the integrated rerun on `main` passes. E12 follows a Gate 8 GO. *(Accepted under the founder's standing rule for high-confidence recommendations.)*
@@ -4950,6 +4956,437 @@ The month-capitalisation sample in the partner copy audit can stay because it ex
 
 **Docs:** `docs/prerequisites/p8-provider-list.md` · `docs/prerequisites/founder-prerequisites.md` (P8) · ADR-032 (a dated note) · `docs/features/price-index.md` · `docs/marketing/valstara-launch-playbook-consolidated.md` (0.1, the launch providers)
 
+## Epic E11.9 — The redesign
+
+**Founder-authorised 2026-11-29.** Added after GATE-8 and before E12, with its own gate, GATE-9. Branches follow the usual pattern, e.g. `feat/E11.9-03-the-hero`; commits carry `[E11.9-03]`.
+
+**Why this epic exists.** E11.5 built every surface to the final-UI canvas, and the founder judged the result still flat and dated: "nothing is happening", the catalogue takes half the page and says nothing about price, "Share your link, if you like" gives no reason to share, the four-wave graphic contradicts the E11.7 rules, and the Triple Guarantee is named in the hero but explained only near the bottom. On 2026-11-29 a prototype built with the Taste Skill design kit (a free, MIT-licensed agent skill; nothing from it ships) was accepted as the new direction: "this looks like an actual standard website now". This epic rebuilds every surface a visitor can reach to that direction, inside this repository's rules, and fixes the copy defects the founder named.
+
+**The design source.** `docs/design/redesign-2026-11/` holds the prototype as the founder reviewed it: `index.html` and full-page renders at 1440 and 390 px. **The prototype sets the direction. It is not the finished design.** Its page CSS, its sage panels, its WebGL hero ground and the kit's scripts are not built. Each ticket's Build says what to take from it and what changes, and where a ticket and the prototype differ, the ticket wins.
+
+**Founder decisions recorded with this epic (2026-11-29):**
+
+1. **The direction.** The prototype replaces the final-UI canvas (`docs/design/final-ui/`) as the design source for every surface this epic touches. The founder's review of the prototype is recorded on each ticket it affects: the guarantee band is kept as designed; "How it works" shows its three cards at rest and animates only the arrows; the products section drops in-game currency and splits software in two; each reward gets its own picture; the questions become ten, collapsed; the hero picture becomes product price cards; the two scroll transitions are fixed.
+2. **Savings in the hero: "up to" means the real maximum.** The hero's product price cards show, per product, the list price struck through, the Valstara price, and a coral "X% below list price" pill, as `docs/brand/identity-guidelines.md` §6.2 describes. The hero's summary line may say "up to X% below list price" only where X is **the largest saving among the cards shown**, computed from real values and rounded down. **Never an average labelled "up to".** The founder chose this over an average across regions, which "up to" would misdescribe (recommended option, accepted).
+   - The cards read `config/valstara-prices.json` and the published list prices, under the existing comparison rules (like for like, the market's own currency, floored, never shown unless at least 0.1% below list), behind the existing `prices.valstara_comparison` flag. **No Valstara price is ever invented.**
+   - **ADR-032 is amended** for the hero cards only: a provider banner elsewhere still carries no price or discount.
+   - The founder supplies the prices as **P13**. Development does not wait for them; switching the flag on does.
+3. **The support photo is real.** The questions section shows a real photograph of the person who answers Valstara support, supplied as **P14**. Until it is supplied, the slot shows the support card alone. A stock photograph presented as our support team is not used (recommended option, accepted).
+4. **The brand guidelines are amended for the waitlist.** §6.1's LOCKED type scale gains two display sizes for the waitlist's hero and section headings, and §7.3's "centred hero text" anti-pattern does not apply to the waitlist's hero; §7 is DIRECTIONAL. The storefront keeps its own scale. E11.9-01 records both amendments in `docs/brand/identity-guidelines.md`, dated and founder-authorised (recommended option, accepted). **The palette stays LOCKED:** no new hue. The prototype's sage ground and its near-black band are not built; the guarantee band and the footer are `midnight`, as §5.2 and §7.1 say.
+5. **The order.** E11.9 runs after GATE-8 and before E12, then GATE-9, so production launches with the new design. The founder may provision the host (P6) by hand in the meantime (recommended option, accepted).
+6. **Every E11.9 session uses the Taste Skill, on Claude and on Codex alike** (founder, 2026-11-29: "the code agent doesn't fall back to the old flat and generic layouts"). The skill (`design-taste-frontend`, MIT, pinned to commit `952435f63acece7d2fcb4b4d3c1786c1c43603e0` of `github.com/Leonxlnx/taste-skill`) must be installed where every agent that runs a ticket loads it. E11.9-01 builds the installer and its check first. Every later ticket's implementation and review sessions load the skill before any other step, and report `BLOCKED:` if they cannot. The skill guides design and checks the result; **it never overrides this repository's rules** (design rule 8 lists where they differ).
+
+**Goal:** every surface a visitor can reach looks like a current, standard product website, and the landing page answers in seconds what Valstara sells, how much less it costs, why it is safe, and what joining earns — without changing what the system does, what it collects or what it claims beyond the decisions above. *18 tickets.*
+
+**Exit criteria:**
+
+- Every rendered route follows this epic's design rules at every test width in both themes, and the layout checks enforce it.
+- The landing page shows, above the fold, what is sold, that it is below list price (with real figures once P13 is in and the flag is on), that every order carries the Triple Guarantee, and the signup form.
+- The landing page states the real reward rules from configuration: wave 1 for the first 1,000 verified members or 3 confirmed referrals, the coupon ladder with its first-order condition, and the giveaway as its rules page states it. No four-wave graphic remains anywhere.
+- Motion is CSS only, the two scroll moments never paint outside their sections, the arrow loop can be paused, and all of it rests under reduced motion.
+- The accessibility, claims and privacy audits re-pass on the new surfaces. No new island, script, cookie, storage, dependency or third-party request.
+- Every ticket was built and reviewed with the Taste Skill loaded, and its PR carries the skill's report. The founder has signed off the contact sheet and the final Taste report.
+
+### Design rules for every E11.9 ticket
+
+Not restated per ticket. **Violating one fails review.** They replace E11.5's design rules 4, 5, 6 and 12 and final-design rule 1 for every surface this epic redesigns. E11.5's rules 1, 2, 3, 7, 8, 9, 10 and 11 still bind.
+
+1. **Behaviour is frozen.** This epic changes presentation, composition and customer-visible copy. It changes no route contract, response shape, collected field, token purpose or analytics event, except where a ticket's Build names the change. Existing tests stay green unchanged unless the ticket names the test it rewrites and why. **Never weaken a behaviour, privacy, accessibility or claims assertion.** A geometry or computed-style assertion that pins the final-UI canvas may be replaced by this epic's geometry, named in the ticket.
+2. **The layout.** One `.wrap`-style container (1280px at most, 80px side margins at 1440, 24px at 390) on a 12-column grid with 24px gutters, used by the header, every section and the footer. Every block starts on the container's left line or on the one split line (the start of column 7). Splits put text left and the picture right, top-aligned, never mirrored. Section headings are left-aligned; the landing hero alone is centred (decision 4). From 1024px wide, each landing section is at least one screen tall with its heading at the top, and its content never clips. Below 1024px, sections take their natural height with the section padding tokens.
+3. **Every section has a picture.** A product, interface or diagram drawn in HTML and SVG from tokens, a real provider logo, or a supplied photograph. The questions section's picture is the support card (with P14's photo once supplied). **Every word is live text**; no text is baked into an image.
+4. **The palette is LOCKED; the type scale gains two display sizes.** Colours come only from the §5 palette and its tokens; gradients only between palette colours. Provider logos keep their own colours (§5.3). Headings use the new `--text-display-1` and `--text-display-2` tokens (E11.9-01); everything else keeps §6.1.
+5. **Motion.** CSS only, built on E11.5-11i's tokens and utilities. It animates `opacity`, `transform` and `stroke-dashoffset` only. These kinds, **and nothing else**:
+   - **State transitions** (hover, press, focus, open), as E11.5-11j built them;
+   - **the hero's first-paint entrance**, once per load, at most 600ms, the form usable from first paint;
+   - **two scroll moments**, scrubbed to the scrollbar inside their own section (E11.9-07, E11.9-08): finished before the section's top reaches 20% of the viewport height, never painting outside the section's box, never cutting a word;
+   - **one loop**: the "How it works" arrows (E11.9-09), with a visible pause control;
+   - the existing page and theme cross-fades and the in-flight spinner.
+
+   **No scroll reveal on cards, rows or tiles.** E11.5's `data-reveal` is removed from every surface this epic redesigns. Under `prefers-reduced-motion: reduce` everything rests, and a browser without scroll-driven animations shows every moment's finished state.
+6. **The copy.** Every customer-visible string lives in `src/copy/` or `src/content/` and passes the forbidden-copy scan and `docs/brand/copy-rules.md`. **Every figure comes from its source:** reward figures from the referral configuration through `ladder-presentation.ts`, dates from the launch configuration, giveaway figures from the current rules revision, prices from the price records and `config/valstara-prices.json`, provider counts from `provider-showcase.json`. Headings name a thing; buttons are a verb and an object. The ticket's copy is the starting text, and the founder may edit it as a content change before or after the ticket.
+7. **No new island, script, dependency, storage or third-party request.** ADR-001's three islands stand. The Taste kit's scripts and stylesheets never ship. Fonts and images are same-origin. Every PR that reaches the browser states what it loads (AGENTS.md rule 1).
+8. **The Taste Skill, in every session (decision 6).**
+   - **Before any other step,** the implementation session and the pre-PR review session each run `npm run taste-skill -- check` (E11.9-01) and load the skill: Claude invokes the `design-taste-frontend` skill; Codex opens its `SKILL.md` from the skill list and reads it in full. A session that cannot load it reports `BLOCKED:` and stops. It never designs without it.
+   - **While building,** the session reads the skill's references for what the ticket touches (always `copy.md`, `copy-voice.md`, `system.md` and `layout-v4.md`; then `sections.md`, `motion.md`, `cards.md`, `moments.md` or `diagrams.md` as the surface needs). It plans the ticket's sections as the skill plans screens, writes the copy through the skill's copy layer, and holds the result to the skill's checklist.
+   - **Where the skill and this repository differ, the repository wins,** always. Never: copy the skill's `assets/` kit into `public/` or load its scripts or stylesheets; load Google Fonts (the brand faces are self-hosted); deal a palette, type pairing, hero or nav (the brand and this epic fix them); add WebGL, a shader or a script-driven moment; or edit the skill's files. The founder's choices that override the skill: arrows between the steps (E11.9-09), collapsed questions (E11.9-11), the centred hero with the form in it (E11.9-03), and the locked brand colours and type. E11.9-01 records these and every later conflict in `docs/brand/page-design.md`.
+   - **Before the PR,** the session runs the skill's checks against the built app served locally: `copy-lint.mjs`, `consistency.mjs --widths 1440,1024,820,768,390`, `assets/layout/check.mjs` and `gate.mjs`. It fixes every FAIL that does not conflict with this repository's rules, and waives each that does in the skill's `.taste-skill/waivers.json` with the repository rule as its reason. It attaches the output, ending in the gate's `GATE: PASS` or `GATE: OPEN` line, to the PR.
+   - **The pre-PR review** checks the ticket against the skill's checklist as well as this repository's rules, and a missing or failing Taste report is a finding.
+   - Nothing in CI depends on the skill. `.taste-skill/` working folders are git-ignored and never committed.
+9. **Evidence in every PR:** the contact sheet (E11.5-01's script) for the pages touched, at small, medium and large widths, in both themes.
+
+### E11.9-01 — Redesign foundations: the Taste Skill for every agent, the design source, the rules, the tokens and the shared components
+**Model:** Opus 5.5 — High · **Priority:** Highest · **Flag:** — · **Area:** frontend
+**Why this model:** it installs the design tooling every later session depends on, on two agent platforms; it amends two LOCKED brand rules into tokens that the storefront inherits verbatim (ADR-015); it restyles every shared component that all later tickets compose pages from; and it changes the motion guards that every later ticket runs through.
+
+**Build:**
+0. **Install the Taste Skill and prove every agent loads it. Do this first** (decision 6). The skill must not be committed: it is 40 MB, and its kit trips this repository's third-party and fingerprinting scans.
+   - **`scripts/dev/taste-skill.mjs`**, run as `npm run taste-skill -- install` and `npm run taste-skill -- check`:
+     - **`install`** clones `github.com/Leonxlnx/taste-skill` at the pinned commit (decision 6) into a cache folder outside the repository (`~/.cache/valstara/taste-skill/<commit>`), or reuses it if it is already there and its `skills/taste-skill/SKILL.md` hash matches. It then links `skills/taste-skill` as `design-taste-frontend` into every agent's skill folder:
+       - `~/.claude/skills/` (Claude Code; the orchestrator's Claude sessions inherit `HOME`);
+       - `${CODEX_HOME:-~/.codex}/skills/` (Codex);
+       - each extra Codex home passed as `--codex-home <dir>` (the orchestrator runs Codex with its own `CODEX_HOME`, `../valstara-orchestrator/runtime/codex-home`);
+       - `~/.agents/skills/` (other agents that follow that convention).
+
+       A link already there that points elsewhere, or a real folder in its place, is reported and left alone, never overwritten. The script never runs `sudo` and never edits another repository's files.
+     - **Chrome for the skill's checks.** `install` sets `CHROME_PATH` for the skill's scripts to the Playwright Chromium already installed for this repository's tests. If that browser cannot start because system libraries are missing, it unpacks them without `sudo` (`apt-get download` and `dpkg -x` into `~/.cache/valstara/chrome-libs/`, on Debian and Ubuntu) and writes a wrapper there that sets `LD_LIBRARY_PATH`. Elsewhere it prints what to install. It writes the result to `~/.cache/valstara/taste-skill/env`, which the checks source.
+     - **`check`** exits non-zero, saying what is wrong, unless: Node is 22 or newer; the cached skill is at the pinned commit; each link exists and points at it; `codex debug prompt-input` (no model call) lists `design-taste-frontend` for each Codex home it was given; and the skill's `shoot.mjs` renders a one-line fixture page with the configured Chrome.
+     - The script passes the security gates, which scan every tracked file in `scripts/` for timing, browser-identity and dynamic-loading patterns; it needs none of them.
+   - **`AGENTS.md`** gains a short section, "Design work uses the Taste Skill", stating decision 6 and design rule 8 for every E11.9 ticket. Both Claude and Codex read `AGENTS.md`.
+   - **`docs/engineering/prompts/`**: the implementation and pre-PR review prompts gain one step for E11.9 tickets, naming design rule 8. The orchestrator's prompts are not edited here.
+   - **`.gitignore`** gains `.taste-skill/`.
+   - **`docs/engineering/taste-skill.md`** records the pin, the install and check commands, the orchestrator's `--codex-home` call, the Chrome fallback, and how to move the pin (a founder-authorised change to decision 6, then `install`).
+   - **This ticket's own session runs `install` and `check` before item 1, and builds items 1 to 7 with the skill loaded,** as design rule 8 says for every later ticket.
+1. **The design source** was committed with this epic (2026-11-29) at `docs/design/redesign-2026-11/`: the prototype's `index.html`, renders at 1440 and 390 px, a `README.md` and `SHA256SUMS`. This ticket adds a test that verifies the hashes and that nothing under `src/` imports the folder.
+2. **The brand amendments (decision 4)**, recorded in `docs/brand/identity-guidelines.md` as a dated, founder-authorised amendment:
+   - §6.1 gains `Display 1` (72/74 at 1440, 38/40 at 390) and `Display 2` (48/52 at 1440, 30/36 at 390), for the waitlist's hero and section headings only;
+   - §7.3's "centred hero text" does not bind the waitlist's hero.
+3. **Tokens** in `src/styles/tokens.css`, on bare `:root` and in both dark blocks with identical name sets:
+   - `--text-display-1` and `--text-display-2` as fluid `clamp()` values between those sizes, with their line heights and a tight display tracking;
+   - `--panel-ground`: the ground behind drawn pictures, a gradient between palette colours (`coral-tint` to `paper` in light, `surface` to `paper` in dark);
+   - `--shadow-mock`: the soft shadow a drawn interface casts on its panel;
+   - `--section-min`: one screen from 1024px wide, none below;
+   - `--loop-cycle: 3.2s`, for the one loop.
+
+   **No new hue.** The token tests are extended to cover them.
+4. **The design rules** above are recorded in `docs/brand/page-design.md`. That includes a list of the Taste checks' known conflicts with this repository: Google Fonts (self-hosted here), the kit's scripts (never shipped), open FAQ answers (the founder chose collapsed questions, E11.9-11), the no-arrows rule for steps (the founder chose arrows, E11.9-09), and every other conflict met while building. It also gives the command line for running the checks.
+5. **The motion guards are amended** (standing rule 19; the guards ship with the change):
+   - The reduced-motion assertion in `test/accessibility.test.mjs` stays as written.
+   - A new **loop guard**: with motion allowed, every infinite animation on a rendered route must sit inside an element carrying `data-loop` that also contains a labelled pause control (E11.9-09 builds the one loop). Planted fixtures must fail: an infinite animation outside `data-loop`, and a `data-loop` element without a pause control. The in-flight spinner is exempt, as E11.5's rule 12 exempts it.
+   - A new **moment guard** walks a page that carries `data-moment` at ten scroll positions. At each, it asserts that no descendant of the moment paints outside the moment's section box, and that every text node in it is either at full opacity with no transform or at zero opacity (never cut or partly drawn). Planted fixtures must fail: a letter that starts outside its section, and a cover that stops mid-word.
+6. **The shared components, restyled once for every page** (founder, 2026-11-30: "Yes, add it"). The later tickets compose pages from these and restyle no component themselves, except the page-local controls E11.5-11j left to their pages.
+   - **Which components.** Every existing primitive in `src/components/` and its states, in both themes, restyled to the prototype's look with this ticket's tokens:
+     - buttons: primary, secondary and on-`midnight`; the 48, 44 and `xs` sizes; full width; default, hover, focus-visible, active, disabled and loading;
+     - text links, with and without an arrow;
+     - the input with its label, hint and error, and the checkbox with its Optional pill;
+     - pills and badges, including the coral savings pill E11.9-04 uses;
+     - cards: static, interactive, side, success panel and paused panel. The card on a drawn picture's panel uses `--panel-ground` and `--shadow-mock`;
+     - notices (error, neutral, info, success), the FAQ item as a collapsed native `<details>` that opens on its own (E11.9-11), the theme toggle and the spinner.
+   - **The look.** The prototype draws it: buttons with the tonal look and a small press, inputs 44px or taller with a visible label, soft realistic shadows instead of hairline outlines (§7 Depth), radii from the existing tokens, and every value from `tokens.css`. The guidance comes from the Taste Skill's `system.md` and `motion.md`, read through design rule 8. Where the skill's recipe and the brand guidelines differ, the brand wins.
+   - **Motion.** State transitions only, as E11.5-11j's motion table sets them: hover, press, focus and the FAQ chevron and answer. No component moves on scroll.
+   - **What does not change.** No component's props, slots, markup contract, accessible name or behaviour. A page that uses a component before its own E11.9 ticket runs takes on the new look from here, and its tests may change only by this ticket's named rewrites.
+7. **The `data-reveal` removal rule.** A test asserts that no route this epic has redesigned carries `data-reveal`. It reads the list of redesigned routes from one constant, which each later ticket extends.
+
+**Acceptance criteria:**
+- **On the founder's machine, `npm run taste-skill -- check` passes with the orchestrator's Codex home given:** Claude and both Codex homes load the skill at the pinned commit, and the skill's Chrome renders. The PR includes its output
+- `install` is idempotent and never overwrites a foreign link or folder, which tests prove against a temporary `HOME` with a local fixture repository standing in for GitHub (no network in CI)
+- `AGENTS.md`, the two prompts, `.gitignore` and `docs/engineering/taste-skill.md` say what the Build says
+- Every shared component matches item 6 in every state it has, in both themes, as geometry and computed-style tests at rest, and keeps its props, markup contract and behaviour. Every text pairing clears its WCAG threshold (the contrast matrix extended). The FAQ item is collapsed by default and opens by keyboard and pointer. Each component stops moving under reduced motion
+- The Taste Skill's report on the component fixture page (`test/fixtures/interface-primitives/`) at 1440 and 390 is attached to the PR
+- The snapshot's hashes verify, and nothing under `src/` imports it
+- The display and panel tokens have their stated values in every theme block, with identical name sets. **No new hue**
+- The amended motion guards fail on every planted fixture and pass on `main`
+- `identity-guidelines.md` records both amendments, dated and founder-authorised. `page-design.md` records the rules, the known Taste conflicts and the command line
+- `tokens.css` can still be copied verbatim: the port-checklist test passes
+
+**Tests:** The installer against a temporary `HOME` and a local fixture repository: the links made, idempotence, a foreign link and a real folder left alone, a wrong commit refused, and `check`'s failure messages (a helper under `test/` no-ops when run bare) · Token presence, values and dark-set identity · the no-new-hue assertion · the loop-guard fixtures · the moment-guard fixtures · shared-component geometry, computed styles and states in both themes, the extended contrast matrix, the FAQ item's collapsed default and keyboard operation, and component motion with its reduced-motion stop · axe on the component fixture page in both themes · the `data-reveal` route-list test · the snapshot hash check · the port-checklist reconciliation.
+**Named test rewrites:** `test/motion-system.test.mjs` and `test/motion-properties.test.mjs` gain the loop guard and the moment guard, additively; no existing assertion changes. `test/interface-primitives.test.mjs`: the geometry and computed-style assertions for each component read item 6's look, and the FAQ item's default reads collapsed. Every behaviour, accessible-name and state-coverage assertion stays unchanged. Any page suite that pins a component's old geometry is named in the PR, and only that assertion changes.
+**Docs:** `github.com/Leonxlnx/taste-skill` at the pinned commit (`README.md`, `install.sh`, `skills/taste-skill/SKILL.md`, `references/system.md`, `references/motion.md`) · E2-04 · E11.5-11j · `docs/design/redesign-2026-11/` · `docs/brand/identity-guidelines.md` §5–§7 · `docs/brand/page-design.md` · `docs/brand/tokens.md` · `docs/architecture/adr/015-portable-design-tokens.md` · `docs/engineering/prompts/00-USAGE.md` · E11.5-11i
+
+### E11.9-02 — The site shell: the header with its products menu, and the midnight footer
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** — · **Area:** frontend
+
+**Build:**
+- **The header**, fixed and opaque with a hairline, on the container: the "Valstara" wordmark (text only, §4.5) on the left line; five words, Products, Guarantee, Steps, Rewards and Questions, each linking to its landing section (`/#products`, and so on); the theme toggle; and **Join the waitlist** as the one primary button on the right line, keeping its existing behaviour of focusing the email field.
+- **Products opens a menu** on hover after 150ms and on keyboard focus, without script. It holds four picture cards, one per E11.9-06 group, each with three of its real logos on `--panel-ground`, the group's name and one line. A click on "Products" goes to `/#products`; each card goes to its group's anchor. Below 1024px the header shows the wordmark, the button and a menu toggle, and the menu lists the four groups as plain rows.
+- **The footer**, on `midnight`:
+  - a close: the heading "Join the Valstara waitlist", one line ("Free, with early access for the first 1,000 verified members", its figure from configuration), and one wide primary button, **Join the waitlist**, linking to the form;
+  - the wordmark with the boilerplate "Valstara sells digital goods with a guarantee.";
+  - two link columns, Products (the four groups) and Company (Guarantee, About, Is Valstara legit?, Trust Ledger while it renders, Price index while it renders, Partners while it renders, Contact);
+  - the legal row: © year, 3NITY Digital Limited, Privacy, Terms, Storage, Giveaway rules, and the trademark line from `providerShowcaseCopy.trademark`.
+
+  On every page but the landing page the close is left out, and the footer starts at its links.
+- Every existing footer link stays reachable, with the same targets and the same render conditions.
+
+**Acceptance criteria:**
+- Header and footer match these rules at every test width in both themes; the menu opens by pointer and keyboard without script and closes on Escape and focus loss
+- Join still moves focus to the email field (the E11.5-11f focus test passes unchanged)
+- Every link the old footer rendered is present with the same target and render condition — the link inventory test
+- No `data-reveal` in the shell; axe passes in both themes
+
+**Tests:** Shell geometry at every width · the products menu by pointer, keyboard and with JavaScript off · the footer link inventory and render conditions · the Join focus test · axe in both themes · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/layout-rendered-page.test.mjs`: the header and footer geometry assertions read this epic's layout. The link and focus assertions stay unchanged.
+**Docs:** `docs/design/redesign-2026-11/` · `docs/brand/page-design.md` · E11.5-11k
+
+### E11.9-03 — The hero: centred text, the signup form and the entrance
+**Model:** Opus 5.5 — High · **Priority:** Highest · **Flag:** `signup.enabled` (existing) · **Area:** frontend
+**Why this model:** it restyles the only island that writes personal data, on the page every visitor lands on.
+
+**Build:**
+- **The hero**, exactly one screen from 1024px wide, centred (decision 4):
+  - a pill linking to `/#rewards`: "Public launch 1 October 2027" (the date from configuration), then muted, "Wave 1 gets early access" (the muted half hides below 1024px). **No early-access date appears anywhere** (GATE-8 decisions D-088 and D-089: early access opens after the giveaway awards are resolved and the handover to the store is verified);
+  - the h1 at `--text-display-1`: **"Subscriptions and AI tools for less"**;
+  - the lead: "ChatGPT, Netflix, Spotify and {n} more, below list price. Valstara is the seller, so every order is covered by the Triple Guarantee." Here {n} is the number of launch providers in `provider-showcase.json` less three, and the three names must each be a launch provider;
+  - the `SignupForm` island, restyled: the email label above a single row holding the field and **Join the waitlist**. Below it, every existing control in its existing order (the marketing box, the 18+ giveaway box while `waitlist.age_13` is on, Turnstile) and every existing state;
+  - a note under the form: "Free to join. The first 1,000 verified members get early access." (figure from configuration);
+  - the picture frame under it, filling the rest of the screen: a `midnight` panel with a soft `coral-lift` glow, holding E11.9-04's price cards.
+- **The paused state** (`signup.enabled` off) replaces the form with the existing paused notice in the same place; the frame stays.
+- **The entrance:** the pill, h1, lead and form enter once on load under E11.5-11i's `data-enter` rules; the frame never waits.
+- Below 1024px: the same order, left to right becoming top to bottom; the frame shows one price card.
+
+**Acceptance criteria:**
+- The hero fills exactly the first screen at 1024, 1280, 1440 and 1920 wide, with nothing of the next section in view; at 390, 768 and 820 the form and its button are above the fold
+- Every signup state, error, Turnstile path, marketing and age box and the paused state behaves exactly as before — the signup suites pass, changed only by the named rewrites
+- {n} and the dates are derived, asserted by changing the fixtures
+- The entrance meets E11.5-11i's guards; the form is usable from first paint
+
+**Tests:** Hero geometry and fold at every width · derived figures · the signup and paused suites · the entrance guards · axe in both themes · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/landing-hero-rendered.test.mjs` and `test/landing-hero.test.ts`: geometry and copy assertions read this epic's hero. Every behaviour assertion stays unchanged.
+**Docs:** `docs/design/redesign-2026-11/` · `docs/features/signup.md` · `src/islands/SignupForm.astro` · E11.5-11l · E11.5-11m
+
+### E11.9-04 — The hero's product price cards
+**Model:** Opus 5.5 — High · **Priority:** Highest · **Flag:** `prices.valstara_comparison` (existing) · **Area:** frontend
+**Why this model:** it publishes savings claims on the landing page, under the claims rules and an amended ADR.
+
+**Build:**
+- **Which products.** `config/valstara-prices.json` entries gain an optional `hero` position (1 to 3). Its validation rejects a duplicate position and a position on an entry whose service is not a launch provider.
+- **Three cards** in the hero frame, the middle one raised; one card below 1024px. Each card shows:
+  - the provider's real logo, the product and plan as the catalogue names them, and the term ("Netflix Premium · 1 month");
+  - **the market**, in words ("United States list price"), because every price is shown in its own market's currency;
+  - **with the flag on and a qualifying entry:** the list price struck through in `ink-600`, the Valstara price in `ink`, both in the mono face with tabular figures, and a coral pill, "X% below list price". The figures follow the comparison rules in `docs/features/price-index.md`: like for like, local currency, floored, never shown unless at least 0.1% below list;
+  - **otherwise:** the list price, not struck, with "Delivered within 24 hours" and "Covered by the Triple Guarantee" in its place. No Valstara price, no percentage and no placeholder.
+- **The summary line** above the cards, only while two or more cards show a saving: "Up to X% below list price", where X is **the largest floored saving among the cards shown** (decision 2). It is never an average, and it is never shown from a single card.
+- **The default products** when no entry has a `hero` position are three launch providers, each named with its market, plan and term in `src/content/landing-hero.json`, whose list prices are published for that market. They are shown in the flag-off form.
+- **ADR-032 amended** (founder-authorised 2026-11-29): the hero's price cards may carry a list price, a Valstara price and a saving, under the comparison rules; every other provider banner still carries none. `docs/brand/copy-rules.md` records the "up to" rule.
+- **P13 is required to switch the flag on, never for development.** P13 is the founder's Valstara launch price for each hero product, entered in `config/valstara-prices.json`. Tests use fixture entries.
+
+**Acceptance criteria:**
+- With the flag off, or with no qualifying entry, no Valstara price, saving or "up to" line renders anywhere on the landing page
+- With fixture entries, each card's figures equal the comparison rules' output, the pill's percentage is floored, and "up to" equals the largest card saving — asserted with fixtures where the average and the maximum differ
+- A price not at least 0.1% below list renders the card in its flag-off form
+- Every price names its market and is in that market's currency
+- The flag-off path and the validation red paths are tested
+
+**Tests:** Card rendering in both forms · the comparison arithmetic against fixtures · the maximum-not-average assertion · `hero` validation red paths · the flag-off path · the claims audit extended to the hero · axe in both themes · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/e11-04-claims-audit.test.mjs` gains the hero's figures, additively.
+**Docs:** `docs/features/price-index.md#valstara-prices-configvalstara-pricesjson` · `docs/architecture/adr/032-provider-marks-in-the-prelaunch-showcase.md` · `docs/brand/copy-rules.md#claims-that-must-stay-true` · `docs/brand/identity-guidelines.md` §6.2 · E11.6-11
+
+### E11.9-05 — Signup form states and the mobile sticky bar
+**Model:** Opus 5.5 — High · **Priority:** High · **Flag:** `signup.enabled` (existing) · **Area:** frontend
+**Why this model:** every state of the island that writes personal data is restyled, and the sticky bar shares that island.
+
+**Build:**
+- Every `SignupForm` state restyled to the E11.9-03 form: field and inline errors, sending, the success panel with the in-card resend, the already-verified and the paused panels, and the Turnstile failure. Copy is unchanged unless this ticket names it.
+- The mobile sticky signup bar restyled to the new header's look. Its email field and its button keep the existing reveal rules, and it never covers focus.
+
+**Acceptance criteria:**
+- Every state renders to this epic's rules at every width in both themes; the behaviour suites pass, changed only by the named rewrites
+- The sticky bar's visibility matrix and focus walk pass unchanged
+
+**Tests:** State geometry and computed styles in both themes · the signup, resend and sticky-bar suites · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/signup-states-rendered.test.mjs` and `test/signup-sticky-bar-rendered.test.mjs`: the geometry and style assertions read this epic's form. Behaviour, focus and visibility assertions stay unchanged.
+**Docs:** E11.5-11m · `docs/features/signup.md`
+
+### E11.9-06 — The products section in four groups
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** — · **Area:** frontend
+
+**Build:**
+- **Display groups, separate from the survey taxonomy.** Each `provider-showcase.json` entry gains `landingGroup`, one of `ai`, `streaming`, `creative` or `microsoft_security`, or `null` to leave it off the landing page. The existing `category` stays, because the survey's stored answers depend on it. The schema rejects an unknown group. The founder's split (2026-11-29):
+  - **AI tools** (`ai`): ChatGPT, Gemini, Cursor, Bolt.new, Lovable, n8n;
+  - **Streaming and subscriptions** (`streaming`): every current `subscriptions` entry;
+  - **Design and productivity** (`creative`): Figma, Canva, CapCut, Notion, Adobe Creative Cloud, Dropbox;
+  - **Microsoft, security and VPN** (`microsoft_security`): Microsoft, Microsoft 365, NordVPN, Norton, Kaspersky, CyberGhost;
+  - **not shown** (`null`): World of Warcraft and AION2. They stay launch providers and stay in every count that counts launch providers.
+- **The section** `#products`: the heading "What you can buy at launch. Each sold under its provider's own name." (the second sentence muted), then four cards on the one split line, two by two. Each card has the group's name, one line, and a panel on `--panel-ground` holding its logos as composed tiles: real logos at one optical size on `surface` tiles with `--shadow-mock`, in a balanced grid. No price, no discount and no count on a tile (ADR-032). Each card carries its group's anchor.
+- The old catalogue, its category rails and its banners are removed from the landing page.
+
+**Acceptance criteria:**
+- Every launch provider with a group renders once in its group; none with `null` renders; the survey taxonomy is unchanged
+- Logos keep their aspect ratio at one optical size, with intrinsic dimensions, and lazy-load below the fold
+- Four cards on the split line from 1024px, one column below; axe passes in both themes
+
+**Tests:** Group schema red paths · group membership against the showcase data · the survey-taxonomy invariance · section geometry at every width · image attributes · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/provider-showcase.test.ts`, `test/provider-showcase-rendered.test.mjs` and `test/landing-catalogue-rendered.test.mjs`: the catalogue's layout assertions and `test/fixtures/final-ui/catalogue-geometry.json` are replaced by the four groups. The launch-list assertions (only launch providers, no Perplexity Pro) stay unchanged.
+**Docs:** `docs/prerequisites/p8-provider-list.md` · `src/content/provider-showcase.ts` · ADR-032 · E11.5-11n
+
+### E11.9-07 — The seller statement and its letters moment
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** — · **Area:** frontend
+
+**Build:**
+- **The section** `#seller`, one screen from 1024px: the statement **"Sold and guaranteed by us"** at the largest display size, and under it one line: "On a marketplace, the site steps back and you chase a stranger. Valstara is the seller, so a problem with your order is ours to put right."
+- **The moment, rebuilt in CSS** (the founder found the prototype's transition broken). At render time each letter is wrapped in an `aria-hidden` span carrying its start offset and turn as custom properties, from a fixed seed. The full statement stays readable by assistive technology as one string. A scroll-driven animation (`animation-timeline: view()`) moves each letter from its start into place, the first letters first. It finishes before the section's top reaches 20% of the viewport height.
+- **The fix:** every start position is inside the section, and the section clips its own overflow. No letter ever paints over the products section or the guarantee band.
+- At rest under reduced motion, without support, and below 640px.
+
+**Acceptance criteria:**
+- The moment guard (E11.9-01) passes at every width: no glyph outside the section box at ten scroll positions, and the statement whole by 20%
+- Screen readers read the statement once, as written
+- Reduced motion and no support show the finished statement
+
+**Tests:** The moment guard · the accessible name · the reduced-motion and no-support renders · geometry at every width · axe · the Taste Skill report (design rule 8).
+**Docs:** `docs/design/redesign-2026-11/` · `docs/brand/page-design.md` (motion)
+
+### E11.9-08 — The Triple Guarantee band and its line reveal
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** — · **Area:** frontend
+
+**Build:**
+- **The band** `#guarantee` on `midnight`, edge to edge, one screen from 1024px, **kept as the prototype draws it** (founder, 2026-11-29). It has the heading "The Triple Guarantee. Every order at launch is covered by three promises." and three cards on one row. Each card has the coral numeral (I, II, III), the promise's title and its line, word for word from §2.1 and `landingCopy.trust`, and a panel with its drawn interface:
+  - I: an order moving through "Order paid", "Fulfilled by hand" and "Delivered within 24 hours";
+  - II: "256-bit encryption", "PCI-compliant payments" and "Your data is never sold";
+  - III: Resolved → Replaced → Refunded.
+
+  The numeral is part of the heading's accessible name. A link, "Read the guarantee", goes to `/guarantee`.
+- **The line reveal, rebuilt in CSS** (the founder found the prototype's transition broken). As the band rises, an inset cover in the previous section's ground clears from the bottom, behind a one-pixel coral line, using `transform` only. Each block shows whole once the line has passed above it, never cut. It finishes before the band's top reaches 20% of the viewport height, and rests under reduced motion and without support.
+
+**Acceptance criteria:**
+- The promises match §2.1 and the copy layer word for word
+- The moment guard passes at every width: no word ever cut by the line
+- Contrast on `midnight` clears WCAG AA for every text, and axe passes in both themes
+
+**Tests:** The promise text against the copy layer · the moment guard · contrast · geometry at every width · the reduced-motion and no-support renders · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/landing-closing-rendered.test.mjs`: the guarantee band's geometry and `test/fixtures/final-ui/closing-geometry.json` are replaced. The focus and no-JavaScript anchor assertions stay unchanged.
+**Docs:** `docs/brand/identity-guidelines.md` §2 · `docs/design/redesign-2026-11/` · E11.5-11p
+
+### E11.9-09 — "How it works" with the arrow fill
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `referral.enabled` (existing) · **Area:** frontend
+
+**Build:**
+- **The section** `#how`: the heading "Join in 3 steps. Free, with a one-click unsubscribe in every email.", then three cards on one row, **all shown at rest** (founder, 2026-11-29). Each card has a number disc and a title, then one line, then a panel with its drawn interface:
+  1. "Join with your email address" — "One field, nothing else. No card and no password." — an email field with its button;
+  2. "Confirm the email link" — "Your place, your giveaway entries and your referrals count from that click." — the verification email in an inbox;
+  3. "Share your referral link" — "3 confirmed friends put you in wave 1 and earn your first coupon." — a progress meter, "2 of 3 confirmed referrals" (the threshold from configuration).
+- **The arrows:** between the discs, two drawn arrows, outlined in `ink-300`. **The loop:** coral fills arrow 1 from left to right, then arrow 2, holds, and starts again, over `--loop-cycle`, using `stroke-dashoffset` only. The element carries `data-loop`.
+- **The pause control,** without script: a real checkbox labelled "Pause animation", styled as a 44px control at the row's end, pauses the loop through `:has(:checked)`. It is hidden under reduced motion, when the arrows rest fully coral.
+- **With `referral.enabled` off,** step 3 is "Watch your inbox" — "We email you when early access opens." — with no referral figure, and only arrow 1 shows.
+- Below 1024px the cards stack and the arrows hide.
+
+**Acceptance criteria:**
+- All three cards are fully visible at every scroll position; only the arrows move
+- The loop pauses and resumes from the keyboard and the pointer; reduced motion shows filled arrows and no control
+- Figures come from configuration; the flag-off variant is tested
+
+**Tests:** Card visibility at rest · the loop guard and the pause control · reduced motion · the flag-off variant · derived figures · geometry at every width · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/landing-catalogue-rendered.test.mjs`: the "How it works" connector assertions are replaced by the arrow loop's.
+**Docs:** `docs/design/redesign-2026-11/` · `src/server/referral/ladder-presentation.ts` · E11.5-11n
+
+### E11.9-10 — Rewards, each with its own picture
+**Model:** Opus 5.5 — High · **Priority:** High · **Flag:** `referral.enabled`, `giveaway.open` (existing) · **Area:** frontend
+**Why this model:** it states the campaign's reward rules under the reward-gating invariant's copy rules, across a flag matrix.
+
+**Build:**
+- **The section** `#rewards`, one screen from 1024px: the heading "Rewards for joining. Early access, coupons and a giveaway.", then three rows. Each row has its text on the left and its own picture on the right, on the one split line (founder, 2026-11-29):
+  1. **"Early access in wave 1"** — "The first 1,000 verified members are in. After that, 3 confirmed referrals get you in." Under it, word for word, the approved timing sentence from `landingLadder().waveOne` ("Early access opens after the giveaway awards are resolved and we verify the handover to the store.", GATE-8 decisions 3 and 5). Picture: a wave 1 pass, "Wave 1 · Early access", with the compact label "After handover", fed by its two ways in, "First 1,000 verified" and "3 confirmed referrals". **No early-access date**;
+  2. **"Coupons up to 30%"** — the ladder sentence from `ladder-presentation.ts`, with its first-order condition (ADR-012). Picture: the first coupon's six steps, 5% at 3 confirmed referrals to 30% at 18, with coupons 2 and 3 marked at 21 and 39;
+  3. **"5 bundles worth about €300 each"** — "1 entry when you verify, 1 more for each friend who verifies. No purchase necessary, 18 and over." and "Read the giveaway rules". Picture: five prize tiles and the draw date.
+- **Every figure from its source** (design rule 6). **No four-wave graphic, no "wave 2–4" and no "earlier signups get earlier access" anywhere on the site.**
+- **The flag matrix:** with `referral.enabled` off, row 2 and wave 1's referral way in are absent; with `giveaway.open` off, row 3 is absent. Every combination renders without a hole.
+- Below 1024px each row stacks its text over its picture.
+
+**Acceptance criteria:**
+- Every figure matches its source, asserted by changing the configuration and rules fixtures
+- The ladder copy scan (`test/ladder-copy-surfaces.test.mjs`) passes: no retired reward anywhere
+- Every flag combination renders without a hole; geometry at every width; axe in both themes
+
+**Tests:** Derived figures · the flag matrix · the ladder copy scan · the claims audit · geometry · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/landing-rewards.test.ts`, `test/landing-rewards-rendered.test.mjs` and `test/fixtures/final-ui/rewards-geometry.json`: the card, wave-track and equation assertions are replaced by the three rows. The figure-source, flag and retired-reward assertions stay, rewritten only to find their figures in the new markup.
+**Docs:** `docs/features/partner-programme.md` (early access and rewards) · `docs/brand/copy-rules.md` · `docs/architecture/adr/012-reward-gating.md` · `docs/architecture/adr/025-campaign-configuration.md` · E11.7-04
+
+### E11.9-11 — Questions: ten answers, the support photo and the trust links
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** — · **Area:** frontend
+
+**Build:**
+- **The section** `#faq` on the split line:
+  - **Left:** the heading "Questions", one line ("Something else on your mind? Our support team reads every message."), and **Email support** (`mailto:support@valstara.com`). Then the support picture: P14's photograph of the person who answers support (decision 3), with its alt text in the copy layer, intrinsic dimensions, same-origin and lazy, above the support card. The card reads "Valstara support · We aim to answer every message within 24–48 hours. It can take up to 7 days when a question needs investigation." with the address. Until P14 is supplied, the card shows alone and no empty frame renders. Then two links: "Is Valstara legit? See the evidence" (`/legit`) and "Who we are" (`/about`).
+  - **Right:** ten questions as the existing FAQ primitive (native `<details>`), **collapsed** (founder, 2026-11-29), each opening on its own:
+    1. How is it below list price?
+    2. Is Valstara a real company?
+    3. When does Valstara open?
+    4. Who gets early access?
+    5. How do the coupons work?
+    6. How does the giveaway work?
+    7. What does it cost to join?
+    8. What do you do with my email?
+    9. How fast is delivery after launch?
+    10. Can I leave the waitlist?
+
+    Answers come from existing approved copy and configuration (the About page's sourcing sentence, the wave and ladder sentences, the rules revision, the delivery promise, the email answer), each at most 45 words. Question 3's answer is `landingFaq()`'s GATE-8 answer word for word (decision 4, D-090): conditional early access and the 1 October 2027 public launch, with no early-access date.
+- **P14 never blocks this ticket.**
+
+**Acceptance criteria:**
+- Ten questions, collapsed by default, each operable by keyboard; the FAQ primitive's behaviour unchanged
+- Every figure in an answer is derived; the response-time line is recorded in `docs/brand/copy-rules.md#claims-that-must-stay-true` as the one wording used on the site
+- With no photograph committed, no image element renders; with a fixture photograph, it renders with intrinsic dimensions and alt text
+
+**Tests:** FAQ count, collapsed default and keyboard · derived answers · the photo slot in both states · geometry · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/landing-final.test.ts`: the four-question assertions become ten. The derived-date assertions stay unchanged.
+**Docs:** `src/content/about.md` · `docs/brand/copy-rules.md` · E11.5-11p
+
+### E11.9-12 — Verification and the success page
+**Model:** Opus 5.5 — High · **Priority:** High · **Flag:** `referral.enabled`, `survey.enabled` (existing) · **Area:** frontend
+**Why this model:** the funnel's highest-attention page, carrying the referral link and the reward state.
+
+**Build:** `/verify` restyled to this epic: the confirm card, the invalid-or-expired card, and the success page. The success page shows a confirmed heading, the wave 1 status in words from configuration (in or not yet, never a wave number other than 1), and the referral card with the link, copy and share controls and a progress meter to the next step. Then what the next step unlocks, with the held condition, the survey's chips and segments, and the status link. Every control keeps its behaviour and every figure its source.
+
+**Acceptance criteria:** every state renders to this epic's rules in both themes; the verify, survey, copy, share and referral suites pass, changed only by the named rewrites; no four-wave wording.
+**Tests:** State geometry · the verification and survey suites · derived figures · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** the `/verify` geometry assertions and `test/fixtures/final-ui/verify-geometry.json` are replaced; behaviour assertions stay unchanged.
+**Docs:** E11.5-11q · `docs/features/double-opt-in.md`
+
+### E11.9-13 — The member page and the leaderboard
+**Model:** Opus 5.5 — High · **Priority:** High · **Flag:** `member.dashboard`, `leaderboard.public` (existing) · **Area:** frontend
+**Why this model:** both pages render authenticated or ranked personal state, under the public-response rules.
+
+**Build:** `/me` and `/leaderboard` restyled to this epic: the status card with wave 1 in words, the referral card, the coupon ladder as E11.9-10 draws it, settled and held states, entries, preferences, data rights and leaving; and the leaderboard's table and states. No field, figure or control changes.
+
+**Acceptance criteria:** every state renders to this epic's rules in both themes; the member and leaderboard suites pass, changed only by the named rewrites; no public response gains a field.
+**Tests:** State geometry · the member and leaderboard suites · the public-response assertions · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/member-leaderboard-final-design-rendered.test.mjs`, `test/member-leaderboard-redesign.test.mjs` and `test/leaderboard-final-design.test.ts`: geometry and style assertions only.
+**Docs:** E11.5-11r · `docs/features/member-status.md` · `docs/features/leaderboard.md`
+
+### E11.9-14 — Trust, legal, rules and Trust Ledger pages
+**Model:** Opus 5.5 — Medium · **Priority:** Medium · **Flag:** `trust_ledger.page` (existing) · **Area:** frontend
+
+**Build:** the document layout restyled to this epic, for `/legit`, `/guarantee`, `/about`, `/privacy`, `/privacy/storage`, `/terms`, the giveaway rules pages and `/trust-ledger`. It has a left-aligned display heading, a readable measure on the grid, a side card on the split line where the page has one, and the guarantee band as E11.9-08 draws it on `/guarantee`. **No content file's wording changes** (hashed, founder-approved or ported).
+
+**Acceptance criteria:** every document page renders to this epic's rules in both themes; content hashes unchanged; the archived-revision notice and the Trust Ledger links keep their render conditions.
+**Tests:** Document geometry · content-hash invariance · the rules-page and Trust Ledger suites · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/document-pages-final-design-rendered.test.mjs`: geometry and style assertions only.
+**Docs:** E11.5-11s · `docs/features/trust-pages.md` · `docs/features/trust-ledger.md`
+
+### E11.9-15 — Partner pages
+**Model:** Opus 5.5 — Medium · **Priority:** Medium · **Flag:** `partners.enabled` (existing) · **Area:** frontend
+
+**Build:** `/partners`, `/partners/apply`, `/partners/dashboard` and its kit downloads restyled to this epic. The print flyer (`/partners/dashboard/flyer`) keeps its print stylesheet and its one-page test; only its screen view changes. No field, figure or control changes.
+
+**Acceptance criteria:** every partner page and state renders to this epic's rules in both themes; the partner suites and the flyer's one-page print test pass unchanged.
+**Tests:** Page geometry · the partner suites · the flyer print test · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/partner-pages-rendered.test.mjs`: geometry and style assertions only.
+**Docs:** `docs/features/partner-programme.md` · E11.7-05 · E11.7-09
+
+### E11.9-16 — Price pages and the price index
+**Model:** Opus 5.5 — Medium · **Priority:** Medium · **Flag:** `prices.pages`, `prices.valstara_comparison` (existing) · **Area:** frontend
+
+**Build:** the price hubs, service and country pages, `/price-index` and its monthly pages restyled to this epic. Price tables take the brand's price display (§6.2): mono, tabular figures, list price struck only beside a Valstara price. The Valstara comparison block takes E11.9-04's card style. Every figure, rule and render condition stays as E11.6 built it.
+
+**Acceptance criteria:** every price page renders to this epic's rules in both themes, including D-041's narrow-width table rule; the price suites pass unchanged except the named rewrites.
+**Tests:** Page geometry at every width, including 320 · the price-page and price-index suites · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/price-pages-rendered.test.mjs`, `test/price-hubs-rendered.test.mjs` and `test/price-index-rendered.test.mjs`: geometry and style assertions only.
+**Docs:** `docs/features/price-index.md` · E11.6-10 · E11.6-11 · E11.6-12
+
+### E11.9-17 — Task pages, and the 404 and 500 pages
+**Model:** Opus 5.5 — Medium · **Priority:** Medium · **Flag:** — · **Area:** frontend
+
+**Build:** `/unsubscribe`, `/dsr`, `/giveaway/award`, `/404` and `/500` restyled to this epic's task card and shell. No route contract changes.
+
+**Acceptance criteria:** every task and error page and state renders to this epic's rules in both themes; their suites pass, changed only by the named rewrites.
+**Tests:** Page geometry · the task and error suites · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** the task-page geometry assertions only.
+**Docs:** E11.5-11t
+
+### E11.9-18 — Design QA, the re-audits and founder sign-off
+**Model:** Opus 5.5 — High · **Priority:** Highest · **Flag:** — · **Area:** frontend, QA
+**Why this model:** it re-runs the accessibility, claims and privacy audits on every surface this epic changed, and proves nothing of the old design survives.
+
+**Build:**
+- The `data-reveal` route list covers every rendered route, and the removal test passes on all of them.
+- Every `test/fixtures/final-ui/` geometry file this epic replaced is deleted, along with any test left with no assertion; the contact-sheet manifest covers every route.
+- Re-run on every rendered route: the accessibility suite (axe, focus walk, reduced motion), the claims audit (including the hero's prices) and the privacy gates (third-party, storage, fingerprinting).
+- The Taste Skill's checks on every page template, at every width design rule 8 names, collected into one report under `docs/design/redesign-2026-11/`, with every remaining FAIL tied to the repository rule it conflicts with.
+- The founder reviews the contact sheet and the report, and records the sign-off, or the changes, on this ticket.
+
+**Acceptance criteria:** every audit passes on every route; no old-design geometry fixture or `data-reveal` remains; the founder's sign-off is recorded.
+**Tests:** The full accessibility, claims and privacy suites · the route-list completeness test · the contact-sheet manifest test.
+**Docs:** E11.5-12 · `docs/testing/strategy.md`
+
 ## Epic E12 — Production bring-up
 
 **Goal:** provision the VPS, put the whole system on it, and collect every piece of evidence that could not be gathered locally. *7 tickets.*
@@ -5108,8 +5545,9 @@ The month-capitalisation sample in the partner copy audit can stay because it ex
 | E11.5 Frontend design | 32 | Foundations, survey v2, shell, **provider showcase**, landing, **mobile sticky signup bar**, verify, `/me` and leaderboard, content pages, task and error pages, email layout, **the eight wireframe tickets**, **the twelve final-design tickets and the motion system**, design QA and re-audits |
 | E11.6 Price index and price pages | 17 | Discovery spike, config and schemas, exact money, **the browser fetcher**, the source adapter, **merge and the publish gate**, the run and its isolation from the site, coverage and overrides, change log and monthly report, the price pages and hubs, the index and monthly pages, social cards, the first real run and its runbook, the audit, and **faster local checks, eight CI shards and the known test flakes** |
 | E11.7 Pre-launch partner programme | 15 | Shared code registry, voids, **the coupon ladder and wave 1 under the reward-gating invariant**, ladder copy, the application, founder commands, activation and `/r/{CODE}`, the typed code, the private dashboard, the partner leaderboard, the asset kit, the invite and first-signup emails, the digest, **the attribution export and hand-over**, the audit |
+| E11.9 The redesign | 18 | The Taste Skill for every agent, the design source and amended brand rules, **the shared components**, the shell, **the hero with its product price cards**, signup states, the products in four groups, the two scroll moments rebuilt in CSS, the guarantee band, "How it works" with the arrow loop, rewards with their own pictures, ten questions and the support photo, every other page, design QA and re-audits |
 | E12 Production bring-up | 7 | Provision, deploy, **timed rollback**, **restore from R2**, Cloudflare, drills, readiness gate |
-| **Total** | **161** | |
+| **Total** | **179** | |
 
 **Models (founder-authorised 2026-11-11):** every ticket not yet merged runs on Opus 5.5 at the level on its Model line (§3). The Codex distribution recorded on 2026-09-28 and the tier distribution below are history.
 
@@ -5203,6 +5641,30 @@ The founder's brief targeted 40–60 hours for the partner programme. The founde
 | E11.8-07 Apply the lawyer's review: privacy, terms and the age change | E11.8-06; E12-07; P12 | 4 h |
 | E11.8-08 Perplexity Pro leaves the launch list | E11.5-04 (the showcase); E11.6-02 (the catalogue) | 3 h |
 | **E11.8 total** | | **33 h** |
+
+### E11.9 estimate and dependencies
+
+| Ticket | Depends on | Estimate |
+|---|---|---:|
+| E11.9-01 Redesign foundations, with the Taste Skill installer and the shared components | GATE-8 | 10 h |
+| E11.9-02 The site shell | 01 | 5 h |
+| E11.9-03 The hero | 01, 02 | 6 h |
+| E11.9-04 The hero's product price cards | 03; E11.6-11 (the comparison rules); P13 only to switch the flag on | 6 h |
+| E11.9-05 Signup form states and the sticky bar | 03 | 5 h |
+| E11.9-06 The products section in four groups | 01 | 5 h |
+| E11.9-07 The seller statement and its letters moment | 01 | 4 h |
+| E11.9-08 The guarantee band and its line reveal | 01 | 4 h |
+| E11.9-09 "How it works" with the arrow fill | 01 | 4 h |
+| E11.9-10 Rewards, each with its own picture | 01 | 6 h |
+| E11.9-11 Questions, the support photo and the trust links | 01; P14 optional | 4 h |
+| E11.9-12 Verification and the success page | 01, 02 | 5 h |
+| E11.9-13 The member page and the leaderboard | 01, 02 | 5 h |
+| E11.9-14 Trust, legal, rules and Trust Ledger pages | 01, 02 | 4 h |
+| E11.9-15 Partner pages | 01, 02 | 4 h |
+| E11.9-16 Price pages and the price index | 01, 02, 04 | 5 h |
+| E11.9-17 Task pages, and the 404 and 500 pages | 01, 02 | 3 h |
+| E11.9-18 Design QA, the re-audits and founder sign-off | 01–17 | 6 h |
+| **E11.9 total** | | **91 h** |
 
 ---
 

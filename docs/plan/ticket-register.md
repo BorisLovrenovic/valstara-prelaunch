@@ -4,7 +4,7 @@
 
 ## Rules
 
-1. **Rows are in execution order**, not ID order. E6-06 runs inside Epic E8, S-01 runs before E7, E11.5 ran in the order its founder authorisations set (plan, Epic E11.5), E11.6 and E11.7 run between GATE-7 and E12 (both founder-authorised 2026-11-17), E11.6-11a (test and CI tooling) runs between E11.6-11 and E11.6-12 (founder-authorised 2026-11-19), E11.7-11 runs after E11.7-14 (founder-authorised 2026-11-24, D-068), E11.7-16 runs after E11.7-15 (founder-authorised 2026-11-25), E11.8-07 runs after E12-07 because only it waits on the lawyer's review, P12 (founder-authorised 2026-11-25), E11.8 runs after E11.7 (founder-authorised 2026-11-24), E11.8-08 runs after E11.8-06 and before GATE-8 (founder-authorised 2026-11-25), with one gate, GATE-8, after E11.8 that audits E11.6, E11.7 and E11.8 together (founder-authorised 2026-11-17; E11.8 added 2026-11-24).
+1. **Rows are in execution order**, not ID order. E6-06 runs inside Epic E8, S-01 runs before E7, E11.5 ran in the order its founder authorisations set (plan, Epic E11.5), E11.6 and E11.7 run between GATE-7 and E12 (both founder-authorised 2026-11-17), E11.6-11a (test and CI tooling) runs between E11.6-11 and E11.6-12 (founder-authorised 2026-11-19), E11.7-11 runs after E11.7-14 (founder-authorised 2026-11-24, D-068), E11.7-16 runs after E11.7-15 (founder-authorised 2026-11-25), E11.8-07 runs after E12-07 because only it waits on the lawyer's review, P12 (founder-authorised 2026-11-25), E11.8 runs after E11.7 (founder-authorised 2026-11-24), E11.8-08 runs after E11.8-06 and before GATE-8 (founder-authorised 2026-11-25), with one gate, GATE-8, after E11.8 that audits E11.6, E11.7 and E11.8 together (founder-authorised 2026-11-17; E11.8 added 2026-11-24), and E11.9 runs after GATE-8 and before E12, with its own gate, GATE-9 (founder-authorised 2026-11-29).
 2. **Two kinds of row.** A ticket row's ID and Title match a `### <ID> — <Title>` heading in the plan exactly. A gate row (`GATE-<n>`) is a QA gate from plan §6; it audits every ticket row between the previous gate row and itself, and its Epic column is the `{EPICS}` value for `03-integrated-qa.md`.
 3. **Status** is `todo`, `done` or `removed`. **Mode** is `auto` (the orchestrator may run it, with the founder approving each step) or `manual` (the founder runs it; the orchestrator stops and says so).
 4. **Who changes a row:**
@@ -191,11 +191,30 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 169 | E11.8-06 | The waitlist at 13 and over, with an 18+ giveaway box | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | done | auto |
 | 170 | E11.8-08 | Perplexity Pro leaves the launch list | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | done | auto |
 | 171 | GATE-8 | QA gate 8 — E11.6 + E11.7 + E11.8 | E11.6 + E11.7 + E11.8 | done | auto |
-| 172 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
-| 173 | E12-02 | Deploy from GHCR against the real host, with the migration audit | Epic E12 — Production bring-up | todo | manual |
-| 174 | E12-03 | The timed rollback drill | Epic E12 — Production bring-up | todo | manual |
-| 175 | E12-04 | Backups to R2, and a restore proven from the remote | Epic E12 — Production bring-up | todo | manual |
-| 176 | E12-05 | Cloudflare: proxy, origin lock-down and Turnstile, with Web Analytics off | Epic E12 — Production bring-up | todo | manual |
-| 177 | E12-06 | Chaos drills and the capacity run on the real box | Epic E12 — Production bring-up | todo | manual |
-| 178 | E12-07 | Production readiness gate | Epic E12 — Production bring-up | todo | manual |
-| 179 | E11.8-07 | Apply the lawyer's review: privacy, terms and the age change | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | todo | auto |
+| 172 | E11.9-01 | Redesign foundations: the Taste Skill for every agent, the design source, the rules, the tokens and the shared components | Epic E11.9 — The redesign | todo | auto |
+| 173 | E11.9-02 | The site shell: the header with its products menu, and the midnight footer | Epic E11.9 — The redesign | todo | auto |
+| 174 | E11.9-03 | The hero: centred text, the signup form and the entrance | Epic E11.9 — The redesign | todo | auto |
+| 175 | E11.9-04 | The hero's product price cards | Epic E11.9 — The redesign | todo | auto |
+| 176 | E11.9-05 | Signup form states and the mobile sticky bar | Epic E11.9 — The redesign | todo | auto |
+| 177 | E11.9-06 | The products section in four groups | Epic E11.9 — The redesign | todo | auto |
+| 178 | E11.9-07 | The seller statement and its letters moment | Epic E11.9 — The redesign | todo | auto |
+| 179 | E11.9-08 | The Triple Guarantee band and its line reveal | Epic E11.9 — The redesign | todo | auto |
+| 180 | E11.9-09 | "How it works" with the arrow fill | Epic E11.9 — The redesign | todo | auto |
+| 181 | E11.9-10 | Rewards, each with its own picture | Epic E11.9 — The redesign | todo | auto |
+| 182 | E11.9-11 | Questions: ten answers, the support photo and the trust links | Epic E11.9 — The redesign | todo | auto |
+| 183 | E11.9-12 | Verification and the success page | Epic E11.9 — The redesign | todo | auto |
+| 184 | E11.9-13 | The member page and the leaderboard | Epic E11.9 — The redesign | todo | auto |
+| 185 | E11.9-14 | Trust, legal, rules and Trust Ledger pages | Epic E11.9 — The redesign | todo | auto |
+| 186 | E11.9-15 | Partner pages | Epic E11.9 — The redesign | todo | auto |
+| 187 | E11.9-16 | Price pages and the price index | Epic E11.9 — The redesign | todo | auto |
+| 188 | E11.9-17 | Task pages, and the 404 and 500 pages | Epic E11.9 — The redesign | todo | auto |
+| 189 | E11.9-18 | Design QA, the re-audits and founder sign-off | Epic E11.9 — The redesign | todo | auto |
+| 190 | GATE-9 | QA gate 9 — E11.9 | E11.9 | todo | auto |
+| 191 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
+| 192 | E12-02 | Deploy from GHCR against the real host, with the migration audit | Epic E12 — Production bring-up | todo | manual |
+| 193 | E12-03 | The timed rollback drill | Epic E12 — Production bring-up | todo | manual |
+| 194 | E12-04 | Backups to R2, and a restore proven from the remote | Epic E12 — Production bring-up | todo | manual |
+| 195 | E12-05 | Cloudflare: proxy, origin lock-down and Turnstile, with Web Analytics off | Epic E12 — Production bring-up | todo | manual |
+| 196 | E12-06 | Chaos drills and the capacity run on the real box | Epic E12 — Production bring-up | todo | manual |
+| 197 | E12-07 | Production readiness gate | Epic E12 — Production bring-up | todo | manual |
+| 198 | E11.8-07 | Apply the lawyer's review: privacy, terms and the age change | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | todo | auto |
