@@ -20,6 +20,13 @@ export interface Message {
   readonly html?: string;
 }
 
+/**
+ * A provider adapter throws this only when the provider certainly did not
+ * accept the message: the adapter refused it before the call, or the provider
+ * answered with a refusal (G8-2-I1). Any other error is an ambiguous outcome.
+ */
+export class EmailProviderRefusal extends Error {}
+
 export interface EmailProvider {
   readonly id: string;
   readonly sendingDomain: string;
@@ -103,6 +110,11 @@ export const maxDispatchBatch = 100;
 export const maxSendAttempts = 5;
 export const maxBackoffMs = 60 * 60 * 1000;
 export const initialBackoffMs = 60 * 1000;
+/**
+ * A retry of an envelope bound to an ambiguous outcome is due at least this
+ * long before the provider's replay window closes: two dispatch loop passes.
+ */
+export const replayRetryMarginMs = 2 * 60 * 1000;
 
 export function backoffMs(attempt: number): number {
   if (!Number.isInteger(attempt) || attempt < 1) {
@@ -456,16 +468,28 @@ export function createEmailService(
           headers: outgoing.headers,
           idempotencyKey: row.business_key,
         });
-      } catch {
+      } catch (error) {
         const after = dependencies.clock();
-        if (replayWindow === 0)
+        // Only the attempt that wrote the marker can release it. An earlier
+        // ambiguous attempt under the same key keeps the envelope bound.
+        const refused =
+          error instanceof EmailProviderRefusal && reservation.created;
+        if (replayWindow === 0 && !refused)
           return failSend(repo, row, 'provider_outcome_uncertain', true);
         if (row.attempts + 1 >= maxSendAttempts)
           return failSend(repo, row, 'provider_unavailable', true);
+        const backoff = after.getTime() + backoffMs(row.attempts + 1);
+        if (refused) {
+          await repo.markRefused(row.id, after, new Date(backoff));
+          return 'retried';
+        }
+        // Keep every retry of a bound envelope inside the replay window.
+        const latest =
+          reservation.startedAt.getTime() + replayWindow - replayRetryMarginMs;
         await repo.markDeferred(
           row.id,
           after,
-          new Date(after.getTime() + backoffMs(row.attempts + 1)),
+          new Date(Math.max(after.getTime(), Math.min(backoff, latest))),
           'provider_unavailable',
         );
         return 'retried';

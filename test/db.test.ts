@@ -312,6 +312,7 @@ test('migrations run once, record checksums, and reproduce the initial schema wi
       '0075-require-waitlist-admission-policy.sql',
       '0076-email-submission-boundary.sql',
       '0077-partner-form-intake.sql',
+      '0078-email-submission-release.sql',
     ]);
     assert.deepEqual(repeatedRun, []);
     assert.deepEqual(
@@ -394,6 +395,7 @@ test('migrations run once, record checksums, and reproduce the initial schema wi
         '0075-require-waitlist-admission-policy.sql',
         '0076-email-submission-boundary.sql',
         '0077-partner-form-intake.sql',
+        '0078-email-submission-release.sql',
       ],
     );
     assert.deepEqual(giveawayRulesVersionColumn, {
@@ -551,7 +553,7 @@ test('the migration runner is idempotent across a seeded range of repeat counts'
           100,
         );
 
-        assert.equal(appliedCount, 77);
+        assert.equal(appliedCount, 78);
         assert.deepEqual(
           ledger.map((row) => row.filename),
           [
@@ -632,6 +634,7 @@ test('the migration runner is idempotent across a seeded range of repeat counts'
             '0075-require-waitlist-admission-policy.sql',
             '0076-email-submission-boundary.sql',
             '0077-partner-form-intake.sql',
+            '0078-email-submission-release.sql',
           ],
         );
       } finally {

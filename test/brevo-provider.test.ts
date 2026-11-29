@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createBrevoProvider } from '../src/server/email/providers/brevo.ts';
+import { EmailProviderRefusal } from '../src/server/email/service.ts';
 
 const message = {
   from: 'Valstara <hello@mail.valstara.com>',
@@ -128,8 +129,23 @@ test('Brevo failures expose only fixed codes, never vendor bodies or the API key
     provider.send({ message, idempotencyKey: 'weekly:1', headers }),
     (error) => {
       assert.equal((error as Error).message, 'brevo_send_rejected');
+      // A 5xx leaves acceptance unknown (G8-2-I1).
+      assert.ok(!(error instanceof EmailProviderRefusal));
       return true;
     },
+  );
+  for (const status of [400, 401, 429])
+    await assert.rejects(
+      createBrevoProvider('test-secret', 'mail.valstara.com', 42, {
+        fetch: async () => Response.json({ code: 'other' }, { status }),
+      }).send({ message, idempotencyKey: 'weekly:1', headers }),
+      (error) => error instanceof EmailProviderRefusal,
+    );
+  await assert.rejects(
+    createBrevoProvider('test-secret', 'mail.valstara.com', 42, {
+      fetch: async () => Response.json({}, { status: 409 }),
+    }).send({ message, idempotencyKey: 'weekly:1', headers }),
+    (error) => !(error instanceof EmailProviderRefusal),
   );
   await assert.rejects(
     provider.upsertContact('person@example.test', 'person@example.test'),

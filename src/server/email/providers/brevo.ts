@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import type { EmailProvider } from '../service.ts';
+import { EmailProviderRefusal, type EmailProvider } from '../service.ts';
 
 export interface BrevoContactProvider extends EmailProvider {
   upsertContact(emailNormalised: string, email: string): Promise<void>;
@@ -129,15 +129,15 @@ export function createBrevoProvider(
     async send({ message, idempotencyKey, headers }) {
       const from = sender(message.from);
       if (from?.email.split('@')[1]?.toLowerCase() !== sendingDomain)
-        throw new Error('brevo_sender_domain_invalid');
+        throw new EmailProviderRefusal('brevo_sender_domain_invalid');
       if (
         message.html === undefined ||
         message.html.trim() === '' ||
         message.text.trim() === ''
       )
-        throw new Error('brevo_body_missing');
+        throw new EmailProviderRefusal('brevo_body_missing');
       if (idempotencyKey === '')
-        throw new Error('brevo_idempotency_key_invalid');
+        throw new EmailProviderRefusal('brevo_idempotency_key_invalid');
       const providerKey = stableIdempotencyKey(idempotencyKey);
       const response = await call('/smtp/email', 'POST', {
         sender: from,
@@ -164,6 +164,14 @@ export function createBrevoProvider(
           errorBody.code === 'duplicate_parameter'
         )
           return { providerMessageId: `brevo-duplicate:${providerKey}` };
+        // A 4xx other than 409 refused the request; a 5xx leaves acceptance
+        // unknown.
+        if (
+          response.status >= 400 &&
+          response.status < 500 &&
+          response.status !== 409
+        )
+          throw new EmailProviderRefusal('brevo_send_rejected');
         throw new Error('brevo_send_rejected');
       }
       let body: unknown;

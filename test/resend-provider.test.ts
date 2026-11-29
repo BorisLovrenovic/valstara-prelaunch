@@ -10,6 +10,7 @@ import {
   domainAuthenticationHealth,
 } from '../src/server/email/domain-authentication.ts';
 import { createResendProvider } from '../src/server/email/providers/resend.ts';
+import { EmailProviderRefusal } from '../src/server/email/service.ts';
 import { createTransactionalTemplateData } from '../src/server/email/transactional-template-data.ts';
 import {
   createResendDispatcher,
@@ -136,8 +137,54 @@ test('Resend provider sanitizes vendor failures without leaking the key or respo
     }),
     (error) => {
       assert.equal((error as Error).message, 'resend_send_rejected');
+      assert.ok(error instanceof EmailProviderRefusal);
       return true;
     },
+  );
+});
+
+test('Resend marks only a definite refusal, never a 409, a 5xx or a network error (G8-2-I1)', async () => {
+  const input = {
+    message: {
+      from: 'hello@send.valstara.com',
+      to: 'subscriber@example.test',
+      subject: 'Verify',
+      text: 'Verify',
+    },
+    idempotencyKey: 'verify:refusal',
+    headers: {},
+  };
+  const outcome = async (fetch: typeof globalThis.fetch) => {
+    try {
+      await createResendProvider('secret-test-key', sendingDomain, {
+        fetch,
+      }).send(input);
+    } catch (error) {
+      return error instanceof EmailProviderRefusal;
+    }
+    throw new Error('expected a failure');
+  };
+  for (const status of [400, 422, 429])
+    assert.equal(
+      await outcome(async () => Response.json({}, { status })),
+      true,
+      `status ${status}`,
+    );
+  for (const status of [409, 500, 503])
+    assert.equal(
+      await outcome(async () => Response.json({}, { status })),
+      false,
+      `status ${status}`,
+    );
+  assert.equal(
+    await outcome(async () => {
+      throw new Error('network');
+    }),
+    false,
+  );
+  assert.equal(
+    await outcome(async () => Response.json({ message: 'no id' })),
+    false,
   );
 });
 

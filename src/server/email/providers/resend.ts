@@ -1,4 +1,4 @@
-import type { EmailProvider } from '../service.ts';
+import { EmailProviderRefusal, type EmailProvider } from '../service.ts';
 
 export interface ResendProviderDependencies {
   readonly fetch?: typeof globalThis.fetch;
@@ -34,10 +34,10 @@ export function createResendProvider(
         from === null ||
         from.split('@')[1]?.toLowerCase() !== sendingDomain
       ) {
-        throw new Error('resend_sender_domain_invalid');
+        throw new EmailProviderRefusal('resend_sender_domain_invalid');
       }
       if (idempotencyKey.length < 1 || idempotencyKey.length > 256) {
-        throw new Error('resend_idempotency_key_invalid');
+        throw new EmailProviderRefusal('resend_idempotency_key_invalid');
       }
       let response: Response;
       try {
@@ -61,7 +61,17 @@ export function createResendProvider(
       } catch {
         throw new Error('resend_send_unavailable');
       }
-      if (!response.ok) throw new Error('resend_send_rejected');
+      if (!response.ok) {
+        // A 4xx other than 409 refused the request. A 409 may mean the key
+        // was accepted earlier, and a 5xx leaves acceptance unknown.
+        if (
+          response.status >= 400 &&
+          response.status < 500 &&
+          response.status !== 409
+        )
+          throw new EmailProviderRefusal('resend_send_rejected');
+        throw new Error('resend_send_rejected');
+      }
       let body: unknown;
       try {
         body = await response.json();
