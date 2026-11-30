@@ -837,12 +837,15 @@ const fallbackImage = socialFallbackImageUrl(
       display: none;
     }
 
+    .site-menu--mobile:popover-open {
+      display: none;
+    }
+
     .site-nav {
       display: block;
     }
 
-    /* Keep the one theme control in the header row when the mobile menu
-       stops being a popover, including on a resize while it is open. */
+    /* Once closed, the compact panel leaves the theme control in the row. */
     .site-menu--mobile,
     .site-mobile-menu__content {
       display: contents;
@@ -872,6 +875,33 @@ const fallbackImage = socialFallbackImageUrl(
 
     .footer-links a {
       padding-block: var(--space-0-75);
+    }
+  }
+
+  @supports not selector(:interest-source) {
+    @media (min-width: 64rem) {
+      /* Native activation popovers stay open on same-page navigation. Cap
+         the panel at the space reserved above fragment destinations. */
+      :global(html:has(.site-menu--products:popover-open)) {
+        --site-products-menu-space: min(
+          calc(var(--space-10) * 3),
+          max(
+            var(--tap-min),
+            calc(100dvh - var(--site-header-height) - var(--tap-min) * 2)
+          )
+        );
+      }
+
+      :global(
+        html:has(.site-menu--products:popover-open)
+          :is(#products, .products__group)
+      ) {
+        scroll-margin-block-start: var(--site-products-menu-space);
+      }
+
+      .site-menu--products:popover-open {
+        max-block-size: var(--site-products-menu-space);
+      }
     }
   }
 

@@ -662,6 +662,34 @@ test('the Products activation fallback toggles and light-dismisses with JavaScri
     await menu.waitFor({ state: 'hidden' });
     await link.click();
     assert.equal(new URL(page.url()).hash, '#products');
+    for (const [href, label] of products) {
+      await page.goto(browserOrigin);
+      await trigger.press('Enter');
+      await menu.waitFor();
+      await menu.locator(`a[href="${href}"]`).press('Enter');
+      assert.equal(new URL(page.url()).hash, href.slice(1));
+      const heading = page
+        .locator(href.slice(1))
+        .getByRole('heading', { name: label });
+      assert.equal(
+        await heading.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          const header = element.ownerDocument.querySelector('.site-header');
+          return (
+            box.top >= header.getBoundingClientRect().bottom &&
+            box.bottom <= globalThis.innerHeight &&
+            element.contains(
+              element.ownerDocument.elementFromPoint(
+                box.left + box.width / 2,
+                box.top + box.height / 2,
+              ),
+            )
+          );
+        }),
+        true,
+        `${href}: the destination heading is visible below the fixed shell`,
+      );
+    }
     await assertProductDestinations(page, () => trigger.click(), menu);
   } finally {
     await fallbackBrowser.close();
@@ -729,6 +757,57 @@ test('the mobile Products rows link to all four destinations with JavaScript off
     } finally {
       await context.close();
     }
+  }
+});
+
+test('resizing an open compact menu keeps the theme toggle inside the desktop header', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    colorScheme: 'light',
+    reducedMotion: 'reduce',
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto(browserOrigin);
+    const header = page.getByRole('banner');
+    const menu = header.locator('#site-mobile-menu');
+    const theme = header.locator('valstara-theme-toggle button');
+    await page.waitForFunction(
+      () =>
+        globalThis.customElements.get('valstara-theme-toggle') !== undefined,
+    );
+    await header
+      .getByRole('button', { name: 'Menu', exact: true })
+      .press('Enter');
+    await menu.waitFor();
+    assert.equal(
+      await menu.evaluate((element) => element.matches(':popover-open')),
+      true,
+    );
+
+    await page.setViewportSize({ width: 1024, height: 844 });
+    await page.waitForFunction(
+      () => {
+        const header = globalThis.document.querySelector('.site-header');
+        const theme = header.querySelector('valstara-theme-toggle button');
+        const box = theme.getBoundingClientRect();
+        return (
+          box.height > 0 &&
+          box.top >= header.getBoundingClientRect().top &&
+          box.bottom <= header.getBoundingClientRect().bottom
+        );
+      },
+      null,
+      { timeout: 3000 },
+    );
+    assert.equal(
+      await menu.evaluate((element) => element.matches(':popover-open')),
+      false,
+    );
+    await theme.press('Space');
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  } finally {
+    await context.close();
   }
 });
 

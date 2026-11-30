@@ -312,6 +312,39 @@ test('header Join retains the signup email focus from below the hero', async () 
     const header = await page.getByRole('banner').boundingBox();
     assert.ok(field.y > header.height);
     assert.ok(field.y + field.height <= page.viewportSize().height);
+
+    await page.setViewportSize({ width: 390, height: 640 });
+    await page.goto(browserOrigin);
+    await page.evaluate(() =>
+      globalThis.customElements.whenDefined('valstara-signup-form'),
+    );
+    await page.locator('#products').scrollIntoViewIfNeeded();
+    await page
+      .getByRole('button', { name: 'Menu', exact: true })
+      .press('Enter');
+    const openMenu = page.locator('#site-mobile-menu:popover-open');
+    await openMenu.waitFor();
+    const join = page.locator('header a[href="#join"]');
+    // Walk the compact menu's links and theme toggle to reach Join by Tab.
+    for (let stop = 0; stop < 11; stop += 1) {
+      await page.keyboard.press('Tab');
+    }
+    assert.equal(
+      await join.evaluate((link) => link.matches(':focus-visible')),
+      true,
+    );
+    assert.equal(await openMenu.count(), 1);
+    await page.keyboard.press('Enter');
+    const focusedEmail = page.locator('#signup-email:focus-visible');
+    await focusedEmail.waitFor();
+    const compactField = await focusedEmail.boundingBox();
+    const compactHeader = await page.getByRole('banner').boundingBox();
+    assert.ok(compactField.y > compactHeader.height);
+    assert.ok(
+      compactField.y + compactField.height <= page.viewportSize().height,
+      `the focused email fits in the compact viewport: y=${compactField.y}, height=${compactField.height}`,
+    );
+    assert.equal(await openMenu.count(), 0);
   } finally {
     await context.close();
   }
