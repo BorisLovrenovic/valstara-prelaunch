@@ -358,7 +358,8 @@ const fallbackImage = socialFallbackImageUrl(
 
   :global(html:has(.site-header)) {
     --site-header-height: var(--header-height);
-    scroll-padding-block-start: var(--site-header-height);
+    --site-navigation-offset: var(--site-header-height);
+    scroll-padding-block-start: var(--site-navigation-offset);
   }
 
   .site-header,
@@ -371,7 +372,7 @@ const fallbackImage = socialFallbackImageUrl(
   .skip-link {
     position: fixed;
     inset-block-start: calc(var(--space-6) * -2);
-    inset-inline-start: var(--space-3);
+    inset-inline-start: var(--gutter);
     z-index: var(--layer-skip);
     padding: var(--space-1-5) var(--space-2);
     color: var(--ink);
@@ -658,7 +659,7 @@ const fallbackImage = socialFallbackImageUrl(
   }
 
   .site-main {
-    margin-block-start: var(--site-header-height);
+    margin-block-start: var(--site-navigation-offset);
     padding-inline: var(--space-3);
     padding-block-start: var(--space-4);
   }
@@ -806,6 +807,27 @@ const fallbackImage = socialFallbackImageUrl(
 
     .site-footer__lines {
       margin-block-start: var(--space-6);
+    }
+  }
+
+  @media (width < 64rem) {
+    /* A non-modal popover permits Tab into the page while it is open. Reserve
+       space for its rows, and keep a portion of short viewports for the page. */
+    :global(html:has(.site-menu--mobile:popover-open)) {
+      --site-mobile-menu-space: min(
+        calc(var(--tap-min) * 10 + var(--space-10)),
+        max(
+          var(--tap-min),
+          calc(100dvh - var(--site-header-height) - var(--tap-min) * 2)
+        )
+      );
+      --site-navigation-offset: calc(
+        var(--site-header-height) + var(--site-mobile-menu-space)
+      );
+    }
+
+    .site-menu--mobile:popover-open {
+      max-block-size: var(--site-mobile-menu-space);
     }
   }
 

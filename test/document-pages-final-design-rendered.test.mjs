@@ -735,7 +735,7 @@ test('contents links scroll smoothly to the heading anchors already in the conte
         `${label} link motion`,
       );
       // Clicking scrolls through intermediate positions, then rests with
-      // the heading 24px below the viewport top (its scroll margin).
+      // the heading 24px below the fixed header (scroll padding plus margin).
       const positions = await page.evaluate(
         (target) =>
           new Promise((resolve) => {
@@ -756,7 +756,11 @@ test('contents links scroll smoothly to the heading anchors already in the conte
       const landed = await page.evaluate((target) => {
         const heading = globalThis.document.getElementById(target);
         return {
-          top: heading.getBoundingClientRect().top,
+          gap:
+            heading.getBoundingClientRect().top -
+            globalThis.document
+              .querySelector('.site-header')
+              .getBoundingClientRect().bottom,
           tag: heading.tagName,
           inArticle: Boolean(heading.closest('article.document__prose')),
           hash: globalThis.location.hash,
@@ -766,7 +770,10 @@ test('contents links scroll smoothly to the heading anchors already in the conte
       assert.equal(landed.tag, 'H2', label);
       assert.ok(landed.inArticle, `${label} anchor in the content`);
       assert.equal(landed.hash, `#${id}`, label);
-      assert.ok(near(landed.top, 24), `${label} heading top ${landed.top}`);
+      assert.ok(
+        near(landed.gap, 24),
+        `${label} gap below the header ${landed.gap}`,
+      );
       const between = new Set(
         positions.filter((y) => y > 0 && y < landed.y - tolerance),
       );

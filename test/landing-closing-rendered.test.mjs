@@ -862,6 +862,7 @@ test('each trust card is one link with a visible focus state, lifts 2px with its
         assert.equal(focused.outline, `solid 2px ${tokens.coral}`, where);
         assert.equal(focused.offset, '2px', where);
         await page.evaluate(() => globalThis.document.activeElement.blur());
+        await scrollSettled(page);
         await page.mouse.move(0, 0);
         await page.waitForTimeout(250);
         const lift = () =>
@@ -880,6 +881,9 @@ test('each trust card is one link with a visible focus state, lifts 2px with its
           { shadow: tokens.card, y: 0, arrowX: 0 },
           where,
         );
+        // Let the fixed-header scroll offset settle before measuring hover.
+        await card.scrollIntoViewIfNeeded();
+        await scrollSettled(page);
         await card.hover();
         await page.waitForTimeout(250);
         assert.deepEqual(
@@ -1550,12 +1554,40 @@ test('the sticky bar still hides when the footer comes into view, and shows over
     page.evaluate(() =>
       globalThis.document.querySelector('[data-dock]').checkVisibility(),
     );
-  await scrollToTop(page, '#faq', 0.3);
+  await scrollToTop(page, '#faq', 0.85);
+  const { faqTop, faqBottom, formBottom, footerTop, height } =
+    await page.evaluate(() => {
+      const faq = globalThis.document
+        .querySelector('#faq')
+        .getBoundingClientRect();
+      return {
+        faqTop: faq.top,
+        faqBottom: faq.bottom,
+        formBottom: globalThis.document
+          .querySelector('#join form')
+          .getBoundingClientRect().bottom,
+        footerTop: globalThis.document
+          .querySelector('.site-footer')
+          .getBoundingClientRect().top,
+        height: globalThis.innerHeight,
+      };
+    });
+  assert.ok(faqTop < height && faqBottom > 0, 'the FAQ is in view');
+  assert.ok(formBottom <= 0, 'the hero form is above the viewport');
+  assert.ok(footerTop >= height, 'the footer has yet to enter the viewport');
   await page.waitForFunction(() =>
     globalThis.document.querySelector('[data-dock]').checkVisibility(),
   );
   assert.equal(await dockShown(), true, 'shown over the FAQ');
   await scrollToEnd(page);
+  assert.equal(
+    await page.locator('.site-footer').evaluate((footer) => {
+      const box = footer.getBoundingClientRect();
+      return box.top < globalThis.innerHeight && box.bottom > 0;
+    }),
+    true,
+    'the footer is in view at the end of the page',
+  );
   await page.waitForFunction(
     () => !globalThis.document.querySelector('[data-dock]').checkVisibility(),
   );

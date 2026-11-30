@@ -844,6 +844,27 @@ test('tab order follows the visual reading order with no focus trap', async () =
 
   const layout = await focusLayout(page, focusableSelector);
   assert.ok(layout.length >= 4, 'the page has the expected focusable controls');
+  const products = page.locator('a[interestfor="site-products-menu"]');
+  const menu = page.locator('#site-products-menu');
+  const cards = '#site-products-menu .site-products-menu__card';
+  const groupLinks = [
+    '/#ai',
+    '/#streaming',
+    '/#creative',
+    '/#microsoft-security',
+  ];
+  assert.equal(
+    await page.evaluate(() =>
+      globalThis.CSS.supports('selector(:interest-source)'),
+    ),
+    true,
+    'the keyboard journey uses native interest invokers',
+  );
+  assert.equal(
+    await menu.isVisible(),
+    false,
+    'the Products menu starts closed',
+  );
 
   // Given no positive tabindex, tab order equals DOM order, so proving DOM
   // order equals the visual reading order proves tab order matches it.
@@ -856,6 +877,7 @@ test('tab order follows the visual reading order with no focus trap', async () =
   // Walk the whole page by keyboard and record the order focus actually visits.
   await page.evaluate(() => globalThis.document.body.focus());
   const visited = [];
+  let productsStep = -2;
   for (let step = 0; step < layout.length; step += 1) {
     await page.keyboard.press('Tab');
     visited.push(
@@ -863,7 +885,39 @@ test('tab order follows the visual reading order with no focus trap', async () =
         globalThis.document.activeElement?.getAttribute('data-a11y-order'),
       ),
     );
+    if (
+      await products.evaluate(
+        (link) => link === link.ownerDocument.activeElement,
+      )
+    ) {
+      await menu.waitFor({ state: 'visible' });
+      const cardLayout = await focusLayout(page, cards);
+      assert.equal(cardLayout.length, groupLinks.length);
+      assert.deepEqual(visualReadingOrder(cardLayout), [0, 1, 2, 3]);
+      for (const href of groupLinks) {
+        await page.keyboard.press('Tab');
+        const focused = page.locator(':focus');
+        assert.equal(await focused.getAttribute('href'), href);
+        assert.equal(
+          await focused.evaluate((link) =>
+            Boolean(link.closest('#site-products-menu:popover-open')),
+          ),
+          true,
+        );
+      }
+      productsStep = step;
+    } else if (step === productsStep + 1) {
+      assert.equal(
+        await page.locator(':focus').getAttribute('href'),
+        '#guarantee',
+      );
+      await menu.waitFor({ state: 'hidden' });
+    }
   }
+  assert.ok(
+    productsStep >= 0,
+    'the keyboard walk reaches Products and its four cards',
+  );
   assert.deepEqual(
     visited,
     layout.map((_, index) => String(index)),

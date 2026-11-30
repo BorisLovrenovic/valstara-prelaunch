@@ -602,7 +602,16 @@ test('native Products interest opens after its pointer delay and retains keyboar
     );
     await link.press('Enter');
     assert.equal(new URL(page.url()).hash, '#products');
-    await assertProductDestinations(page, () => link.hover(), menu);
+    await assertProductDestinations(
+      page,
+      async () => {
+        // Start each hover outside the fixed header, including after navigation.
+        await page.mouse.move(0, 0);
+        await link.hover();
+        await menu.waitFor();
+      },
+      menu,
+    );
   } finally {
     await context.close();
   }
@@ -696,6 +705,25 @@ test('the mobile Products rows link to all four destinations with JavaScript off
       assert.equal(
         await trigger.evaluate((element) => element.matches(':focus-visible')),
         true,
+      );
+      await trigger.press('Enter');
+      for (let stop = 0; stop < 11; stop += 1) {
+        await page.keyboard.press('Tab');
+      }
+      await menu.waitFor();
+      assert.equal(
+        await page.locator('#signup-email').evaluate((field) => {
+          const box = field.getBoundingClientRect();
+          return (
+            field.matches(':focus-visible') &&
+            field.ownerDocument.elementFromPoint(
+              box.left + box.width / 2,
+              box.top + box.height / 2,
+            ) === field
+          );
+        }),
+        true,
+        `${width}: tabbing out of the open menu leaves the signup field visible`,
       );
       await assertProductDestinations(page, () => trigger.press('Enter'), menu);
     } finally {
