@@ -48,6 +48,13 @@ And decide whether the founder **must** answer it (`needs_founder`):
   - anything that could not be undone in production (a send, a deploy, a deletion).
 - **`needs_founder: false`** when your confidence is **high** and the subject is none of those. That includes interpreting the design canvas, settling something the ticket left open, clarifying scope within the ticket, and a named test rewrite the documents justify. These are accepted automatically.
 
+And mark, separately, whether the question **is one of those founder-only subjects** (`founder_only`):
+
+- **`founder_only: true`** when the subject is on the list above, whatever your confidence;
+- **`founder_only: false`** for every other question, including a medium- or low-confidence one.
+
+`founder_only` is about the subject only; `needs_founder` also carries your confidence. A medium-confidence question on an ordinary subject is `needs_founder: true`, `founder_only: false`. When the founder runs the orchestrator on autopilot, your recommendation on every question with `founder_only: false` is accepted without asking, so give exactly one clear recommendation on each, and mark `founder_only: true` whenever you are unsure whether the subject is on the list.
+
 ## Step 1 — Read, in this order
 
 1. `AGENTS.md`, in full.
@@ -92,10 +99,29 @@ Pick **one** option per question. Give:
 
 - the **rationale** in two to four sentences, tied to the documents, not to taste;
 - your **confidence** — high, medium or low — and **what would change your mind**;
-- **`needs_founder`**, by the rules above;
-- **how it is recorded** (Step 6): whether the plan changes, the exact text, the docs the next session must update, and the note the next session receives.
+- **`needs_founder`** and **`founder_only`**, by the rules above;
+- **how it is recorded** (Step 6): whether the plan changes, the exact text, the docs the next session must update, and the note the next session receives;
+- for every question that goes to the founder (`needs_founder: true` or `founder_only: true`), **a brief for the founder** (below). For the others, `brief` is `null`.
 
 Where questions depend on each other, say so and recommend them as a set.
+
+### The brief for the founder
+
+The founder answers on a phone, often away from the desk, without opening the ticket, the plan or the code. The brief is all they read, so it must stand on its own. Write it for a smart business owner who is not a developer and has not looked at this ticket.
+
+- **`context`** — two to four sentences: which part of the site or the business this is about, what this ticket is building there, and why a choice is needed now. Say what the thing is for in real life, not how it is built.
+- **`question`** — the decision in one sentence, asked the way you would ask a person: "Which partners should go into the list you email from Brevo?", not "Which rows and columns does the export hold?".
+- **`options`** — for each option, one or two sentences on what happens in practice if the founder picks it, with **a concrete example**: what a visitor, a partner or the founder would see, receive or be able to do, and the cost or risk in everyday terms.
+- **`recommendation`** — why you recommend your option, in one or two plain sentences, and what the founder gives up by taking it.
+
+Rules: everyday words; no file paths, code, table or column names, ticket, ADR or decision numbers; no abbreviation without saying what it means ("Brevo, the email tool"); name things by what they do ("the private page where a partner sees their stats"). Keep the whole brief under about 900 characters per question.
+
+For example, instead of "What rows and columns does the quarterly Brevo partner export hold? A: every partner past unconfirmed, 15 columns, no EXT_ID", write:
+
+- context: "Every three months you upload your partners into Brevo, the email tool, so you can email them. This ticket builds the file you upload. The plan does not say which partners go into it or which details about each one, and that decides who gets your emails and what personal data ends up in Brevo."
+- question: "Which partners, and which details about them, should go into the file you upload to Brevo?"
+- options: A — "Everyone who ever applied. A person you turned down in March would still be on your Brevo list in June and could get your partner newsletter, even after their data should have been deleted." D — "Only partners you signed, with a reference number, so deleting someone here also deletes them in Brevo. A person you turned down never reaches Brevo."
+- recommendation: "D: you only email people you work with, and a deletion request is handled everywhere at once. You give up emailing turned-down applicants, which you should not do anyway."
 
 ## Step 5 — Write the output
 
@@ -155,8 +181,9 @@ When every question is accepted, and the decision changes the plan:
 The orchestrator resumes this session for each answer, so you keep your context. Each line of a message starts with one of these headers and names the question or questions it is about; one message may carry several lines (for example when the founder taps "Accept all recommended"):
 
 - **`FOUNDER REPLY (Q<n>): <text>`** — the founder asks, objects or adds information. Answer directly and briefly. If it changes your recommendation, say so and give the revised option. End with the result block (`"mode": "reply"`).
+- Whenever a reply changes a question or your recommendation, update its `brief` in the result block to match: the founder's phone shows the brief, not your report.
 - **`EXPLAIN SIMPLY (Q<n>)`** — explain the question and your recommendation for someone with no technical background: at most 200 words, no jargon, no file names, and one everyday example that maps onto the situation (a shop, a kitchen, a letterbox, a queue). Then the options again, one plain sentence each. End with the result block (`"mode": "explain"`).
-- **`ACCEPT RECOMMENDED (Q<n>, Q<m>, …)`** — sent by the orchestrator, not the founder, for questions you marked `needs_founder: false`: the founder's standing rule accepts your recommendation. Mark each accepted with your recommended option. When **every** question in this decision is accepted or withdrawn, record per Step 6 and end with `"mode": "record"`; until then, `"mode": "reply"`.
+- **`ACCEPT RECOMMENDED (Q<n>, Q<m>, …)`** — sent by the orchestrator, not the founder, for questions you marked `needs_founder: false` (the founder's standing rule), or, when the founder runs on autopilot, for questions you marked `founder_only: false`, whatever your confidence: the founder accepts your recommendation. Mark each accepted with your recommended option. When **every** question in this decision is accepted or withdrawn, record per Step 6 and end with `"mode": "record"`; until then, `"mode": "reply"`.
 - **`FOUNDER ACCEPTED (Q<n>): <option ID, or the founder's own wording>`** — mark it accepted. When **every** question in this decision is accepted or withdrawn, record per Step 6 and end with the result block (`"mode": "record"`). Until then, confirm and wait (`"mode": "reply"`).
 - **`FOUNDER REJECTED (Q<n>): <reason>`** — take the reason seriously. Offer a revised recommendation, or explain plainly why the remaining options are worse. End with the result block (`"mode": "reply"`).
 
@@ -188,6 +215,13 @@ End **every** output with this block, and nothing after it. It is read by a prog
       "recommendation": "A",
       "confidence": "high | medium | low",
       "needs_founder": true,
+      "founder_only": false,
+      "brief": {
+        "context": "<two to four plain sentences: what part of the site or business, what is being built, why a choice is needed now>",
+        "question": "<the decision in one plain sentence>",
+        "options": [{ "id": "A", "plain": "<what happens in practice, with a concrete example>" }],
+        "recommendation": "<why, and what the founder gives up, in plain words>"
+      },
       "status": "open | accepted | rejected | withdrawn",
       "accepted": null
     }
