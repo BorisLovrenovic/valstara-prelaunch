@@ -374,7 +374,10 @@ test('Products uses the redesign grid at every width in both themes', async () =
                   tileBox.bottom <= panelBox.bottom &&
                   logo.left >= tileBox.left &&
                   logo.right <= tileBox.right &&
-                  logo.height === 20
+                  logo.top >= tileBox.top &&
+                  logo.bottom <= tileBox.bottom &&
+                  logo.width > 0 &&
+                  logo.height > 0
                 );
               }),
               tileShadows: [...panel.querySelectorAll('li')].map(

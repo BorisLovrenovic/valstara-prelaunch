@@ -176,9 +176,32 @@ const groups = landingGroups.map((group) => ({
   .products__chip img {
     display: block;
     inline-size: auto;
-    block-size: var(--space-2-5);
+    block-size: calc(var(--space-2-5) * var(--logo-scale, 1));
     max-inline-size: 100%;
     object-fit: contain;
+  }
+
+  /* Scale the full SVG box to bring padded artwork to the 20px target. */
+  .products__chip img[src$='/lovable.svg'],
+  .products__chip img[src$='/norton.svg'] {
+    --logo-scale: 1.04;
+  }
+
+  .products__chip img[src$='/n8n.svg'],
+  .products__chip img[src$='/spotify.svg'] {
+    --logo-scale: 1.66;
+  }
+
+  .products__chip img[src$='/discord.svg'] {
+    --logo-scale: 1.29;
+  }
+
+  .products__chip img[src$='/duolingo.svg'] {
+    --logo-scale: 1.1;
+  }
+
+  .products__chip img[src$='/kaspersky.svg'] {
+    --logo-scale: 1.11;
   }
 
   @media (min-width: 64rem) {

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import test, { after, before } from 'node:test';
 import { chromium } from 'playwright';
 import axe from 'axe-core';
+import sharp from 'sharp';
 import providers from '../src/content/provider-showcase.json' with { type: 'json' };
 import { readFile } from 'node:fs/promises';
 import { svgIntrinsicSize } from '../src/components/provider-banner.ts';
@@ -115,8 +116,42 @@ after(async () => {
   await server?.stop();
 });
 
+async function paintedLogoHeight(image, deviceScaleFactor) {
+  const background = await image.evaluate((element) =>
+    getComputedStyle(element.parentElement)
+      .backgroundColor.match(/\d+/gu)
+      .map(Number),
+  );
+  const { data, info } = await sharp(await image.screenshot())
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let top = info.height;
+  let bottom = -1;
+  for (let y = 0; y < info.height; y += 1) {
+    for (let x = 0; x < info.width; x += 1) {
+      const offset = (y * info.width + x) * info.channels;
+      // Ignore faint antialiasing at the edges of the painted mark.
+      if (
+        background.some(
+          (channel, index) => Math.abs(data[offset + index] - channel) >= 32,
+        )
+      ) {
+        top = Math.min(top, y);
+        bottom = y;
+        break;
+      }
+    }
+  }
+  return bottom < top ? 0 : (bottom - top + 1) / deviceScaleFactor;
+}
+
 test('Products renders only the approved same-origin assets with intrinsic dimensions', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const deviceScaleFactor = 2;
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor,
+  });
   const requests = [];
   page.on('request', (request) => requests.push(request.url()));
   await page.goto(origin);
@@ -175,10 +210,16 @@ test('Products renders only the approved same-origin assets with intrinsic dimen
       assert.equal(rendered.naturalWidth, size.width, name);
       assert.equal(rendered.naturalHeight, size.height, name);
       assert.equal(rendered.fit, 'contain', name);
-      assert.equal(rendered.height, 20, name);
       assert.ok(
-        Math.abs(rendered.width - (20 * size.width) / size.height) < 0.05,
+        Math.abs(
+          rendered.width - (rendered.height * size.width) / size.height,
+        ) < 0.05,
         name,
+      );
+      const paintedHeight = await paintedLogoHeight(image, deviceScaleFactor);
+      assert.ok(
+        Math.abs(paintedHeight - 20) <= 1,
+        `${name} paints ${paintedHeight}px, expected 20px ±1px`,
       );
       images.push(provider.logo);
     }
