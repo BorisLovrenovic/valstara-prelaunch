@@ -299,22 +299,22 @@ function assertNoIssues(issues) {
 // The design widths below 48rem, where a link must be a --tap-min target.
 const narrowWidths = designWidths.filter((width) => width < 768);
 
-// Finding L2, D-040 item 3 (docs/testing/e11-6-price-pages-audit.md): every
-// link in a price page's own content (the signup form's links are the
+// Finding L2, D-040 item 3 and D-097 (docs/testing/e11-6-price-pages-audit.md):
+// Every link in a price page's own content (the signup form's links are the
 // island's) is the site's text link (src/components/text-link.astro): ink at
-// 500 weight with the 2px coral underline offset 3px. Below 48rem it is at
-// least 44px tall, and a link in a table cell fills its cell, so every point
-// of the cell is the link. The ink and coral are read from the page's own
-// tokens in each theme.
+// 500 weight with the resting 2px ink-600 underline offset 3px. Below 48rem
+// it is at least 44px tall, and a link in a table cell fills its cell, so
+// every point of the cell is the link. The text and underline colours are
+// resolved independently from the page's tokens in each theme.
 async function linkIssues(page) {
   return page.evaluate(() => {
     const document = globalThis.document;
     const probe = document.createElement('span');
     probe.style.color = 'var(--ink)';
-    probe.style.textDecorationColor = 'var(--coral)';
+    probe.style.textDecorationColor = 'var(--ink-600)';
     document.body.append(probe);
     const ink = globalThis.getComputedStyle(probe).color;
-    const coral = globalThis.getComputedStyle(probe).textDecorationColor;
+    const ink600 = globalThis.getComputedStyle(probe).textDecorationColor;
     probe.remove();
     const links = [
       ...document.querySelectorAll(
@@ -334,7 +334,7 @@ async function linkIssues(page) {
         issues.push(`${name} weight ${style.fontWeight}`);
       if (!style.textDecorationLine.includes('underline'))
         issues.push(`${name} is not underlined`);
-      if (style.textDecorationColor !== coral)
+      if (style.textDecorationColor !== ink600)
         issues.push(`${name} underline ${style.textDecorationColor}`);
       if (style.textDecorationThickness !== '2px')
         issues.push(`${name} underline ${style.textDecorationThickness}`);
