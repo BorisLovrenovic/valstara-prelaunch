@@ -612,10 +612,19 @@ const prepareContext = (context) =>
     route.fulfill({ contentType: 'text/javascript', body: turnstileStandIn }),
   );
 
-/** The interactions every price page offers: the theme control and the keyboard. */
+const tapCompactMenu = (page) =>
+  page.locator('.site-menu-toggle--mobile').tap();
+const tapTheme = (page) => page.locator('valstara-theme-toggle button').tap();
+
+/** The interactions every price page offers: the compact menu, theme and keyboard. */
 function interactionsFor(kind) {
-  const toggle = (page) => page.locator('valstara-theme-toggle button').tap();
-  const steps = [toggle, toggle, (page) => page.keyboard.press('Tab')];
+  const steps = [
+    tapCompactMenu,
+    tapTheme,
+    tapTheme,
+    tapCompactMenu,
+    (page) => page.keyboard.press('Tab'),
+  ];
   if (kind === 'service-market')
     steps.push(
       (page) => page.locator('#signup-email').tap(),
@@ -684,11 +693,12 @@ test(
     const figures = await measurePagePerformance(browser, origin, path, {
       prepareContext: async (context) => {
         await prepareContext(context);
-        // A click handler that holds the main thread for 300ms of wall time.
+        // A theme click handler that holds the main thread for 300ms of wall time.
         await context.addInitScript(() => {
           globalThis.addEventListener(
             'click',
-            () => {
+            (event) => {
+              if (!event.target.closest('valstara-theme-toggle button')) return;
               const until = globalThis.performance.now() + 300;
               while (globalThis.performance.now() < until);
             },
@@ -696,11 +706,9 @@ test(
           );
         });
       },
-      interactions: [
-        (page) => page.locator('valstara-theme-toggle button').tap(),
-      ],
+      interactions: [tapCompactMenu, tapTheme],
     });
-    assert.ok(figures.interactionCount >= 1);
+    assert.ok(figures.interactionCount >= 2);
     assert.ok(
       figures.interactionToNextPaintMilliseconds !== null &&
         figures.interactionToNextPaintMilliseconds >= 300,

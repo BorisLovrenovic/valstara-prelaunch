@@ -1276,6 +1276,22 @@ test('the skip link is above the viewport at rest, and a raised surface with a c
       colorScheme,
     );
     assert.equal(focused.outlineWidth, '2px', colorScheme);
+
+    await page.locator('#faq summary').first().click();
+    await skipLink.focus();
+    assert.equal(
+      await skipLink.evaluate((element) => {
+        const { left, top, width, height } = element.getBoundingClientRect();
+        return (
+          element.ownerDocument.elementFromPoint(
+            left + width / 2,
+            top + height / 2,
+          ) === element
+        );
+      }),
+      true,
+      `${colorScheme}: the skip link also appears above the header after pointer input`,
+    );
     await context.close();
   }
 });
