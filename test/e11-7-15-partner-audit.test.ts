@@ -342,6 +342,9 @@ test('the copy check catches each planted problem, and passes the site’s own f
     '"Partner" in "Join The Partner Programme"',
     '"Programme" in "Join The Partner Programme"',
   ]);
+  assert.deepEqual(sentenceCaseIssues('Join the programme. Share Your link.'), [
+    '"Your" in "Join the programme. Share Your link."',
+  ]);
   // Word-bounded, as the forbidden-copy gate matches: "steam" is not "team".
   assert.deepEqual(copyIssues('Steam gift cards and teammates'), []);
   // Names, months, codes, numbered labels, list markers and the brand's
@@ -352,6 +355,7 @@ test('the copy check catches each planted problem, and passes the site’s own f
     '3 more confirmed referrals to Coupon 1 at 5%.',
     'You joined through MAYASTUDIO',
     'Share it on TikTok or YouTube',
+    'Join the programme. Share your link.',
     'I. Delivered within 24 hours.',
     'The Triple Guarantee',
     'More than triple GameSeal’s commission rate',

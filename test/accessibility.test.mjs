@@ -8,6 +8,8 @@ import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
+import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
+import { landingCopy } from '../src/copy/landing.ts';
 import { providerShowcaseCopy } from '../src/copy/provider-showcase.ts';
 import { signupFormCopy } from '../src/copy/signup.ts';
 import { chromium } from 'playwright';
@@ -1546,9 +1548,8 @@ test('keyboard-only signup through the sticky bar exposes its error and reaches 
 });
 
 // E11.5-12: the E11-03 contrast check re-run at real sizes on the redesign's
-// own surfaces, the `midnight` bands (the guarantee band and the footer) and
-// the provider banners (hero strip and stack, catalogue, final call to
-// action). Every visible text run is read where it is painted: the colours
+// own surfaces, the midnight bands, the hero and closing banners and Products.
+// Every visible text run is read where it is painted: the colours
 // beneath its centre are composited from the browser's own stack at that
 // point, and a translucent text colour is composited over that background.
 // Colours are resolved through a canvas, so any CSS colour syntax reads.
@@ -1689,7 +1690,7 @@ test('E11.5-12: text on midnight bands and provider banners clears AA contrast a
     '.section--midnight',
     'body > footer',
     '[data-hero-banner]',
-    '[data-provider-banner]',
+    '#products',
     '[data-final-banner]',
   ];
   for (const colorScheme of themes) {
@@ -1716,62 +1717,30 @@ test('E11.5-12: text on midnight bands and provider banners clears AA contrast a
           await entranceEnded(page);
           for (const result of await paintedTextContrast(page, scopes))
             read.set(`${result.scope}#${result.root} ${result.text}`, result);
-          // A catalogue track that scrolls sideways is read across its
-          // whole width, so no banner is left unread off screen.
-          const tracks = await page.locator('.provider-rail__track').count();
-          for (let track = 0; track < tracks; track += 1) {
-            const steps = await page
-              .locator('.provider-rail__track')
-              .nth(track)
-              .evaluate((element) =>
-                Math.ceil(element.scrollWidth / element.clientWidth),
-              );
-            for (let step = 1; step < steps; step += 1) {
-              await page
-                .locator('.provider-rail__track')
-                .nth(track)
-                .evaluate((element, index) => {
-                  element.scrollLeft = index * element.clientWidth;
-                }, step);
-              for (const result of await paintedTextContrast(page, scopes))
-                read.set(
-                  `${result.scope}#${result.root} ${result.text}`,
-                  result,
-                );
-            }
-            await page
-              .locator('.provider-rail__track')
-              .nth(track)
-              .evaluate((element) => {
-                element.scrollLeft = 0;
-              });
-          }
         }
-        const providers = await page
-          .locator('[data-provider-banner]')
-          .evaluateAll((banners) =>
-            banners.map((banner) => banner.dataset.providerBanner),
-          );
-        // Every catalogue banner's name was read where its logo does not
-        // already spell it.
-        const namedBanners = await page
-          .locator('[data-provider-banner] .provider-banner__name')
-          .evaluateAll((names) =>
-            names
-              .filter((name) => name.checkVisibility())
-              .map((name) => name.textContent.trim()),
-          );
-        const readCatalogue = new Set(
-          [...read.values()]
-            .filter((result) => result.scope === '[data-provider-banner]')
-            .map((result) => result.text),
+        assert.deepEqual(
+          await page
+            .locator('#products img')
+            .evaluateAll((images) => images.map((image) => image.alt)),
+          Object.values(productsShowcase).flat(),
         );
-        for (const name of namedBanners)
+        const readProducts = new Set(
+          [...read.values()]
+            .filter(({ scope }) => scope === '#products')
+            .map(({ text }) => text),
+        );
+        const productsText = [
+          landingCopy.catalogue.heading,
+          landingCopy.catalogue.body,
+          ...Object.values(providerShowcaseCopy.groups).flatMap(
+            ({ label, description }) => [label, description],
+          ),
+        ];
+        for (const text of productsText)
           assert.ok(
-            readCatalogue.has(name.slice(0, 40)),
-            `${colorScheme} ${width}px: ${name} banner read`,
+            readProducts.has(text.slice(0, 40)),
+            `${colorScheme} ${width}px: Products contrast read "${text}"`,
           );
-        assert.equal(providers.length, 33);
         const where = `${colorScheme} ${width}px`;
         const results = [...read.values()];
         // The final call to action's banners are logo-only, with no text.

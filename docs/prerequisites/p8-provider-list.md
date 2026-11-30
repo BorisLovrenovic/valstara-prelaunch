@@ -113,3 +113,7 @@ Before these decisions, the official sites were checked on 2026-10-25. None offe
 - **AION2 is a raster**, so it needs explicit intrinsic dimensions like the SVGs, and it cannot follow `currentColor` or be recoloured.
 - `microsoft.svg` draws a light-grey (`#f3f3f3`) square behind the four squares.
 - The file markers show where two files came from: `discord.svg` came from SVG Repo, and `office365.svg` (not used) did too. The others carry no marker. This is why the source field records `founder-supplied`.
+
+## Landing-page display groups (E11.9-06)
+
+The 33 current confirmations above continue to define the launch list and its counts. The landing page's Products section shows 31 logos in AI tools, Streaming and subscriptions, Design and productivity, and Microsoft, security and VPN. The display groups live in `landingGroup` in the showcase data. The survey uses the original `category` field and its existing taxonomy. World of Warcraft and AION2 have `landingGroup: null`, so their logos stay out of the landing page while both remain confirmed launch providers. CyberGhost's approved white wordmark keeps its ink backing inside the surface tile in both themes (D-099).

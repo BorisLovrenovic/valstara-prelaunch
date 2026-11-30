@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { validateProviderShowcase } from '../src/content/provider-showcase.ts';
+import { surveyQuestionSets } from '../src/server/survey/questions.ts';
+import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
 
 const entries: unknown = JSON.parse(
   await readFile('src/content/provider-showcase.json', 'utf8'),
@@ -93,15 +95,73 @@ test('logo source URLs require HTTPS', async () => {
   );
 });
 
-test('banners contain no price, discount, count or date markup', async () => {
-  const banner = await readFile('src/components/provider-banner.astro', 'utf8');
-  assert.doesNotMatch(banner, /price|discount|count|date|availability|stock/iu);
-  assert.match(banner, /provider-banner__tone/u);
-  assert.match(banner, /provider-banner__logo/u);
-  assert.match(banner, /alt=\{provider\.name\}/u);
-  const rail = await readFile('src/components/provider-rail.astro', 'utf8');
-  assert.match(rail, /scroll-snap-type: x mandatory/u);
-  assert.doesNotMatch(rail, /<script|setInterval|autoplay/iu);
+test('landing groups match the approved display and keep the survey taxonomy', async () => {
+  const providers = await validateProviderShowcase(entries);
+  const omitted = ['World of Warcraft', 'AION2'];
+  assert.deepEqual(
+    providers
+      .filter(({ landingGroup }) => landingGroup === null)
+      .map(({ name }) => name),
+    omitted,
+  );
+  for (const [anchor, names] of Object.entries(productsShowcase)) {
+    assert.deepEqual(
+      providers
+        .filter(
+          ({ landingGroup }) => landingGroup === anchor.replaceAll('-', '_'),
+        )
+        .map(({ name }) => name),
+      names,
+    );
+  }
+
+  assert.deepEqual(surveyQuestionSets['2026-10-19'].categoryPreference, [
+    'ai',
+    'subscriptions',
+    'software',
+    'gift_cards',
+    'game_keys',
+    'game_top_ups',
+    'in_game_currency',
+  ]);
+  for (const { name, category, landingGroup } of providers) {
+    const expectedCategory = {
+      ai: 'ai',
+      streaming: 'subscriptions',
+      creative: 'software',
+      microsoft_security: 'software',
+    };
+    assert.equal(
+      category,
+      landingGroup === null
+        ? 'in_game_currency'
+        : expectedCategory[landingGroup],
+      name,
+    );
+  }
+});
+
+test('landingGroup is required and only accepts a current group or explicit null', async () => {
+  for (const group of [
+    undefined,
+    '',
+    'software',
+    'microsoft-security',
+    'AI',
+    1,
+    false,
+  ]) {
+    const fixture = clone();
+    if (group === undefined) delete fixture[0].landingGroup;
+    else fixture[0].landingGroup = group;
+    await assert.rejects(
+      validateProviderShowcase(fixture),
+      /Invalid landing group: ChatGPT/u,
+    );
+  }
+  const fixture = clone();
+  fixture[0].landingGroup = null;
+  assert.equal((await validateProviderShowcase(fixture))[0].landingGroup, null);
 });
 
 test('chipTone accepts only "dark", and only CyberGhost carries it', async () => {

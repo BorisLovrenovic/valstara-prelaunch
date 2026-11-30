@@ -59,3 +59,7 @@ The partner programme's copy is checked as a person reads it: the rendered text 
 - sentence case in every heading, button and label.
 
 Each partner-referred friend's welcome states the partner's code and the friend's own fixed discount, and no other welcome carries the line. No finding concerns a claim. Finding C1 concerned two machine-formatted values, a raw timestamp and ungrouped counts, and is fixed under the founder's decision (D-074): [`e11-7-partner-programme-audit.md`](e11-7-partner-programme-audit.md#9-findings).
+
+## Products display (E11.9-06)
+
+The claims audit compares all 33 launch records with P8, including their confirmation and provenance, and verifies the exact 31 Products logos in the four approved groups. It checks that World of Warcraft and AION2 have no tile or logo on the landing page. The hero and closing banners remain subject to the P8 confirmation check.

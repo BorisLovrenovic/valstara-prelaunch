@@ -4,6 +4,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import test, { before } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
 import { landingCopy } from '../src/copy/landing.ts';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { giveawayCard, renderLanding } from './helpers/landing-render.mjs';
@@ -401,14 +402,39 @@ test('every showcase entry matches a current P8 confirmation and the landing pag
   );
 
   const { body } = await renderLanding();
-  const catalogue = [...body.matchAll(/data-provider-banner="([^"]+)"/gu)].map(
-    ([, name]) => name.replaceAll('&amp;', '&'),
-  );
+  const section =
+    /<section\b[^>]*\bid="products"[^>]*>([\s\S]*?)<\/section>/u.exec(body);
+  assert.ok(section, 'Products is rendered');
+  const groups = [
+    ...section[1].matchAll(
+      /<article\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/article>/gu,
+    ),
+  ];
   assert.deepEqual(
-    catalogue,
-    p8.map(({ name }) => name),
-    'the catalogue shows every confirmed provider, once, and no other',
+    groups.map(([, id]) => id),
+    Object.keys(productsShowcase),
   );
+  for (const [, id, content] of groups) {
+    const images = [...content.matchAll(/<img\b[^>]*\balt="([^"]+)"[^>]*>/gu)];
+    assert.deepEqual(
+      images.map(([, name]) => name.replaceAll('&amp;', '&')),
+      productsShowcase[id],
+      `#${id} renders just the approved group, once each`,
+    );
+    for (const [tag, name] of images) {
+      const entry = p8.find(
+        (provider) => provider.name === name.replaceAll('&amp;', '&'),
+      );
+      assert.ok(entry && tag.includes(`src="${entry.logo}"`), name);
+    }
+  }
+  assert.equal([...section[1].matchAll(/<img\b/gu)].length, 31);
+  for (const name of ['World of Warcraft', 'AION2']) {
+    const entry = p8.find((provider) => provider.name === name);
+    assert.ok(entry);
+    assert.ok(!body.includes(entry.logo), `${name} has no landing logo`);
+    assert.ok(!body.includes(`alt="${name}"`), `${name} has no tile`);
+  }
   const logos = new Set(
     [...body.matchAll(/\/images\/providers\/[a-z0-9-]+\.(?:svg|webp)/gu)].map(
       ([path]) => path,

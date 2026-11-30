@@ -45,3 +45,7 @@ The price routes come from the price data, so they are not in the static route s
 ## The partner programme (E11.7-15, 2026-11-25)
 
 Most partner programme states exist only for a bearer or a seeded programme: a dashboard at each partner type and status, a flyer, `/me` at each ladder stage, the verification success page with a partner's perk line. So the static route set `npm run test:a11y` enumerates does not reach them. `test/e11-7-15-partner-browser.test.mjs` runs the same axe rules on 44 states of the programme the local seed writes, at all eight design widths in both themes: 704 runs, zero violations. The states cover every new route (`/partners`, `/partners/apply` in each outcome, the dashboard, the flyer, `/r/{CODE}`), every changed surface (`/`, `/verify`, `/me`, `/privacy`) and the programme paused. Recorded in [`e11-7-partner-programme-audit.md`](e11-7-partner-programme-audit.md#4-accessibility).
+
+## Products contrast (E11.9-06)
+
+The rendered contrast audit reads the Products heading, its muted sentence and all four group headings and descriptions at 390px and 1440px in both themes. It checks that all 31 expected logos are present and preserves the rendered AA thresholds and the contrast checks in the midnight bands, footer, hero and closing visual. The Products render tests also run axe in both themes.

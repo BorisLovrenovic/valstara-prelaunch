@@ -2,6 +2,7 @@
   {
     "name": "ChatGPT",
     "category": "ai",
+    "landingGroup": "ai",
     "logo": "/images/providers/chatgpt.svg",
     "brandColor": "#000000",
     "confirmation": {
@@ -16,6 +17,7 @@
   {
     "name": "Gemini",
     "category": "ai",
+    "landingGroup": "ai",
     "logo": "/images/providers/gemini.svg",
     "brandColor": "#3186ff",
     "confirmation": {
@@ -30,6 +32,7 @@
   {
     "name": "Cursor",
     "category": "ai",
+    "landingGroup": "ai",
     "logo": "/images/providers/cursor.svg",
     "wordmarkHeight": 18,
     "brandColor": "#26241e",
@@ -45,6 +48,7 @@
   {
     "name": "Bolt.new",
     "category": "ai",
+    "landingGroup": "ai",
     "logo": "/images/providers/bolt-new.svg",
     "wordmarkHeight": 18,
     "brandColor": "#000000",
@@ -60,6 +64,7 @@
   {
     "name": "Lovable",
     "category": "ai",
+    "landingGroup": "ai",
     "logo": "/images/providers/lovable.svg",
     "wordmarkHeight": 16,
     "brandColor": "#18181b",
@@ -75,6 +80,7 @@
   {
     "name": "n8n",
     "category": "ai",
+    "landingGroup": "ai",
     "logo": "/images/providers/n8n.svg",
     "wordmarkHeight": 30,
     "brandColor": "#ea4b71",
@@ -90,6 +96,7 @@
   {
     "name": "Spotify",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/spotify.svg",
     "wordmarkHeight": 34,
     "brandColor": "#1ed760",
@@ -105,6 +112,7 @@
   {
     "name": "YouTube Premium",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/youtube-premium.svg",
     "wordmarkHeight": 18,
     "brandColor": "#ff0000",
@@ -120,6 +128,7 @@
   {
     "name": "Prime Video",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/prime-video.svg",
     "wordmarkHeight": 24,
     "brandColor": "#00a8e1",
@@ -135,6 +144,7 @@
   {
     "name": "Netflix",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/netflix.svg",
     "wordmarkHeight": 18,
     "brandColor": "#d81f26",
@@ -150,6 +160,7 @@
   {
     "name": "Apple Music",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/apple-music.svg",
     "brandColor": "#fb5c74",
     "confirmation": {
@@ -164,6 +175,7 @@
   {
     "name": "Apple TV",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/apple-tv.svg",
     "wordmarkHeight": 20,
     "brandColor": "#0d0d0d",
@@ -179,6 +191,7 @@
   {
     "name": "Crunchyroll",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/crunchyroll.svg",
     "brandColor": "#f78b24",
     "confirmation": {
@@ -193,6 +206,7 @@
   {
     "name": "Discord",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/discord.svg",
     "brandColor": "#5865f2",
     "confirmation": {
@@ -207,6 +221,7 @@
   {
     "name": "Duolingo",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/duolingo.svg",
     "brandColor": "#78c800",
     "confirmation": {
@@ -221,6 +236,7 @@
   {
     "name": "LinkedIn",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/linkedin.svg",
     "wordmarkHeight": 18,
     "brandColor": "#0a66c2",
@@ -236,6 +252,7 @@
   {
     "name": "MyFitnessPal",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/myfitnesspal.svg",
     "wordmarkHeight": 15,
     "brandColor": "#0066ee",
@@ -251,6 +268,7 @@
   {
     "name": "PlayStation",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/playstation.svg",
     "brandColor": "#1f1f1f",
     "confirmation": {
@@ -265,6 +283,7 @@
   {
     "name": "Xbox",
     "category": "subscriptions",
+    "landingGroup": "streaming",
     "logo": "/images/providers/xbox.svg",
     "brandColor": "#000000",
     "confirmation": {
@@ -279,6 +298,7 @@
   {
     "name": "Microsoft",
     "category": "software",
+    "landingGroup": "microsoft_security",
     "logo": "/images/providers/microsoft.svg",
     "brandColor": "#f35325",
     "confirmation": {
@@ -293,6 +313,7 @@
   {
     "name": "Figma",
     "category": "software",
+    "landingGroup": "creative",
     "logo": "/images/providers/figma.svg",
     "brandColor": "#ff7262",
     "confirmation": {
@@ -307,6 +328,7 @@
   {
     "name": "Canva",
     "category": "software",
+    "landingGroup": "creative",
     "logo": "/images/providers/canva.svg",
     "wordmarkHeight": 24,
     "brandColor": "#00c4cc",
@@ -322,6 +344,7 @@
   {
     "name": "CapCut",
     "category": "software",
+    "landingGroup": "creative",
     "logo": "/images/providers/capcut.svg",
     "brandColor": "#000000",
     "confirmation": {
@@ -336,6 +359,7 @@
   {
     "name": "Notion",
     "category": "software",
+    "landingGroup": "creative",
     "logo": "/images/providers/notion.svg",
     "brandColor": "#000000",
     "confirmation": {
@@ -350,6 +374,7 @@
   {
     "name": "Dropbox",
     "category": "software",
+    "landingGroup": "creative",
     "logo": "/images/providers/dropbox.svg",
     "wordmarkHeight": 17,
     "brandColor": "#0061ff",
@@ -365,6 +390,7 @@
   {
     "name": "NordVPN",
     "category": "software",
+    "landingGroup": "microsoft_security",
     "logo": "/images/providers/nordvpn.svg",
     "wordmarkHeight": 22,
     "brandColor": "#4580ff",
@@ -380,6 +406,7 @@
   {
     "name": "Norton",
     "category": "software",
+    "landingGroup": "microsoft_security",
     "logo": "/images/providers/norton.svg",
     "wordmarkHeight": 20,
     "brandColor": "#fbde2a",
@@ -395,6 +422,7 @@
   {
     "name": "Kaspersky",
     "category": "software",
+    "landingGroup": "microsoft_security",
     "logo": "/images/providers/kaspersky.svg",
     "wordmarkHeight": 17,
     "brandColor": "#009982",
@@ -410,6 +438,7 @@
   {
     "name": "Adobe Creative Cloud",
     "category": "software",
+    "landingGroup": "creative",
     "logo": "/images/providers/adobe-creative-cloud.svg",
     "brandColor": "#fb3f00",
     "confirmation": {
@@ -424,6 +453,7 @@
   {
     "name": "Microsoft 365",
     "category": "software",
+    "landingGroup": "microsoft_security",
     "logo": "/images/providers/microsoft-365.svg",
     "brandColor": "#2d3f80",
     "confirmation": {
@@ -438,6 +468,7 @@
   {
     "name": "CyberGhost",
     "category": "software",
+    "landingGroup": "microsoft_security",
     "logo": "/images/providers/cyberghost.svg",
     "wordmarkHeight": 20,
     "brandColor": "#ffcc00",
@@ -454,6 +485,7 @@
   {
     "name": "World of Warcraft",
     "category": "in_game_currency",
+    "landingGroup": null,
     "logo": "/images/providers/world-of-warcraft.svg",
     "brandColor": "#efd11a",
     "confirmation": {
@@ -468,6 +500,7 @@
   {
     "name": "AION2",
     "category": "in_game_currency",
+    "landingGroup": null,
     "logo": "/images/providers/aion2.webp",
     "brandColor": "#c7daff",
     "confirmation": {

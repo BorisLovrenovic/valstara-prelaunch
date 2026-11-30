@@ -7,7 +7,7 @@ import Icon from '../components/icon.astro';
 import IconTile from '../components/icon-tile.astro';
 import Pill from '../components/pill.astro';
 import ProviderBanner from '../components/provider-banner.astro';
-import ProviderRail from '../components/provider-rail.astro';
+import ProductsSection from '../components/landing/products-section.astro';
 import Section from '../components/section.astro';
 import TextLink from '../components/text-link.astro';
 import landingHeroList from '../content/landing-hero.json';
@@ -188,13 +188,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
       </Container>
     </section>
 
-    <Section id="catalogue" aria-labelledby="catalogue-title">
-      <h2 id="catalogue-title" slot="heading">
-        {landingCopy.catalogue.heading}
-      </h2>
-      <p slot="heading">{landingCopy.catalogue.body}</p>
-      <ProviderRail providers={providers} />
-    </Section>
+    <ProductsSection providers={providers} />
 
     <Section id="how" aria-labelledby="how-title">
       <h2 id="how-title" slot="heading">{landingCopy.how.heading}</h2>
@@ -738,7 +732,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     the logo strip 24px below the form. Medium (48rem): 40px top padding, the
     text in columns 1-7 and the banner stack in 8-12, rows centred. Large
     (64rem): 48px top padding and the large stack. The section gap above the
-    catalogue is the only space below the hero. The stack and the strip are
+    Products section is the only space below the hero. The stack and the strip are
     E11.5-11c's, unchanged (final-design rule 4).
   */
   .landing-hero {
@@ -900,14 +894,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
      takes no 40rem cap (E11.5-11n). */
   .landing :global(.landing-faq .section__heading) {
     max-inline-size: none;
-  }
-  /*
-    Below 64rem the catalogue rail bleeds into the right gutter. Its content
-    cell spans that gutter as padding, so the bleed stays inside a box.
-  */
-  .landing :global(#catalogue .container__content) {
-    grid-column: 2 / 4;
-    padding-inline-end: var(--gutter);
   }
   /*
     "How it works" (E11.5-11n, Main.dc.html): one surface panel (shadow 1 and
@@ -1893,9 +1879,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     }
   }
   @media (min-width: 48rem) {
-    .landing :global(#catalogue .container__content) {
-      padding-inline-end: var(--gutter-wide);
-    }
     /*
       Medium and up: two columns, 24px apart, and cards padded 32px.
       Earlier access spans both; below 64rem the other cards share the next
@@ -2024,10 +2007,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     }
   }
   @media (min-width: 64rem) {
-    .landing :global(#catalogue .container__content) {
-      grid-column: 2;
-      padding-inline-end: var(--space-0);
-    }
     .landing-steps-panel {
       padding: var(--space-5) var(--space-6);
     }
