@@ -514,4 +514,17 @@ node "$skill_dir/scripts/gate.mjs" "$page_url"
 
 Record conflicts in `.taste-skill/waivers.json` with the repository rule for each. The design system and prototype settle the palette, type, hero and navigation. Repository privacy rules require same-origin fonts and assets, and rule out the skill's stylesheets, scripts, WebGL, shaders and script-driven moments. The founder chose visible arrows between steps, ten collapsed FAQ answers and a centred landing hero with its form. Below 1024px section height follows content.
 
-The component sheet exists to compare real variants and states side by side (E11.9-01 item 6). Its repeated actions, multiple button sizes, fit-to-content groups and component padding account for the action, button-family, grid and screen-height findings on that fixture. E11.9-02 and E11.9-03 own the production navigation and hero. The fixture has no scroll moment. The checker reports the transparent native checkbox as an invisible focus target. The repository focus rule requires the drawn box beside that input to show the ring, which the keyboard tests measure in both themes.
+The component sheet exists to compare real variants and states side by side (E11.9-01 item 6). Build and serve it from the repository root.
+
+```sh
+fixture_dir="$PWD/.astro/taste-skill-component-fixture"
+node node_modules/astro/bin/astro.mjs build \
+  --root test/fixtures/interface-primitives \
+  --config ../../../scripts/fixtures/interface-primitives.astro.config.mjs \
+  --outDir "$fixture_dir"
+HOST=127.0.0.1 PORT=4329 node "$fixture_dir/server/entry.mjs"
+```
+
+In a second terminal, set `page_url=http://127.0.0.1:4329/sheet` and run the checks above. Use `--category "waitlist controls"` when starting the gate for this fixture. Keep the gate output and the reason for each open finding with the PR evidence. The pinned gate accepts up to five waivers, each covering one finding.
+
+The sheet's repeated actions, multiple button sizes, fit-to-content groups and component padding account for the action, button-family, grid and screen-height findings on that fixture. E11.9-02 and E11.9-03 own the production navigation and hero. The fixture has no scroll moment. The checker reports the transparent native checkbox as an invisible focus target. The repository focus rule requires the drawn box beside that input to show the ring, which the keyboard tests measure in both themes.
