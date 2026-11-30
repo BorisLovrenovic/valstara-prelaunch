@@ -1516,6 +1516,7 @@ test('the input, label, hint and error match the sheet in every state', async ()
       const disabled = await computed(page, '#sheet-input-disabled', [
         'backgroundColor',
         'borderTopColor',
+        'boxShadow',
       ]);
       assert.deepEqual(disabled, {
         backgroundColor: await resolvedToken(
@@ -1524,10 +1525,38 @@ test('the input, label, hint and error match the sheet in every state', async ()
           '--paper',
         ),
         borderTopColor: await resolvedToken(page, 'color', '--line'),
+        boxShadow: 'none',
       });
       assert.equal(
         await page.locator('#sheet-input-disabled').isDisabled(),
         true,
+      );
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+// The select shares the input's soft shadow at rest and drops it when
+// disabled. The sheet fixture draws no select, so this reads the states page,
+// and disables its select in place rather than changing the fixture.
+test('the select rests on the button shadow and drops it when disabled', async () => {
+  for (const colorScheme of themes) {
+    const { context, page } = await statesPage({ colorScheme });
+    try {
+      assert.equal(
+        (await computed(page, '#valid-select', ['boxShadow'])).boxShadow,
+        await resolvedToken(page, 'boxShadow', '--shadow-button'),
+        `select at rest in ${colorScheme}`,
+      );
+      await page.locator('#valid-select').evaluate((element) => {
+        element.disabled = true;
+      });
+      assert.equal(await page.locator('#valid-select').isDisabled(), true);
+      assert.equal(
+        (await computed(page, '#valid-select', ['boxShadow'])).boxShadow,
+        'none',
+        `disabled select in ${colorScheme}`,
       );
     } finally {
       await context.close();
@@ -1551,6 +1580,7 @@ test('the checkbox is 20px, never pre-ticked, ticks to ink with a paper check, a
         'borderTopColor',
         'borderTopLeftRadius',
         'backgroundColor',
+        'boxShadow',
       ]);
       // Chromium snaps a 1.5px border to whole pixels, so the box is checked
       // against the token as declared and as the engine renders it.
@@ -1576,6 +1606,7 @@ test('the checkbox is 20px, never pre-ticked, ticks to ink with a paper check, a
           'backgroundColor',
           '--surface',
         ),
+        boxShadow: await resolvedToken(page, 'boxShadow', '--shadow-button'),
       });
       // The native input is a 44px target centred on the drawn box.
       const target = await box(page, '#sheet-check');
@@ -1679,15 +1710,16 @@ test('the checkbox is 20px, never pre-ticked, ticks to ink with a paper check, a
       );
       await page.keyboard.press('Space');
       assert.equal(await checkbox.isChecked(), false, 'keyboard unticks');
-      assert.equal(
-        (
-          await computed(
-            page,
-            '.checkbox:has(#sheet-check-disabled) .checkbox__box',
-            ['borderTopColor'],
-          )
-        ).borderTopColor,
-        await resolvedToken(page, 'color', '--ink-300'),
+      assert.deepEqual(
+        await computed(
+          page,
+          '.checkbox:has(#sheet-check-disabled) .checkbox__box',
+          ['borderTopColor', 'boxShadow'],
+        ),
+        {
+          borderTopColor: await resolvedToken(page, 'color', '--ink-300'),
+          boxShadow: 'none',
+        },
       );
       assert.equal(
         await page.locator('#sheet-check-disabled').isDisabled(),
