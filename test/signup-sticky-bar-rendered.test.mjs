@@ -479,6 +479,7 @@ function resolveTokens(page) {
       ink: colour('ink'),
       ink600: colour('ink-600'),
       surface: colour('surface'),
+      buttonTone: colour('button-tone'),
       coral: colour('coral'),
       coralTint: colour('coral-tint'),
       onCoral: colour('on-coral'),
@@ -937,7 +938,11 @@ test('frame 6, success: the bar collapses to one status row with no position, co
         signupFormCopy.barClose,
       );
       assert.equal(css.close.font, '14px/20px 600', `${where}: Close 14/20`);
-      assert.equal(css.close.background, tokens.surface, `${where}: secondary`);
+      assert.equal(
+        css.close.background,
+        tokens.buttonTone,
+        `${where}: tonal secondary`,
+      );
       assert.doesNotMatch(
         await page.locator(selectors.bar).innerText(),
         /\d/u,
