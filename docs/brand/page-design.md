@@ -484,3 +484,48 @@ The E11.5-06 contract in `test/signup-form-rendered-page.test.mjs` passes, chang
 - the layout checks at every design width;
 - axe in both themes;
 - the off-origin, cookie and storage probe.
+
+## The redesign (E11.9)
+
+The [founder-reviewed prototype and renders](../design/redesign-2026-11/README.md) guide the waitlist. Each Build in the [development plan](../plan/development-plan.md#epic-e119--the-redesign) governs the surface it changes. The earlier canvas and measurements still describe surfaces awaiting their redesign.
+
+- Use one container up to 1280px with 24px grid gutters. At 1440px leave 80px at each edge. At 390px leave 24px. Use the left edge or the start of column 7. Splits keep the text left and the visual right, aligned at the top. Below 1024px the text precedes the visual and sections take their natural height. From 1024px landing sections are at least one screen tall and grow to fit. The landing hero alone centres its text and form.
+- Give each section a live HTML or SVG picture, a real provider logo or a supplied photograph. The support card stands on its own until the founder supplies P14. The approved palette and self-hosted faces bind throughout. The guarantee band and footer use `midnight`. Display roles are defined in [§6.1](identity-guidelines.md#61-scale).
+- Buttons use a filled coral primary, a tonal secondary and a tonal treatment for midnight. Existing heights, focus indicators and native states still apply. Links use an ink underline that darkens on hover on the light ground, and a coral-lift underline on midnight. Inputs, selects and checkbox boxes use a soft shadow with a contrasting boundary. The Optional pill uses a tonal fill. Coral savings use the existing coral pill with an ink label and tabular figures. Shared cards and notices use soft shadows. The error notice retains its error rule. The success notice adds the success tint. The drawn picture card takes `class="card--mock"` through the existing Card class prop and uses `--panel-ground` and `--shadow-mock`.
+- The shared `TextLink` resting `--ink-600` underline applies to price pages in both themes from E11.9-01, ahead of their E11.9-16 redesign (D-097).
+- Page redesigns preserve route contracts, fields, token purposes, analytics events and customer controls. Source text from the copy layer. Derive reward figures, dates, giveaway figures, prices and provider counts from their published sources. Keep the existing privacy, accessibility, behavior and claims assertions. Replace only the named old geometry assertions.
+- Use the existing CSS state transitions, a first-paint hero entrance of at most 600ms with a usable form, two contained scroll moments, the pausable Steps arrows, the existing cross-fades and the in-flight spinner. Keyframes change opacity, transforms or stroke dash offset. Unsupported scroll animation and reduced motion show the finished state. Each redesigned route enters the constant in `test/helpers/redesigned-routes.mjs` when its `data-reveal` uses are removed.
+- An infinite animation outside the approved spinners needs a `data-loop` ancestor with its own visible, labelled pause control. The moment guard samples ten positions. At each, check the section's paint boundary and whole words. D-095 allows only the seller heading's designated `span.mo-i[aria-hidden="true"]` letters inside `#seller[data-moment="letters-assemble"]` to move while fully opaque. The glyphs fit inside the section before clipping and the full statement rests by the 20% viewport-height checkpoint. The guarantee cover reveals text a whole word at a time.
+
+### Taste Skill checks
+
+Start the implementation and review with the [installer check and skill workflow](../engineering/taste-skill.md). Read `copy.md`, `copy-voice.md`, `system.md`, `layout-v4.md` and the applicable section, motion, card or diagram references. Use the built app served locally, take the contact sheet in both themes, and attach the check output ending in `GATE: PASS` or `GATE: OPEN` to the PR.
+
+```sh
+. "$HOME/.cache/valstara/taste-skill/env"
+skill_dir="$HOME/.cache/valstara/taste-skill/952435f63acece7d2fcb4b4d3c1786c1c43603e0/skills/taste-skill"
+mkdir -p .taste-skill
+curl --fail --silent --show-error "$page_url" -o .taste-skill/checked.html
+node "$skill_dir/scripts/copy-lint.mjs" .taste-skill/checked.html --kind software
+node "$skill_dir/scripts/consistency.mjs" "$page_url" --widths 1440,1024,820,768,390 --page software
+node "$skill_dir/assets/layout/check.mjs" --url "$page_url" --sizes 1440x900,1024x768,820x1180,768x1024,390x844 --shots .taste-skill/layout
+node "$skill_dir/scripts/gate.mjs" --start "$page_url" --kind software --category "digital goods" --primary "join the waitlist"
+node "$skill_dir/scripts/gate.mjs" "$page_url"
+```
+
+Record conflicts in `.taste-skill/waivers.json` with the repository rule for each. The design system and prototype settle the palette, type, hero and navigation. Repository privacy rules require same-origin fonts and assets, and rule out the skill's stylesheets, scripts, WebGL, shaders and script-driven moments. The founder chose visible arrows between steps, ten collapsed FAQ answers and a centred landing hero with its form. Below 1024px section height follows content.
+
+The component sheet exists to compare real variants and states side by side (E11.9-01 item 6). Build and serve it from the repository root.
+
+```sh
+fixture_dir="$PWD/.astro/taste-skill-component-fixture"
+node node_modules/astro/bin/astro.mjs build \
+  --root test/fixtures/interface-primitives \
+  --config ../../../scripts/fixtures/interface-primitives.astro.config.mjs \
+  --outDir "$fixture_dir"
+HOST=127.0.0.1 PORT=4329 node "$fixture_dir/server/entry.mjs"
+```
+
+In a second terminal, set `page_url=http://127.0.0.1:4329/sheet` and run the checks above. Use `--category "waitlist controls"` when starting the gate for this fixture. Keep the gate output and the reason for each open finding with the PR evidence. The pinned gate accepts up to five waivers, each covering one finding.
+
+The sheet's repeated actions, multiple button sizes, fit-to-content groups and component padding account for the action, button-family, grid and screen-height findings on that fixture. E11.9-02 and E11.9-03 own the production navigation and hero. The fixture has no scroll moment. The checker reports the transparent native checkbox as an invisible focus target. The repository focus rule requires the drawn box beside that input to show the ring, which the keyboard tests measure in both themes.

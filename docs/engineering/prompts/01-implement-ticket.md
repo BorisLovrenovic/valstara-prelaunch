@@ -27,6 +27,10 @@ The ticket lives in `docs/plan/development-plan.md`, which is the **single sourc
 
 **Decisions come back to you.** After a `BLOCKED:` stop, the settled answers normally arrive in this same session, as a message headed `DECISIONS ON YOUR QUESTIONS`: carry on from where you stopped. If instead this is a fresh re-run, the Notes field names the decisions taken since, and the plan entry already records them. The branch may already hold commits from the earlier run: read them (`git log origin/main..HEAD`, `git diff origin/main...HEAD`) and build on them rather than starting over.
 
+## Step 0 — Load the Taste Skill for E11.9
+
+After switching to the ticket branch, run `npm run taste-skill -- check` and load the skill as required by [E11.9 design rule 8](../../plan/development-plan.md#design-rules-for-every-e119-ticket). Use the [Taste Skill workflow](../taste-skill.md) for agent setup and the report. If the skill cannot be loaded, report `BLOCKED:`. E11.9-01 builds the installer first and runs `install` and `check` before starting design work.
+
 ## Step 1 — Read before writing any code, in this order
 
 1. **`AGENTS.md`**, in full. It is binding.

@@ -154,10 +154,10 @@ import { themeToggleCopy } from '../copy/theme-toggle.ts';
     padding: 0;
     color: var(--ink);
     font: inherit;
-    background-color: var(--surface);
+    background-color: var(--button-tone);
     border: none;
     border-radius: var(--radius-control);
-    box-shadow: var(--inset-line), var(--shadow-1), var(--edge);
+    box-shadow: var(--shadow-button);
     cursor: pointer;
     transition-property: box-shadow, transform;
     transition-duration: var(--duration-fast);
@@ -165,11 +165,12 @@ import { themeToggleCopy } from '../copy/theme-toggle.ts';
   }
 
   button:hover {
-    box-shadow: var(--inset-strong), var(--shadow-2), var(--edge);
+    background-color: var(--button-tone-hover);
+    box-shadow: var(--shadow-1);
   }
 
   button:active {
-    box-shadow: var(--inset-strong);
+    box-shadow: none;
   }
 
   button:focus-visible {
@@ -180,7 +181,8 @@ import { themeToggleCopy } from '../copy/theme-toggle.ts';
   button:disabled {
     color: var(--ink-600);
     cursor: not-allowed;
-    box-shadow: var(--inset-line);
+    background-color: var(--wash);
+    box-shadow: none;
   }
 
   button :global(.theme-toggle__icon--sun),

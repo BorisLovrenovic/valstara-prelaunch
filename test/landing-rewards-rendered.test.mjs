@@ -601,7 +601,7 @@ function measure(page) {
         surface: token('--surface'),
         shadowCard: (() => {
           const probe = document.createElement('div');
-          probe.style.boxShadow = 'var(--shadow-1), var(--edge)';
+          probe.style.boxShadow = 'var(--shadow-1)';
           document.body.append(probe);
           const value = getComputedStyle(probe).boxShadow;
           probe.remove();

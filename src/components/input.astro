@@ -30,6 +30,7 @@ const { class: className, invalid = false, ...attributes } = Astro.props;
     background-color: var(--surface);
     border: var(--border-thin) solid var(--field);
     border-radius: var(--radius-control);
+    box-shadow: var(--shadow-button);
     transition-property: background-color, border-color, box-shadow;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out);
@@ -71,6 +72,7 @@ const { class: className, invalid = false, ...attributes } = Astro.props;
     color: var(--ink-600);
     background-color: var(--paper);
     border-color: var(--line);
+    box-shadow: none;
     cursor: not-allowed;
   }
 

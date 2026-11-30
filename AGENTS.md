@@ -26,6 +26,10 @@ This repository builds the **Valstara pre-launch waitlist site**. You are workin
 - **Permanently out of scope — never scaffold**: a consent banner · device fingerprinting · GA4 or Meta pixels · passwords or sessions · an i18n framework · SMS · a hosted waitlist or referral SaaS · a public API · a fourth island · any write into Medusa's database · position inflation, countdown timers or manufactured scarcity.
 - **A new runtime dependency only if the ticket genuinely requires it.** Record name, why, licence, and what it loads in the browser, for the PR description. **No new paid service, ever** — that needs founder approval through an ADR.
 
+## Design work uses the Taste Skill
+
+Epic E11.9 decision 6 and design rule 8 require both the implementation and pre-PR review sessions to run `npm run taste-skill -- check` and load `design-taste-frontend` before starting. Claude invokes the skill. Codex reads its listed `SKILL.md` in full. A session that cannot load it reports `BLOCKED:`. E11.9-01 bootstraps the installer and runs both commands before starting design work. Follow the [Taste Skill workflow](docs/engineering/taste-skill.md) for the required references and local report. Repository rules govern every rendered page.
+
 ## Stop and ask
 
 **Write no speculative code** when: the ticket and its docs conflict · the ticket contradicts the wider plan · a decision that materially changes the implementation is unrecorded · a `Proposed` ADR is in the path · a required founder input (brand token values, trust-page prose, the representatives' names, prize details) is missing.

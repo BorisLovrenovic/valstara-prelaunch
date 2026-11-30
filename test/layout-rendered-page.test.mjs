@@ -1486,7 +1486,7 @@ test('the theme toggle and the secondary Join take the button transitions', asyn
       'no-preference',
     );
     const tokens = await tokenStyles(page, {
-      boxShadow: 'var(--inset-strong), var(--shadow-2), var(--edge)',
+      boxShadow: 'var(--shadow-1)',
     });
     const control = page.locator(selector);
     await page.waitForFunction(

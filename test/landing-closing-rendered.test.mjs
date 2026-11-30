@@ -446,8 +446,8 @@ function resolveTokens(page) {
       ink600: colour('ink-600'),
       surface: colour('surface'),
       shadowBand: shadow('var(--shadow-band)'),
-      card: shadow('var(--shadow-1), var(--edge)'),
-      cardRaised: shadow('var(--shadow-2), var(--edge)'),
+      card: shadow('var(--shadow-1)'),
+      cardRaised: shadow('var(--shadow-2)'),
       banner: shadow('var(--shadow-1), var(--banner-edge)'),
       bannerRaised: shadow('var(--shadow-2), var(--banner-edge)'),
       ringNumeral: shadow('var(--ring-numeral)'),
@@ -582,7 +582,7 @@ test('the four closing sections match the canvas at 1440, 1024, 768, 390 and 320
       const faqPad = width < 768 ? 20 : 32;
       assert.deepEqual(css.faqCard.padding, [0, faqPad, 0, faqPad], where);
       assert.equal(css.faqCard.shadow, tokens.card, where);
-      assert.equal(css.summary.font, '16px/24px 600', where);
+      assert.equal(css.summary.font, '16px/24px 500', where);
       assert.equal(css.answer.color, tokens.ink600, where);
       // The final call to action: a surface card on the light page (rule-7
       // rewrite: padding 24/32/40 → 24/40/48).

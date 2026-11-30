@@ -545,7 +545,7 @@ test('the side card matches the component library at each width in both themes',
           .locator('[data-document-card="guarantee"]')
           .evaluate((element) => {
             const probe = globalThis.document.createElement('div');
-            probe.style.boxShadow = 'var(--shadow-1), var(--edge)';
+            probe.style.boxShadow = 'var(--shadow-1)';
             element.append(probe);
             const shadow = globalThis.getComputedStyle(probe).boxShadow;
             probe.remove();

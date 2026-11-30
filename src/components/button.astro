@@ -91,13 +91,6 @@ const classes = [
     padding-inline: var(--space-2-5);
   }
 
-  .button--xs {
-    min-block-size: var(--tap-min);
-    padding-inline: var(--space-1-5);
-    font-size: var(--step-1);
-    line-height: var(--leading-1);
-  }
-
   .button--full {
     inline-size: 100%;
   }
@@ -118,31 +111,35 @@ const classes = [
     font-size: var(--step-1);
     line-height: var(--leading-1);
     color: var(--ink);
-    background-color: var(--surface);
-    box-shadow: var(--inset-line), var(--shadow-1), var(--edge);
+    background-color: var(--button-tone);
+    box-shadow: var(--shadow-button);
   }
 
   .button--secondary:hover {
-    box-shadow: var(--inset-strong), var(--shadow-2), var(--edge);
+    background-color: var(--button-tone-hover);
+    box-shadow: var(--shadow-1);
   }
 
   .button--secondary:active {
-    box-shadow: var(--inset-strong);
+    background-color: var(--button-tone-hover);
+    box-shadow: none;
   }
 
   .button--on-midnight {
     padding-inline: var(--space-2-5);
     color: var(--on-midnight);
-    background-color: transparent;
-    box-shadow: var(--inset-on-midnight);
+    background-color: var(--on-midnight-hover);
+    box-shadow: var(--shadow-button);
   }
 
   .button--on-midnight:hover {
-    background-color: var(--on-midnight-hover);
+    background-color: var(--on-midnight-active);
+    box-shadow: var(--shadow-1);
   }
 
   .button--on-midnight:active {
     background-color: var(--on-midnight-active);
+    box-shadow: none;
   }
 
   .button:focus-visible {
@@ -163,15 +160,16 @@ const classes = [
 
   .button--secondary:disabled,
   .button--secondary:disabled:hover {
-    color: var(--ink-300);
-    box-shadow: var(--inset-line);
+    color: var(--ink-600);
+    background-color: var(--wash);
+    box-shadow: none;
   }
 
   .button--on-midnight:disabled,
   .button--on-midnight:disabled:hover {
-    color: var(--on-midnight-disabled);
+    color: var(--on-midnight-600);
     background-color: transparent;
-    box-shadow: var(--inset-on-midnight-disabled);
+    box-shadow: none;
   }
 
   .button:disabled {
@@ -195,12 +193,6 @@ const classes = [
     animation-iteration-count: infinite;
   }
 
-  /* A loading secondary keeps its readable label; only a plainly disabled one
-     drops to ink-300. */
-  :global(.button--secondary:disabled:has(.button__spinner:not([hidden]))) {
-    color: var(--ink-600);
-  }
-
   @keyframes button-spin {
     to {
       transform: rotate(1turn);
@@ -218,6 +210,13 @@ const classes = [
     .button--secondary.button--h44 {
       min-block-size: var(--tap-min);
     }
+  }
+
+  .button--xs {
+    min-block-size: var(--tap-min);
+    padding-inline: var(--space-1-5);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
   }
 
   /* The press moves the button down, only where motion is allowed. */

@@ -178,3 +178,14 @@ test('every shipping component and stylesheet passes the motion-property scan', 
     [],
   );
 });
+
+test('the redesign loop draws only the arrow stroke', async () => {
+  const css = await readFile(
+    new URL('fixtures/motion-properties/redesign-loop.css', import.meta.url),
+    'utf8',
+  );
+  assert.deepEqual(scanMotionCss(css), []);
+  assert.deepEqual(scanMotionCss(css.replace('stroke-dashoffset', 'height')), [
+    'keyframe animates height',
+  ]);
+});

@@ -975,12 +975,13 @@ function resolveTokens(page) {
       well: colour('well'),
       successIcon: colour('success-icon'),
       surface: colour('surface'),
+      buttonTone: colour('button-tone'),
       coral: colour('coral'),
       coralTint: colour('coral-tint'),
       error: colour('error'),
       errorText: colour('error-text'),
       // E11.5-11j, rule-7 rewrite: the library's panels are E2, not E1.
-      panel: shadow('var(--shadow-2), var(--edge)'),
+      panel: shadow('var(--shadow-2)'),
       ring: shadow('var(--ring-focus)'),
       insetLine: shadow('var(--inset-line)'),
       insetError: shadow('var(--inset-error)'),
@@ -1218,7 +1219,7 @@ async function assertDrawn(page, number, state, where, width) {
       where,
     );
     assert.equal(css.actions.padding, width >= 768 ? '20px' : '16px', where);
-    assert.equal(css.actions.background, tokens.surface, where);
+    assert.equal(css.actions.background, tokens.buttonTone, where);
     if (state.resend)
       assert.equal(
         await page.locator('[data-resend] .icon--refresh').count(),
@@ -1260,6 +1261,8 @@ for (const [number, state] of Object.entries(states)) {
         });
         try {
           await reach(page, state);
+          // The resend click can leave another action hovered after reflow.
+          if (state.resent) await page.mouse.move(0, 0);
           await settle(page);
           const boxes = await measure(page);
           const frame = frames[width][number];

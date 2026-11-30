@@ -11,6 +11,12 @@ import { designWidths } from '../scripts/design/layout-checks.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { focusMotionIssues } from './helpers/motion.mjs';
+import { loopIssues, momentIssues } from './helpers/redesign-motion.mjs';
+import {
+  redesignedRoutes,
+  scrollRevealCount,
+} from './helpers/redesigned-routes.mjs';
+import { sourcePagePaths } from './helpers/page-inventory.mjs';
 import {
   containerOwnerArguments,
   removeOrphanedContainers,
@@ -938,6 +944,11 @@ const siteRoutes = ['/', '/legit', '/guarantee', '/privacy', '/giveaway/rules'];
 test('page transitions and smooth scrolling apply site-wide, and only without reduced motion', async () => {
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const context = await browser.newContext({ reducedMotion });
+    // This suite measures CSS loaded from the built app. The live challenge
+    // response is exercised by the dedicated privacy and signup suites.
+    await context.route('https://challenges.cloudflare.com/**', (route) =>
+      route.abort(),
+    );
     const page = await context.newPage();
     try {
       for (const route of siteRoutes) {
@@ -1119,6 +1130,236 @@ test('rapid theme toggling raises no page error, and the last toggle wins', asyn
       { theme: 'dark', stored: 'dark', pressed: 'true' },
     );
     assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
+test('an infinite animation needs its own labelled pause control; only the existing spinners are exempt', async () => {
+  const css = await readFile(
+    new URL('fixtures/motion-properties/redesign-loop.css', import.meta.url),
+    'utf8',
+  );
+  const arrow =
+    '<svg aria-hidden="true" width="44" height="44"><path class="arrow" d="M0 0h24" stroke="black" stroke-dasharray="24"/></svg>';
+  const pause = '<label><input type="checkbox"> Pause animation</label>';
+  const { context, page } = await openFixture({ html: '<!doctype html>' });
+  try {
+    for (const [html, expected] of [
+      [arrow, ['fill: infinite animation outside data-loop']],
+      [
+        `<div data-loop>${arrow}</div>`,
+        ['data-loop #1: missing labelled pause control'],
+      ],
+      [
+        `<div data-loop>${arrow}<input type="checkbox" aria-label="Enable animation"></div>`,
+        ['data-loop #1: missing labelled pause control'],
+      ],
+      [
+        `<div data-loop>${arrow}<div data-loop>${pause}</div></div>`,
+        ['data-loop #1: missing labelled pause control'],
+      ],
+      [`<div data-loop>${arrow}${pause}</div>`, []],
+    ]) {
+      await page.setContent(
+        `<!doctype html><style>:root { --loop-cycle: 3.2s; } ${css}</style>${html}`,
+      );
+      await frames(page);
+      assert.deepEqual(await loopIssues(page), expected, html);
+    }
+    await page
+      .getByRole('checkbox', { name: 'Pause animation' })
+      .press('Space');
+    assert.ok(await page.getByRole('checkbox').isChecked());
+    assert.equal(
+      await page
+        .locator('.arrow')
+        .evaluate(
+          (element) => globalThis.getComputedStyle(element).animationPlayState,
+        ),
+      'paused',
+    );
+    assert.deepEqual(await loopIssues(page), []);
+
+    await page.setContent(`<!doctype html><style>
+      @keyframes button-spin { to { transform: rotate(1turn); } }
+      @keyframes leaderboard-spin { to { transform: rotate(1turn); } }
+      .button__spinner { display: inline-block; animation: button-spin 1s linear infinite; }
+      .leaderboard-spinner { display: inline-block; animation: leaderboard-spin 1s linear infinite; }
+      </style>
+      <button class="button" disabled><span class="button__spinner" aria-hidden="true"></span>Sending</button>
+      <valstara-leaderboard data-state="loading"><p class="leaderboard-loading" aria-hidden="true"><span class="leaderboard-spinner"></span></p></valstara-leaderboard>
+      <span class="button__spinner" aria-hidden="true"></span>`);
+    await frames(page);
+    assert.deepEqual(await loopIssues(page), [
+      'button-spin: infinite animation outside data-loop',
+    ]);
+  } finally {
+    await context.close();
+  }
+});
+
+function momentFixture({
+  seller = false,
+  letter = '',
+  style = '',
+  body = '',
+} = {}) {
+  return `<!doctype html><style>
+    body { margin: 0; }
+    main { min-height: 330vh; padding-top: 115vh; }
+    section { position: relative; width: 100%; height: 75vh; overflow: clip; }
+    h2 { margin: 36px 50px; font: 600 32px/48px monospace; }
+    .mo-i, .move { display: inline-block; }
+    ${style}
+  </style><main>
+    <section ${seller ? 'id="seller" data-moment="letters-assemble"' : 'id="guarantee" data-moment="line-carries-colour"'}>
+      <h2>${letter || 'Guarantee'}</h2>${body}
+    </section>
+  </main>`;
+}
+
+test('the moment guard detects escaped letters, clipping, cut words and unapproved text motion', async () => {
+  const glyph = '<span class="mo-i" aria-hidden="true">S</span>';
+  const reveal = `#seller { view-timeline-name: --seller-test; }
+    .mo-i { animation: assemble linear both; animation-timeline: --seller-test; animation-range: cover 0px cover 65vh; }
+    @keyframes assemble { from { transform: translate(20px, 15px) rotate(8deg); } to { transform: none; } }`;
+  const cases = [
+    [
+      'valid transformed letter',
+      momentFixture({ seller: true, letter: glyph, style: reveal }),
+      null,
+    ],
+    [
+      'out of section',
+      momentFixture({
+        seller: true,
+        letter: glyph,
+        style: reveal.replace('20px', '-140px'),
+      }),
+      /seller glyph paints outside the section/,
+    ],
+    [
+      'clipped glyph',
+      momentFixture({
+        seller: true,
+        letter: `<span style="display:inline-block;width:8px;overflow:clip">${glyph}</span>`,
+        style: reveal,
+      }),
+      /seller glyph is clipped/,
+    ],
+    [
+      'partial letter opacity',
+      momentFixture({
+        seller: true,
+        letter: glyph,
+        style: reveal + '.mo-i { opacity: .5; }',
+      }),
+      /visible text has partial opacity/,
+    ],
+    [
+      'non-letter transform',
+      momentFixture({
+        seller: true,
+        letter: '<span class="move">Seller</span>',
+        style: '.move { transform: translateX(20px); }',
+      }),
+      /unexpected transform/,
+    ],
+    [
+      'seller exception elsewhere',
+      momentFixture({
+        letter: glyph,
+        style: '.mo-i { transform: translateX(20px); }',
+      }),
+      /unexpected transform/,
+    ],
+    [
+      'seller settles too late',
+      momentFixture({
+        seller: true,
+        letter: glyph,
+        style: reveal.replace('65vh', '90vh'),
+      }),
+      /seller at 20%: seller statement is not whole and at rest/,
+    ],
+    [
+      'seller is still hidden',
+      momentFixture({
+        seller: true,
+        letter: glyph,
+        style: '.mo-i { opacity: 0; }',
+      }),
+      /seller at 20%: seller statement is not whole and at rest/,
+    ],
+    [
+      'cover cuts a word',
+      momentFixture({
+        body: '<div style="position:absolute;inset:0 auto 0 0;width:100px;background:white;pointer-events:none"></div>',
+      }),
+      /cover cuts a word/,
+    ],
+    [
+      'cover preserves a whole word',
+      momentFixture({
+        body: '<div style="position:absolute;inset:0 auto 0 0;width:260px;background:white;pointer-events:none"></div>',
+      }),
+      null,
+    ],
+  ];
+  for (const width of [390, 1440]) {
+    const { context, page } = await openFixture({
+      width,
+      html: '<!doctype html>',
+    });
+    try {
+      for (const [name, html, expected] of cases) {
+        await page.setContent(html);
+        if (name === 'valid transformed letter') {
+          await scrollToY(page, viewportHeight * 0.4);
+          assert.notEqual(
+            await page
+              .locator('.mo-i')
+              .evaluate(
+                (element) => globalThis.getComputedStyle(element).transform,
+              ),
+            'none',
+          );
+        }
+        const issues = await momentIssues(page);
+        if (expected) assert.match(issues.join('\n'), expected, name);
+        else assert.deepEqual(issues, [], name);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('rendered routes respect the loop and moment guards; redesigned routes carry no scroll reveal', async () => {
+  const { routes } = await sourcePagePaths();
+  const context = await browser.newContext({ reducedMotion: 'no-preference' });
+  try {
+    await context.route('https://challenges.cloudflare.com/**', (route) =>
+      route.abort(),
+    );
+    const page = await context.newPage();
+    assert.equal(new Set(redesignedRoutes).size, redesignedRoutes.length);
+    for (const route of new Set([...routes, ...redesignedRoutes])) {
+      await page.goto(`${browserOrigin}${route}`, {
+        waitUntil: 'domcontentloaded',
+      });
+      await frames(page);
+      assert.deepEqual(await loopIssues(page), [], route);
+      assert.deepEqual(await momentIssues(page), [], route);
+      if (redesignedRoutes.includes(route)) {
+        assert.equal(await scrollRevealCount(page), 0, route);
+      }
+    }
+    await page.setContent('<section data-reveal></section>');
+    assert.equal(await scrollRevealCount(page), 1);
+    await page.setContent('<section></section>');
+    assert.equal(await scrollRevealCount(page), 0);
   } finally {
     await context.close();
   }

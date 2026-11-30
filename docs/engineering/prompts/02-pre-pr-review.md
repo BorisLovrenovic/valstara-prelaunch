@@ -51,6 +51,10 @@ The ticket lives in `docs/plan/development-plan.md`, the **single source of trut
 - **Raise no new non-blocking finding on code the fixes did not change.**
 - After a CI triage, the previous report is the triage report: review only the triage fix.
 
+## Step 0 — Load the Taste Skill for E11.9
+
+Before reviewing an E11.9 ticket, run `npm run taste-skill -- check` and load the skill as required by [E11.9 design rule 8](../../plan/development-plan.md#design-rules-for-every-e119-ticket). Use the [Taste Skill workflow](../taste-skill.md) and report `BLOCKED:` if the skill cannot be loaded. Review against its checklist and raise a missing or failing Taste report as a finding.
+
 ## Step 1 — Ground yourself, narrowly
 
 Read, and no more than this:
