@@ -83,3 +83,7 @@ No cookie, no storage beyond the theme preference and Turnstile's own key, and n
 ## The partner programme (E11.7-15, 2026-11-25)
 
 "E11.7-15 crawls every partner programme state of the seeded programme" in `test/e11-05-page-inventory.test.mjs` runs the same `crawl()` over the programme the local seed writes (`scripts/seed-partner-programme.ts`). It covers every GET state of `test/helpers/partner-audit.mjs`: the programme page, the application form in its GET states, every partner's dashboard and flyer, each member's and friend's `/me`, the replayed verification links, and the landing page as `/r/{CODE}` lands on it. It checks `/r/{CODE}` itself as a response: 302, `no-store`, no cookie. No cookie is set, no storage is used beyond the theme preference and Turnstile's own key, and no host but Turnstile's is contacted. Turnstile loads exactly where a protected form renders. The cookie inventory still has two entries and the islands are still three (`test/e11-7-15-partner-audit.test.ts`); no partner page defines a custom element beyond the theme toggle (`test/e11-7-15-partner-browser.test.mjs`). Recorded in [`e11-7-partner-programme-audit.md`](e11-7-partner-programme-audit.md#3-the-privacy-gates).
+
+## Products logo requests (E11.9-06)
+
+The landing inventory scrolls the full page and requires the exact 31 approved same-origin provider logo files, including their uses in the hero and closing visual. The rendered-page probes retain the route and protected-form coverage, the Turnstile allowlist, and the cookie, storage, fingerprinting and off-origin checks.

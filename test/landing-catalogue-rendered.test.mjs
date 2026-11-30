@@ -11,28 +11,18 @@ import axe from 'axe-core';
 import sharp from 'sharp';
 
 import { landingCopy } from '../src/copy/landing.ts';
-import { providerShowcaseCopy } from '../src/copy/provider-showcase.ts';
-import {
-  bannerForeground,
-  bannerShapes,
-  bannerTone,
-} from '../src/components/provider-banner.ts';
+import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { designWidths } from '../scripts/design/layout-checks.mjs';
-import { entranceEnded, transitionsEnded } from './helpers/motion.mjs';
+import { entranceEnded } from './helpers/motion.mjs';
 import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
 
-// E11.5-11n: the #catalogue and #how sections from the final-design canvas
-// (Main.dc.html and its 1024, 768, 390 and 320 frames, light and dark, and
-// the provider banner on Components.dc.html), with the motion and finish the
-// ticket adds. Geometry is compared box by box with the canvas, measured from
-// the pinned snapshot by test/fixtures/final-ui/measure-catalogue-geometry.mjs, at
-// rest and with a 1px tolerance (final-design rule 7).
-
+// Products follows E11.9-06. Steps retain the E11.5-11n canvas geometry
+// measured from the pinned snapshot with a 1px tolerance.
 const execFileAsync = promisify(execFile);
 const browserContainer = `valstara-landing-catalogue-playwright-${process.pid}`;
 const playwrightImage =
@@ -40,27 +30,13 @@ const playwrightImage =
 const themes = ['light', 'dark'];
 const tolerance = 1;
 
-const showcase = JSON.parse(
-  await readFile(
-    new URL('../src/content/provider-showcase.json', import.meta.url),
-    'utf8',
-  ),
-);
-// The catalogue order: v2 category order, then data-file order.
-const catalogue = Object.entries(providerShowcaseCopy.categories).flatMap(
-  ([token]) => showcase.filter((provider) => provider.category === token),
-);
 const canvas = JSON.parse(
   await readFile(
-    new URL('./fixtures/final-ui/catalogue-geometry.json', import.meta.url),
+    new URL('./fixtures/final-ui/steps-geometry.json', import.meta.url),
     'utf8',
   ),
 );
 const canvasWidths = [1440, 1024, 768, 390, 320];
-const groupLabels = Object.entries(providerShowcaseCopy.categories)
-  .filter(([token]) => showcase.some((entry) => entry.category === token))
-  .map(([, label]) => label);
-
 let app;
 let browser;
 let browserOrigin;
@@ -180,19 +156,11 @@ async function openLanding({
   const page = await context.newPage();
   await page.goto(browserOrigin);
   await page.evaluate(() => globalThis.document.fonts.ready);
-  // Lazy logos load before measuring, so every chip has its final width.
-  await page.evaluate(async () => {
-    const images = [...globalThis.document.querySelectorAll('#catalogue img')];
-    for (const image of images) image.loading = 'eager';
-    await Promise.all(images.map((image) => image.decode().catch(() => {})));
-  });
   if (motion) await entranceEnded(page);
   return { context, page };
 }
 
-// The built page in the canvas fixture's shape: boxes relative to each
-// section's heading block (banner parts relative to their banner), plus the
-// styles the assertions read.
+// Read the Steps geometry relative to its own heading block.
 function measure(page) {
   return page.evaluate(() => {
     const { document, getComputedStyle } = globalThis;
@@ -249,11 +217,7 @@ function measure(page) {
       element.remove();
       return resolved;
     };
-    const section = document.querySelector('#catalogue');
     const how = document.querySelector('#how');
-    const catalogueHead = section
-      .querySelector('.section__heading')
-      .getBoundingClientRect();
     const howHead = how
       .querySelector('.section__heading')
       .getBoundingClientRect();
@@ -262,126 +226,13 @@ function measure(page) {
       scrollWidth: document.documentElement.scrollWidth,
       tokens: {
         ...Object.fromEntries(
-          [
-            'ink',
-            'ink-600',
-            'ink-300',
-            'paper',
-            'surface',
-            'well',
-            'banner-white',
-            'banner-ink',
-            'banner-tone-dark',
-            'banner-tone-light',
-            'banner-tone-ink',
-            'banner-ring-dark',
-            'banner-ring-ink',
-          ].map((name) => [name, probe(`var(--${name})`)]),
+          ['ink', 'ink-600', 'ink-300', 'paper', 'surface', 'well'].map(
+            (name) => [name, probe(`var(--${name})`)],
+          ),
         ),
-        shadowChip: probe('var(--shadow-chip)', 'boxShadow'),
-        borderCheck: (() => {
-          const element = document.createElement('span');
-          element.style.borderTop = 'var(--border-check) solid';
-          document.body.append(element);
-          const width = getComputedStyle(element).borderTopWidth;
-          element.remove();
-          return width;
-        })(),
         insetLine: probe('var(--inset-line)', 'boxShadow'),
         ringBadge: probe('var(--ring-badge)', 'boxShadow'),
         panelShadow: probe('var(--shadow-1), var(--edge)', 'boxShadow'),
-        restShadow: probe('var(--shadow-1), var(--banner-edge)', 'boxShadow'),
-      },
-      catalogue: {
-        sectionEnd: section.getBoundingClientRect().bottom - catalogueHead.top,
-        head: relative(
-          section.querySelector('.section__heading'),
-          catalogueHead,
-        ),
-        heading: relative(section.querySelector('h2'), catalogueHead),
-        headingStyle: css(section.querySelector('h2')),
-        line: relative(
-          section.querySelector('.section__heading p'),
-          catalogueHead,
-        ),
-        lineStyle: css(section.querySelector('.section__heading p')),
-        groups: [...section.querySelectorAll('.provider-rail__category')].map(
-          (group) => {
-            const label = group.querySelector('h3');
-            const track = group.querySelector('.provider-rail__track');
-            return {
-              box: relative(group, catalogueHead),
-              label: label.textContent.trim(),
-              labelBox: relative(label, catalogueHead),
-              labelStyle: css(label),
-              rail: relative(track, catalogueHead),
-              trackStyle: css(track),
-              trackScroll: [track.scrollWidth, track.clientWidth],
-              trackAttributes: {
-                tabindex: track.getAttribute('tabindex'),
-                role: track.getAttribute('role'),
-                label: track.getAttribute('aria-label'),
-              },
-              banners: [
-                ...track.querySelectorAll('[data-provider-banner]'),
-              ].map((banner) => {
-                const own = banner.getBoundingClientRect();
-                const chip = banner.querySelector('.provider-banner__logo');
-                const name = banner.querySelector('.provider-banner__name');
-                const image = chip.querySelector('img');
-                const category = banner.querySelector(
-                  '.provider-banner__category',
-                );
-                const tone = banner.querySelector('.provider-banner__tone');
-                const ring = banner.querySelector('.provider-banner__ring');
-                return {
-                  name: banner.dataset.providerBanner,
-                  box: relative(banner, catalogueHead),
-                  page: [own.left, own.right],
-                  style: css(banner),
-                  chip: relative(chip, own),
-                  chipStyle: css(chip),
-                  chipScroll: [
-                    chip.scrollWidth,
-                    chip.clientWidth,
-                    chip.scrollHeight,
-                    chip.clientHeight,
-                  ],
-                  logo: relative(image, own),
-                  wordmark: image.classList.contains(
-                    'provider-banner__wordmark',
-                  ),
-                  label: relative(name, own),
-                  nameScroll: name && [name.scrollWidth, name.clientWidth],
-                  nameHidden: name?.getAttribute('aria-hidden') ?? null,
-                  nameText: name?.textContent.trim() ?? null,
-                  chipText: chip.textContent.trim(),
-                  image: {
-                    src: image.getAttribute('src'),
-                    alt: image.getAttribute('alt'),
-                    fit: getComputedStyle(image).objectFit,
-                  },
-                  category: category.textContent.trim(),
-                  categoryBox: relative(category, own),
-                  categoryStyle: css(category),
-                  shape: relative(tone, own),
-                  ring: relative(ring, own),
-                  toneBackground: getComputedStyle(tone).backgroundColor,
-                  ringStyle: css(ring),
-                  shapeName: [...tone.classList]
-                    .find((name) => /^provider-banner__tone--t\d$/u.test(name))
-                    ?.slice(-2),
-                  ringName: [...ring.classList]
-                    .find((name) => /^provider-banner__ring--t\d$/u.test(name))
-                    ?.slice(-2),
-                  layersHidden:
-                    tone.closest('[aria-hidden="true"]')?.contains(ring) ===
-                    true,
-                };
-              }),
-            };
-          },
-        ),
       },
       how: {
         head: relative(how.querySelector('.section__heading'), howHead),
@@ -441,120 +292,208 @@ function measure(page) {
   });
 }
 
-const bannersOf = (catalogueMeasure) =>
-  catalogueMeasure.groups.flatMap((group) => group.banners);
-
 function nearBox(actual, expected, label) {
   assert.ok(actual && expected, `${label}: ${actual} against ${expected}`);
   for (const [index, side] of ['x', 'y', 'width', 'height'].entries())
     near(actual[index], expected[index], `${label} ${side}`);
 }
 
-test('every banner uses its real logo, its data brand colour, its computed label colour, its chip tone and the canvas tonal system, over the full data file', async () => {
-  for (const colorScheme of themes) {
-    const { context, page } = await openLanding({ width: 1440, colorScheme });
-    const result = await measure(page);
-    const banners = bannersOf(result.catalogue);
-    assert.deepEqual(
-      banners.map((banner) => banner.name),
-      catalogue.map((provider) => provider.name),
-    );
-    const rgb = (hex) => {
-      const value = Number.parseInt(hex.slice(1), 16);
-      return `rgb(${value >> 16}, ${(value >> 8) & 255}, ${value & 255})`;
-    };
-    for (const [index, banner] of banners.entries()) {
-      const provider = catalogue[index];
-      const label = `${colorScheme} ${provider.name}`;
-      assert.equal(banner.style.background, rgb(provider.brandColor), label);
-      assert.equal(banner.image.src, provider.logo, label);
-      assert.equal(banner.image.alt, provider.name, label);
-      // Founder decision 2026-11-08: a wordmark shows alone at its data
-      // height; an icon mark sits 20px tall beside the name, which is not
-      // read twice.
-      if (provider.wordmarkHeight === undefined) {
-        assert.equal(banner.wordmark, false, label);
-        assert.equal(banner.nameText, provider.name, label);
-        assert.equal(banner.nameHidden, 'true', label);
-        near(banner.logo[3], 20, `${label} icon height`);
-      } else {
-        assert.equal(banner.wordmark, true, label);
-        assert.equal(banner.nameText, null, `${label} has no visible name`);
-        assert.equal(banner.chipText, '', `${label} shows the logo alone`);
-        near(
-          banner.logo[3],
-          Math.min(provider.wordmarkHeight, 36),
-          `${label} wordmark height`,
+test('Products uses the redesign grid at every width in both themes', async () => {
+  for (const width of [...designWidths, 820, 1023]) {
+    for (const colorScheme of themes) {
+      const { context, page } = await openLanding({ width, colorScheme });
+      const section = page.locator('#products');
+      const where = `${width}px ${colorScheme}`;
+      assert.equal(
+        await section
+          .getByRole('heading', {
+            level: 2,
+            name: `${landingCopy.catalogue.heading} ${landingCopy.catalogue.body}`,
+            exact: true,
+          })
+          .count(),
+        1,
+        where,
+      );
+      const cards = section.locator('article');
+      assert.deepEqual(
+        await cards.evaluateAll((items) => items.map((item) => item.id)),
+        Object.keys(productsShowcase),
+        where,
+      );
+      assert.equal(await section.locator('img').count(), 31, where);
+      assert.equal(
+        await section.locator('img[alt*="Perplexity" i]').count(),
+        0,
+        where,
+      );
+      assert.equal(
+        await page
+          .locator('#catalogue, .provider-rail, [data-provider-banner]')
+          .count(),
+        0,
+        where,
+      );
+      const layout = await section.evaluate((element) => {
+        const { document, getComputedStyle } = globalThis;
+        const box = (item) => item.getBoundingClientRect().toJSON();
+        const split = element.querySelector('.products__split');
+        const heading = split.querySelector('h2');
+        const style = getComputedStyle(element);
+        const groups = [...split.querySelectorAll('article')];
+        const tokenProbe = document.createElement('span');
+        const resolved = (property, token) => {
+          tokenProbe.style[property] = `var(--${token})`;
+          return getComputedStyle(tokenProbe)[property];
+        };
+        element.append(tokenProbe);
+        const result = {
+          viewport: document.documentElement.clientWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          minHeight: style.minHeight,
+          height: box(element).height,
+          split: box(split),
+          heading: box(heading),
+          gutter: parseFloat(getComputedStyle(split).columnGap),
+          displaySize: resolved('fontSize', 'text-display-2'),
+          headingSize: getComputedStyle(heading).fontSize,
+          muted: resolved('color', 'ink-600'),
+          mutedHeading: getComputedStyle(heading.querySelector('span')).color,
+          panels: groups.map((group) => {
+            const panel = group.querySelector('ul');
+            return {
+              ground: getComputedStyle(panel).backgroundImage,
+              inBounds: [...panel.querySelectorAll('li')].every((tile) => {
+                const tileBox = box(tile);
+                const panelBox = box(panel);
+                const logo = box(tile.querySelector('img'));
+                return (
+                  tileBox.left >= panelBox.left &&
+                  tileBox.right <= panelBox.right &&
+                  tileBox.top >= panelBox.top &&
+                  tileBox.bottom <= panelBox.bottom &&
+                  logo.left >= tileBox.left &&
+                  logo.right <= tileBox.right &&
+                  logo.height === 20
+                );
+              }),
+              tileShadows: [...panel.querySelectorAll('li')].map(
+                (tile) => getComputedStyle(tile).boxShadow,
+              ),
+            };
+          }),
+          ground: resolved('backgroundImage', 'panel-ground'),
+          tileShadow: resolved('boxShadow', 'shadow-mock'),
+          cards: groups.map(box),
+        };
+        tokenProbe.remove();
+        return result;
+      });
+      const edge = Math.max(24, (layout.viewport - 1280) / 2);
+      near(layout.split.left, edge, `${where} left edge`);
+      near(layout.split.right, layout.viewport - edge, `${where} right edge`);
+      near(
+        layout.heading.left,
+        edge,
+        `${where} heading starts at the left edge`,
+      );
+      assert.equal(layout.scrollWidth, layout.viewport, where);
+      assert.equal(layout.gutter, 24, where);
+      assert.equal(layout.headingSize, layout.displaySize, where);
+      assert.equal(layout.mutedHeading, layout.muted, where);
+      for (const panel of layout.panels) {
+        assert.equal(panel.ground, layout.ground, where);
+        assert.ok(panel.inBounds, `${where} logo tiles fit without clipping`);
+        assert.ok(
+          panel.tileShadows.every((shadow) => shadow === layout.tileShadow),
+          where,
         );
       }
-      const white = bannerForeground(provider.brandColor) === 'white';
-      assert.equal(
-        banner.categoryStyle.color,
-        white ? result.tokens['banner-white'] : result.tokens['banner-ink'],
-        label,
-      );
-      assert.equal(
-        banner.category,
-        providerShowcaseCopy.categories[provider.category],
-        label,
-      );
-      // The chip stays light in dark mode; only chipTone "dark" inverts it.
-      const dark = provider.chipTone === 'dark';
-      assert.equal(
-        banner.chipStyle.background,
-        dark ? result.tokens['banner-ink'] : result.tokens['banner-white'],
-        label,
-      );
-      assert.equal(
-        banner.chipStyle.color,
-        dark ? result.tokens['banner-white'] : result.tokens['banner-ink'],
-        label,
-      );
-      // Two tonal layers: the shape, in the token its brand colour selects,
-      // and the ring, white under white text and ink under ink, both in the
-      // composition the catalogue cycles t1 to t6 in order (founder decision
-      // 2026-11-08: the canvas cycle, no per-brand override), and hidden
-      // from assistive technology.
-      assert.equal(
-        banner.toneBackground,
-        result.tokens[`banner-tone-${bannerTone(provider.brandColor)}`],
-        label,
-      );
-      assert.equal(
-        banner.ringStyle.borderColor,
-        white
-          ? result.tokens['banner-ring-dark']
-          : result.tokens['banner-ring-ink'],
-        label,
-      );
-      assert.equal(banner.ringStyle.borderStyle, 'solid', label);
-      assert.equal(banner.shapeName, bannerShapes[index % 6], label);
-      assert.equal(banner.ringName, bannerShapes[index % 6], label);
-      assert.equal(banner.layersHidden, true, label);
+      const [first, second, third, fourth] = layout.cards;
+      if (width >= 1024) {
+        assert.equal(layout.minHeight, '900px', where);
+        assert.ok(layout.height >= 900, where);
+        near(
+          first.left,
+          layout.split.left + (layout.split.width + layout.gutter) / 2,
+          `${where} column 7`,
+        );
+        near(first.top, layout.heading.top, `${where} split top`);
+        near(first.top, second.top, `${where} first row`);
+        near(third.top, fourth.top, `${where} second row`);
+        near(first.left, third.left, `${where} first column`);
+        near(second.left, fourth.left, `${where} second column`);
+        near(second.left - first.right, layout.gutter, `${where} card gutter`);
+        near(third.top - first.bottom, layout.gutter, `${where} row gap`);
+        near(
+          second.right,
+          layout.split.right,
+          `${where} cards reach the right edge`,
+        );
+      } else {
+        assert.equal(layout.minHeight, '0px', where);
+        let preceding = layout.heading;
+        for (const card of layout.cards) {
+          near(card.left, edge, `${where} stacked left edge`);
+          near(card.right, layout.split.right, `${where} stacked right edge`);
+          near(
+            card.top - preceding.bottom,
+            layout.gutter,
+            `${where} stacked row gap`,
+          );
+          preceding = card;
+        }
+      }
+      await context.close();
     }
-    // 17 wordmarks and 16 icon marks on the current launch list.
-    assert.equal(banners.filter((banner) => banner.wordmark).length, 17);
-    assert.equal(banners.filter((banner) => !banner.wordmark).length, 16);
-    assert.deepEqual(
-      banners
-        .filter(
-          (banner) =>
-            banner.chipStyle.background === result.tokens['banner-ink'],
-        )
-        .map((banner) => banner.name),
-      showcase
-        .filter((provider) => provider.chipTone === 'dark')
-        .map((provider) => provider.name),
-    );
-    assert.deepEqual(
-      new Set(catalogue.map((provider) => bannerTone(provider.brandColor))),
-      new Set(['dark', 'light', 'ink']),
+  }
+});
+
+test('Products stays visible at rest with motion enabled', async () => {
+  const { context, page } = await openLanding({ width: 390, motion: true });
+  await scrollToTop(page, '#products', 0.95);
+  const section = page.locator('#products');
+  assert.equal(
+    await section
+      .locator('[data-reveal], script, [tabindex], a, button, input')
+      .count(),
+    0,
+  );
+  const { products } = await readMotion(page);
+  assert.equal(products.length, 36);
+  assert.ok(products.every(atRestState));
+  await context.close();
+});
+
+test('keyboard traversal reaches the footer and finds no stops in Products or Steps', async () => {
+  for (const width of [1440, 390]) {
+    const { context, page } = await openLanding({ width });
+    const stops = [];
+    for (let press = 0; press < 200; press += 1) {
+      await page.keyboard.press('Tab');
+      const stop = await page.evaluate(() => {
+        const { body, activeElement } = globalThis.document;
+        if (!activeElement || activeElement === body) return null;
+        return {
+          inProducts: activeElement.closest('#products') !== null,
+          inSteps: activeElement.closest('#how') !== null,
+          inFooter: activeElement.closest('footer') !== null,
+        };
+      });
+      if (stop === null) break;
+      stops.push(stop);
+      if (stop.inFooter) break;
+    }
+    assert.ok(stops.at(-1)?.inFooter, `${width}px reaches the footer`);
+    assert.ok(
+      stops.every(({ inProducts, inSteps }) => !inProducts && !inSteps),
+      `${width}px section focus order`,
     );
     await context.close();
   }
 });
 
-test('catalogue and step geometry matches the canvas at 1440, 1024, 768, 390 and 320, in both themes, at rest', async () => {
+test('step geometry matches the canvas at 1440, 1024, 768, 390 and 320, in both themes, at rest', async () => {
   assert.deepEqual(
     Object.keys(canvas.widths)
       .map(Number)
@@ -568,66 +507,6 @@ test('catalogue and step geometry matches the canvas at 1440, 1024, 768, 390 and
       const result = await measure(page);
       const label = `${width} ${colorScheme}`;
       assert.equal(result.scrollWidth, result.viewport, `${label} overflow`);
-      const built = result.catalogue;
-      const banners = bannersOf(built);
-      assert.equal(banners.length, 33, `${label} catalogue banner count`);
-      assert.equal(built.groups[0].banners.length, 6, `${label} AI tools`);
-      assert.ok(
-        banners.every((banner) => !/perplexity/iu.test(banner.name)),
-        `${label} excludes Perplexity`,
-      );
-      nearBox(built.head, frame.catalogue.head, `${label} heading block`);
-      nearBox(built.heading, frame.catalogue.heading, `${label} H2`);
-      nearBox(built.line, frame.catalogue.line, `${label} supporting line`);
-      near(
-        built.sectionEnd,
-        frame.catalogue.sectionEnd,
-        `${label} section end`,
-      );
-      assert.equal(built.groups.length, frame.catalogue.groups.length);
-      for (const [index, group] of built.groups.entries()) {
-        const drawn = frame.catalogue.groups[index];
-        const where = `${label} ${group.label}`;
-        // The group's box, except its width: the build bleeds the whole
-        // catalogue into the right gutter and the canvas bleeds each rail, so
-        // below 64rem the built group is one gutter wider. The rail itself,
-        // the box that bleeds, is compared whole below.
-        nearBox(
-          [group.box[0], group.box[1], drawn.box[2], group.box[3]],
-          drawn.box,
-          `${where} group`,
-        );
-        // The label spans its group, so its width follows the group's.
-        nearBox(
-          [
-            group.labelBox[0],
-            group.labelBox[1],
-            drawn.label[2],
-            group.labelBox[3],
-          ],
-          drawn.label,
-          `${where} label`,
-        );
-        nearBox(group.rail, drawn.rail, `${where} rail`);
-        assert.deepEqual(
-          group.banners.map((banner) => banner.name),
-          drawn.banners.map((banner) => banner.name),
-          where,
-        );
-        for (const [position, banner] of group.banners.entries()) {
-          const target = drawn.banners[position];
-          const at = `${where} ${banner.name}`;
-          nearBox(banner.box, target.box, `${at} banner`);
-          nearBox(banner.chip, target.chip, `${at} chip`);
-          nearBox(banner.logo, target.logo, `${at} logo`);
-          if (target.label === null)
-            assert.equal(banner.label, null, `${at} name`);
-          else nearBox(banner.label, target.label, `${at} name`);
-          nearBox(banner.categoryBox, target.category, `${at} category`);
-          nearBox(banner.shape, target.shape, `${at} tonal shape`);
-          nearBox(banner.ring, target.ring, `${at} ring`);
-        }
-      }
       // "How it works": the panel, the list, each step's tile, badge and
       // title, and its connector. The canvas draws a connector as a 2px CSS
       // line with a 7 × 12 arrowhead whose tip is 2px past its end; the build
@@ -669,80 +548,13 @@ test('catalogue and step geometry matches the canvas at 1440, 1024, 768, 390 and
   }
 });
 
-test('the section frame, banner and step styles match the canvas, in both themes', async () => {
+test('the step styles match the canvas, in both themes', async () => {
   for (const width of [1440, 1024, 768, 390]) {
     for (const colorScheme of themes) {
       const { context, page } = await openLanding({ width, colorScheme });
-      const { catalogue: section, how, tokens } = await measure(page);
+      const { how, tokens } = await measure(page);
       const label = `${width} ${colorScheme}`;
       const small = width < 768;
-      // The H2 at 24/32 600 with -0.01em tracking; the supporting line 16/24
-      // ink-600; the heading block at most 40rem.
-      assert.equal(section.headingStyle.fontSize, '24px', label);
-      assert.equal(section.headingStyle.lineHeight, '32px', label);
-      assert.equal(section.headingStyle.fontWeight, '600', label);
-      assert.equal(section.headingStyle.letterSpacing, '-0.24px', label);
-      assert.equal(section.lineStyle.color, tokens['ink-600'], label);
-      assert.ok(section.head[2] <= 640 + tolerance, `${label} block width`);
-      assert.deepEqual(
-        section.groups.map((group) => group.label),
-        groupLabels,
-      );
-      for (const group of section.groups) {
-        const where = `${label} ${group.label}`;
-        assert.equal(group.labelStyle.fontSize, '14px', where);
-        assert.equal(group.labelStyle.lineHeight, '20px', where);
-        assert.equal(group.labelStyle.fontWeight, '600', where);
-        assert.equal(group.labelStyle.color, tokens['ink-600'], where);
-        if (width >= 1024) {
-          assert.equal(group.trackStyle.display, 'grid', where);
-          assert.equal(group.trackStyle.gap, 16, where);
-          assert.equal(group.trackStyle.gridColumns.split(' ').length, 5);
-        } else {
-          assert.equal(group.trackStyle.display, 'flex', where);
-          assert.equal(group.trackStyle.gap, 12, where);
-          assert.equal(group.trackStyle.overflowX, 'auto', where);
-          assert.equal(group.trackStyle.scrollSnapType, 'x mandatory', where);
-          assert.equal(group.trackStyle.scrollbarWidth, 'none', where);
-          // Native scroll-snap, never animated.
-          assert.equal(group.trackStyle.scrollBehavior, 'auto', where);
-          assert.deepEqual(
-            group.trackStyle.padding.slice(0, 3),
-            [4, small ? 16 : 32, 16],
-            where,
-          );
-        }
-        for (const banner of group.banners) {
-          const at = `${where} ${banner.name}`;
-          assert.deepEqual(banner.style.padding, [14, 14, 14, 14], at);
-          assert.equal(banner.style.borderRadius, '12px', at);
-          assert.equal(banner.style.boxShadow, tokens.restShadow, at);
-          if (width < 1024)
-            assert.equal(banner.style.scrollSnapAlign, 'start', at);
-          assert.equal(banner.chipStyle.borderRadius, '8px', at);
-          assert.equal(banner.chipStyle.fontWeight, '600', at);
-          const compact = width >= 1024 && width < 1280;
-          assert.equal(
-            banner.chipStyle.fontSize,
-            compact ? '13px' : '14px',
-            at,
-          );
-          assert.deepEqual(
-            banner.chipStyle.padding,
-            compact ? [6, 8, 6, 8] : [0, 12, 0, 12],
-            at,
-          );
-          assert.equal(banner.chipStyle.gap, 6, at);
-          if (banner.chipStyle.background === tokens['banner-white'])
-            assert.equal(banner.chipStyle.boxShadow, tokens.shadowChip, at);
-          assert.equal(banner.categoryStyle.fontSize, '13px', at);
-          assert.equal(banner.categoryStyle.lineHeight, '18px', at);
-          assert.equal(banner.categoryStyle.fontWeight, '500', at);
-          // --border-check, as Chromium renders 1.5px (snapped to whole
-          // pixels), as the canvas's 1.5px ring renders.
-          assert.equal(banner.ringStyle.borderWidth, tokens.borderCheck, at);
-        }
-      }
       // The steps panel, the well tile and the optional step.
       assert.equal(how.panelStyle.background, tokens.surface, label);
       assert.equal(how.panelStyle.boxShadow, tokens.panelShadow, label);
@@ -803,280 +615,7 @@ test('the section frame, banner and step styles match the canvas, in both themes
   }
 });
 
-test('no chip text overflows or truncates at any test width, in both themes', async () => {
-  for (const width of designWidths) {
-    for (const colorScheme of themes) {
-      const { context, page } = await openLanding({ width, colorScheme });
-      const result = await measure(page);
-      assert.equal(result.scrollWidth, result.viewport, `${width} overflow`);
-      for (const banner of bannersOf(result.catalogue)) {
-        const label = `${width} ${colorScheme} ${banner.name}`;
-        const [scrollWidth, clientWidth, scrollHeight, clientHeight] =
-          banner.chipScroll;
-        assert.ok(scrollWidth <= clientWidth + 1, `${label} chip width`);
-        assert.ok(scrollHeight <= clientHeight + 1, `${label} chip height`);
-        if (banner.nameScroll) {
-          const [nameScroll, nameClient] = banner.nameScroll;
-          assert.ok(nameScroll <= nameClient + 1, `${label} name`);
-          assert.ok(
-            banner.label[0] + banner.label[2] <=
-              banner.chip[0] + banner.chip[2] + 1,
-            `${label} name inside the chip`,
-          );
-        }
-        // The chip, its logo and the label stay inside the banner's padding;
-        // the chip sits above the label.
-        const bannerWidth = banner.box[2];
-        const bannerHeight = banner.box[3];
-        assert.ok(
-          banner.chip[0] + banner.chip[2] <= bannerWidth - 14 + 1,
-          `${label} chip right`,
-        );
-        assert.ok(
-          banner.logo[0] + banner.logo[2] <=
-            banner.chip[0] + banner.chip[2] + 1,
-          `${label} logo inside the chip`,
-        );
-        assert.ok(
-          banner.categoryBox[1] + banner.categoryBox[3] <=
-            bannerHeight - 14 + 1,
-          `${label} category`,
-        );
-        assert.ok(
-          banner.chip[1] + banner.chip[3] <= banner.categoryBox[1] + 1,
-          `${label} chip above category`,
-        );
-        assert.equal(
-          banner.image.fit,
-          banner.wordmark ? 'contain' : 'fill',
-          `${label} logo scaled whole`,
-        );
-      }
-      await context.close();
-    }
-  }
-});
-
-test('each rail scrolls by keyboard, is labelled with its category, ships no script and never animates its scroll', async () => {
-  const { context, page } = await openLanding({ width: 390, motion: true });
-  const result = await measure(page);
-  for (const group of result.catalogue.groups)
-    assert.deepEqual(group.trackAttributes, {
-      tabindex: '0',
-      role: 'region',
-      label: group.label,
-    });
-  const tree = await page.locator('#catalogue').ariaSnapshot();
-  for (const name of groupLabels)
-    assert.ok(tree.includes(`region "${name}"`), `${name} region`);
-  const track = page.locator('#catalogue .provider-rail__track').nth(1);
-  await track.focus();
-  // Focus puts the rail at rest at once, whatever its reveal.
-  assert.deepEqual(
-    await track.evaluate((element) => [
-      globalThis.getComputedStyle(element).opacity,
-      globalThis.getComputedStyle(element).translate,
-    ]),
-    ['1', 'none'],
-  );
-  const before = await track.evaluate((element) => element.scrollLeft);
-  await page.keyboard.press('ArrowRight');
-  await page.waitForFunction(
-    (start) =>
-      globalThis.document.querySelectorAll(
-        '#catalogue .provider-rail__track',
-      )[1].scrollLeft > start,
-    before,
-  );
-  assert.equal(await page.locator('#catalogue script').count(), 0);
-  let settled = await track.evaluate((element) => element.scrollLeft);
-  for (let read = 0; read < 20; read += 1) {
-    await page.waitForTimeout(150);
-    const now = await track.evaluate((element) => element.scrollLeft);
-    if (now === settled) break;
-    settled = now;
-  }
-  assert.ok(settled > before, 'the rail moved');
-  await page.waitForTimeout(400);
-  assert.equal(await track.evaluate((element) => element.scrollLeft), settled);
-  // Touch: a swipe scrolls the rail natively and snaps a banner to its start.
-  const touchContext = await browser.newContext({
-    viewport: { width: 390, height: 900 },
-    hasTouch: true,
-    isMobile: true,
-  });
-  const touchPage = await touchContext.newPage();
-  await touchPage.goto(browserOrigin);
-  const rail = touchPage.locator('#catalogue .provider-rail__track').first();
-  await rail.scrollIntoViewIfNeeded();
-  const swipe = await rail.boundingBox();
-  const client = await touchContext.newCDPSession(touchPage);
-  const x = Math.round(swipe.x + swipe.width * 0.8);
-  const y = Math.round(swipe.y + swipe.height / 2);
-  await client.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ x, y }],
-  });
-  for (let step = 1; step <= 10; step += 1)
-    await client.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ x: x - step * 25, y }],
-    });
-  await client.send('Input.dispatchTouchEvent', {
-    type: 'touchEnd',
-    touchPoints: [],
-  });
-  await touchPage.waitForFunction(
-    () =>
-      globalThis.document.querySelector('#catalogue .provider-rail__track')
-        .scrollLeft > 0,
-  );
-  await touchContext.close();
-  await context.close();
-});
-
-test('banners stay out of the tab order: the catalogue adds exactly its four rails to the landing tab sequence', async () => {
-  for (const width of [1440, 390]) {
-    const { context, page } = await openLanding({ width });
-    const sequence = [];
-    for (let press = 0; press < 200; press += 1) {
-      await page.keyboard.press('Tab');
-      const stop = await page.evaluate(() => {
-        const element = globalThis.document.activeElement;
-        if (!element || element === globalThis.document.body) return null;
-        return {
-          banner: element.matches('[data-provider-banner]'),
-          inCatalogue: element.closest('#catalogue') !== null,
-          inHow: element.closest('#how') !== null,
-          label: element.getAttribute('aria-label'),
-          footer: element.closest('footer') !== null,
-        };
-      });
-      if (stop === null) break;
-      sequence.push(stop);
-      if (stop.footer) break;
-    }
-    assert.ok(
-      sequence.some((stop) => stop.footer),
-      `${width} reaches the footer`,
-    );
-    assert.equal(sequence.filter((stop) => stop.banner).length, 0, `${width}`);
-    assert.equal(sequence.filter((stop) => stop.inHow).length, 0, `${width}`);
-    assert.deepEqual(
-      sequence.filter((stop) => stop.inCatalogue).map((stop) => stop.label),
-      groupLabels,
-      `${width} the rails, in order`,
-    );
-    await context.close();
-  }
-});
-
-test('a banner rises by --lift from shadow 1 to shadow 2 and shifts its tonal layer by 4% on hover and on focus-visible, over --duration-base, and not under reduced motion', async () => {
-  for (const colorScheme of themes) {
-    const { context, page } = await openLanding({
-      width: 1440,
-      colorScheme,
-      motion: true,
-    });
-    const banner = page.locator('[data-provider-banner]').first();
-    await banner.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(100);
-    const read = () =>
-      banner.evaluate((element) => {
-        const style = globalThis.getComputedStyle(element);
-        const tones = element.querySelector('.provider-banner__tones');
-        const toneBox = tones.getBoundingClientRect();
-        const own = element.getBoundingClientRect();
-        return {
-          transform: style.transform,
-          boxShadow: style.boxShadow,
-          translate: globalThis.getComputedStyle(tones).translate,
-          size: [toneBox.width, toneBox.height],
-          shift: [toneBox.left - own.left, toneBox.top - own.top],
-          transitions: [...element.getAnimations(), ...tones.getAnimations()]
-            .filter(
-              (animation) => animation instanceof globalThis.CSSTransition,
-            )
-            .map((animation) => [
-              animation.transitionProperty,
-              animation.effect.getComputedTiming().duration,
-            ]),
-        };
-      });
-    const rest = await read();
-    assert.equal(rest.transform, 'none');
-    assert.equal(rest.translate, 'none');
-    await banner.hover();
-    await page.waitForTimeout(30);
-    const moving = await read();
-    assert.deepEqual(
-      moving.transitions.map(([property]) => property).sort(),
-      ['box-shadow', 'transform', 'translate'],
-      `${colorScheme} the hover transitions`,
-    );
-    for (const [, duration] of moving.transitions)
-      assert.equal(duration, 200, `${colorScheme} --duration-base`);
-    await transitionsEnded(page);
-    const raised = await read();
-    assert.equal(raised.transform, 'matrix(1, 0, 0, 1, 0, -2)');
-    // Shadow 2, keeping the canvas's 1px light edge (0.1) in dark.
-    assert.match(
-      raised.boxShadow,
-      colorScheme === 'dark' ? /20px 48px/u : /18px 44px/u,
-    );
-    if (colorScheme === 'dark')
-      assert.match(
-        raised.boxShadow,
-        /rgba\(240, 240, 238, 0\.1\) 0px 0px 0px 1px inset/u,
-      );
-    // --tone-shift: 4% of the layer's own size, which is the banner's.
-    assert.equal(raised.translate, '4% 4%');
-    near(raised.shift[0], raised.size[0] * 0.04, 'tone shift x');
-    near(raised.shift[1], raised.size[1] * 0.04, 'tone shift y');
-    await page.mouse.move(0, 0);
-    await transitionsEnded(page);
-    assert.equal((await read()).transform, 'none');
-    // Banners are not focusable (founder decision 2026-11-08); the
-    // focus-visible rule is proved on a banner made focusable in place.
-    await banner.evaluate((element) => {
-      element.tabIndex = 0;
-    });
-    // A key press makes the next focus a keyboard focus.
-    await page.keyboard.press('Tab');
-    await banner.focus();
-    assert.equal(
-      await banner.evaluate((element) => element.matches(':focus-visible')),
-      true,
-    );
-    await transitionsEnded(page);
-    const focused = await read();
-    assert.equal(focused.transform, 'matrix(1, 0, 0, 1, 0, -2)');
-    assert.notEqual(focused.translate, 'none');
-    await context.close();
-  }
-  // Reduced motion: the state changes snap, with no transition.
-  const { context, page } = await openLanding({ width: 1440 });
-  const banner = page.locator('[data-provider-banner]').first();
-  await banner.hover();
-  const transitions = await banner.evaluate(
-    (element) =>
-      [
-        ...element.getAnimations(),
-        ...element.querySelector('.provider-banner__tones').getAnimations(),
-      ].filter((animation) => animation instanceof globalThis.CSSTransition)
-        .length,
-  );
-  assert.equal(transitions, 0);
-  assert.equal(
-    await banner.evaluate(
-      (element) => globalThis.getComputedStyle(element).transform,
-    ),
-    'matrix(1, 0, 0, 1, 0, -2)',
-  );
-  await context.close();
-});
-
-// The reveal state of every moving element in #catalogue and #how.
+// The rest state of Products and the reveal state of the Steps.
 function readMotion(page) {
   return page.evaluate(() => {
     const { document, getComputedStyle } = globalThis;
@@ -1104,16 +643,9 @@ function readMotion(page) {
       };
     };
     return {
-      labels: [...document.querySelectorAll('#catalogue h3')].map(state),
-      tracks: [
-        ...document.querySelectorAll('#catalogue .provider-rail__track'),
+      products: [
+        ...document.querySelectorAll('#products :is(h2, article, li)'),
       ].map(state),
-      banners: [...document.querySelectorAll('[data-provider-banner]')].map(
-        (banner) => ({
-          ...state(banner),
-          index: banner.style.getPropertyValue('--reveal-index').trim(),
-        }),
-      ),
       steps: [...document.querySelectorAll('#how ol > li')].map((step) => ({
         ...state(step),
         index: step.style.getPropertyValue('--reveal-index').trim(),
@@ -1308,98 +840,6 @@ function assertWhole(shown, dashed, label) {
   else assert.ok(shown.painted >= 0.98, `${label} is whole: ${shown.painted}`);
 }
 
-test('the catalogue reveals its labels and large-width banners left to right, and its rails whole, at rest by 70% of the viewport height', async () => {
-  for (const width of [1440, 1024, 768, 390]) {
-    const { context, page } = await openLanding({ width, motion: true });
-    const large = width >= 1024;
-    let motion = await readMotion(page);
-    for (const label of motion.labels) {
-      assert.equal(label.name, 'motion-reveal', `${width} label reveals`);
-      assert.equal(label.timeline, 'view(0px)', `${width} label timeline`);
-    }
-    for (const [index, track] of motion.tracks.entries())
-      assert.equal(
-        track.name,
-        large ? 'none' : 'motion-reveal',
-        `${width} rail ${index} reveals ${large ? 'per banner' : 'whole'}`,
-      );
-    for (const banner of motion.banners)
-      assert.equal(
-        banner.name,
-        large ? 'motion-reveal' : 'none',
-        `${width} banner reveal`,
-      );
-    // Each banner's index is its large-width column, 0 to 4.
-    const groups = await page.evaluate(() =>
-      [...globalThis.document.querySelectorAll('.provider-rail__track')].map(
-        (track) =>
-          [...track.querySelectorAll('[data-provider-banner]')].map((banner) =>
-            Number(banner.style.getPropertyValue('--reveal-index')),
-          ),
-      ),
-    );
-    for (const group of groups)
-      assert.deepEqual(
-        group,
-        group.map((_, position) => position % 5),
-      );
-    // Mid-reveal, a row is in reading order: the first row of AI tools, its
-    // top a little above the viewport's bottom edge.
-    await scrollToTop(page, '#catalogue .provider-rail__track', 0.97);
-    motion = await readMotion(page);
-    if (large) {
-      const row = motion.banners.slice(0, 5);
-      assert.ok(row[0].opacity < 1, `${width} the row is revealing`);
-      for (let column = 1; column < 5; column += 1)
-        assert.ok(
-          row[column].opacity <= row[column - 1].opacity,
-          `${width} column ${column} is no further on than column ${column - 1}`,
-        );
-      assert.ok(row[4].opacity < row[0].opacity, `${width} left to right`);
-    } else {
-      assert.ok(motion.tracks[0].opacity < 1, `${width} the rail is revealing`);
-      for (const banner of motion.banners) assert.equal(banner.opacity, 1);
-    }
-    // At rest once each element's top is at 70% of the viewport height.
-    const targets = motion.labels.map(
-      (_, index) =>
-        `#catalogue .provider-rail__category:nth-child(${index + 1}) h3`,
-    );
-    for (const selector of targets) {
-      await scrollToTop(page, selector, 0.7);
-      const element = await page.evaluate((target) => {
-        const node = globalThis.document.querySelector(target);
-        const style = globalThis.getComputedStyle(node);
-        return { opacity: Number(style.opacity), translate: style.translate };
-      }, selector);
-      assert.ok(atRestState(element), `${width} ${selector} at rest at 70%`);
-    }
-    const bannerCount = motion.banners.length;
-    for (let index = 0; index < bannerCount; index += 1) {
-      const selector = `[data-provider-banner="${catalogue[index].name}"]`;
-      await scrollToTop(page, selector, 0.7);
-      const element = await page.evaluate((target) => {
-        const node = globalThis.document.querySelector(target);
-        const track = node.parentElement;
-        const style = globalThis.getComputedStyle(node);
-        const trackStyle = globalThis.getComputedStyle(track);
-        return {
-          opacity: Number(style.opacity) * Number(trackStyle.opacity),
-          translate:
-            style.translate === 'none' && trackStyle.translate === 'none'
-              ? 'none'
-              : `${style.translate} / ${trackStyle.translate}`,
-        };
-      }, selector);
-      assert.ok(
-        atRestState(element),
-        `${width} ${catalogue[index].name} at rest at 70%: ${JSON.stringify(element)}`,
-      );
-    }
-    await context.close();
-  }
-});
-
 test('"How it works" reveals its steps in order and draws each connector after its step, dash by dash, downward at small widths, at rest by 70%', async () => {
   for (const width of [1440, 768, 390]) {
     const { context, page } = await openLanding({ width, motion: true });
@@ -1542,28 +982,23 @@ test('"How it works" reveals its steps in order and draws each connector after i
   }
 });
 
-test('under reduced motion nothing in the catalogue or "How it works" moves, and every connector is drawn', async () => {
+test('under reduced motion nothing in Products or "How it works" moves, and every connector is drawn', async () => {
   for (const width of [1440, 390]) {
     const { context, page } = await openLanding({ width });
     for (const fraction of [0.98, 0.7]) {
-      await scrollToTop(page, '#catalogue .provider-rail__track', fraction);
+      await scrollToTop(page, '#products article', fraction);
       const moving = await page.evaluate(
         () =>
           globalThis.document
             .getAnimations()
             .filter((animation) =>
-              animation.effect?.target?.closest?.('#catalogue, #how'),
+              animation.effect?.target?.closest?.('#products, #how'),
             ).length,
       );
       assert.equal(moving, 0, `${width} nothing animates`);
       await scrollToTop(page, '#how ol > li', 0.98);
       const motion = await readMotion(page);
-      for (const element of [
-        ...motion.labels,
-        ...motion.tracks,
-        ...motion.banners,
-        ...motion.steps,
-      ])
+      for (const element of [...motion.products, ...motion.steps])
         assert.ok(atRestState(element), `${width} at rest`);
       for (const step of motion.steps)
         for (const connector of step.connectors)
@@ -1577,7 +1012,7 @@ test('under reduced motion nothing in the catalogue or "How it works" moves, and
   }
 });
 
-test('with animations unsupported, the catalogue and "How it works" are at rest and every connector is drawn', async () => {
+test('with animations unsupported, Products and "How it works" are at rest and every connector is drawn', async () => {
   for (const width of [1440, 390]) {
     const { context, page } = await openLanding({ width, motion: true });
     await page.addStyleTag({
@@ -1586,12 +1021,7 @@ test('with animations unsupported, the catalogue and "How it works" are at rest 
     for (const fraction of [0.98, 0.5]) {
       await scrollToTop(page, '#how ol > li', fraction);
       const motion = await readMotion(page);
-      for (const element of [
-        ...motion.labels,
-        ...motion.tracks,
-        ...motion.banners,
-        ...motion.steps,
-      ])
+      for (const element of [...motion.products, ...motion.steps])
         assert.ok(atRestState(element), `${width} at rest`);
       for (const step of motion.steps)
         for (const connector of step.connectors)
@@ -1605,12 +1035,12 @@ test('with animations unsupported, the catalogue and "How it works" are at rest 
   }
 });
 
-test('the catalogue and "How it works" pass WCAG axe in both themes', async () => {
+test('Products and "How it works" pass WCAG axe in both themes', async () => {
   for (const colorScheme of themes) {
     for (const width of [1440, 390]) {
       const { context, page } = await openLanding({ width, colorScheme });
       await page.addScriptTag({ content: axe.source });
-      for (const selector of ['#catalogue', '#how']) {
+      for (const selector of ['#products', '#how']) {
         const violations = await page.evaluate(
           async (scope) =>
             (

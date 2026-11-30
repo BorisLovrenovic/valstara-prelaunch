@@ -9,6 +9,7 @@ import test from 'node:test';
 import { chromium } from 'playwright';
 import { Pool } from 'pg';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
+import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
 import { sourcePagePaths } from './helpers/page-inventory.mjs';
 import { seedPartnerDashboard } from './helpers/partner-dashboard-fixture.mjs';
 import {
@@ -503,9 +504,8 @@ async function crawl(
       `${path} protected-form count`,
     );
     if (pageUrl.pathname === '/') {
-      // E11.5-12: the provider logos. Every catalogue, hero and final banner
-      // logo is brought into view, sideways tracks included, so a lazy image
-      // loads, and every one must come from this origin's showcase files.
+      // Bring the Products, hero and final logos into view so the browser
+      // requests every lazy image from this origin's showcase files.
       await page.evaluate(async () => {
         const frame = () =>
           new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
@@ -518,16 +518,6 @@ async function crawl(
           globalThis.scrollTo({ top, behavior: 'instant' });
           await frame();
         }
-        for (const track of document.querySelectorAll('.provider-rail__track'))
-          for (
-            let left = 0;
-            left < track.scrollWidth;
-            left += track.clientWidth / 2
-          ) {
-            track.scrollIntoView({ behavior: 'instant', block: 'center' });
-            track.scrollLeft = left;
-            await frame();
-          }
         globalThis.scrollTo({ top: 0, behavior: 'instant' });
       });
       await page.waitForFunction(() =>
@@ -543,10 +533,16 @@ async function crawl(
       const logoRequests = requests.filter((url) =>
         new URL(url).pathname.startsWith('/images/providers/'),
       );
+      const approved = Object.values(productsShowcase).flat();
+      const expected = showcase
+        .filter(({ name }) => approved.includes(name))
+        .map(({ logo }) => logo)
+        .sort();
+      assert.equal(expected.length, 31);
       assert.deepEqual(
         [...new Set(logoRequests.map((url) => new URL(url).pathname))].sort(),
-        [...new Set(showcase.map(({ logo }) => logo))].sort(),
-        '/ loads every showcase logo, and only those',
+        expected,
+        '/ loads exactly the approved Products logo files, including their hero and final uses',
       );
       assert.deepEqual(
         logoRequests.filter((url) => new URL(url).hostname !== 'valstara.test'),

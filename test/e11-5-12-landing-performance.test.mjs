@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readdir, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
@@ -11,6 +11,8 @@ import {
   largestContentfulPaintBudgetMilliseconds,
   measureLandingPerformance,
 } from '../scripts/design/landing-performance.mjs';
+import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
+import showcase from '../src/content/provider-showcase.json' with { type: 'json' };
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import {
@@ -141,12 +143,17 @@ test('E11.5-12: the landing page at 390px with 4x CPU throttling has zero layout
   );
   // Every provider logo the page loads is a shipped file, read in full.
   const shipped = new Map();
-  for (const name of await readdir(`${root}/public/images/providers`))
-    shipped.set(
-      `/images/providers/${name}`,
-      (await stat(`${root}/public/images/providers/${name}`)).size,
-    );
-  assert.equal(figures.logos.count, shipped.size, 'every logo loads');
+  const approved = Object.values(productsShowcase).flat();
+  for (const { name, logo } of showcase) {
+    if (approved.includes(name))
+      shipped.set(logo, (await stat(`${root}/public${logo}`)).size);
+  }
+  assert.equal(figures.logos.count, 31, 'every Products logo loads');
+  assert.deepEqual(
+    figures.logos.files.map(({ path }) => path).sort(),
+    [...shipped.keys()].sort(),
+    'exact Products logo paths',
+  );
   for (const { path, bytes } of figures.logos.files)
     assert.equal(bytes, shipped.get(path), `${path} bytes`);
   assert.ok(figures.firstPartyJavaScript.totalBytes > 0);

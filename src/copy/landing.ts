@@ -27,8 +27,8 @@ export const landingCopy = {
     body: "We're not taking new signups right now. Check back in a little while — the waitlist will reopen soon.",
   },
   catalogue: {
-    heading: "What you'll find",
-    body: 'AI tools, subscriptions, software and in-game currency from confirmed launch providers.',
+    heading: 'What you can buy at launch.',
+    body: "Each sold under its provider's own name.",
   },
   how: {
     heading: 'How it works',

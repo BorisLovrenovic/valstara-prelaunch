@@ -136,3 +136,7 @@ All on this branch, the local Compose stack up.
 | Spoken screen-reader pass | Done 2026-11-13 (§3), the sticky bar included |
 | Finding S1 (bar confirmation not spoken) | Fixed in this ticket |
 | Sign-off | **Recorded: the founder, 2026-11-13** (founder decision 3) |
+
+## Products performance coverage (E11.9-06)
+
+The landing performance test at 390px with 4× CPU throttling measures the exact 31 approved logo paths and verifies each response byte count against its shipped file. The 2.5-second LCP budget, zero layout shift at load and after scrolling, and JavaScript byte measurement continue to apply.
