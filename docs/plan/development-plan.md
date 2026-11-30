@@ -156,6 +156,8 @@ flowchart TD
 
 **E11.9 runs after GATE-8 and before E12, with its own gate, GATE-9 (founder-authorised 2026-11-29).** It rebuilds every surface a visitor can reach to the redesign the founder accepted on 2026-11-29, so E12 deploys, load-tests and gates the final design. P13 (the hero's prices) and P14 (the support photograph) gate no development.
 
+**E11.9-06 runs immediately after E11.9-01 and merges before E11.9-02 resumes (founder-authorised 2026-11-30, D-098 Q1 A).** The Products section and its four group anchors are prerequisites for the shell links. The other tickets keep their relative order.
+
 **Everything through E11 is built and verified locally.** The VPS is provisioned once, at the end, and **E12 collects every piece of evidence that needs real infrastructure** — the rollback RTO, a restore from R2, capacity on the actual box (founder decision, 2026-08-27).
 
 **S-01 is a standalone ticket outside every epic (founder-authorised 2026-09-25).** It brings everything already built into line with ADR-026 and ADR-027 and **must be merged before any E7 ticket starts.**
@@ -5115,6 +5117,16 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **Tests:** Shell geometry at every width · the products menu by pointer, keyboard and with JavaScript off · the footer link inventory and render conditions · the Join focus test · axe in both themes · the Taste Skill report (design rule 8).
 **Named test rewrites:** `test/layout-rendered-page.test.mjs`: the header and footer geometry assertions read this epic's layout. The link and focus assertions stay unchanged.
+
+**Founder decisions (2026-11-30):**
+1. **Build the Products destinations before the shell links (D-098 Q1 A).** As set out in §5, E11.9-06 runs immediately after E11.9-01 and must merge before this ticket resumes. E11.9-06 owns `#products` and the four group anchors. E11.9-02 keeps the Products menu and footer links and uses those rendered destinations.
+2. **Update the exact shell link expectations for the redesigned shell (D-098 Q2 A).** The named rewrites below supersede the earlier instruction to keep the exact link assertions unchanged. Assert the new links, labels and placement from this ticket's Build, preserve legacy footer targets and render conditions, and keep route and fragment resolution, minimum hit targets and every focus assertion, including the E11.5-11f Join focus test. *(accepted under the founder's standing rule of 2026-11-11)*
+3. **The footer keeps its `/prices` link during a price pause (D-098 Q3 A).** “Price index while it renders” includes the documented 503 pause, including the flag lookup failure in D-092 Q1 B (E11.6-10). Retain the legacy footer target and render condition and preserve the existing paused response and its assertions. *(accepted under the founder's standing rule of 2026-11-11)*
+
+**Named test rewrite (founder-authorised 2026-11-30):** `test/layout-rendered-page.test.mjs`, “the footer is a midnight band with Company and Legal columns, contact and the legal line”, “the header shows wordmark, Join and toggle at small widths, and the section links from medium” and “the small-width header adds no script and no menu”: replace the old exact link lists, labels, group placement and small-width menu absence expectations with exact expectations for the redesign. Keep the no-new-script assertions, legacy footer targets and render conditions, route and fragment resolution, minimum hit targets and every focus assertion. *(accepted under the founder's standing rule of 2026-11-11)*
+
+**Named test rewrite (founder-authorised 2026-11-30):** `test/layout.test.mjs`, “the footer copy groups the permanent URLs into Company and Legal, with the legal line” and “the header copy carries the four landing anchors and the Join action”: update the exact copy-layer link lists, labels and grouping for the redesign. Keep the legacy footer targets, nonempty labels, support address, legal copy check, skip link and Join action assertions. *(accepted under the founder's standing rule of 2026-11-11)*
+
 **Docs:** `docs/design/redesign-2026-11/` · `docs/brand/page-design.md` · E11.5-11k
 
 ### E11.9-03 — The hero: centred text, the signup form and the entrance
@@ -5657,7 +5669,7 @@ The founder's brief targeted 40–60 hours for the partner programme. The founde
 | Ticket | Depends on | Estimate |
 |---|---|---:|
 | E11.9-01 Redesign foundations, with the Taste Skill installer and the shared components | GATE-8 | 10 h |
-| E11.9-02 The site shell | 01 | 5 h |
+| E11.9-02 The site shell | 01, 06 | 5 h |
 | E11.9-03 The hero | 01, 02 | 6 h |
 | E11.9-04 The hero's product price cards | 03; E11.6-11 (the comparison rules); P13 only to switch the flag on | 6 h |
 | E11.9-05 Signup form states and the sticky bar | 03 | 5 h |
