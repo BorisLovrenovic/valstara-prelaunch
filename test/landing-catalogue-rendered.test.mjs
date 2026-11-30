@@ -351,7 +351,7 @@ test('Products uses the redesign grid at every width in both themes', async () =
           viewport: document.documentElement.clientWidth,
           scrollWidth: document.documentElement.scrollWidth,
           minHeight: style.minHeight,
-          height: box(element).height,
+          section: box(element),
           split: box(split),
           heading: box(heading),
           gutter: parseFloat(getComputedStyle(split).columnGap),
@@ -412,7 +412,7 @@ test('Products uses the redesign grid at every width in both themes', async () =
       const [first, second, third, fourth] = layout.cards;
       if (width >= 1024) {
         assert.equal(layout.minHeight, '900px', where);
-        assert.ok(layout.height >= 900, where);
+        assert.ok(layout.section.height >= 900, where);
         near(
           first.left,
           layout.split.left + (layout.split.width + layout.gutter) / 2,
@@ -425,6 +425,11 @@ test('Products uses the redesign grid at every width in both themes', async () =
         near(second.left, fourth.left, `${where} second column`);
         near(second.left - first.right, layout.gutter, `${where} card gutter`);
         near(third.top - first.bottom, layout.gutter, `${where} row gap`);
+        near(
+          fourth.bottom,
+          layout.section.bottom,
+          `${where} Products grid reaches the section bottom`,
+        );
         near(
           second.right,
           layout.split.right,

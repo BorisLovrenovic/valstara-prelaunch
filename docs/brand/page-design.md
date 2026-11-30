@@ -501,13 +501,13 @@ The [founder-reviewed prototype and renders](../design/redesign-2026-11/README.m
 
 ### Products (E11.9-06)
 
-The landing section at `#products` starts the display heading on the left edge and the group cards on column 7 from 1024px. The cards form two rows of two and begin level with the heading. Below 1024px the heading precedes one column of cards. The section uses 24px gutters, a 1280px maximum container and the redesign section height. The group anchors are `#ai`, `#streaming`, `#creative` and `#microsoft-security`.
+The landing section at `#products` starts the display heading on the left edge and the group cards on column 7 from 1024px. The cards form two rows of two, begin level with the heading and fill the section height, leaving the standard section gap before Steps. Below 1024px the heading precedes one column of cards. The section uses 24px gutters, a 1280px maximum container and the redesign section height. The group anchors are `#ai`, `#streaming`, `#creative` and `#microsoft-security`.
 
 Each group panel wraps rows of same-origin provider logos, centred with room for narrow marks and wide wordmarks. Logos share a 20px optical height and preserve their proportions. Intrinsic image dimensions reserve space before lazy loading. The surface tiles use `--shadow-mock` on `--panel-ground`. The existing light chip backs dark marks in both themes, and CyberGhost retains its approved ink chip (D-099). The lists expose provider names through image alt text and introduce no controls or scroll reveal.
 
 The Products tests measure the live split, gutters, row positions, and containment at all design widths rather than pinning the removed catalogue canvas. They verify the approved group membership, intrinsic dimensions, same-origin requests and both themes. The rendered contrast and claims audits cover the heading, group copy and P8 relationship. See [ADR-032](../architecture/adr/032-provider-marks-in-the-prelaunch-showcase.md).
 
-The Taste report checks Products alongside the existing landing sections. The founder's two-sentence heading and the redesign's display size and grid govern Products. D-099 keeps the existing hero test's 900px bound for the next heading. E11.9-02 owns the shell geometry and E11.9-03 owns the full-screen hero.
+The Taste report checks Products alongside the existing landing sections. The founder's two-sentence heading and the redesign's display size and grid govern Products. D-099 keeps the existing hero test's 900px bound for the next heading. The checker compares the Products grid against the legacy shell and hero, including the legacy 16px mobile gutter and desktop split. It also reads the wrapper around the landing sections as the hero and counts the Products heading inside it. E11.9-02 owns the shell geometry and E11.9-03 owns the full-screen hero. E11.9-07 and E11.9-08 own the two scroll moments.
 
 ### Taste Skill checks
 
