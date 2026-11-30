@@ -34,7 +34,7 @@ Epic E11.9 decision 6 and design rule 8 require both the implementation and pre-
 
 **Write no speculative code** when: the ticket and its docs conflict · the ticket contradicts the wider plan · a decision that materially changes the implementation is unrecorded · a `Proposed` ADR is in the path · a required founder input (brand token values, trust-page prose, the representatives' names, prize details) is missing.
 
-**Never resolve an ambiguity by assumption, and never edit the plan yourself.** The one exception: a decision session (`docs/engineering/prompts/06-decision.md`) writes an accepted decision — accepted by the founder, or under the founder's standing rule of 2026-11-11 for high-confidence answers — onto its ticket's entry, in one `docs(plan)` commit. Likewise, only the pre-push step (`07-pre-push-checks.md`) touches `docs/plan/ticket-register.md`, to mark its own ticket done.
+**Never resolve an ambiguity by assumption, and never edit the plan yourself.** The one exception: a decision session (`docs/engineering/prompts/06-decision.md`) writes an accepted decision — accepted by the founder, under the founder's standing rule of 2026-11-11 for high-confidence answers, or under the founder's autopilot of 2026-11-30 for answers not marked `founder_only` — onto its ticket's entry, in one `docs(plan)` commit. Likewise, only the pre-push step (`07-pre-push-checks.md`) touches `docs/plan/ticket-register.md`, to mark its own ticket done.
 
 ## Hard rules, in full
 

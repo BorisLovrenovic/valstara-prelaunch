@@ -48,6 +48,13 @@ And decide whether the founder **must** answer it (`needs_founder`):
   - anything that could not be undone in production (a send, a deploy, a deletion).
 - **`needs_founder: false`** when your confidence is **high** and the subject is none of those. That includes interpreting the design canvas, settling something the ticket left open, clarifying scope within the ticket, and a named test rewrite the documents justify. These are accepted automatically.
 
+And mark, separately, whether the question **is one of those founder-only subjects** (`founder_only`):
+
+- **`founder_only: true`** when the subject is on the list above, whatever your confidence;
+- **`founder_only: false`** for every other question, including a medium- or low-confidence one.
+
+`founder_only` is about the subject only; `needs_founder` also carries your confidence. A medium-confidence question on an ordinary subject is `needs_founder: true`, `founder_only: false`. When the founder runs the orchestrator on autopilot, your recommendation on every question with `founder_only: false` is accepted without asking, so give exactly one clear recommendation on each, and mark `founder_only: true` whenever you are unsure whether the subject is on the list.
+
 ## Step 1 — Read, in this order
 
 1. `AGENTS.md`, in full.
@@ -92,7 +99,7 @@ Pick **one** option per question. Give:
 
 - the **rationale** in two to four sentences, tied to the documents, not to taste;
 - your **confidence** — high, medium or low — and **what would change your mind**;
-- **`needs_founder`**, by the rules above;
+- **`needs_founder`** and **`founder_only`**, by the rules above;
 - **how it is recorded** (Step 6): whether the plan changes, the exact text, the docs the next session must update, and the note the next session receives.
 
 Where questions depend on each other, say so and recommend them as a set.
@@ -156,7 +163,7 @@ The orchestrator resumes this session for each answer, so you keep your context.
 
 - **`FOUNDER REPLY (Q<n>): <text>`** — the founder asks, objects or adds information. Answer directly and briefly. If it changes your recommendation, say so and give the revised option. End with the result block (`"mode": "reply"`).
 - **`EXPLAIN SIMPLY (Q<n>)`** — explain the question and your recommendation for someone with no technical background: at most 200 words, no jargon, no file names, and one everyday example that maps onto the situation (a shop, a kitchen, a letterbox, a queue). Then the options again, one plain sentence each. End with the result block (`"mode": "explain"`).
-- **`ACCEPT RECOMMENDED (Q<n>, Q<m>, …)`** — sent by the orchestrator, not the founder, for questions you marked `needs_founder: false`: the founder's standing rule accepts your recommendation. Mark each accepted with your recommended option. When **every** question in this decision is accepted or withdrawn, record per Step 6 and end with `"mode": "record"`; until then, `"mode": "reply"`.
+- **`ACCEPT RECOMMENDED (Q<n>, Q<m>, …)`** — sent by the orchestrator, not the founder, for questions you marked `needs_founder: false` (the founder's standing rule), or, when the founder runs on autopilot, for questions you marked `founder_only: false`, whatever your confidence: the founder accepts your recommendation. Mark each accepted with your recommended option. When **every** question in this decision is accepted or withdrawn, record per Step 6 and end with `"mode": "record"`; until then, `"mode": "reply"`.
 - **`FOUNDER ACCEPTED (Q<n>): <option ID, or the founder's own wording>`** — mark it accepted. When **every** question in this decision is accepted or withdrawn, record per Step 6 and end with the result block (`"mode": "record"`). Until then, confirm and wait (`"mode": "reply"`).
 - **`FOUNDER REJECTED (Q<n>): <reason>`** — take the reason seriously. Offer a revised recommendation, or explain plainly why the remaining options are worse. End with the result block (`"mode": "reply"`).
 
@@ -188,6 +195,7 @@ End **every** output with this block, and nothing after it. It is read by a prog
       "recommendation": "A",
       "confidence": "high | medium | low",
       "needs_founder": true,
+      "founder_only": false,
       "status": "open | accepted | rejected | withdrawn",
       "accepted": null
     }
