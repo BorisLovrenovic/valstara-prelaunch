@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
-import { chromium } from 'playwright';
+import { chromium, firefox } from 'playwright';
 import axe from 'axe-core';
-import { entranceEnded } from './helpers/motion.mjs';
+import { entranceEnded, scrollSettled } from './helpers/motion.mjs';
 
 import { landingCopy } from '../src/copy/landing.ts';
 import {
@@ -32,6 +32,7 @@ let app;
 let browser;
 let browserOrigin;
 let browserServer;
+let browserServerEndpoint;
 let browserServerError;
 let hostOrigin;
 
@@ -151,7 +152,7 @@ before(async () => {
   });
   hostOrigin = `http://127.0.0.1:${app.port}`;
   browserOrigin = `http://host.docker.internal:${app.port}`;
-  const browserServerEndpoint = await startBrowserServer();
+  browserServerEndpoint = await startBrowserServer();
   browser = await chromium.connect(browserServerEndpoint);
   await waitForBrowserAppServer();
 });
@@ -312,41 +313,79 @@ test('header Join retains the signup email focus from below the hero', async () 
     const header = await page.getByRole('banner').boundingBox();
     assert.ok(field.y > header.height);
     assert.ok(field.y + field.height <= page.viewportSize().height);
-
-    await page.setViewportSize({ width: 390, height: 640 });
-    await page.goto(browserOrigin);
-    await page.evaluate(() =>
-      globalThis.customElements.whenDefined('valstara-signup-form'),
-    );
-    await page.locator('#products').scrollIntoViewIfNeeded();
-    await page
-      .getByRole('button', { name: 'Menu', exact: true })
-      .press('Enter');
-    const openMenu = page.locator('#site-mobile-menu:popover-open');
-    await openMenu.waitFor();
-    const join = page.locator('header a[href="#join"]');
-    // Walk the compact menu's links and theme toggle to reach Join by Tab.
-    for (let stop = 0; stop < 11; stop += 1) {
-      await page.keyboard.press('Tab');
-    }
-    assert.equal(
-      await join.evaluate((link) => link.matches(':focus-visible')),
-      true,
-    );
-    assert.equal(await openMenu.count(), 1);
-    await page.keyboard.press('Enter');
-    const focusedEmail = page.locator('#signup-email:focus-visible');
-    await focusedEmail.waitFor();
-    const compactField = await focusedEmail.boundingBox();
-    const compactHeader = await page.getByRole('banner').boundingBox();
-    assert.ok(compactField.y > compactHeader.height);
-    assert.ok(
-      compactField.y + compactField.height <= page.viewportSize().height,
-      `the focused email fits in the compact viewport: y=${compactField.y}, height=${compactField.height}`,
-    );
-    assert.equal(await openMenu.count(), 0);
   } finally {
     await context.close();
+  }
+
+  const firefoxBrowser = await firefox.connect(browserServerEndpoint);
+  try {
+    for (const compactBrowser of [browser, firefoxBrowser]) {
+      const compactContext = await compactBrowser.newContext({
+        reducedMotion: 'reduce',
+        viewport: { width: 390, height: 640 },
+      });
+      try {
+        const page = await compactContext.newPage();
+        await page.route('https://challenges.cloudflare.com/**', (route) =>
+          route.abort(),
+        );
+        await page.goto(browserOrigin);
+        await page.evaluate(() =>
+          globalThis.customElements.whenDefined('valstara-signup-form'),
+        );
+        await page.locator('#products').scrollIntoViewIfNeeded();
+        await page
+          .getByRole('button', { name: 'Menu', exact: true })
+          .press('Enter');
+        const openMenu = page.locator('#site-mobile-menu:popover-open');
+        await openMenu.waitFor();
+        const join = page.locator('header a[href="#join"]');
+        // Keep the Chromium tab count and allow Firefox's popover tab order.
+        const tabLimit = compactBrowser === browser ? 11 : 14;
+        for (let stop = 0; stop < tabLimit; stop += 1) {
+          await page.keyboard.press('Tab');
+          if (
+            compactBrowser === firefoxBrowser &&
+            (await join.evaluate((link) => link.matches(':focus')))
+          ) {
+            break;
+          }
+        }
+        assert.equal(
+          await join.evaluate((link) => link.matches(':focus-visible')),
+          true,
+        );
+        assert.equal(await openMenu.count(), 1);
+        await page.keyboard.press('Enter');
+        await page.waitForURL('**/#join');
+        await scrollSettled(page);
+        const active = await page.evaluate(() => {
+          const element = globalThis.document.activeElement;
+          return {
+            element: element?.id || element?.localName,
+            focusVisible: element?.matches(':focus-visible'),
+          };
+        });
+        assert.deepEqual(
+          active,
+          { element: 'signup-email', focusVisible: true },
+          `compact header Join retains visible email focus after scrolling in ${compactBrowser.browserType().name()}`,
+        );
+        const focusedEmail = page.locator('#signup-email:focus-visible');
+        const compactField = await focusedEmail.boundingBox();
+        const compactHeader = await page.getByRole('banner').boundingBox();
+        assert.ok(compactField.y > compactHeader.height);
+        assert.ok(
+          compactField.y + compactField.height <= page.viewportSize().height,
+          `the focused email fits in the compact viewport: y=${compactField.y}, height=${compactField.height}`,
+        );
+        assert.equal(await openMenu.count(), 0);
+      } finally {
+        await compactContext.close();
+      }
+    }
+  } finally {
+    await firefoxBrowser.close();
   }
 });
 

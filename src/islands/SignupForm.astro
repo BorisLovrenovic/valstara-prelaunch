@@ -520,19 +520,14 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
             ?.querySelector<HTMLElement>('#site-mobile-menu')
             ?.hidePopover?.();
 
-          // With smooth anchor scrolling (motion.css), focus moves once the
-          // scroll ends, so it lands on a field already in view. Without a
-          // scroll, or without scrollend support, it moves as before.
+          // The native fragment jump can reset focus even with instant
+          // scrolling (Firefox). Focus the field after the scroll ends.
           const focusEmail = (): void => {
             this.querySelector<HTMLInputElement>('#signup-email')?.focus({
               preventScroll: true,
             });
           };
-          if (
-            !('onscrollend' in window) ||
-            getComputedStyle(document.documentElement).scrollBehavior !==
-              'smooth'
-          ) {
+          if (!('onscrollend' in window)) {
             requestAnimationFrame(focusEmail);
             return;
           }
