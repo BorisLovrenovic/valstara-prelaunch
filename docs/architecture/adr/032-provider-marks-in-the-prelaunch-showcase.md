@@ -26,4 +26,4 @@ The logo source is an official URL when supplied. Where the founder has no URL, 
 
 ## Consequences
 
-The build validates every record and asset. A catalogue or asset change must update P8's source record and its confirmation before it can be shown. E11.5-05 composes the showcase into the landing page. No third-party logo host is contacted by a rendered page.
+The build validates every record and asset. Sharp loads only during validation of the WebP asset. The landing render uses the group definitions without loading the image validator. A catalogue or asset change must update P8's source record and its confirmation before it can be shown. E11.5-05 composes the showcase into the landing page. No third-party logo host is contacted by a rendered page.

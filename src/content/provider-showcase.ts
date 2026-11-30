@@ -1,6 +1,5 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import sharp from 'sharp';
 import { surveyQuestionSets } from '../server/survey/questions.ts';
 
 export const landingGroups = [
@@ -123,6 +122,7 @@ export async function validateProviderShowcase(
         )
           throw new Error(`Unsafe SVG logo: ${name}`);
       } else {
+        const { default: sharp } = await import('sharp');
         const meta = await sharp(asset).metadata();
         if (meta.format !== 'webp' || !meta.width || !meta.height)
           throw new Error(`Invalid WebP logo: ${name}`);

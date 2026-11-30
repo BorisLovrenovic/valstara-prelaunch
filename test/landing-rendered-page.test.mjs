@@ -85,7 +85,7 @@ test('with signup.enabled on, the landing page renders the signup form and every
 
 test('sections and header targets follow the landing brief in DOM order', async () => {
   const { body } = await renderLanding();
-  const anchors = ['join', 'catalogue', 'how', 'rewards', 'guarantee', 'faq'];
+  const anchors = ['join', 'products', 'how', 'rewards', 'guarantee', 'faq'];
   const positions = anchors.map((id) => body.indexOf(`id="${id}"`));
   assert.ok(positions.every((position) => position >= 0));
   assert.deepEqual(
