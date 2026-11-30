@@ -5233,6 +5233,9 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **Named test rewrite (founder-authorised 2026-12-02):** `test/e11-5-12-landing-performance.test.mjs`, “E11.5-12: the landing page at 390px with 4x CPU throttling has zero layout shift and LCP within 2.5s”: require the exact 31 approved logo paths to load, with every file's bytes checked against the shipped file. Keep the 390px viewport, 4× CPU throttling, zero layout shift before and after scrolling, 2.5s LCP budget and script-byte check. *(accepted under the founder's standing rule of 2026-11-11)*
 
+**Founder decisions (2026-11-30):**
+1. **Proceed to pre-PR review with the verified Products evidence and carry the open full-page findings into integrated review (D-100 Q1 A, GAP-1).** For this ticket's design rule 8 report, attach the completed implementation run (`GATE: OPEN 64 (rounds used up)`) and the latest fix-and-verify run (`GATE: FAIL 62 (round 1 of 3)`), with the five existing waivers, the per-finding register and the refreshed contact sheet. The latest run cleared two findings and introduced none. Record the 62 findings as open. E11.9-18 reruns the checks on the integrated redesign, accounts for each of these findings in its report and ties any remaining FAIL to the repository rule it conflicts with. GATE-9 audits the completed redesign as planned. E11.9-06 keeps all Products acceptance criteria, named tests and CI requirements, including D-099's 900px hero heading bound. D-098's order in §5 still applies. The accepted evidence applies to E11.9-06 only.
+
 **Docs:** `docs/prerequisites/p8-provider-list.md` · `src/content/provider-showcase.ts` · ADR-032 · E11.5-11n
 
 ### E11.9-07 — The seller statement and its letters moment
