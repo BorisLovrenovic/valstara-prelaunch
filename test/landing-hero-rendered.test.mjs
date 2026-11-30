@@ -361,7 +361,7 @@ function measureHero(page) {
       stackStyle: style('.landing-hero__stack'),
       stackBanners: banners('.landing-hero__stack'),
       stripBanners: banners('.landing-hero__strip'),
-      catalogueHeading: pick('#catalogue h2'),
+      catalogueHeading: pick('#products h2'),
     };
   });
 }
@@ -419,7 +419,7 @@ test('above the fold matches Fold.dc.html at 1440 × 900, 390 × 844 and 320, in
     }
     assert.ok(
       large.catalogueHeading.top < 900,
-      `"What you'll find" starts above 900, ${variant}: ${large.catalogueHeading.top}`,
+      `"What you can buy at launch" starts above 900, ${variant}: ${large.catalogueHeading.top}`,
     );
     await desktop.context.close();
 

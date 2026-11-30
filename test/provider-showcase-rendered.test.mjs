@@ -7,8 +7,11 @@ import { fileURLToPath } from 'node:url';
 import test, { after, before } from 'node:test';
 import { chromium } from 'playwright';
 import axe from 'axe-core';
+import sharp from 'sharp';
 import providers from '../src/content/provider-showcase.json' with { type: 'json' };
-import { bannerTone } from '../src/components/provider-banner.ts';
+import { readFile } from 'node:fs/promises';
+import { svgIntrinsicSize } from '../src/components/provider-banner.ts';
+import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import {
   checkPageLayout,
@@ -113,171 +116,179 @@ after(async () => {
   await server?.stop();
 });
 
-test('rail renders real logos, categories, alt text and only same-origin requests', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+async function paintedLogoHeight(image, deviceScaleFactor) {
+  const background = await image.evaluate((element) =>
+    getComputedStyle(element.parentElement)
+      .backgroundColor.match(/\d+/gu)
+      .map(Number),
+  );
+  const { data, info } = await sharp(await image.screenshot())
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let top = info.height;
+  let bottom = -1;
+  for (let y = 0; y < info.height; y += 1) {
+    for (let x = 0; x < info.width; x += 1) {
+      const offset = (y * info.width + x) * info.channels;
+      // Ignore faint antialiasing at the edges of the painted mark.
+      if (
+        background.some(
+          (channel, index) => Math.abs(data[offset + index] - channel) >= 32,
+        )
+      ) {
+        top = Math.min(top, y);
+        bottom = y;
+        break;
+      }
+    }
+  }
+  return bottom < top ? 0 : (bottom - top + 1) / deviceScaleFactor;
+}
+
+test('Products renders only the approved same-origin assets with intrinsic dimensions', async () => {
+  const deviceScaleFactor = 2;
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor,
+  });
   const requests = [];
   page.on('request', (request) => requests.push(request.url()));
   await page.goto(origin);
-  assert.equal(await page.locator('[data-provider-banner]').count(), 33);
+  const section = page.locator('#products');
   assert.deepEqual(
-    // E11.5-11d (founder-authorised 2026-10-28): group labels are <h3>, under
-    // the section's "What you'll find" <h2>.
-    await page.locator('.provider-rail__category h3').allTextContents(),
-    ['AI tools', 'Streaming and subscriptions', 'Software', 'In-game currency'],
+    await section
+      .locator('article')
+      .evaluateAll((cards) => cards.map((card) => card.id)),
+    Object.keys(productsShowcase),
   );
   assert.deepEqual(
-    await page
-      .locator('[data-provider-banner] img')
-      .evaluateAll((images) => images.map((image) => image.alt)),
-    providers.map((provider) => provider.name),
+    await section.getByRole('heading', { level: 3 }).allTextContents(),
+    [
+      'AI tools',
+      'Streaming and subscriptions',
+      'Design and productivity',
+      'Microsoft, security and VPN',
+    ],
   );
-  // E11.5-11d (founder-authorised 2026-10-28): the chip shows the provider's
-  // name, and n8n, Microsoft 365 and AION2 have digits in theirs. Each
-  // banner's own name is removed before checking that no figure remains.
-  const figures = (banners) =>
-    banners
-      .map((banner) => ({
-        name: banner.dataset.providerBanner,
-        rest: banner.innerText.replaceAll(banner.dataset.providerBanner, ''),
-      }))
-      .filter(({ rest }) => /\d/u.test(rest))
-      .map(({ name }) => name);
-  // The rail ships no script; the check below is the test's own.
+  assert.equal(await section.locator('img').count(), 31);
   assert.equal(await page.locator('script').count(), 0);
-  await page.addScriptTag({
-    content: `globalThis.bannerFigures = ${figures.toString()};`,
-  });
-  assert.deepEqual(
-    await page
-      .locator('[data-provider-banner]')
-      .evaluateAll((banners) => globalThis.bannerFigures(banners)),
-    [],
-  );
-  // A planted figure in a banner still fails the check.
-  assert.deepEqual(
-    await page.locator('[data-provider-banner]').evaluateAll((banners) => {
-      const planted = banners[0].cloneNode(true);
-      planted.append(
-        Object.assign(globalThis.document.createElement('span'), {
-          textContent: '€300',
-        }),
-      );
-      banners[0].after(planted);
-      const found = globalThis.bannerFigures([planted]);
-      planted.remove();
-      return found;
-    }),
-    [providers[0].name],
-  );
-  // E11.5-11d (founder-authorised 2026-10-28): each banner's tone is the
-  // token its brand colour selects: white 13% on near-black, white 16% under
-  // white text, else ink 10%.
-  const tones = await page
-    .locator('[data-provider-banner]')
-    .evaluateAll((banners) => {
-      const probe = globalThis.document.createElement('span');
-      globalThis.document.body.append(probe);
-      const token = (name) => {
-        probe.style.backgroundColor = `var(--banner-tone-${name})`;
-        return getComputedStyle(probe).backgroundColor;
-      };
-      const tokens = Object.fromEntries(
-        ['dark', 'light', 'ink'].map((name) => [name, token(name)]),
-      );
-      probe.remove();
-      return {
-        tokens,
-        banners: banners.map((banner) => ({
-          name: banner.dataset.providerBanner,
-          tone: getComputedStyle(banner.querySelector('.provider-banner__tone'))
-            .backgroundColor,
-        })),
-      };
-    });
-  assert.equal(tones.banners.length, 33);
-  assert.equal(new Set(Object.values(tones.tokens)).size, 3);
-  for (const [index, banner] of tones.banners.entries()) {
-    const provider = providers.find((entry) => entry.name === banner.name);
-    assert.ok(provider, banner.name);
-    assert.equal(
-      banner.tone,
-      tones.tokens[bannerTone(provider.brandColor)],
-      `${index} ${banner.name}`,
+  const images = [];
+  for (const [id, names] of Object.entries(productsShowcase)) {
+    const logos = section.locator(`#${id} img`);
+    assert.deepEqual(
+      await logos.evaluateAll((items) => items.map((image) => image.alt)),
+      names,
     );
+    for (const image of await logos.all()) {
+      const name = await image.getAttribute('alt');
+      const provider = providers.find((entry) => entry.name === name);
+      assert.ok(provider, name);
+      const svg = await readFile(`${root}/public${provider.logo}`, 'utf8');
+      const size = svgIntrinsicSize(svg);
+      assert.ok(size, name);
+      assert.equal(await image.getAttribute('src'), provider.logo, name);
+      assert.equal(await image.getAttribute('width'), String(size.width), name);
+      assert.equal(
+        await image.getAttribute('height'),
+        String(size.height),
+        name,
+      );
+      assert.equal(await image.getAttribute('loading'), 'lazy', name);
+      assert.equal(await image.getAttribute('decoding'), 'async', name);
+      await image.scrollIntoViewIfNeeded();
+      const rendered = await image.evaluate(async (element) => {
+        await element.decode();
+        return {
+          width: element.getBoundingClientRect().width,
+          height: element.getBoundingClientRect().height,
+          naturalWidth: element.naturalWidth,
+          naturalHeight: element.naturalHeight,
+          fit: getComputedStyle(element).objectFit,
+        };
+      });
+      assert.equal(rendered.naturalWidth, size.width, name);
+      assert.equal(rendered.naturalHeight, size.height, name);
+      assert.equal(rendered.fit, 'contain', name);
+      assert.ok(
+        Math.abs(
+          rendered.width - (rendered.height * size.width) / size.height,
+        ) < 0.05,
+        name,
+      );
+      const paintedHeight = await paintedLogoHeight(image, deviceScaleFactor);
+      assert.ok(
+        Math.abs(paintedHeight - 20) <= 1,
+        `${name} paints ${paintedHeight}px, expected 20px ±1px`,
+      );
+      images.push(provider.logo);
+    }
   }
-  await page.addScriptTag({ content: axe.source });
-  for (const theme of designThemes) {
-    await page.emulateMedia({ colorScheme: theme });
-    const contrast = await page.evaluate(() =>
-      globalThis.axe.run('[data-provider-banner]', {
-        runOnly: ['color-contrast'],
-      }),
-    );
-    assert.deepEqual(contrast.violations, [], `${theme} banner contrast`);
-  }
-  assert.ok(
-    requests.every((url) => new URL(url).origin === origin),
-    requests.join('\n'),
+  assert.deepEqual(
+    [
+      ...new Set(
+        requests
+          .map((url) => new URL(url).pathname)
+          .filter((path) => path.startsWith('/images/providers/')),
+      ),
+    ].sort(),
+    images.toSorted(),
+  );
+  assert.ok(requests.every((url) => new URL(url).origin === origin));
+  assert.deepEqual(
+    (await section.locator('.products__tile').allTextContents()).map((text) =>
+      text.trim(),
+    ),
+    Array.from({ length: 31 }, () => ''),
   );
   await page.close();
 });
 
-test('mobile rail scrolls by keyboard, does not auto-advance, and fits every width and theme', async () => {
-  const page = await browser.newPage({
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-  });
+test('Products fits every width without a rail or keyboard stop and passes axe in both themes', async () => {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
   await page.goto(origin);
-  const track = page.locator('.provider-rail__track').first();
-  await track.focus();
-  const beforeScroll = await track.evaluate((element) => element.scrollLeft);
-  await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(300);
-  const afterScroll = await track.evaluate((element) => element.scrollLeft);
-  assert.ok(afterScroll > beforeScroll);
-  await page.waitForTimeout(350);
-  assert.equal(
-    await track.evaluate((element) => element.scrollLeft),
-    afterScroll,
-  );
-  assert.equal(
-    await track.evaluate((element) => getComputedStyle(element).overflowX),
-    'auto',
-  );
-  await track.evaluate((element) => {
-    element.scrollLeft = 0;
-  });
-  const box = await track.boundingBox();
-  assert.ok(box);
-  const cdp = await page.context().newCDPSession(page);
-  const y = box.y + box.height / 2;
-  const right = box.x + box.width * 0.8;
-  const left = box.x + box.width * 0.2;
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchStart',
-    touchPoints: [{ x: right, y }],
-  });
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchMove',
-    touchPoints: [{ x: left, y }],
-  });
-  await cdp.send('Input.dispatchTouchEvent', {
-    type: 'touchEnd',
-    touchPoints: [],
-  });
-  await page.waitForTimeout(350);
-  assert.ok((await track.evaluate((element) => element.scrollLeft)) > 0);
-  for (const width of designWidths) {
-    await page.setViewportSize({ width, height: 900 });
-    for (const theme of designThemes) {
-      await page.emulateMedia({ colorScheme: theme });
+  await page.addScriptTag({ content: axe.source });
+  for (const theme of designThemes) {
+    await page.emulateMedia({ colorScheme: theme });
+    for (const width of designWidths) {
+      await page.setViewportSize({ width, height: 900 });
       const issues = await checkPageLayout(page);
-      assert.deepEqual(
-        issues,
-        [],
-        `${width}px ${theme}: ${JSON.stringify(issues)}`,
-      );
+      assert.deepEqual(issues, [], `${width}px ${theme}`);
     }
+    const result = await page.evaluate(() => globalThis.axe.run('#products'));
+    assert.deepEqual(result.violations, [], `${theme} Products axe`);
+    const cyberGhost = page.locator('#products img[alt="CyberGhost"]');
+    assert.equal(
+      await cyberGhost.getAttribute('src'),
+      '/images/providers/cyberghost.svg',
+    );
+    const colors = await cyberGhost.evaluate((image) => {
+      const chip = image.parentElement;
+      const tile = chip.parentElement;
+      const computed = (token) => {
+        const probe = globalThis.document.createElement('span');
+        probe.style.backgroundColor = `var(--${token})`;
+        tile.append(probe);
+        const color = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        return color;
+      };
+      return {
+        chip: getComputedStyle(chip).backgroundColor,
+        ink: computed('banner-ink'),
+        tile: getComputedStyle(tile).backgroundColor,
+        surface: computed('surface'),
+      };
+    });
+    assert.equal(colors.chip, colors.ink, `${theme} CyberGhost backing`);
+    assert.equal(colors.tile, colors.surface, `${theme} outer tile`);
+    assert.notEqual(colors.chip, colors.tile, `${theme} backing is distinct`);
   }
+  assert.equal(
+    await page
+      .locator('#products :is(a, button, input, [tabindex], [data-reveal])')
+      .count(),
+    0,
+  );
   await page.close();
 });

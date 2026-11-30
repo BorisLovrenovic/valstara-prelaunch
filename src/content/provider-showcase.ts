@@ -1,11 +1,19 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import sharp from 'sharp';
 import { surveyQuestionSets } from '../server/survey/questions.ts';
+
+export const landingGroups = [
+  'ai',
+  'streaming',
+  'creative',
+  'microsoft_security',
+] as const;
+export type LandingGroup = (typeof landingGroups)[number];
 
 export interface Provider {
   name: string;
   category: string;
+  landingGroup: LandingGroup | null;
   logo: string;
   logoDark?: string;
   brandColor: string;
@@ -50,6 +58,11 @@ export async function validateProviderShowcase(
     const category = requiredText(entry.category, 'category');
     if (!categories.includes(category))
       throw new Error(`Invalid category: ${category}`);
+    if (
+      entry.landingGroup !== null &&
+      !landingGroups.some((group) => group === entry.landingGroup)
+    )
+      throw new Error(`Invalid landing group: ${name}`);
     const brandColor = requiredText(entry.brandColor, 'brandColor');
     if (!/^#[0-9a-fA-F]{6}$/u.test(brandColor))
       throw new Error(`Invalid brand colour: ${name}`);
@@ -109,6 +122,7 @@ export async function validateProviderShowcase(
         )
           throw new Error(`Unsafe SVG logo: ${name}`);
       } else {
+        const { default: sharp } = await import('sharp');
         const meta = await sharp(asset).metadata();
         if (meta.format !== 'webp' || !meta.width || !meta.height)
           throw new Error(`Invalid WebP logo: ${name}`);

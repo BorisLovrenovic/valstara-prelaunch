@@ -22,6 +22,8 @@ The logo source is an official URL when supplied. Where the founder has no URL, 
 
 **E11.8-08 amendment (founder, 2026-11-25, D-087 recorded 2026-11-27).** The showcase uses current P8 confirmations. The founder withdrew Perplexity Pro, leaving 33 providers and 17 wordmarks. P8 keeps the original confirmation and records the withdrawal. The served logo is removed. The six compositions continue to cycle in catalogue order across category boundaries.
 
+**E11.9-06 amendment (founder, 2026-11-29 and D-099).** Products replaces the landing catalogue banners and rails. The four display groups use `landingGroup`, independent of the survey's `category`. The 33 current P8 records still define the launch list. World of Warcraft and AION2 have a null display group, and their logos stay off the landing page. The other 31 appear once each in the Products section, using their same-origin logos at one optical height. Each image has intrinsic dimensions and lazy loading. Tiles use `--surface` and `--shadow-mock` over `--panel-ground`. The approved CyberGhost wordmark keeps `--banner-ink` on the chip immediately behind it. The tiles have no price, discount or count. The existing hero and closing banners keep their own compositions.
+
 ## Consequences
 
-The build validates every record and asset. A catalogue or asset change must update P8's source record and its confirmation before it can be shown. E11.5-05 composes the showcase into the landing page. No third-party logo host is contacted by a rendered page.
+The build validates every record and asset. Sharp loads only during validation of the WebP asset. The landing render uses the group definitions without loading the image validator. A catalogue or asset change must update P8's source record and its confirmation before it can be shown. E11.5-05 composes the showcase into the landing page. No third-party logo host is contacted by a rendered page.

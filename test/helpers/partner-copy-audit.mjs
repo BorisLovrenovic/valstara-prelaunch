@@ -121,13 +121,13 @@ const programmeNames = ['Triple Guarantee', 'Trust Ledger'];
  * Title-case words in a heading, button or label: a word after the first
  * that starts with a capital and is not a name, a month, an acronym, a code
  * or a numbered label ("Coupon 1", the founder's ladder form). Each part of
- * a line split by "·" is its own phrase, and a list marker ("I.", "2.") is
- * not its first word. Sentence case everywhere (copy rules: voice).
+ * a line split by "·" and each sentence start a new phrase. This also
+ * separates list markers ("I.", "2.") from the text that follows them.
+ * Sentence case everywhere (copy rules: voice).
  */
 export function sentenceCaseIssues(line) {
   const issues = [];
-  for (const part of line.split('·')) {
-    let phrase = part.trim().replace(/^(?:[IVX]+|\d+)\.\s+/u, '');
+  for (let phrase of line.split(/·|(?<=[.!?])\s+/u)) {
     for (const name of programmeNames)
       phrase = phrase.replaceAll(name, name.toLowerCase());
     const words = phrase

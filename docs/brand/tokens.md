@@ -280,6 +280,7 @@ The font transfer set is all six files in `public/fonts/` (the Instrument Sans a
 | `--tracking-display` | −0.025em on the two waitlist display sizes |
 | `--panel-ground` | Coral-tint to paper in light. Surface to paper in dark |
 | `--shadow-mock` | Two soft shadows on a drawn interface, using the locked light ink or black in dark |
+| `--redesign-container-max` | `80rem`, the redesign container cap used by Products |
 | `--section-min` | Resolves to `0px` below 64rem and `100svh` from 64rem through `--section-min-at-width` |
 | `--loop-cycle` | 3.2s for the pausable Steps arrows |
 | `--button-tone`, `--button-tone-hover` | Ink at 8% and 14% for tonal controls |

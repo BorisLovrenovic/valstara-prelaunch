@@ -68,6 +68,7 @@ const redesignSharedTokens = {
 const redesignLightTokens = {
   ...redesignSharedTokens,
   '--section-min-at-width': '0px',
+  '--redesign-container-max': '80rem',
   '--panel-ground':
     'linear-gradient(to bottom, var(--coral-tint), var(--paper))',
   '--shadow-mock':

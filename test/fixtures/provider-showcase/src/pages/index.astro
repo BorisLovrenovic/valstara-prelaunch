@@ -1,7 +1,10 @@
 ---
-import ProviderRail from '../../../../../src/components/provider-rail.astro';
-import providers from '../../../../../src/content/provider-showcase.json';
+import ProductsSection from '../../../../../src/components/landing/products-section.astro';
+import providerData from '../../../../../src/content/provider-showcase.json';
+import type { Provider } from '../../../../../src/content/provider-showcase.ts';
 import '../../../../../src/styles/tokens.css';
+
+const providers = providerData as Provider[];
 ---
 
 <!doctype html>
@@ -13,8 +16,8 @@ import '../../../../../src/styles/tokens.css';
     /><title>Provider showcase fixture</title></head
   >
   <body
-    ><main data-design-container>
-      <ProviderRail providers={providers} />
+    ><main>
+      <ProductsSection providers={providers} />
     </main></body
   >
 </html>
@@ -23,16 +26,5 @@ import '../../../../../src/styles/tokens.css';
     margin: 0;
     color: var(--ink);
     background: var(--paper);
-  }
-  main {
-    margin-inline: auto;
-    max-width: var(--container-max);
-    padding-inline: var(--gutter);
-  }
-  /* The real container's gutter, which the rail bleeds through. */
-  @media (min-width: 48rem) {
-    main {
-      padding-inline: var(--gutter-wide);
-    }
   }
 </style>
