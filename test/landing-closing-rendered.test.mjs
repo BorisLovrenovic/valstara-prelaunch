@@ -11,7 +11,11 @@ import axe from 'axe-core';
 import sharp from 'sharp';
 
 import { landingCopy } from '../src/copy/landing.ts';
-import { landingFaq } from '../src/server/referral/ladder-presentation.ts';
+import { accessWindowBands } from '../src/server/referral/config.ts';
+import {
+  landingFaq,
+  landingFooterLine,
+} from '../src/server/referral/ladder-presentation.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded, scrollSettled } from './helpers/motion.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
@@ -46,20 +50,16 @@ const canvas = JSON.parse(
   ),
 );
 const canvasWidths = [1440, 1024, 768, 390, 320];
-const finalList = JSON.parse(
-  await readFile(
-    new URL('../src/content/landing-final.json', import.meta.url),
-    'utf8',
-  ),
-);
-const showcase = JSON.parse(
-  await readFile(
-    new URL('../src/content/provider-showcase.json', import.meta.url),
-    'utf8',
-  ),
-);
+// E11.9-02 replaces the canvas close. The other three sections still use it.
+const memberLimit = accessWindowBands.find(
+  ({ window }) => window === 'wave-1',
+).maximumVerificationOrder;
+const closeCopy = {
+  heading: 'Join the Valstara waitlist',
+  intro: `Free, with early access for the first ${memberLimit.toLocaleString('en-US')} verified members`,
+  action: 'Join the waitlist',
+};
 
-// Every customer-visible string in the four sections, as the canvas draws it.
 const frameCopy = {
   bandHeading: 'The Triple Guarantee',
   bandIntro: 'Every order at launch is covered by three promises.',
@@ -110,8 +110,6 @@ const frameCopy = {
       'Yes. Every email we send carries a one-click unsubscribe.',
     ],
   ],
-  ctaHeading: 'Ready when you are',
-  ctaAction: 'Join the waitlist',
 };
 
 let app;
@@ -303,22 +301,15 @@ function measure(page) {
     const band = document.querySelector('#guarantee');
     const trust = document.querySelector('#guarantee + section');
     const faq = document.querySelector('#faq');
-    const cta = document.querySelector('.landing-final');
     const origin = band.getBoundingClientRect();
     const bandBox = band.getBoundingClientRect();
     const trustBox = outer(trust);
     const faqBox = outer(faq);
-    const ctaBox = outer(cta);
-    const card = cta.querySelector('.landing-final__card');
     return {
       sections: {
         band: relative(band, origin),
         trust: outerBox(trust, origin),
         faq: outerBox(faq, origin),
-        cta: outerBox(cta, origin),
-        footerGap:
-          document.querySelector('body > footer').getBoundingClientRect().top -
-          card.getBoundingClientRect().bottom,
       },
       band: {
         head: relative(band.querySelector('.section__heading'), bandBox),
@@ -352,16 +343,6 @@ function measure(page) {
         summaries: all('summary', faq, faqBox),
         discs: all('.accordion__disc', faq, faqBox),
         answers: all('details[open] .accordion__content', faq, faqBox),
-      },
-      cta: {
-        card: relative(card, ctaBox),
-        text: relative(cta.querySelector('.landing-final__text'), ctaBox),
-        heading: relative(cta.querySelector('.landing-final__title'), ctaBox),
-        button: relative(cta.querySelector('.landing-final__action'), ctaBox),
-        visual: relative(cta.querySelector('.landing-final__visual'), ctaBox),
-        banners: all('[data-final-banner]', cta, ctaBox),
-        chips: all('[data-final-banner] .provider-banner__logo', cta, ctaBox),
-        logos: all('[data-final-banner] img', cta, ctaBox),
       },
     };
   });
@@ -408,16 +389,14 @@ function canvasIssues(actual, expected, label, issues = []) {
   return issues;
 }
 
-// The one place the build differs from the canvas on purpose: below 48rem the
-// final call to action's button is full width (E11.5-11f). The canvas's own
-// rule says so (`.cta .btn { width: 100% }`), but on the board the button
-// sits in the annotation layer's anchor span, which the build does not have
-// (final-design rule 3), so the board draws it at its content width. Every
-// other side of its box is the canvas's.
 function canvasFor(width) {
-  const expected = globalThis.structuredClone(canvas.widths[width]);
-  if (width < 768) expected.cta.button[2] = expected.cta.text[2];
-  return expected;
+  const { band, trust, faq, sections } = canvas.widths[width];
+  return {
+    band,
+    trust,
+    faq,
+    sections: { band: sections.band, trust: sections.trust, faq: sections.faq },
+  };
 }
 
 // A token resolved the way the browser resolves it, through a probe element.
@@ -448,8 +427,6 @@ function resolveTokens(page) {
       shadowBand: shadow('var(--shadow-band)'),
       card: shadow('var(--shadow-1)'),
       cardRaised: shadow('var(--shadow-2)'),
-      banner: shadow('var(--shadow-1), var(--banner-edge)'),
-      bannerRaised: shadow('var(--shadow-2), var(--banner-edge)'),
       ringNumeral: shadow('var(--ring-numeral)'),
       panelEdge: shadow('var(--inset-on-midnight-line)'),
     };
@@ -497,15 +474,15 @@ function styles(page) {
       faqCard: read('.landing-faq__card'),
       summary: read('#faq summary'),
       answer: read('#faq .accordion__content'),
-      cta: read('.landing-final__card'),
-      ctaHeading: read('.landing-final__title'),
-      ctaButton: read('.landing-final__action'),
-      banner: read('[data-final-banner]'),
+      footer: read('.site-footer'),
+      ctaHeading: read('.site-footer__close-title'),
+      ctaIntro: read('.site-footer__close-intro'),
+      ctaButton: read('.site-footer__join'),
     };
   });
 }
 
-test('the four closing sections match the canvas at 1440, 1024, 768, 390 and 320, in both themes, at rest', async () => {
+test('the closing sections and footer close match their designs at 1440, 1024, 768, 390 and 320, in both themes, at rest', async () => {
   for (const colorScheme of themes) {
     for (const width of canvasWidths) {
       const { context, page } = await openLanding({ width, colorScheme });
@@ -584,72 +561,39 @@ test('the four closing sections match the canvas at 1440, 1024, 768, 390 and 320
       assert.equal(css.faqCard.shadow, tokens.card, where);
       assert.equal(css.summary.font, '16px/24px 500', where);
       assert.equal(css.answer.color, tokens.ink600, where);
-      // The final call to action: a surface card on the light page (rule-7
-      // rewrite: padding 24/32/40 → 24/40/48).
-      const ctaPad = width >= 1024 ? 48 : width >= 768 ? 40 : 24;
-      assert.deepEqual(css.cta.padding, Array(4).fill(ctaPad), where);
-      assert.equal(css.cta.background, tokens.surface, where);
-      assert.equal(css.cta.shadow, tokens.card, where);
-      assert.equal(css.ctaHeading.font, '24px/32px 600', where);
+      assert.equal(css.footer.background, tokens.midnight, where);
+      assert.equal(css.ctaHeading.color, tokens.onMidnight, where);
+      assert.equal(css.ctaIntro.color, tokens.onMidnight600, where);
       assert.equal(css.ctaButton.background, tokens.coral, where);
-      // The banners: the catalogue's E1 and banner edge, radius 12.
-      assert.equal(css.banner.shadow, tokens.banner, where);
-      assert.equal(css.banner.radius, '12px', where);
+      const footer = page.locator('.site-footer__inner');
+      const close = page.locator('.site-footer__close');
+      const wrap = await footer.boundingBox();
+      const action = await close.getByRole('link').boundingBox();
+      near(action.x, wrap.x, `${where}: close starts at the footer gutter`);
+      near(action.width, wrap.width, `${where}: action spans the footer track`);
       await context.close();
     }
   }
 });
 
-test('the final call to action banners are the three listed showcase providers, logo only and decorative, hidden on phone', async () => {
-  const providers = finalList.banners.map((name) =>
-    showcase.find((entry) => entry.name === name),
-  );
-  assert.equal(providers.length, 3);
+test('the landing has one footer close and the old card and decorative banners are absent', async () => {
   for (const width of [1440, 768, 390]) {
     const { context, page } = await openLanding({ width });
-    const banners = await page.$$eval('[data-final-banner]', (elements) =>
-      elements.map((element) => ({
-        name: element.dataset.finalBanner,
-        background: globalThis.getComputedStyle(element).backgroundColor,
-        logos: [...element.querySelectorAll('img')].map((img) => ({
-          src: img.getAttribute('src'),
-          alt: img.getAttribute('alt'),
-        })),
-        text: element.textContent.trim(),
-        shown: element.checkVisibility(),
-        focusable: element.tabIndex >= 0,
-        hidden: element.closest('[aria-hidden="true"]') !== null,
-      })),
+    assert.equal(
+      await page.locator('.landing-final, [data-final-banner]').count(),
+      0,
     );
-    const where = `${width}`;
-    assert.deepEqual(
-      banners.map((banner) => banner.name),
-      finalList.banners,
-      where,
+    const close = page.locator('footer .site-footer__close');
+    assert.equal(await close.count(), 1);
+    const links = close.getByRole('link');
+    assert.equal(await links.count(), 1);
+    assert.equal(
+      await close
+        .getByRole('link', { name: closeCopy.action, exact: true })
+        .getAttribute('href'),
+      '#join',
     );
-    for (const [index, banner] of banners.entries()) {
-      const provider = providers[index];
-      const hex = provider.brandColor.slice(1);
-      const rgb = [0, 2, 4].map((at) =>
-        Number.parseInt(hex.slice(at, at + 2), 16),
-      );
-      assert.equal(banner.background, `rgb(${rgb.join(', ')})`, where);
-      // The logo alone: no name, no category, no figure.
-      assert.deepEqual(
-        banner.logos,
-        [{ src: provider.logo, alt: '' }],
-        `${banner.name} at ${where}`,
-      );
-      assert.equal(banner.text, '', `${banner.name} at ${where}`);
-      assert.equal(banner.focusable, false, where);
-      assert.equal(banner.hidden, true, where);
-      assert.equal(banner.shown, width >= 768, `${banner.name} at ${where}`);
-    }
-    // Netflix is a wordmark, shown at its optical height from the data file.
-    const netflix = await page
-      .locator('[data-final-banner="Netflix"] img')
-      .evaluate((img) => img.getBoundingClientRect().height);
-    if (width >= 768) near(netflix, 18, `Netflix wordmark at ${where}`);
+    assert.equal(await close.getByRole('img').count(), 0);
     await context.close();
   }
 });
@@ -721,18 +665,13 @@ test('the numerals, and the rings drawing elements, are hidden from assistive te
         }),
       );
       assert.deepEqual(prefixes, [true, true, true], where);
-      // The star and the banners are decorative.
       assert.equal(
         await page.getAttribute('.landing-band__star', 'aria-hidden'),
         'true',
       );
-      assert.equal(
-        await page.getAttribute('.landing-final__visual', 'aria-hidden'),
-        'true',
-      );
       assert.doesNotMatch(
-        await page.locator('.landing-final').ariaSnapshot(),
-        /img/u,
+        await page.locator('.site-footer__close').ariaSnapshot(),
+        /img|graphics/u,
         where,
       );
       await context.close();
@@ -1012,11 +951,8 @@ test('primary coral appears four times at small widths and three times at medium
       });
       // Past the hero and short of the footer, where the small layout's
       // sticky bar shows.
-      await page.locator('#faq').scrollIntoViewIfNeeded();
-      await page.evaluate(() =>
-        globalThis.window.dispatchEvent(new globalThis.Event('scroll')),
-      );
-      await page.waitForTimeout(250);
+      await scrollToTop(page, '#faq', 0.8);
+      if (count === 4) await page.locator('[data-dock]').waitFor();
       const tokens = await resolveTokens(page);
       const primaries = await page.$$eval('.button--primary', (buttons) =>
         buttons
@@ -1028,7 +964,7 @@ test('primary coral appears four times at small widths and three times at medium
                 ? 'header'
                 : button.closest('#join')
                   ? 'hero'
-                  : button.closest('.landing-final')
+                  : button.closest('.site-footer__close')
                     ? 'final'
                     : 'other',
             background: globalThis.getComputedStyle(button).backgroundColor,
@@ -1053,18 +989,9 @@ test('primary coral appears four times at small widths and three times at medium
 test('the final call to action scrolls to #join and focuses the email field, and works as an anchor without JavaScript', async () => {
   for (const width of [1440, 390]) {
     const { context, page } = await openLanding({ width, motion: true });
-    const action = page.locator('.landing-final__action');
+    const action = page.locator('.site-footer__join');
     assert.equal(await action.getAttribute('href'), '#join');
-    assert.equal((await action.textContent()).trim(), frameCopy.ctaAction);
-    // The card reveals on scroll. A scroll-driven animation takes effect on
-    // the frame after the scroll, so in the frame Playwright scrolls the
-    // button into view the card still has its first keyframe: transparent,
-    // 24px down. A click in that frame focuses the button, and the reveal
-    // ends at once for the focused card (motion.css), moving it out from
-    // under the pointer before the button is released. No one can click a
-    // card they cannot yet see, so the click waits for the next frames.
-    await action.scrollIntoViewIfNeeded();
-    await frames(page);
+    assert.equal((await action.textContent()).trim(), closeCopy.action);
     await action.click();
     await page.waitForFunction(
       () => globalThis.document.activeElement?.id === 'signup-email',
@@ -1082,7 +1009,7 @@ test('the final call to action scrolls to #join and focuses the email field, and
     width: 390,
     javaScriptEnabled: false,
   });
-  await page.locator('.landing-final__action').click();
+  await page.locator('.site-footer__join').click();
   // E11.5-11i named rewrite: anchors scroll smoothly, so the read waits for
   // the scroll to end (polled from outside: JavaScript is disabled here).
   await scrollSettled(page);
@@ -1092,11 +1019,15 @@ test('the final call to action scrolls to #join and focuses the email field, and
       globalThis.document.querySelector('#join').getBoundingClientRect().top,
     ),
   );
-  assert.ok(Math.abs(top) <= tolerance, `#join at the top: ${top}`);
+  const header = await page.getByRole('banner').boundingBox();
+  assert.ok(
+    Math.abs(top - header.height) <= tolerance,
+    `#join below the fixed header: ${top}`,
+  );
   await context.close();
 });
 
-test('every string in the four sections matches the canvas verbatim and comes from the copy layer', async () => {
+test('every closing string matches the approved designs and comes from the copy layer', async () => {
   // The copy layer holds the canvas's strings.
   assert.equal(landingCopy.trust.heading, frameCopy.bandHeading);
   assert.equal(landingCopy.trust.intro, frameCopy.bandIntro);
@@ -1123,11 +1054,11 @@ test('every string in the four sections matches the canvas verbatim and comes fr
     landingFaq().map((item) => [item.question, item.answer]),
     frameCopy.faq,
   );
-  assert.equal(landingCopy.final.heading, frameCopy.ctaHeading);
-  assert.equal(landingCopy.final.action, frameCopy.ctaAction);
+  assert.equal(landingCopy.final.heading, closeCopy.heading);
+  assert.equal(landingCopy.final.action, closeCopy.action);
+  assert.equal(landingFooterLine(), closeCopy.intro);
 
-  // And the page renders exactly those strings, in order, with the banners
-  // adding none.
+  // The page renders the approved legacy copy and the configured footer copy.
   const { context, page } = await openLanding({ width: 1440 });
   const rendered = await page.evaluate(() => {
     const { document } = globalThis;
@@ -1157,11 +1088,13 @@ test('every string in the four sections matches the canvas verbatim and comes fr
       faqHeading: text(document.querySelector('#faq h2')),
       questions: all('#faq summary'),
       answers: all('#faq .accordion__content'),
-      ctaHeading: text(document.querySelector('.landing-final__title')),
-      ctaAction: text(document.querySelector('.landing-final__action')),
-      ctaCard: document
-        .querySelector('.landing-final__card')
-        .textContent.replace(/\s+/gu, ''),
+      ctaHeading: text(document.querySelector('.site-footer__close-title')),
+      ctaIntro: text(document.querySelector('.site-footer__close-intro')),
+      ctaAction: text(document.querySelector('.site-footer__join')),
+      ctaText: text(document.querySelector('.site-footer__close')).replace(
+        /\s+/gu,
+        '',
+      ),
     };
   });
   assert.deepEqual(rendered, {
@@ -1179,14 +1112,14 @@ test('every string in the four sections matches the canvas verbatim and comes fr
     faqHeading: frameCopy.faqHeading,
     questions: frameCopy.faq.map(([question]) => question),
     answers: frameCopy.faq.map(([, answer]) => answer),
-    ctaHeading: frameCopy.ctaHeading,
-    ctaAction: frameCopy.ctaAction,
-    // The card holds the two strings and nothing else: the banners add no
-    // text.
-    ctaCard: `${frameCopy.ctaHeading}${frameCopy.ctaAction}`.replace(
-      /\s+/gu,
-      '',
-    ),
+    ctaHeading: closeCopy.heading,
+    ctaIntro: closeCopy.intro,
+    ctaAction: closeCopy.action,
+    ctaText:
+      `${closeCopy.heading}${closeCopy.intro}${closeCopy.action}`.replace(
+        /\s+/gu,
+        '',
+      ),
   });
   await context.close();
 });
@@ -1258,8 +1191,7 @@ function readMotion(page) {
         state(document.querySelector('#faq h2')),
         state(document.querySelector('.landing-faq__card')),
       ],
-      card: state(document.querySelector('.landing-final__card')),
-      banners: all('[data-final-banner]'),
+      close: all('.site-footer__close, .site-footer__close > *'),
     };
   });
 }
@@ -1275,15 +1207,15 @@ function assertAtRest(m, label) {
     m[key].forEach((element, index) =>
       assert.ok(still(element), `${label}: ${key} ${index + 1} at rest`),
     );
-  for (const key of ['band', 'star', 'bandLink', 'card'])
+  for (const key of ['band', 'star', 'bandLink'])
     assert.ok(still(m[key]), `${label}: ${key} at rest`);
-  for (const key of ['trust', 'faq', 'banners'])
+  for (const key of ['trust', 'faq', 'close'])
     m[key].forEach((element, index) =>
       assert.ok(still(element), `${label}: ${key} ${index + 1} at rest`),
     );
 }
 
-test('the reveals: the band header and link, the trust cards in order, the FAQ heading and card, the final card, then its banners in order', async () => {
+test('the guarantee, trust and FAQ reveals keep their order and the footer close stays still', async () => {
   const { context, page } = await openLanding({ width: 1440, motion: true });
   // Each reveals through data-reveal, in reading order where it shares a row.
   const reveals = await page.evaluate(() => {
@@ -1303,8 +1235,7 @@ test('the reveals: the band header and link, the trust cards in order, the FAQ h
       panels: read('.landing-promise'),
       trust: read('.landing-trust-card'),
       faq: read('#faq h2, .landing-faq__card'),
-      card: read('.landing-final__card'),
-      banners: read('[data-final-banner]'),
+      close: read('.site-footer__close, .site-footer__close *'),
     };
   });
   assert.deepEqual(reveals, {
@@ -1328,53 +1259,20 @@ test('the reveals: the band header and link, the trust cards in order, the FAQ h
       [true, '', 'motion-reveal'],
       [true, '', 'motion-reveal'],
     ],
-    card: [[true, '', 'motion-reveal']],
-    banners: [
-      [true, '1', 'motion-reveal'],
-      [true, '2', 'motion-reveal'],
-      [true, '3', 'motion-reveal'],
-    ],
+    close: Array(4).fill([false, '', '']),
   });
 
   // Partway into the trust row's entry, the cards show in reading order.
   await scrollToTop(page, '.landing-trust-links', 0.93);
   const trust = (await readMotion(page)).trust.map((card) => card.opacity);
   assert.ok(trust[0] > trust[1] && trust[1] > trust[2], `trust ${trust}`);
-  // Partway into the final card's entry, the text (the card) leads and the
-  // banners follow it, one after another.
-  await scrollToTop(page, '.landing-final__card', 0.92);
-  const m = await readMotion(page);
-  const banners = m.banners.map((banner) => banner.opacity);
-  assert.ok(m.card.opacity > banners[0], `card ${m.card.opacity} ${banners}`);
+  await scrollToTop(page, '.site-footer__close', 0.92);
   assert.ok(
-    banners[0] > banners[1] && banners[1] > banners[2],
-    `banners ${banners}`,
+    (await readMotion(page)).close.every(still),
+    'the close stays at rest when entering',
   );
-  // The middle banner keeps its 12px raise under the rise.
-  await scrollToTop(page, '.landing-final__card', 0.5);
-  const raise = await page.$$eval('[data-final-banner]', (elements) =>
-    elements.map((element) => element.getBoundingClientRect().top),
-  );
-  near(raise[0] - raise[1], 12, 'the middle banner is raised');
-  near(raise[2], raise[0], 'the outer banners share a top');
-  // The banners take the catalogue hover lift: 2px, shadow 1 to shadow 2.
-  const tokens = await resolveTokens(page);
-  const banner = page.locator('[data-final-banner]').first();
-  await banner.hover();
-  await page.waitForTimeout(250);
-  assert.deepEqual(
-    await banner.evaluate((element) => {
-      const css = globalThis.getComputedStyle(element);
-      return [
-        new globalThis.DOMMatrixReadOnly(css.transform).m42,
-        css.boxShadow,
-      ];
-    }),
-    [-2, tokens.bannerRaised],
-  );
-  await page.mouse.move(0, 0);
   // The button has the primary press state: it moves down 1px while held.
-  const button = page.locator('.landing-final__action');
+  const button = page.locator('.site-footer__join');
   await button.hover();
   await page.mouse.down();
   await page.waitForTimeout(250);
@@ -1567,7 +1465,7 @@ test('the star turns from -45 degrees to rest once, on the band view timeline, a
         .filter(
           (running) =>
             running.effect.target.closest(
-              '#guarantee, #guarantee + section, #faq, .landing-final',
+              '#guarantee, #guarantee + section, #faq, .site-footer__close',
             ) && running.effect.getComputedTiming().iterations !== 1,
         ).length,
   );
@@ -1598,7 +1496,7 @@ test('every moving element is at rest by 70% of the viewport height, and at the 
     '.landing-trust-card >> nth=2',
     '#faq h2',
     '.landing-faq__card',
-    '.landing-final__card',
+    '.site-footer__close',
   ];
   for (const colorScheme of themes) {
     for (const width of designWidths) {
@@ -1622,7 +1520,7 @@ test('every moving element is at rest by 70% of the viewport height, and at the 
           '.landing-band__star': [m.star],
           '#faq h2': [m.faq[0]],
           '.landing-faq__card': [m.faq[1]],
-          '.landing-final__card': [m.card, ...m.banners],
+          '.site-footer__close': m.close,
         };
         const index = Number(/nth=(\d)/u.exec(owner)?.[1]);
         const elements = owner.startsWith('.landing-promise')
@@ -1673,7 +1571,7 @@ test('under reduced motion nothing in the four sections moves: every ring whole,
       for (const at of [0.95, 0.85, 0.7]) {
         await scrollToTop(page, '.landing-guarantee', at);
         assertAtRest(await readMotion(page), `${where} at ${at}`);
-        await scrollToTop(page, '.landing-final__card', at);
+        await scrollToTop(page, '.site-footer__close', at);
         assertAtRest(await readMotion(page), `${where} at ${at}`);
       }
       const animations = await page.evaluate(
@@ -1682,7 +1580,7 @@ test('under reduced motion nothing in the four sections moves: every ring whole,
             .getAnimations()
             .filter((animation) =>
               animation.effect.target.closest(
-                '#guarantee, #guarantee + section, #faq, .landing-final',
+                '#guarantee, #guarantee + section, #faq, .site-footer__close',
               ),
             ).length,
       );
@@ -1711,7 +1609,7 @@ test('with scroll-driven animations unsupported, the four sections are at rest: 
     for (const at of [0.95, 0.85, 0.7]) {
       await scrollToTop(page, '.landing-guarantee', at);
       assertAtRest(await readMotion(page), `${width} at ${at}`);
-      await scrollToTop(page, '.landing-final__card', at);
+      await scrollToTop(page, '.site-footer__close', at);
       assertAtRest(await readMotion(page), `${width} at ${at}`);
     }
     const animated = await page.evaluate(() =>
@@ -1719,7 +1617,7 @@ test('with scroll-driven animations unsupported, the four sections are at rest: 
         .getAnimations()
         .filter((animation) =>
           animation.effect.target.closest(
-            '#guarantee, #guarantee + section, #faq, .landing-final',
+            '#guarantee, #guarantee + section, #faq, .site-footer__close',
           ),
         )
         .map((animation) => animation.animationName),
@@ -1738,7 +1636,7 @@ test('the four closing sections pass the layout checks at every design width, in
           '#guarantee',
           '#guarantee + section',
           '#faq',
-          '.landing-final',
+          'body > footer',
         ]),
         [],
         `layout, ${colorScheme}, ${width}px`,
@@ -1755,7 +1653,7 @@ async function closingAxe(page) {
     '#guarantee',
     '#guarantee + section',
     '#faq',
-    '.landing-final',
+    '.site-footer__close',
   ]) {
     const found = await page.evaluate(
       async (scope) =>

@@ -147,32 +147,29 @@ test('each page drives its own title and description through the layout props', 
   }
 });
 
-// Rewritten in E11.5-03: the footer became two link columns, Company and Legal,
-// so the link set grew. The five permanent URLs (E2-05) are still asserted.
-test('the footer copy groups the permanent URLs into Company and Legal, with the legal line', async () => {
+test('the footer copy keeps the permanent URLs in Company and the legal row', async () => {
   const source = await copySource();
   const { layoutCopy } = await import('../src/copy/layout.ts');
 
-  const entries = [
-    ...source.matchAll(
-      /\{\s*group:\s*'([^']+)',\s*href:\s*'([^']+)',\s*label:\s*'([^']+)'\s*\}/gu,
-    ),
-  ];
   assert.deepEqual(
-    entries.map(([, group, href]) => [group, href]),
+    layoutCopy.footerLinks.map(({ group, href, label }) => [
+      group,
+      href,
+      label,
+    ]),
     [
-      ['company', '/about'],
-      ['company', '/legit'],
-      ['company', '/guarantee'],
-      // E11.6-12 (D5): the "Price index" link to `/prices`.
-      ['company', '/prices'],
-      ['legal', '/terms'],
-      ['legal', '/privacy'],
-      ['legal', '/privacy/storage'],
-      ['legal', '/giveaway/rules'],
+      ['company', '/guarantee', 'Guarantee'],
+      ['company', '/about', 'About'],
+      ['company', '/legit', 'Is Valstara legit?'],
+      ['company', '/prices', 'Price index'],
+      ['company', '/partners', 'Partners'],
+      ['legal', '/privacy', 'Privacy'],
+      ['legal', '/terms', 'Terms'],
+      ['legal', '/privacy/storage', 'Storage'],
+      ['legal', '/giveaway/rules', 'Giveaway rules'],
     ],
   );
-  const hrefs = entries.map((entry) => entry[2]);
+  const hrefs = layoutCopy.footerLinks.map(({ href }) => href);
   for (const permanent of [
     '/legit',
     '/guarantee',
@@ -182,18 +179,24 @@ test('the footer copy groups the permanent URLs into Company and Legal, with the
   ]) {
     assert.ok(hrefs.includes(permanent), `the footer keeps ${permanent}`);
   }
-  for (const [, , href, label] of entries) {
+  for (const { href, label } of layoutCopy.footerLinks) {
     assert.ok(label.length > 0, `${href} has a label`);
   }
-  assert.deepEqual(
-    layoutCopy.footerGroups.map((group) => [group.id, group.heading]),
-    [
-      ['company', 'Company'],
-      ['legal', 'Legal'],
-    ],
+  assert.deepEqual(layoutCopy.footerGroups, [
+    { id: 'products', heading: 'Products' },
+    { id: 'company', heading: 'Company' },
+  ]);
+  assert.deepEqual(layoutCopy.trustLedgerFooterLink, {
+    group: 'company',
+    href: '/trust-ledger',
+    label: 'Trust Ledger',
+  });
+  assert.equal(
+    layoutCopy.footerBoilerplate,
+    'Valstara sells digital goods with a guarantee.',
   );
   assert.equal(layoutCopy.supportEmail, 'support@valstara.com');
-  // identity-guidelines §3.4, verbatim.
+  assert.equal(layoutCopy.contactHeading, 'Contact');
   assert.equal(
     layoutCopy.legalLine,
     'Valstara is a trading brand of 3NITY Digital Limited, registered in Hong Kong.',
@@ -201,15 +204,16 @@ test('the footer copy groups the permanent URLs into Company and Legal, with the
   assert.match(source, /skipToContent:\s*'[^']+'/u);
 });
 
-test('the header copy carries the four landing anchors and the Join action', async () => {
+test('the header copy carries five landing anchors and the Join action', async () => {
   const { layoutCopy } = await import('../src/copy/layout.ts');
   assert.deepEqual(
     layoutCopy.headerLinks.map((link) => [link.anchor, link.label]),
     [
-      ['#how', 'How it works'],
-      ['#rewards', 'What you get'],
+      ['#products', 'Products'],
       ['#guarantee', 'Guarantee'],
-      ['#faq', 'FAQ'],
+      ['#how', 'Steps'],
+      ['#rewards', 'Rewards'],
+      ['#faq', 'Questions'],
     ],
   );
   assert.equal(layoutCopy.joinAnchor, '#join');

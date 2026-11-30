@@ -297,6 +297,26 @@ test('the landing hero keeps its positioning, email field and submit visible abo
   }
 });
 
+test('header Join retains the signup email focus from below the hero', async () => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  try {
+    const page = await context.newPage();
+    await page.goto(browserOrigin);
+    await page.evaluate(() =>
+      globalThis.customElements.whenDefined('valstara-signup-form'),
+    );
+    await page.locator('#products').scrollIntoViewIfNeeded();
+    await page.locator('header a[href="#join"]').press('Enter');
+    await page.locator('#signup-email:focus-visible').waitFor();
+    const field = await page.locator('#signup-email').boundingBox();
+    const header = await page.getByRole('banner').boundingBox();
+    assert.ok(field.y > header.height);
+    assert.ok(field.y + field.height <= page.viewportSize().height);
+  } finally {
+    await context.close();
+  }
+});
+
 test('the final call to action focuses the hero email with the island and remains an anchor without script', async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -304,7 +324,7 @@ test('the final call to action focuses the hero email with the island and remain
   await page.evaluate(() =>
     globalThis.customElements.whenDefined('valstara-signup-form'),
   );
-  await page.locator('[data-focus-signup]').click();
+  await page.locator('.site-footer__join').click();
   await page.waitForFunction(
     () => globalThis.document.activeElement?.id === 'signup-email',
   );
@@ -314,10 +334,10 @@ test('the final call to action focuses the hero email with the island and remain
   const staticPage = await noScript.newPage();
   await staticPage.goto(browserOrigin);
   assert.equal(
-    await staticPage.locator('[data-focus-signup]').getAttribute('href'),
+    await staticPage.locator('.site-footer__join').getAttribute('href'),
     '#join',
   );
-  await staticPage.locator('[data-focus-signup]').click();
+  await staticPage.locator('.site-footer__join').click();
   assert.equal(new URL(staticPage.url()).hash, '#join');
   await noScript.close();
 });

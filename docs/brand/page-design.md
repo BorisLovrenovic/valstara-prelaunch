@@ -16,6 +16,8 @@ Use the existing §6.1 type sizes with weight and tracking tokens. Headings and 
 
 ## Shell and primitives (E11.5-03)
 
+The [E11.9 shell](#the-site-shell-e119-02) supersedes the header and footer geometry below. The route-specific Join variants still apply. Header Join is primary on the landing page and secondary elsewhere so each task page retains its own primary action (D-102).
+
 `src/layouts/BaseLayout.astro` is the one shell. Trust and legal pages render it through `src/layouts/trust-page.astro` with `themeToggle={false}`, because they ship no client JavaScript beyond the page-view emitter.
 
 - **Skip link**: "Skip to content", the first focusable element, targeting `#main` (E11.5-11b). It sits above the viewport until focused, then shows at the gutter, 8px from the top, on `--surface` with `--ink` text, `--shadow-2`, the edge and the coral focus outline (E11.5-11k). The reveal is instant.
@@ -498,6 +500,20 @@ The [founder-reviewed prototype and renders](../design/redesign-2026-11/README.m
 - Page redesigns preserve route contracts, fields, token purposes, analytics events and customer controls. Source text from the copy layer. Derive reward figures, dates, giveaway figures, prices and provider counts from their published sources. Keep the existing privacy, accessibility, behavior and claims assertions. Replace only the named old geometry assertions.
 - Use the existing CSS state transitions, a first-paint hero entrance of at most 600ms with a usable form, two contained scroll moments, the pausable Steps arrows, the existing cross-fades and the in-flight spinner. Keyframes change opacity, transforms or stroke dash offset. Unsupported scroll animation and reduced motion show the finished state. Each redesigned route enters the constant in `test/helpers/redesigned-routes.mjs` when its `data-reveal` uses are removed.
 - An infinite animation outside the approved spinners needs a `data-loop` ancestor with its own visible, labelled pause control. The moment guard samples ten positions. At each, check the section's paint boundary and whole words. D-095 allows only the seller heading's designated `span.mo-i[aria-hidden="true"]` letters inside `#seller[data-moment="letters-assemble"]` to move while fully opaque. The glyphs fit inside the section before clipping and the full statement rests by the 20% viewport-height checkpoint. The guarantee cover reveals text a whole word at a time.
+
+### The site shell (E11.9-02)
+
+The fixed paper header has a hairline and shares the Products section's 1280px container and 24px gutters. The text wordmark starts on the left edge and Join ends on the right. Header Join is primary on the landing page and secondary on other routes (D-102). The page reserves the header's height and offsets native fragment scroll by the same amount. The skip link remains the first tab stop and appears above the header when focused.
+
+From 1024px the header links to Products, Guarantee, Steps, Rewards and Questions. Products links directly to `/#products`. Where the browser supports native interest invokers, the same link opens the Products popover after 150ms of hover or on keyboard focus. Focus can move through each card. Escape or leaving the link and popover dismisses it. Other browsers with native popovers show a separate labelled button that opens the four cards by activation. That button toggles the popover closed. Escape and outside clicks also dismiss it. Both paths use browser controls with JavaScript disabled. The four cards use the group names and descriptions from Products, with the first three P8 marks in each group on `--panel-ground`. The marks are decorative and reserve their space with intrinsic dimensions.
+
+Below 1024px, Menu opens the same destination links with the four groups as plain rows. The existing theme toggle moves into this menu where the route allows it. The menu, toggle and link hit areas work at 320px. Native popovers stay open during same-page fragment navigation in the activation path until dismissed. Every group link uses the destination shipped by E11.9-06.
+
+The midnight footer begins with its signup close on the landing page. Its supporting line formats the wave-1 verification-order limit from `ladder-presentation.ts`. One full-width primary link uses the signup island's focus hand-off to the email field and the native `#join` anchor. With signup paused the anchor reaches the paused panel. The close has no scroll reveal. The old surface card and its three decorative banners are recorded under E11.5-11p as historical design evidence.
+
+The wordmark and boilerplate precede the Products and Company columns. Company keeps the existing permanent route targets and the published-entry condition on the Trust Ledger. Price index remains linked during its 503 pause. The public Partners page is prerendered and linked regardless of applications' state. Contact retains its support mailto and ends the Company column. The copyright, permanent privacy, terms, storage and giveaway links, legal line and P8 trademark line follow. Keyboard order follows the visible order, with reverse Tab reaching Giveaway rules, Storage, Terms, Privacy and then Contact.
+
+The shell uses same-origin CSS and existing, lazy-loaded P8 SVGs. Its fixed layout and menu controls are part of the waitlist design. The Taste Skill's generic screen-height and single-heading rules yield to the footer's natural height and link-column labels. The rest of the landing page is checked in context as later E11.9 tickets replace their legacy sections.
 
 ### Products (E11.9-06)
 

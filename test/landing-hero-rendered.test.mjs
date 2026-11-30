@@ -960,7 +960,7 @@ test('with signups paused the panel replaces the form, and the header Join and f
 
     for (const trigger of [
       'body > header a[href="#join"]',
-      '[data-focus-signup]',
+      '.site-footer__join',
     ]) {
       await page.evaluate(() =>
         globalThis.scrollTo(0, globalThis.document.body.scrollHeight),

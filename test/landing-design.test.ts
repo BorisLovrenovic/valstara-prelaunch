@@ -12,6 +12,7 @@ import {
   ladderPresentationConfiguration,
   landingFaq,
   landingLadder,
+  landingFooterLine,
 } from '../src/server/referral/ladder-presentation.ts';
 
 const words = (value: string): number => value.trim().split(/\s+/u).length;
@@ -85,6 +86,18 @@ function landingCardsOverBudget(exceptions: readonly string[]): string[] {
     .map(([key]) => key);
 }
 
+test('the footer close formats the verification-order limit for wave 1', () => {
+  const bands = ladderPresentationConfiguration.bands.map((band) =>
+    band.window === 'wave-1'
+      ? { ...band, maximumVerificationOrder: 1_250 }
+      : band,
+  );
+  assert.equal(
+    landingFooterLine({ ...ladderPresentationConfiguration, bands }),
+    'Free, with early access for the first 1,250 verified members',
+  );
+});
+
 test('landing marketing copy stays inside its heading, line, card and FAQ budgets', () => {
   const headings = [
     landingCopy.hero.heading,
@@ -111,6 +124,7 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
     landingCopy.rewards.accessBody,
     landingLadder().held,
     landingCopy.trust.intro,
+    landingFooterLine(),
     ...landingCopy.trust.promises.map((promise) => promise.line),
   ];
   for (const line of lines) assert.ok(words(line) <= 20, line);

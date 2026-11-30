@@ -1691,7 +1691,9 @@ test('E11.5-12: text on midnight bands and provider banners clears AA contrast a
     'body > footer',
     '[data-hero-banner]',
     '#products',
-    '[data-final-banner]',
+    '.site-footer__close-title',
+    '.site-footer__close-intro',
+    '.site-footer__join',
   ];
   for (const colorScheme of themes) {
     for (const width of [390, 1440]) {
@@ -1743,10 +1745,7 @@ test('E11.5-12: text on midnight bands and provider banners clears AA contrast a
           );
         const where = `${colorScheme} ${width}px`;
         const results = [...read.values()];
-        // The final call to action's banners are logo-only, with no text.
-        for (const scope of scopes.filter(
-          (candidate) => candidate !== '[data-final-banner]',
-        ))
+        for (const scope of scopes)
           assert.ok(
             results.some((result) => result.scope === scope),
             `${where}: ${scope} text was read`,

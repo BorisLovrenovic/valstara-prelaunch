@@ -86,7 +86,6 @@ const groups = landingGroups.map((group) => ({
     min-block-size: var(--section-min);
     margin-block-start: var(--section-gap);
     padding-block-end: var(--space-3);
-    scroll-margin-block-start: var(--header-height);
     color: var(--ink);
     font-family: var(--font-sans);
   }
@@ -120,7 +119,6 @@ const groups = landingGroups.map((group) => ({
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
-    scroll-margin-block-start: var(--header-height);
   }
 
   .products .products__group h3 {
@@ -208,11 +206,6 @@ const groups = landingGroups.map((group) => ({
     .products {
       margin-block-start: var(--section-gap-wide);
       padding-block-end: var(--space-0);
-    }
-
-    .products,
-    .products__group {
-      scroll-margin-block-start: var(--header-height-wide);
     }
 
     .products__split,

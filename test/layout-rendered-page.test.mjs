@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
-import { chromium } from 'playwright';
+import { chromium, firefox } from 'playwright';
+import axe from 'axe-core';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
+import { checkShellLayout } from '../scripts/design/layout-checks.mjs';
 import { pricesPausedRetryAfterSeconds } from '../src/server/prices/route.ts';
 import {
   containerOwnerArguments,
@@ -32,28 +34,52 @@ const permanentFooterUrls = [
 const trustLedgerPublished = (
   await readdir(new URL('../src/content/trust-ledger/', import.meta.url))
 ).some((name) => name.endsWith('.json'));
-// E11.5-03: the footer's two columns and contact, in DOM order, after the
-// footer wordmark.
+const products = [
+  ['/#ai', 'AI tools', ['chatgpt', 'gemini', 'cursor']],
+  [
+    '/#streaming',
+    'Streaming and subscriptions',
+    ['spotify', 'youtube-premium', 'prime-video'],
+  ],
+  ['/#creative', 'Design and productivity', ['figma', 'canva', 'capcut']],
+  [
+    '/#microsoft-security',
+    'Microsoft, security and VPN',
+    ['microsoft', 'nordvpn', 'norton'],
+  ],
+];
+const company = [
+  ['/guarantee', 'Guarantee'],
+  ['/about', 'About'],
+  ['/legit', 'Is Valstara legit?'],
+  ...(trustLedgerPublished ? [['/trust-ledger', 'Trust Ledger']] : []),
+  ['/prices', 'Price index'],
+  ['/partners', 'Partners'],
+  ['mailto:support@valstara.com', 'Contact'],
+];
+const legal = [
+  ['/privacy', 'Privacy'],
+  ['/terms', 'Terms'],
+  ['/privacy/storage', 'Storage'],
+  ['/giveaway/rules', 'Giveaway rules'],
+];
 const footerUrls = [
   '/',
-  '/about',
-  '/legit',
-  '/guarantee',
-  ...(trustLedgerPublished ? ['/trust-ledger'] : []),
-  // E11.6-12 (D5): the price index.
-  '/prices',
-  '/terms',
-  '/privacy',
-  '/privacy/storage',
-  '/giveaway/rules',
-  'mailto:support@valstara.com',
+  ...[...products, ...company, ...legal].map(([href]) => href),
 ];
 const designWidths = [320, 360, 390, 768, 1024, 1280, 1440, 1920];
-const sectionAnchors = ['#how', '#rewards', '#guarantee', '#faq'];
+const sectionLinks = [
+  ['/#products', 'Products'],
+  ['#guarantee', 'Guarantee'],
+  ['#how', 'Steps'],
+  ['#rewards', 'Rewards'],
+  ['#faq', 'Questions'],
+];
 
 let app;
 let browser;
 let browserOrigin;
+let browserServerEndpoint;
 let browserServer;
 let browserServerError;
 
@@ -146,7 +172,7 @@ before(async () => {
     }),
   });
   browserOrigin = `http://host.docker.internal:${app.port}`;
-  const browserServerEndpoint = await startBrowserServer();
+  browserServerEndpoint = await startBrowserServer();
   browser = await chromium.connect(browserServerEndpoint);
 });
 
@@ -268,95 +294,70 @@ test('the landing page ships only the theme toggle and signup form islands', asy
   await context.close();
 });
 
-// Rewritten in E11.5-03 to the new link set: Company and Legal columns plus
-// contact. The five permanent URLs (E2-05) must all still be linked.
-test('the footer is a midnight band with Company and Legal columns, contact and the legal line', async () => {
-  for (const colorScheme of ['light', 'dark']) {
-    const context = await browser.newContext({
-      colorScheme,
-      viewport: { width: 1280, height: 900 },
-    });
-    const page = await context.newPage();
-    await page.goto(browserOrigin);
+async function linkInventory(locator) {
+  return locator
+    .locator('a[href]')
+    .evaluateAll((links) =>
+      links.map((link) => [link.getAttribute('href'), link.textContent.trim()]),
+    );
+}
 
+test('the midnight footer carries Products, Company and the legal row', async () => {
+  for (const colorScheme of ['light', 'dark']) {
+    const { context, page } = await openSettled(1280, colorScheme);
     const footer = page.getByRole('contentinfo');
-    const hrefs = await footer
-      .locator('a')
-      .evaluateAll((anchors) =>
-        anchors.map((anchor) => anchor.getAttribute('href')),
-      );
-    assert.deepEqual(hrefs, footerUrls);
+    const hrefs = (await linkInventory(footer)).map(([href]) => href);
+    assert.deepEqual(hrefs, ['#join', ...footerUrls]);
     for (const permanent of permanentFooterUrls) {
       assert.ok(hrefs.includes(permanent), `footer links ${permanent}`);
     }
-
-    for (const [heading, links] of [
-      [
-        'Company',
-        [
-          'About',
-          'Legit',
-          'Guarantee',
-          ...(trustLedgerPublished ? ['Trust Ledger'] : []),
-          'Price index',
-        ],
-      ],
-      ['Legal', ['Terms', 'Privacy', 'Storage inventory', 'Giveaway rules']],
+    for (const [heading, expected] of [
+      ['Products', products],
+      ['Company', company],
     ]) {
       const list = footer.getByRole('list', { name: heading });
       assert.deepEqual(
-        (await list.getByRole('link').allTextContents()).map((text) =>
-          text.trim(),
-        ),
-        links,
+        await linkInventory(list),
+        expected.map(([href, label]) => [href, label]),
       );
     }
+    assert.deepEqual(
+      await linkInventory(footer.getByRole('navigation', { name: 'Legal' })),
+      legal,
+    );
     assert.equal(
-      (await footer
-        .getByRole('link', { exact: true, name: 'Valstara' })
-        .count()) +
-        (await footer
-          .locator('a', { hasText: 'support@valstara.com' })
-          .count()),
-      2,
+      await footer.getByRole('link', { exact: true, name: 'Valstara' }).count(),
+      1,
+    );
+    assert.equal(
+      await footer.getByRole('link', { exact: true, name: 'Contact' }).count(),
+      1,
+    );
+    assert.match(
+      await footer.locator('.site-footer__legal-row p').textContent(),
+      /^© \d{4} 3NITY Digital Limited$/u,
     );
     assert.equal(
       (await footer.locator('.site-footer__legal').textContent()).trim(),
       'Valstara is a trading brand of 3NITY Digital Limited, registered in Hong Kong.',
     );
-
-    const band = await footer.evaluate((element) => {
-      const probe = globalThis.document.createElement('div');
-      probe.style.backgroundColor = 'var(--midnight)';
-      globalThis.document.body.append(probe);
-      const midnight = globalThis.getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      const box = element.getBoundingClientRect();
-      return {
-        background: globalThis.getComputedStyle(element).backgroundColor,
-        left: box.left,
-        midnight,
-        width: box.width,
-      };
+    const tokens = await tokenStyles(page, {
+      backgroundColor: 'var(--midnight)',
     });
-    assert.equal(band.background, band.midnight, colorScheme);
-    assert.equal(band.left, 0, 'the band is full width');
-    assert.equal(band.width, 1280, 'the band is full width');
-
-    // The two link columns sit side by side from medium width.
-    const columns = await footer
-      .locator('.footer-links')
-      .evaluateAll((lists) =>
-        lists.map((list) => list.getBoundingClientRect().top),
-      );
-    assert.equal(columns.length, 2);
-    assert.equal(columns[0], columns[1]);
-
+    assert.equal(
+      await footer.evaluate(
+        (element) => globalThis.getComputedStyle(element).backgroundColor,
+      ),
+      tokens.backgroundColor,
+    );
+    const box = await footer.boundingBox();
+    near(box.x, 0, 'footer starts at viewport edge');
+    near(box.width, 1280, 'footer spans viewport');
     await context.close();
   }
 });
 
-test('the header shows wordmark, Join and toggle at small widths, and the section links from medium', async () => {
+test('the header shows the correct controls and section links at each breakpoint', async () => {
   for (const width of designWidths) {
     for (const colorScheme of ['light', 'dark']) {
       const context = await browser.newContext({
@@ -370,75 +371,71 @@ test('the header shows wordmark, Join and toggle at small widths, and the sectio
       ]) {
         await page.goto(`${browserOrigin}${path}`);
         const header = page.getByRole('banner');
-        const visible = await header.evaluate((element) =>
-          [...element.querySelectorAll('a[href], button')]
-            .filter((control) => control.getClientRects().length > 0)
-            .map((control) => ({
-              href: control.getAttribute('href'),
-              name: (
-                control.getAttribute('aria-label') ?? control.textContent
-              ).trim(),
-              tag: control.tagName,
-            })),
-        );
-        const sectionLinks = sectionAnchors.map((anchor) => ({
-          href: `${prefix}${anchor}`,
-          tag: 'A',
-        }));
-        const expected = [
-          { href: '/', name: 'Valstara', tag: 'A' },
-          ...(width >= 768
-            ? sectionLinks.map((link, index) => ({
-                ...link,
-                name: ['How it works', 'What you get', 'Guarantee', 'FAQ'][
-                  index
-                ],
-              }))
-            : []),
-          // E11.5-11b: the theme toggle, then Join, as the frames draw them.
-          { href: null, name: 'Use dark theme', tag: 'BUTTON' },
-          { href: `${prefix}#join`, name: 'Join the waitlist', tag: 'A' },
-        ];
-        if (colorScheme === 'dark') expected.at(-2).name = 'Use light theme';
-        await page.waitForFunction(
-          () =>
-            globalThis.document.querySelector('valstara-theme-toggle button')
-              ?.disabled === false,
-        );
-        const settled = await header.evaluate((element) =>
-          [...element.querySelectorAll('a[href], button')]
-            .filter((control) => control.getClientRects().length > 0)
-            .map((control) => ({
-              href: control.getAttribute('href'),
-              name: control.textContent.trim(),
-              tag: control.tagName,
-            })),
-        );
-        assert.equal(visible.length, settled.length);
+        const where = `${path} at ${width}px ${colorScheme}`;
+        const links = await header
+          .getByRole('link')
+          .evaluateAll((anchors) =>
+            anchors.map((anchor) => [
+              anchor.getAttribute('href'),
+              anchor.textContent.trim(),
+            ]),
+          );
         assert.deepEqual(
-          settled,
-          expected,
-          `${path} at ${width}px ${colorScheme}`,
+          links,
+          [
+            ['/', 'Valstara'],
+            ...(width >= 1024
+              ? sectionLinks.map(([href, label]) => [
+                  href.startsWith('/') ? href : `${prefix}${href}`,
+                  label,
+                ])
+              : []),
+            [`${prefix}#join`, 'Join the waitlist'],
+          ],
+          where,
         );
-
-        // Not sticky: the header scrolls away with the page.
+        if (width >= 1024) {
+          await header
+            .getByRole('button', {
+              name:
+                colorScheme === 'dark' ? 'Use light theme' : 'Use dark theme',
+            })
+            .waitFor();
+          assert.equal(
+            await header
+              .getByRole('button', { name: 'Menu', exact: true })
+              .count(),
+            0,
+          );
+        } else {
+          assert.equal(
+            await header
+              .getByRole('button', { name: 'Menu', exact: true })
+              .count(),
+            1,
+          );
+        }
         assert.equal(
           await header.evaluate(
             (element) => globalThis.getComputedStyle(element).position,
           ),
-          'static',
+          'fixed',
+          where,
         );
-        const overflow = await header.evaluate(
-          (element) => element.scrollWidth > element.clientWidth,
+        assert.equal(
+          await header.evaluate(
+            (element) => element.scrollWidth > element.clientWidth,
+          ),
+          false,
+          where,
         );
-        assert.equal(overflow, false, `header fits at ${width}px`);
       }
       await context.close();
     }
   }
 });
 
-test('the small-width header adds no script and no menu', async () => {
+test('the small-width menu uses plain rows and adds no script', async () => {
   const context = await browser.newContext({
     viewport: { width: 320, height: 900 },
   });
@@ -460,26 +457,19 @@ test('the small-width header adds no script and no menu', async () => {
     assert.ok(script.inToggle || script.toggleCode, JSON.stringify(script));
   }
 
-  // No disclosure, popup or hidden menu pattern exists in the header.
-  for (const selector of [
-    '[aria-expanded]',
-    '[aria-haspopup]',
-    '[aria-controls]',
-    'details',
-    'dialog',
-    '[popover]',
-    '[role="menu"]',
-    '[role="menubar"]',
-  ]) {
-    assert.equal(await header.locator(selector).count(), 0, selector);
-  }
-  // The section links are not rendered at all at this width, not merely moved.
-  assert.equal(
-    await header
-      .locator('.site-nav')
-      .evaluate((element) => globalThis.getComputedStyle(element).display),
-    'none',
+  const menu = header.locator('#site-mobile-menu');
+  assert.equal(await menu.isVisible(), false);
+  await header
+    .getByRole('button', { name: 'Menu', exact: true })
+    .press('Enter');
+  assert.equal(await menu.isVisible(), true);
+  assert.equal(await menu.locator('img').count(), 0);
+  assert.deepEqual(
+    await linkInventory(menu.getByRole('list')),
+    products.map(([href, label]) => [href, label]),
   );
+  await page.keyboard.press('Escape');
+  assert.equal(await menu.isVisible(), false);
 
   // The page ships the same scripts at small and large widths: nothing loads
   // to drive a small-screen menu.
@@ -497,6 +487,261 @@ test('the small-width header adds no script and no menu', async () => {
   assert.deepEqual(await scripts(), small);
 
   await context.close();
+});
+
+async function assertProductCards(menu) {
+  assert.deepEqual(
+    await menu
+      .locator('a')
+      .evaluateAll((cards) =>
+        cards.map((card) => [
+          card.getAttribute('href'),
+          card.querySelector('strong').textContent.trim(),
+          [...card.querySelectorAll('img')].map((image) => ({
+            src: image.getAttribute('src'),
+            intrinsic:
+              image.hasAttribute('width') && image.hasAttribute('height'),
+            alt: image.getAttribute('alt'),
+          })),
+          card.querySelector(':scope > span:last-child').textContent.trim(),
+        ]),
+      )
+      .then((cards) =>
+        cards.map(([href, label, logos, description]) => {
+          assert.ok(description, label);
+          for (const logo of logos) {
+            assert.ok(logo.intrinsic && logo.alt === '', logo.src);
+          }
+          return [href, label, logos.map(({ src }) => src)];
+        }),
+      ),
+    products.map(([href, label, files]) => [
+      href,
+      label,
+      files.map((file) => `/images/providers/${file}.svg`),
+    ]),
+  );
+}
+
+async function assertProductDestinations(page, trigger, menu) {
+  for (const [href] of products) {
+    await page.goto(`${browserOrigin}/terms`);
+    await trigger();
+    await menu.locator(`a[href="${href}"]`).click();
+    assert.equal(new URL(page.url()).hash, href.slice(1));
+    assert.equal(new URL(page.url()).pathname, '/');
+    assert.equal(await page.locator(href.slice(1)).count(), 1);
+  }
+}
+
+test('native Products interest opens after its pointer delay and retains keyboard access with JavaScript off', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    javaScriptEnabled: false,
+    reducedMotion: 'reduce',
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto(browserOrigin);
+    const link = page
+      .getByRole('banner')
+      .getByRole('link', { name: 'Products', exact: true });
+    const menu = page.locator('#site-products-menu');
+    assert.equal(
+      await link.evaluate((element) => 'interestForElement' in element),
+      true,
+    );
+    assert.equal(
+      await link.evaluate(
+        (element) => globalThis.getComputedStyle(element).interestDelayStart,
+      ),
+      '0.15s',
+    );
+    assert.equal(await page.locator('.site-nav__fallback').isVisible(), false);
+    assert.equal(await menu.isVisible(), false);
+    await link.hover();
+    assert.equal(await menu.isVisible(), false);
+    await menu.waitFor();
+    await assertProductCards(menu);
+    await menu.locator('a').last().hover();
+    assert.equal(await menu.isVisible(), true);
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+
+    await page.mouse.move(0, 0);
+    await page.reload();
+    for (let step = 0; step < 3; step += 1) await page.keyboard.press('Tab');
+    assert.equal(
+      await link.evaluate((element) => element.matches(':focus-visible')),
+      true,
+    );
+    await menu.waitFor();
+    for (const [href] of products) {
+      await page.keyboard.press('Tab');
+      assert.equal(
+        await menu.locator(`a[href="${href}"]:focus-visible`).count(),
+        1,
+      );
+      assert.equal(await menu.isVisible(), true);
+    }
+    await page.keyboard.press('Tab');
+    assert.equal(
+      await page.getByRole('banner').locator('a:focus-visible').textContent(),
+      'Guarantee',
+    );
+    await menu.waitFor({ state: 'hidden' });
+    await page.reload();
+    for (let step = 0; step < 3; step += 1) await page.keyboard.press('Tab');
+    await menu.waitFor();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    assert.equal(
+      await link.evaluate((element) => element.matches(':focus-visible')),
+      true,
+    );
+    await link.press('Enter');
+    assert.equal(new URL(page.url()).hash, '#products');
+    await assertProductDestinations(page, () => link.hover(), menu);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the Products activation fallback toggles and light-dismisses with JavaScript off', async () => {
+  const fallbackBrowser = await firefox.connect(browserServerEndpoint);
+  try {
+    const context = await fallbackBrowser.newContext({
+      viewport: { width: 1024, height: 900 },
+      javaScriptEnabled: false,
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    await page.goto(browserOrigin);
+    const menu = page.locator('#site-products-menu');
+    const link = page
+      .getByRole('banner')
+      .getByRole('link', { name: 'Products', exact: true });
+    const trigger = page.getByRole('button', { name: 'Browse product groups' });
+    assert.equal(
+      await link.evaluate((element) => 'interestForElement' in element),
+      false,
+    );
+    await trigger.focus();
+    assert.equal(await menu.isVisible(), false);
+    await page.keyboard.press('Enter');
+    await menu.waitFor();
+    await assertProductCards(menu);
+    await page.keyboard.press('Tab');
+    assert.equal(
+      await menu.locator('a:focus-visible').getAttribute('href'),
+      '/#ai',
+    );
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+    assert.equal(
+      await trigger.evaluate((element) => element.matches(':focus-visible')),
+      true,
+    );
+    await trigger.click();
+    await menu.waitFor();
+    await page.mouse.click(5, 500);
+    await menu.waitFor({ state: 'hidden' });
+    await trigger.click();
+    await menu.waitFor();
+    await trigger.click();
+    await menu.waitFor({ state: 'hidden' });
+    await link.click();
+    assert.equal(new URL(page.url()).hash, '#products');
+    await assertProductDestinations(page, () => trigger.click(), menu);
+  } finally {
+    await fallbackBrowser.close();
+  }
+});
+
+test('the mobile Products rows link to all four destinations with JavaScript off', async () => {
+  for (const width of [320, 390, 768]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 844 },
+      javaScriptEnabled: false,
+      reducedMotion: 'reduce',
+    });
+    try {
+      const page = await context.newPage();
+      await page.goto(browserOrigin);
+      const menu = page.locator('#site-mobile-menu');
+      const trigger = page.getByRole('button', { name: 'Menu', exact: true });
+      assert.equal(await menu.isVisible(), false);
+      await trigger.press('Enter');
+      await menu.waitFor();
+      assert.equal(await menu.locator('img').count(), 0);
+      assert.deepEqual(
+        await linkInventory(menu.getByRole('list')),
+        products.map(([href, label]) => [href, label]),
+      );
+      for (const link of await menu.getByRole('link').all()) {
+        const box = await link.boundingBox();
+        assert.ok(
+          box.width >= 44 && box.height >= 44,
+          `${width}: ${await link.textContent()}`,
+        );
+        await page.keyboard.press('Tab');
+        assert.equal(
+          await link.evaluate((element) => element.matches(':focus-visible')),
+          true,
+        );
+      }
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'hidden' });
+      assert.equal(
+        await trigger.evaluate((element) => element.matches(':focus-visible')),
+        true,
+      );
+      await assertProductDestinations(page, () => trigger.press('Enter'), menu);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('the shell passes axe with its menus open in both themes', async () => {
+  for (const width of [390, 1440]) {
+    for (const colorScheme of ['light', 'dark']) {
+      const { context, page } = await openSettled(width, colorScheme);
+      try {
+        if (width < 1024) {
+          await page.getByRole('button', { name: 'Menu', exact: true }).click();
+          await page.locator('#site-mobile-menu').waitFor();
+        } else {
+          await page.locator('[interestfor]').hover();
+          await page.locator('#site-products-menu').waitFor();
+        }
+        await page.addScriptTag({ content: axe.source });
+        const violations = await page.evaluate(async () =>
+          (
+            await globalThis.axe.run(['body > header', 'body > footer'], {
+              runOnly: {
+                type: 'tag',
+                values: [
+                  'wcag2a',
+                  'wcag2aa',
+                  'wcag21a',
+                  'wcag21aa',
+                  'wcag22aa',
+                ],
+              },
+            })
+          ).violations.map(({ id, nodes }) => [
+            id,
+            nodes.map(({ target }) => target),
+          ]),
+        );
+        assert.deepEqual(violations, [], `${width}px ${colorScheme}`);
+      } finally {
+        await context.close();
+      }
+    }
+  }
 });
 
 test('trust pages render the same shell without the toggle or any script', async () => {
@@ -582,203 +827,59 @@ async function openSettled(
   return { context, page };
 }
 
-// The container's content edges at a width: 16px gutters below 48rem, 32px
-// from 48rem, and a 1200px cap.
 function containerEdges(width) {
-  const gutter = width >= 768 ? 32 : 16;
-  const content = Math.min(width - gutter * 2, 1200);
+  const content = Math.min(width - 48, 1280);
   const left = (width - content) / 2;
   return { left, right: left + content, width: content };
 }
 
-test('the header matches the canvas geometry at every frame width in both themes', async () => {
-  for (const width of canvasWidths) {
+test('the fixed header follows the redesign grid at every frame width in both themes', async () => {
+  for (const width of designWidths) {
     for (const colorScheme of ['light', 'dark']) {
       const { context, page } = await openSettled(width, colorScheme);
       const label = `${width}px ${colorScheme}`;
-      const header = await page.getByRole('banner').evaluate((element) => {
-        const box = (node) => {
-          const rect = node.getBoundingClientRect();
-          return {
-            bottom: rect.bottom,
-            height: rect.height,
-            left: rect.left,
-            right: rect.right,
-            top: rect.top,
-            width: rect.width,
-          };
-        };
-        const style = (node) => globalThis.getComputedStyle(node);
-        const wordmark = element.querySelector('.site-name');
-        const toggle = element.querySelector('valstara-theme-toggle button');
-        const join = element.querySelector('.site-header__join');
-        const capsule = element.querySelector('.site-nav__links');
-        const links = [...element.querySelectorAll('.site-nav__links a')];
-        const probe = globalThis.document.createElement('span');
-        probe.style.color = 'var(--ink-600)';
-        probe.style.backgroundColor = 'var(--surface)';
-        probe.style.boxShadow = 'var(--shadow-1), var(--edge)';
-        element.append(probe);
-        const ink600 = style(probe).color;
-        const surface = style(probe).backgroundColor;
-        const capsuleShadow = style(probe).boxShadow;
-        probe.remove();
-        // Widen the label, as a font swap can, and measure Join again.
-        join.style.letterSpacing = '0.1em';
-        const widerLabelWidth = join.getBoundingClientRect().width;
-        join.style.removeProperty('letter-spacing');
-        return {
-          box: box(element),
-          scrollWidth: element.scrollWidth,
-          clientWidth: element.clientWidth,
-          position: style(element).position,
-          ink600,
-          surface,
-          capsuleShadow,
-          capsule: {
-            ...box(capsule),
-            background: style(capsule).backgroundColor,
-            boxShadow: style(capsule).boxShadow,
-            radius: style(capsule).borderRadius,
-          },
-          wordmark: {
-            ...box(wordmark),
-            fontSize: style(wordmark).fontSize,
-            lineHeight: style(wordmark).lineHeight,
-            fontWeight: style(wordmark).fontWeight,
-            letterSpacing: style(wordmark).letterSpacing,
-          },
-          navDisplay: style(element.querySelector('.site-nav')).display,
-          links: links.map((link) => ({
-            ...box(link),
-            color: style(link).color,
-            fontSize: style(link).fontSize,
-            lineHeight: style(link).lineHeight,
-            fontWeight: style(link).fontWeight,
-            paddingTop: style(link).paddingTop,
-            paddingLeft: style(link).paddingLeft,
-          })),
-          toggle: box(toggle),
-          join: {
-            ...box(join),
-            widerLabelWidth,
-            fontSize: style(join).fontSize,
-            lineHeight: style(join).lineHeight,
-            paddingLeft: style(join).paddingLeft,
-            paddingRight: style(join).paddingRight,
-          },
-        };
-      });
-      const edges = containerEdges(width);
-      const large = width >= 1024;
+      const header = page.getByRole('banner');
+      const row = await header.locator('.site-header__inner').boundingBox();
+      const { left, right } = containerEdges(width);
       const height = width >= 768 ? 80 : 72;
-
-      assert.equal(header.position, 'static', `${label}: not sticky`);
-      near(header.box.height, height, `${label}: header height`);
-      assert.ok(
-        header.scrollWidth <= header.clientWidth,
-        `${label}: the header fits with no horizontal overflow`,
-      );
-
-      // The wordmark: 20/28 600 with -0.01em tracking, on the container edge.
-      assert.equal(header.wordmark.fontSize, '20px', label);
-      assert.equal(header.wordmark.lineHeight, '28px', label);
-      assert.equal(header.wordmark.fontWeight, '600', label);
-      assert.equal(header.wordmark.letterSpacing, '-0.2px', label);
-      near(header.wordmark.left, edges.left, `${label}: wordmark left`);
-
-      // Every item is centred in the header row.
-      for (const [name, item] of [
-        ['wordmark', header.wordmark],
-        ['toggle', header.toggle],
-        ['join', header.join],
-      ]) {
-        near(
-          item.top + item.height / 2,
-          header.box.top + height / 2,
-          `${label}: ${name} centred`,
-        );
+      near(row.x, left, label);
+      near(row.x + row.width, right, label);
+      near(row.y, 0, label);
+      near(row.height, height, label);
+      const wordmark = await header.locator('.site-name').boundingBox();
+      const join = await header.locator('.site-header__join').boundingBox();
+      const toggle = await header
+        .locator(
+          width >= 1024
+            ? 'valstara-theme-toggle button'
+            : '.site-menu-toggle--mobile',
+        )
+        .boundingBox();
+      near(wordmark.x, left, label);
+      near(join.x + join.width, right, label);
+      near(toggle.width, 44, label);
+      near(toggle.height, 44, label);
+      near(join.width, width < 360 ? 130 : 160, label);
+      near(join.height, 44, label);
+      for (const control of [wordmark, join, toggle]) {
+        near(control.y + control.height / 2, height / 2, label);
       }
-
-      // The toggle is 44 × 44; the h44 Join (xs below 22.5rem) ends on the
-      // container edge, 12px after the toggle (8px at small widths).
-      near(header.toggle.width, 44, `${label}: toggle width`);
-      near(header.toggle.height, 44, `${label}: toggle height`);
-      near(header.join.height, 44, `${label}: join height`);
-      near(header.join.right, edges.right, `${label}: join right edge`);
-      near(
-        header.join.left - header.toggle.right,
-        width >= 768 ? 12 : 8,
-        `${label}: toggle to join gap`,
+      const colour = await tokenStyles(page, {
+        backgroundColor: 'var(--paper)',
+        color: 'var(--line)',
+      });
+      assert.deepEqual(
+        await header.evaluate((element) => {
+          const style = globalThis.getComputedStyle(element);
+          return [style.backgroundColor, style.boxShadow];
+        }),
+        [colour.backgroundColor, `${colour.color} 0px 1px 0px 0px`],
+        label,
       );
-      const xs = width < 360;
-      // The canvas's widths: 10rem, and 8.125rem below 22.5rem.
-      near(header.join.width, xs ? 130 : 160, `${label}: join width`);
-      // The width is fixed, not the label's, so the right-aligned actions
-      // do not move when the font swaps (E2-02).
-      assert.equal(
-        header.join.widerLabelWidth,
-        header.join.width,
-        `${label}: join width ignores the label width`,
+      await page.evaluate(() =>
+        globalThis.scrollTo({ top: 500, behavior: 'instant' }),
       );
-      assert.equal(header.join.fontSize, xs ? '14px' : '16px', label);
-      assert.equal(header.join.lineHeight, xs ? '20px' : '24px', label);
-      assert.equal(header.join.paddingLeft, xs ? '12px' : '20px', label);
-      assert.equal(header.join.paddingRight, xs ? '12px' : '20px', label);
-
-      if (width < 768) {
-        // No nav links and no menu at small widths.
-        assert.equal(header.navDisplay, 'none', label);
-      } else {
-        assert.equal(header.links.length, 4, label);
-        // The capsule: surface, E1 and the edge, radius 12, padding 4.
-        near(
-          header.capsule.left - header.wordmark.right,
-          large ? 40 : 24,
-          `${label}: wordmark to capsule gap`,
-        );
-        near(header.capsule.height, 44, `${label}: capsule height`);
-        near(
-          header.capsule.top + header.capsule.height / 2,
-          header.box.top + height / 2,
-          `${label}: capsule centred`,
-        );
-        // 40px at large. At 768 the row stays on the grid (design rule 8): the
-        // canvas's 24px becomes 18.6, the only gap that gives. From about 774
-        // it is 24 or more.
-        const actionsGap = header.toggle.left - header.capsule.right;
-        if (width === 768) near(actionsGap, 18.6, `${label}: actions gap`);
-        else assert.ok(actionsGap >= 40, `${label}: actions gap ${actionsGap}`);
-        assert.equal(header.capsule.background, header.surface, label);
-        assert.equal(header.capsule.boxShadow, header.capsuleShadow, label);
-        assert.equal(header.capsule.radius, '12px', label);
-        near(
-          header.links[0].left - header.capsule.left,
-          4,
-          `${label}: capsule padding`,
-        );
-        near(
-          header.capsule.right - header.links.at(-1).right,
-          4,
-          `${label}: capsule padding`,
-        );
-        header.links.forEach((link, index) => {
-          assert.equal(link.fontSize, '14px', label);
-          assert.equal(link.lineHeight, '20px', label);
-          assert.equal(link.fontWeight, '500', label);
-          assert.equal(link.color, header.ink600, `${label}: ink-600 link`);
-          assert.equal(link.paddingTop, '0px', label);
-          assert.equal(link.paddingLeft, '12px', label);
-          near(link.height, 36, `${label}: nav link height`);
-          if (index > 0) {
-            near(
-              link.left - header.links[index - 1].right,
-              large ? 2 : 0,
-              `${label}: nav link gap`,
-            );
-          }
-        });
-      }
+      near((await header.boundingBox()).y, 0, label);
       await context.close();
     }
   }
@@ -811,233 +912,56 @@ test('the header Join button steps from xs to h44 at 22.5rem', async () => {
   }
 });
 
-test('the footer matches the canvas grid at every frame width in both themes', async () => {
-  for (const width of canvasWidths) {
+test('the midnight footer and its close follow the redesign grid at every width in both themes', async () => {
+  for (const width of designWidths) {
     for (const colorScheme of ['light', 'dark']) {
       const { context, page } = await openSettled(width, colorScheme);
-      const label = `${width}px ${colorScheme}`;
-      const footer = await page.getByRole('contentinfo').evaluate((element) => {
-        const box = (node) => {
-          const rect = node.getBoundingClientRect();
-          return {
-            bottom: rect.bottom,
-            height: rect.height,
-            left: rect.left,
-            right: rect.right,
-            top: rect.top,
-            width: rect.width,
-          };
-        };
-        const style = (node) => globalThis.getComputedStyle(node);
-        const probe = globalThis.document.createElement('span');
-        probe.style.color = 'var(--on-midnight)';
-        probe.style.backgroundColor = 'var(--midnight)';
-        probe.style.borderTopColor = 'var(--on-midnight-600)';
-        probe.style.outlineColor = 'var(--on-midnight-line)';
-        element.append(probe);
-        const onMidnight = style(probe).color;
-        const midnight = style(probe).backgroundColor;
-        const onMidnight600 = style(probe).borderTopColor;
-        const onMidnightLine = style(probe).outlineColor;
-        probe.remove();
-        const columns = [...element.querySelectorAll('.site-footer__column')];
-        const lines = element.querySelector('.site-footer__lines');
-        return {
-          box: box(element),
-          background: style(element).backgroundColor,
-          color: style(element).color,
-          boxShadow: style(element).boxShadow,
-          marginTop: style(element).marginTop,
-          paddingTop: style(element).paddingTop,
-          paddingBottom: style(element).paddingBottom,
-          midnight,
-          onMidnight,
-          onMidnight600,
-          onMidnightLine,
-          wordmark: box(element.querySelector('.site-name--footer')),
-          grid: box(element.querySelector('.site-footer__grid')),
-          columns: columns.map((column) => {
-            const heading = column.querySelector('.site-footer__heading');
-            const links = [...column.querySelectorAll('a')];
-            return {
-              ...box(column),
-              heading: {
-                ...box(heading),
-                fontSize: style(heading).fontSize,
-                lineHeight: style(heading).lineHeight,
-                fontWeight: style(heading).fontWeight,
-              },
-              links: links.map((link) => ({
-                ...box(link),
-                color: style(link).color,
-                fontSize: style(link).fontSize,
-                lineHeight: style(link).lineHeight,
-                paddingTop: style(link).paddingTop,
-              })),
-            };
-          }),
-          lines: {
-            ...box(lines),
-            maxWidth: style(lines).maxWidth,
-            opacity: style(lines).opacity,
-            paddingTop: style(lines).paddingTop,
-            borderTopWidth: style(lines).borderTopWidth,
-            borderTopStyle: style(lines).borderTopStyle,
-            borderTopColor: style(lines).borderTopColor,
-            paragraphs: [...lines.querySelectorAll('p')].map((paragraph) => ({
-              ...box(paragraph),
-              color: style(paragraph).color,
-              fontSize: style(paragraph).fontSize,
-              lineHeight: style(paragraph).lineHeight,
-            })),
-          },
-        };
-      });
-      const edges = containerEdges(width);
-      const large = width >= 1024;
-      const medium = width >= 768 && !large;
-      const columnsWide = width >= 768 ? 12 : 4;
-      const gap = width >= 768 ? 24 : 16;
-      const track = (edges.width - gap * (columnsWide - 1)) / columnsWide;
-      const columnStart = (column) => edges.left + (column - 1) * (track + gap);
-
-      // A full-width midnight band, padded 64 / 48, the section gap above it.
-      assert.equal(footer.background, footer.midnight, label);
-      assert.equal(footer.color, footer.onMidnight, label);
-      near(footer.box.left, 0, `${label}: band left`);
-      near(footer.box.width, width, `${label}: band width`);
-      assert.equal(footer.paddingTop, '64px', label);
-      assert.equal(footer.paddingBottom, '48px', label);
-      assert.equal(footer.marginTop, large ? '80px' : '64px', label);
-      // Only the section gap sits above the footer: main adds no bottom
-      // padding, on the landing page and on a document page alike.
-      for (const path of ['/', '/terms']) {
-        const shell = await openSettled(width, colorScheme, path);
-        near(
-          await shell.page.evaluate(() => {
-            const main = globalThis.document.querySelector('main');
-            const footer = globalThis.document.querySelector('body > footer');
-            return (
-              footer.getBoundingClientRect().top -
-              main.lastElementChild.getBoundingClientRect().bottom
-            );
-          }),
-          large ? 80 : 64,
-          `${label} ${path}: gap above the footer`,
-        );
-        await shell.context.close();
-      }
-      // `--shadow-band`: none in light; in dark, the 1px edge and the cast
-      // shadow that lift midnight off a near-black page.
-      if (colorScheme === 'dark') {
-        assert.match(
-          footer.boxShadow,
-          /rgba\(240, 240, 238, 0\.1\) 0px 0px 0px 1px/u,
-        );
-        assert.match(footer.boxShadow, /rgba\(0, 0, 0, 0\.6\) 0px 24px 64px/u);
-      } else {
-        assert.equal(footer.boxShadow, 'none', label);
-      }
-
-      // The wordmark's text sits on the padding; its 44px target extends 8px
-      // above and below the 28px line.
-      const wordmarkText = footer.wordmark.top + 8;
-      near(wordmarkText, footer.box.top + 64, `${label}: wordmark top`);
-      near(footer.wordmark.height, 44, `${label}: wordmark target`);
-      near(footer.wordmark.left, edges.left, `${label}: wordmark left`);
-
-      const [company, legal, contact] = footer.columns;
-      // Company gained "Price index" in E11.6-12 (D5).
-      assert.deepEqual(
-        footer.columns.map((column) => column.links.length),
-        [4, 4, 1],
-        label,
+      const footer = page.getByRole('contentinfo');
+      const where = `${width}px ${colorScheme}`;
+      const { left, right, width: content } = containerEdges(width);
+      const box = await footer.boundingBox();
+      const close = await footer.locator('.site-footer__close').boundingBox();
+      const heading = await footer
+        .locator('.site-footer__close-title')
+        .boundingBox();
+      const intro = await footer
+        .locator('.site-footer__close-intro')
+        .boundingBox();
+      const button = await footer.locator('.site-footer__join').boundingBox();
+      const brand = await footer.locator('.site-footer__brand').boundingBox();
+      const [productColumn, companyColumn] = await Promise.all(
+        (await footer.locator('.site-footer__column').all()).map((column) =>
+          column.boundingBox(),
+        ),
       );
-      if (large) {
-        // Columns 1–4, 5–6, 7–8 and 9–12, all on the wordmark's row.
-        near(company.left, columnStart(5), `${label}: Company column`);
-        near(legal.left, columnStart(7), `${label}: Legal column`);
-        near(contact.left, columnStart(9), `${label}: Contact column`);
-        for (const column of footer.columns) {
-          near(column.top, wordmarkText, `${label}: column top`);
-        }
-      } else {
-        // The wordmark on its own row, its target's lower 8px plus the row
-        // gap below its text: 32px at medium and 24px at small.
-        const columnsTop = wordmarkText + 28 + 8 + (medium ? 32 : 24);
-        near(company.top, columnsTop, `${label}: columns top`);
-        near(legal.top, columnsTop, `${label}: columns top`);
-        near(company.left, edges.left, `${label}: Company column`);
-        if (medium) {
-          // Three equal columns, span 4 each.
-          near(legal.left, columnStart(5), `${label}: Legal column`);
-          near(contact.left, columnStart(9), `${label}: Contact column`);
-          near(contact.top, columnsTop, `${label}: Contact top`);
-          near(company.width, track * 4 + gap * 3, `${label}: span 4`);
-        } else {
-          // Company span 2, Legal span 2, Contact span 4 on the next row.
-          near(legal.left, columnStart(3), `${label}: Legal column`);
-          near(company.width, track * 2 + gap, `${label}: span 2`);
-          near(contact.left, edges.left, `${label}: Contact column`);
-          near(contact.width, edges.width, `${label}: span 4`);
-          near(
-            contact.top - Math.max(company.bottom, legal.bottom),
-            24,
-            `${label}: row gap`,
-          );
-        }
-      }
-
-      for (const column of footer.columns) {
-        assert.equal(column.heading.fontSize, '14px', label);
-        assert.equal(column.heading.lineHeight, '20px', label);
-        assert.equal(column.heading.fontWeight, '600', label);
-        near(
-          column.links[0].top - column.heading.bottom,
-          8,
-          `${label}: heading to links`,
-        );
-        for (const link of column.links) {
-          assert.equal(link.color, footer.onMidnight600, label);
-          assert.equal(link.fontSize, '14px', label);
-          assert.equal(link.lineHeight, '20px', label);
-          assert.equal(link.paddingTop, large ? '6px' : '12px', label);
-          near(link.height, large ? 32 : 44, `${label}: link height`);
-        }
-      }
-
-      // The trademark and legal lines: a hairline rule 48px below the columns
-      // (32px small), then 24px of padding. 14/20, 8px apart, at most 760px
-      // wide, in `--on-midnight-600` with no opacity.
+      const legalRow = await footer
+        .locator('.site-footer__lines')
+        .boundingBox();
+      near(box.x, 0, where);
+      near(box.width, width, where);
+      near(close.y - box.y, 64, where);
+      for (const item of [close, heading, intro, button, brand, legalRow])
+        near(item.x, left, where);
+      near(button.x + button.width, right, where);
+      near(button.height, width >= 1024 ? 80 : 48, where);
+      near(intro.y - (heading.y + heading.height), 8, where);
+      near(button.y - (intro.y + intro.height), 24, where);
+      near(brand.y - (close.y + close.height), width >= 1024 ? 80 : 64, where);
+      const columnWidth =
+        width >= 1024 ? (content - 24) / 4 - 12 : (content - 24) / 2;
+      near(productColumn.width, columnWidth, where);
+      near(companyColumn.width, columnWidth, where);
       near(
-        footer.lines.top - footer.grid.bottom,
-        width >= 768 ? 48 : 32,
-        `${label}: rule below the columns`,
+        companyColumn.x - (productColumn.x + productColumn.width),
+        24,
+        where,
       );
-      assert.equal(footer.lines.borderTopWidth, '1px', label);
-      assert.equal(footer.lines.borderTopStyle, 'solid', label);
-      assert.equal(footer.lines.borderTopColor, footer.onMidnightLine, label);
-      assert.equal(footer.lines.paddingTop, '24px', label);
-      assert.equal(footer.lines.maxWidth, '760px', label);
-      assert.equal(footer.lines.opacity, '1', label);
-      assert.ok(footer.lines.width <= 760, label);
-      const [trademark, legalLine] = footer.lines.paragraphs;
-      near(
-        trademark.top - footer.lines.top,
-        25,
-        `${label}: rule to first line`,
-      );
-      near(legalLine.top - trademark.bottom, 8, `${label}: lines gap`);
-      for (const paragraph of footer.lines.paragraphs) {
-        assert.equal(paragraph.color, footer.onMidnight600, label);
-        assert.equal(paragraph.fontSize, '14px', label);
-        assert.equal(paragraph.lineHeight, '20px', label);
-      }
-      near(
-        footer.box.bottom - footer.lines.bottom,
-        48,
-        `${label}: bottom padding`,
-      );
+      near(productColumn.y, companyColumn.y, where);
+      near(companyColumn.x + companyColumn.width, right, where);
+      if (width >= 1024) near(productColumn.y, brand.y, where);
+      else assert.ok(productColumn.y >= brand.y + brand.height, where);
+      assert.ok(legalRow.y > companyColumn.y + companyColumn.height, where);
+      assert.deepEqual(await checkShellLayout(page), [], where);
       await context.close();
     }
   }
@@ -1449,12 +1373,17 @@ test('footer links take the coral-lift focus outline and the on-midnight text', 
       color: 'var(--on-midnight)',
       outlineColor: 'var(--coral-lift)',
     });
-    // Backwards from the end of the page: the contact link, then the last
-    // link in the Legal column.
-    for (const link of [
-      page.locator('.site-footer__contact'),
-      page.locator('.footer-links a').last(),
+    // D-102: the legal row follows Company, with Contact last in Company.
+    for (const name of [
+      'Giveaway rules',
+      'Storage',
+      'Terms',
+      'Privacy',
+      'Contact',
     ]) {
+      const link = page
+        .getByRole('contentinfo')
+        .getByRole('link', { name, exact: true });
       await page.keyboard.press('Shift+Tab');
       const focused = await link.evaluate((element) => {
         const style = globalThis.getComputedStyle(element);

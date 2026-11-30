@@ -446,17 +446,14 @@ test('every showcase entry matches a current P8 confirmation and the landing pag
     [],
     'every rendered logo is a confirmed P8 file',
   );
-  for (const attribute of ['data-hero-banner', 'data-final-banner']) {
-    const names = [
-      ...body.matchAll(new RegExp(`${attribute}="([^"]+)"`, 'gu')),
-    ];
-    assert.ok(names.length > 0, `${attribute} banners render`);
-    for (const [, name] of names)
-      assert.ok(
-        p8.some((provider) => provider.name === name.replaceAll('&amp;', '&')),
-        `${attribute} ${name} is a confirmed provider`,
-      );
-  }
+  assert.doesNotMatch(body, /data-final-banner=|class="[^"]*landing-final__/u);
+  const heroBanners = [...body.matchAll(/data-hero-banner="([^"]+)"/gu)];
+  assert.ok(heroBanners.length > 0, 'hero banners render');
+  for (const [, name] of heroBanners)
+    assert.ok(
+      p8.some((provider) => provider.name === name.replaceAll('&amp;', '&')),
+      `hero banner ${name} is a confirmed provider`,
+    );
 });
 
 test('E11.5-12: every rendered reward figure matches the referral configuration and its documented source', async () => {

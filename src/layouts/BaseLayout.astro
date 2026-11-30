@@ -1,12 +1,18 @@
 ---
 import Button from '../components/button.astro';
 import Container from '../components/container.astro';
+import Icon from '../components/icon.astro';
+import { svgIntrinsicSize } from '../components/provider-banner.ts';
+import providerData from '../content/provider-showcase.json';
+import { landingGroups, type Provider } from '../content/provider-showcase.ts';
+import { landingCopy } from '../copy/landing.ts';
 import { layoutCopy } from '../copy/layout.ts';
 import { providerShowcaseCopy } from '../copy/provider-showcase.ts';
 import ThemeToggle from '../islands/ThemeToggle.astro';
 import PageViewEmitter from './page-view-emitter.astro';
 import { themeBootstrapScript } from '../islands/theme-toggle.ts';
 import { seoCopy } from '../copy/seo.ts';
+import { landingFooterLine } from '../server/referral/ladder-presentation.ts';
 import { bundledTrustLedger } from '../server/trust-ledger/bundled.ts';
 import {
   canonicalUrl,
@@ -28,23 +34,51 @@ interface Props {
 }
 
 const { title, description, themeToggle = true } = Astro.props;
-// Header anchors target the landing sections; elsewhere they lead back to them.
 const isLanding = Astro.url.pathname === '/';
 const sectionPrefix = isLanding ? '' : '/';
-// E11.8-01 (D-076 Q1): the Trust Ledger link follows the entries committed at
-// build, not its flag, because most pages carrying this footer are
-// prerendered. With no entry committed there is no link.
-type FooterLink = { group: string; href: string; label: string };
-const footerLinks: readonly FooterLink[] = bundledTrustLedger().published
-  ? layoutCopy.footerLinks.flatMap((link): FooterLink[] =>
-      link.href === '/guarantee'
-        ? [link, layoutCopy.trustLedgerFooterLink]
-        : [link],
-    )
-  : layoutCopy.footerLinks;
+const [productsLink, ...sectionLinks] = layoutCopy.headerLinks;
+const providers = providerData as Provider[];
+const logoSources = import.meta.glob<string>('/public/images/providers/*.svg', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const productGroups = landingGroups.map((group) => ({
+  ...providerShowcaseCopy.groups[group],
+  href: `/#${group.replaceAll('_', '-')}`,
+  logos: providers
+    .filter((provider) => provider.landingGroup === group)
+    .slice(0, 3)
+    .map((provider) => {
+      const source = logoSources[`/public${provider.logo}`];
+      const size = source === undefined ? null : svgIntrinsicSize(source);
+      if (size === null)
+        throw new Error(`Missing Products logo dimensions: ${provider.name}`);
+      return { src: provider.logo, ink: provider.chipTone === 'dark', ...size };
+    }),
+}));
+// The Trust Ledger follows published entries at build time. Prices keep their
+// permanent link during a pause, and /partners is a prerendered page.
+const companyLinks = layoutCopy.footerLinks
+  .filter((link) => link.group === 'company')
+  .flatMap<{ href: string; label: string }>((link) =>
+    link.href === '/prices' && bundledTrustLedger().published
+      ? [layoutCopy.trustLedgerFooterLink, link]
+      : [link],
+  );
+const legalLinks = layoutCopy.footerLinks.filter(
+  (link) => link.group === 'legal',
+);
+const contactHref = `mailto:${layoutCopy.supportEmail}`;
 const footerGroups = layoutCopy.footerGroups.map((group) => ({
   ...group,
-  links: footerLinks.filter((link) => link.group === group.id),
+  links:
+    group.id === 'products'
+      ? productGroups
+      : [
+          ...companyLinks,
+          { href: contactHref, label: layoutCopy.contactHeading },
+        ],
 }));
 const canonical = canonicalUrl(Astro.url.pathname);
 const image = socialImageUrl(Astro.url.pathname);
@@ -98,12 +132,71 @@ const fallbackImage = socialFallbackImageUrl(
   <body>
     <a class="skip-link" href="#main">{layoutCopy.skipToContent}</a>
     <header class="site-header">
-      <Container class="site-header__inner">
-        <a class="site-name" href="/">{layoutCopy.siteName}</a>
+      <Container class="wrap site-header__inner">
+        <a class="site-name" href="/" data-grid-align="start"
+          >{layoutCopy.siteName}</a
+        >
         <nav class="site-nav" aria-label={layoutCopy.headerNavLabel}>
-          <ul class="site-nav__links">
+          <ul class="site-nav__links" role="list">
+            <li>
+              <a
+                href={`/${productsLink.anchor}`}
+                {...{ interestfor: 'site-products-menu' }}
+              >
+                {productsLink.label}
+                <span class="site-nav__interest" aria-hidden="true"
+                  ><Icon name="chevron-down" size="sm" /></span
+                >
+              </a>
+              <button
+                type="button"
+                class="site-nav__fallback site-menu-toggle"
+                popovertarget="site-products-menu"
+                aria-label={layoutCopy.productsMenuLabel}
+              >
+                <Icon name="chevron-down" size="sm" />
+              </button>
+              <div
+                id="site-products-menu"
+                class="site-menu site-menu--products"
+                popover="auto"
+              >
+                <Container class="site-products-menu__cards">
+                  {
+                    productGroups.map((group) => (
+                      <a class="site-products-menu__card" href={group.href}>
+                        <span
+                          class="site-products-menu__picture"
+                          aria-hidden="true"
+                        >
+                          {group.logos.map(({ src, width, height, ink }) => (
+                            <span
+                              class:list={[
+                                'site-products-menu__chip',
+                                ink && 'site-products-menu__chip--ink',
+                              ]}
+                            >
+                              <img
+                                src={src}
+                                width={width}
+                                height={height}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                              />
+                            </span>
+                          ))}
+                        </span>
+                        <strong>{group.label}</strong>
+                        <span>{group.description}</span>
+                      </a>
+                    ))
+                  }
+                </Container>
+              </div>
+            </li>
             {
-              layoutCopy.headerLinks.map((link) => (
+              sectionLinks.map((link) => (
                 <li>
                   <a href={`${sectionPrefix}${link.anchor}`}>{link.label}</a>
                 </li>
@@ -112,12 +205,57 @@ const fallbackImage = socialFallbackImageUrl(
           </ul>
         </nav>
         <div class="site-header__actions">
-          {themeToggle && <ThemeToggle />}
+          <button
+            type="button"
+            class="site-menu-toggle site-menu-toggle--mobile"
+            popovertarget="site-mobile-menu"
+            aria-label={layoutCopy.menuLabel}
+          >
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <path
+                d="M4 8h16M4 16h16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"></path>
+            </svg>
+          </button>
+          <div
+            id="site-mobile-menu"
+            class="site-menu site-menu--mobile"
+            popover="auto"
+          >
+            <div class="site-mobile-menu__content">
+              <nav
+                class="site-mobile-menu__links"
+                aria-label={layoutCopy.headerNavLabel}
+              >
+                <a href={`/${productsLink.anchor}`}>{productsLink.label}</a>
+                <ul role="list">
+                  {
+                    productGroups.map((group) => (
+                      <li>
+                        <a href={group.href}>{group.label}</a>
+                      </li>
+                    ))
+                  }
+                </ul>
+                {
+                  sectionLinks.map((link) => (
+                    <a href={`${sectionPrefix}${link.anchor}`}>{link.label}</a>
+                  ))
+                }
+              </nav>
+              {themeToggle && <ThemeToggle />}
+            </div>
+          </div>
           <Button
             class="site-header__join"
             variant={isLanding ? 'primary' : 'secondary'}
             size="h44"
             href={`${sectionPrefix}${layoutCopy.joinAnchor}`}
+            data-focus-signup={isLanding ? '' : undefined}
+            data-grid-align="end"
           >
             {layoutCopy.joinLabel}
           </Button>
@@ -128,11 +266,35 @@ const fallbackImage = socialFallbackImageUrl(
       <slot />
     </main>
     <footer class="site-footer">
-      <Container class="site-footer__inner">
+      <Container class="wrap site-footer__inner">
+        {
+          isLanding && (
+            <section
+              class="site-footer__close"
+              aria-labelledby="footer-close-title"
+            >
+              <h2 class="site-footer__close-title" id="footer-close-title">
+                {landingCopy.final.heading}
+              </h2>
+              <p class="site-footer__close-intro">{landingFooterLine()}</p>
+              <Button
+                href={layoutCopy.joinAnchor}
+                class="site-footer__join"
+                full
+                data-focus-signup
+              >
+                {landingCopy.final.action}
+              </Button>
+            </section>
+          )
+        }
         <div class="site-footer__grid">
-          <a class="site-name site-name--footer" href="/"
-            >{layoutCopy.siteName}</a
-          >
+          <div class="site-footer__brand">
+            <a class="site-name site-name--footer" href="/"
+              >{layoutCopy.siteName}</a
+            >
+            <p>{layoutCopy.footerBoilerplate}</p>
+          </div>
           <nav class="site-footer__nav" aria-label={layoutCopy.footerNavLabel}>
             {
               footerGroups.map((group) => (
@@ -142,11 +304,19 @@ const fallbackImage = socialFallbackImageUrl(
                   </h2>
                   <ul
                     class="footer-links"
+                    role="list"
                     aria-labelledby={`footer-${group.id}`}
                   >
                     {group.links.map((link) => (
                       <li>
-                        <a href={link.href}>{link.label}</a>
+                        <a
+                          class:list={[
+                            link.href === contactHref && 'site-footer__contact',
+                          ]}
+                          href={link.href}
+                        >
+                          {link.label}
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -154,19 +324,24 @@ const fallbackImage = socialFallbackImageUrl(
               ))
             }
           </nav>
-          <div class="site-footer__column site-footer__column--contact">
-            <h2 class="site-footer__heading">{layoutCopy.contactHeading}</h2>
-            <a
-              class="site-footer__contact"
-              href={`mailto:${layoutCopy.supportEmail}`}
-            >
-              {layoutCopy.supportEmail}
-            </a>
-          </div>
         </div>
         <div class="site-footer__lines">
-          <p class="site-footer__trademark">{providerShowcaseCopy.trademark}</p>
+          <div class="site-footer__legal-row">
+            <p>{layoutCopy.footerCopyright(new Date().getUTCFullYear())}</p>
+            <nav aria-label={layoutCopy.footerLegalLabel}>
+              <ul class="footer-links" role="list">
+                {
+                  legalLinks.map((link) => (
+                    <li>
+                      <a href={link.href}>{link.label}</a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </nav>
+          </div>
           <p class="site-footer__legal">{layoutCopy.legalLine}</p>
+          <p class="site-footer__trademark">{providerShowcaseCopy.trademark}</p>
         </div>
       </Container>
     </footer>
@@ -181,12 +356,22 @@ const fallbackImage = socialFallbackImageUrl(
     background-color: var(--paper);
   }
 
-  /* Above the viewport until focused, then shown at the gutter on a raised
-     surface (E11.5-11k). The reveal is instant: no transition is drawn. */
+  :global(html:has(.site-header)) {
+    --site-header-height: var(--header-height);
+    scroll-padding-block-start: var(--site-header-height);
+  }
+
+  .site-header,
+  .site-footer {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+  }
+
   .skip-link {
-    position: absolute;
+    position: fixed;
     inset-block-start: calc(var(--space-6) * -2);
-    inset-inline-start: var(--gutter);
+    inset-inline-start: var(--space-3);
     z-index: var(--layer-skip);
     padding: var(--space-1-5) var(--space-2);
     color: var(--ink);
@@ -206,17 +391,21 @@ const fallbackImage = socialFallbackImageUrl(
     outline-offset: var(--focus-offset);
   }
 
-  /* The header is not sticky, so it never obscures focus. Small: 72px tall
-     with 8px gaps; the wordmark, then the toggle and Join (E11.5-11b). */
   .site-header {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: calc(var(--layer-skip) - 1);
     background-color: var(--paper);
+    box-shadow: 0 var(--border-thin) 0 var(--line);
   }
 
   .site-header__inner {
     display: flex;
     gap: var(--space-1);
     align-items: center;
-    block-size: var(--header-height);
+    justify-content: space-between;
+    block-size: var(--site-header-height);
   }
 
   .site-name {
@@ -235,45 +424,41 @@ const fallbackImage = socialFallbackImageUrl(
   }
 
   .site-name:focus-visible,
-  .site-nav__links a:focus-visible {
+  .site-nav a:focus-visible,
+  .site-menu a:focus-visible,
+  .site-menu-toggle:focus-visible {
     outline: var(--focus-width) solid var(--coral);
     outline-offset: var(--focus-offset);
   }
 
-  /* Small widths have no section links and no menu: the links are not
-     rendered until medium width. */
   .site-nav {
     display: none;
   }
 
-  /* The surface capsule that anchors the links on plain paper (E11.5-11k). */
   .site-nav__links {
     display: flex;
     align-items: center;
     margin: 0;
-    padding: var(--space-0-5);
+    padding: 0;
     list-style: none;
-    background-color: var(--surface);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-1), var(--edge);
   }
 
-  .site-nav__links li {
+  .site-nav__links > li {
     display: flex;
+    align-items: center;
   }
 
-  /* 36px tall (20px + 16px), padded 12px. Hover and press fill the link;
-     the fill and the text colour are all that transition. */
-  .site-nav__links a {
+  .site-nav__links > li > a,
+  .site-mobile-menu__links a {
     display: inline-flex;
     align-items: center;
-    block-size: calc(var(--space-2) + var(--space-2-5));
+    gap: var(--space-0-5);
+    min-block-size: var(--tap-min);
     padding-inline: var(--space-1-5);
     color: var(--ink-600);
     font-size: var(--step-1);
     font-weight: var(--weight-medium);
     line-height: var(--leading-1);
-    white-space: nowrap;
     text-decoration: none;
     border-radius: var(--radius-control);
     transition-property: background-color, color;
@@ -281,18 +466,167 @@ const fallbackImage = socialFallbackImageUrl(
     transition-timing-function: var(--ease-out);
   }
 
-  .site-nav__links a:hover {
+  .site-nav__links > li > a:hover,
+  .site-mobile-menu__links a:hover {
     color: var(--ink);
     background-color: var(--wash);
   }
 
-  .site-nav__links a:active {
+  .site-nav__links > li > a:active {
     color: var(--ink);
     background-color: var(--wash-strong);
   }
 
-  .site-nav__links a:focus-visible {
+  .site-nav__links > li > a:focus-visible,
+  .site-mobile-menu__links a:focus-visible {
     color: var(--ink);
+  }
+
+  .site-menu-toggle {
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--tap-min);
+    min-block-size: var(--tap-min);
+    padding: 0;
+    color: var(--ink);
+    background: var(--button-tone);
+    border: 0;
+    border-radius: var(--radius-control);
+    cursor: pointer;
+  }
+
+  .site-menu-toggle:hover {
+    background: var(--button-tone-hover);
+  }
+
+  .site-nav__interest {
+    display: none;
+  }
+
+  @supports selector(:interest-source) {
+    .site-nav__interest {
+      display: inline-flex;
+    }
+
+    .site-nav__fallback {
+      display: none;
+    }
+
+    [interestfor] {
+      interest-delay-start: var(--duration-fast);
+      interest-delay-end: var(--duration-fast);
+    }
+
+    [interestfor]:focus-visible {
+      interest-delay-start: calc(var(--duration-fast) * 0);
+    }
+  }
+
+  .site-menu {
+    position: fixed;
+    inset-block-start: var(--site-header-height);
+    inset-block-end: auto;
+    inset-inline: 0;
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: none;
+    max-block-size: calc(100dvh - var(--site-header-height));
+    margin: 0;
+    padding: var(--space-3);
+    color: var(--ink);
+    background: var(--paper);
+    border: 0;
+    border-block-start: var(--border-thin) solid var(--line);
+    box-shadow: var(--shadow-2);
+    overflow: auto;
+  }
+
+  .site-mobile-menu__content,
+  .site-mobile-menu__links {
+    display: grid;
+    justify-items: stretch;
+    gap: var(--space-0-5);
+  }
+
+  .site-mobile-menu__links {
+    margin-block-end: var(--space-1);
+  }
+
+  .site-mobile-menu__links ul {
+    display: grid;
+    margin: 0;
+    padding-inline-start: var(--space-2);
+    list-style: none;
+  }
+
+  .site-mobile-menu__links a {
+    display: flex;
+  }
+
+  .site-menu--products {
+    padding-inline: var(--space-0);
+  }
+
+  .site-products-menu__cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--grid-gap-wide);
+  }
+
+  .site-products-menu__card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-0-5);
+    padding: var(--space-1);
+    color: var(--ink);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+    text-decoration: none;
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-mock);
+  }
+
+  .site-products-menu__card:hover strong {
+    text-decoration: underline;
+    text-underline-offset: var(--underline-offset);
+  }
+
+  .site-products-menu__card > span:last-child {
+    color: var(--ink-600);
+  }
+
+  .site-products-menu__picture {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    gap: var(--space-0-5);
+    min-block-size: var(--space-10);
+    margin-block-end: var(--space-0-5);
+    padding: var(--space-1);
+    background: var(--panel-ground);
+    border-radius: var(--radius-control);
+  }
+
+  .site-products-menu__chip {
+    display: grid;
+    min-block-size: var(--space-5);
+    place-items: center;
+    padding-inline: var(--space-0-5);
+    background: var(--banner-white);
+    border-radius: var(--radius-check);
+  }
+
+  .site-products-menu__chip--ink {
+    background: var(--banner-ink);
+  }
+
+  .site-products-menu__chip img {
+    display: block;
+    inline-size: auto;
+    block-size: var(--space-2-5);
+    max-inline-size: 100%;
+    object-fit: contain;
   }
 
   .site-header__actions {
@@ -323,16 +657,12 @@ const fallbackImage = socialFallbackImageUrl(
     }
   }
 
-  /* The footer's section gap is the only space above it on every page, so
-     main has no bottom padding (E11.5-11b). */
   .site-main {
+    margin-block-start: var(--site-header-height);
     padding-inline: var(--space-3);
     padding-block-start: var(--space-4);
   }
 
-  /* The footer is a full-width midnight band (identity §5.2), the section
-     gap below the page. Small: the wordmark, then a 4-column grid with
-     Company and Legal side by side and Contact below (E11.5-11b). */
   .site-footer {
     margin-block-start: var(--section-gap);
     padding-block: var(--space-8) var(--space-6);
@@ -341,35 +671,56 @@ const fallbackImage = socialFallbackImageUrl(
     box-shadow: var(--shadow-band);
   }
 
-  .site-footer__grid {
-    display: grid;
-    grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
-    column-gap: var(--grid-gap);
-    row-gap: var(--space-3);
+  .site-footer__close {
+    margin-block-end: var(--section-gap);
   }
 
-  /* The wordmark keeps a 44px target. Its box starts 8px above the text, so
-     the text, not the box, sits on the band's padding, and the box's lower
-     8px plus the 24px row gap make the drawn 32px to the columns. */
+  .site-footer__close-title {
+    margin: 0;
+    /* Display 2's tallest glyphs can extend below the line box. */
+    padding-block-end: var(--space-0-5);
+    font-size: var(--text-display-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+
+  .site-footer__close-intro {
+    margin: var(--space-1) 0 var(--space-3);
+    color: var(--on-midnight-600);
+    font-size: var(--step-2);
+    line-height: var(--leading-2);
+  }
+
+  .site-footer__close :global(.site-footer__join:focus-visible) {
+    outline-color: var(--coral-lift);
+  }
+
+  .site-footer__grid {
+    display: grid;
+    gap: var(--space-3);
+  }
+
   .site-name--footer {
-    grid-column: 1 / -1;
-    place-self: start;
-    margin-block-start: calc((var(--leading-3) - var(--tap-min)) / 2);
     color: var(--on-midnight);
+  }
+
+  .site-name--footer:focus-visible {
+    outline-color: var(--coral-lift);
+  }
+
+  .site-footer__brand p {
+    margin: 0;
+    color: var(--on-midnight-600);
+    font-size: var(--step-2);
+    line-height: var(--leading-2);
   }
 
   .site-footer__nav {
     display: grid;
-    grid-template-columns: subgrid;
-    grid-column: 1 / -1;
-  }
-
-  .site-footer__nav .site-footer__column {
-    grid-column: span 2;
-  }
-
-  .site-footer__column--contact {
-    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--grid-gap-wide);
   }
 
   .site-footer__heading {
@@ -389,8 +740,7 @@ const fallbackImage = socialFallbackImageUrl(
     list-style: none;
   }
 
-  .footer-links a,
-  .site-footer__contact {
+  .footer-links a {
     display: inline-block;
     min-inline-size: var(--tap-min);
     padding-block: var(--space-1-5);
@@ -405,8 +755,7 @@ const fallbackImage = socialFallbackImageUrl(
     transition-timing-function: var(--ease-out);
   }
 
-  .footer-links a:hover,
-  .site-footer__contact:hover {
+  .footer-links a:hover {
     color: var(--on-midnight);
     text-decoration-line: underline;
     text-decoration-color: var(--coral-lift);
@@ -414,25 +763,29 @@ const fallbackImage = socialFallbackImageUrl(
     text-underline-offset: var(--underline-offset);
   }
 
-  .footer-links a:focus-visible,
-  .site-footer__contact:focus-visible {
+  .footer-links a:focus-visible {
     color: var(--on-midnight);
     outline: var(--focus-width) solid var(--coral-lift);
     outline-offset: var(--focus-offset);
   }
 
-  /* The two lines sit under a hairline rule, in secondary text on midnight. */
   .site-footer__lines {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: var(--space-1);
-    /* The canvas's 760px measure. */
-    max-inline-size: calc(var(--space-10) * 9.5);
     margin-block-start: var(--space-4);
     padding-block-start: var(--space-3);
     border-block-start: var(--border-thin) solid var(--on-midnight-line);
   }
 
+  .site-footer__legal-row,
+  .site-footer__legal-row .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .site-footer__legal-row p,
   .site-footer__trademark,
   .site-footer__legal {
     margin: 0;
@@ -442,43 +795,13 @@ const fallbackImage = socialFallbackImageUrl(
     text-wrap: pretty;
   }
 
-  /* Medium: 80px tall, no gap between the section links. The
-     footer wordmark takes its own row over three equal columns. */
   @media (min-width: 48rem) {
-    .skip-link {
-      inset-inline-start: var(--gutter-wide);
-    }
-
-    /* The canvas's 24px gaps need 5.4px more than the 704px track at 768, and
-       the row must stay on the grid (design rule 8). So the 24px is kept after
-       the wordmark only, and the actions' auto margin takes what is left. */
-    .site-header__inner {
-      gap: var(--space-0);
-      block-size: var(--header-height-wide);
-    }
-
-    .site-nav {
-      display: block;
-      margin-inline-start: var(--space-3);
+    :global(html:has(.site-header)) {
+      --site-header-height: var(--header-height-wide);
     }
 
     .site-header__actions {
       gap: var(--space-1-5);
-    }
-
-    .site-footer__grid {
-      grid-template-columns: repeat(var(--grid-columns-wide), minmax(0, 1fr));
-      column-gap: var(--grid-gap-wide);
-      row-gap: var(--space-4);
-    }
-
-    .site-footer__nav {
-      grid-column: 1 / span 8;
-    }
-
-    .site-footer__nav .site-footer__column,
-    .site-footer__column--contact {
-      grid-column: span 4;
     }
 
     .site-footer__lines {
@@ -486,51 +809,54 @@ const fallbackImage = socialFallbackImageUrl(
     }
   }
 
-  /* Large: 40px gaps, section links 2px apart. The footer
-     columns sit on the 12-column grid: 1–4, 5–6, 7–8 and 9–12. */
   @media (min-width: 64rem) {
-    .site-header__inner {
-      gap: var(--space-5);
+    .site-menu-toggle--mobile,
+    .site-mobile-menu__links {
+      display: none;
     }
 
     .site-nav {
-      margin-inline-start: var(--space-0);
+      display: block;
     }
 
-    .site-nav__links {
-      gap: calc(var(--space-0-5) / 2);
+    /* Keep the one theme control in the header row when the mobile menu
+       stops being a popover, including on a resize while it is open. */
+    .site-menu--mobile,
+    .site-mobile-menu__content {
+      display: contents;
     }
 
     .site-footer {
       margin-block-start: var(--section-gap-wide);
     }
 
-    .site-name--footer {
-      grid-column: 1 / span 4;
+    .site-footer__close {
+      margin-block-end: var(--section-gap-wide);
     }
 
+    .site-footer__close :global(.site-footer__join) {
+      min-block-size: var(--space-10);
+    }
+
+    .site-footer__grid {
+      grid-template-columns: repeat(var(--grid-columns-wide), minmax(0, 1fr));
+      gap: var(--grid-gap-wide);
+    }
+
+    .site-footer__brand,
     .site-footer__nav {
-      grid-column: 5 / span 4;
+      grid-column: span 6;
     }
 
-    .site-footer__nav .site-footer__column {
-      grid-column: span 2;
-    }
-
-    .site-footer__column--contact {
-      grid-column: 9 / span 4;
-    }
-
-    .footer-links a,
-    .site-footer__contact {
+    .footer-links a {
       padding-block: var(--space-0-75);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .site-nav__links a,
-    .footer-links a,
-    .site-footer__contact {
+    .site-nav__links > li > a,
+    .site-mobile-menu__links a,
+    .footer-links a {
       transition-property: none;
     }
   }

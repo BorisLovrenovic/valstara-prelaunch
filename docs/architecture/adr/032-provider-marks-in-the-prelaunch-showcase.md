@@ -27,3 +27,6 @@ The logo source is an official URL when supplied. Where the founder has no URL, 
 ## Consequences
 
 The build validates every record and asset. Sharp loads only during validation of the WebP asset. The landing render uses the group definitions without loading the image validator. A catalogue or asset change must update P8's source record and its confirmation before it can be shown. E11.5-05 composes the showcase into the landing page. No third-party logo host is contacted by a rendered page.
+
+
+**E11.9-02 display amendment (founder, 2026-11-30, D-098, D-101 and D-102).** The desktop Products menu samples three marks per approved landing group from the same P8 records. The marks are decorative and use the existing same-origin SVGs, intrinsic dimensions, lazy loading and the locked panel and chip colours. The small-width menu uses text group labels. D-101 retires the E11.5-11p close and its three decorative banners from the landing render. The midnight footer carries its signup close, links and the trademark line. P8's confirmations, approved files, Products membership and hero banners continue to govern the current display.

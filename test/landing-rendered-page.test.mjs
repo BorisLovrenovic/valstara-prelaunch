@@ -92,11 +92,20 @@ test('sections and header targets follow the landing brief in DOM order', async 
     positions,
     [...positions].sort((a, b) => a - b),
   );
-  for (const anchor of ['#join', '#how', '#rewards', '#guarantee', '#faq']) {
+  for (const anchor of [
+    '#join',
+    '/#products',
+    '#how',
+    '#rewards',
+    '#guarantee',
+    '#faq',
+  ]) {
     assert.ok(body.includes(`href="${anchor}"`), anchor);
   }
   assert.ok(body.indexOf(landingCopy.trustLinks.heading) > positions[4]);
-  assert.ok(body.indexOf(landingCopy.final.heading) > positions[5]);
+  const footer = body.indexOf('<footer class="site-footer"');
+  assert.ok(footer > positions[5]);
+  assert.ok(body.indexOf(landingCopy.final.heading) > footer);
 });
 
 test('the four read-only flags remove only their own landing surfaces', async () => {
