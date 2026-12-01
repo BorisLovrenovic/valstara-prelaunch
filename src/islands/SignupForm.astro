@@ -1498,7 +1498,9 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
   /* The field error: the 20px alert-circle in --error, then the 14/20 600
      message in --error-text, 8px apart and 8px under the field (under the
-     field row from 48rem). */
+     field row from 48rem). In the hero it is centred under the field, as
+     the label, hint and microline are centred (E11.9-05); the bar's stays
+     on its left line. */
   valstara-signup-form .signup-field-error {
     display: flex;
     gap: var(--space-1);
@@ -1549,7 +1551,9 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
   valstara-signup-form #signup-email-error {
     grid-area: error;
+    justify-content: center;
     margin-block-start: var(--space-1);
+    text-align: center;
   }
 
   valstara-signup-form form > .button[data-submit] {
@@ -1715,9 +1719,10 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
   }
 
   /*
-    The success panel (Hero.dc.html, E11.5-11m) replaces the form card in the
-    600px hero form column. A surface card, radius 12, --shadow-2 and
-    24px padding (32px from 48rem), a column:
+    The success panel (Hero.dc.html, E11.5-11m) replaces the form in the
+    560px hero form column. A surface card, radius 12, --shadow-2 and
+    24px padding (32px from 48rem). Since E11.9-05 it is centred, as the
+    hero's form is: a column whose every row is centred on the panel.
     - the head: the 48px coral-tint tile with the 24px mail icon and the
       24/32 600 heading, 16px apart and centred on each other;
     - the echoed address 24px below: mono 14/20 ink on the well, inset 1px
@@ -1726,7 +1731,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     - the 16/24 ink-600 body 12px below, at most 32rem wide;
     - the re-sent line 16px below the body, when it shows;
     - the actions 24px below, over a 1px line with 24px above the buttons:
-      a wrapping row 8px apart, or from below 48rem a stretched column.
+      a centred, wrapping row 8px apart, or below 48rem a stretched column.
     The actions are the secondary primitive at its own sizes
     (founder-authorised 2026-10-29).
   */
@@ -1734,7 +1739,8 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
+    text-align: center;
     padding: var(--space-3);
     color: var(--ink);
     font-family: var(--font-sans);
@@ -1818,6 +1824,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     display: flex;
     gap: var(--space-1);
     align-items: flex-start;
+    justify-content: center;
     margin-block-start: var(--space-2);
     color: var(--ink-600);
     font-size: var(--step-1);
@@ -1852,21 +1859,25 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       padding: var(--space-4);
     }
 
-    /* A wrapping row, 8px apart. */
+    /* A centred, wrapping row, 8px apart. */
     valstara-signup-form .signup-success__actions {
       flex-direction: row;
       flex-wrap: wrap;
+      justify-content: center;
     }
   }
 
   /*
-    The sticky bar (E11.5-11h, Sticky.dc.html): docked at the bottom on
-    surface with the sticky shadow plus the dark-only edge, padded 12px 16px
-    and, at the bottom, the safe area or 12px, whichever is larger. A column:
-    the 13/18 600 label; 4px below, the 48px field and the 48px Join (padded
-    16px) in one row 8px apart; the field error 8px under the row, so the bar
-    grows upward; and the 13/18 ink-600 microline 6px below. It slides in
-    from below once per reveal.
+    The sticky bar (E11.5-11h, Sticky.dc.html), in the redesign's header
+    look since E11.9-05: docked at the bottom, opaque on paper with the
+    header's 1px line hairline along its top edge and no shadow, on the
+    header's 24px gutters. The hairline is a border, so forced-colours mode
+    keeps it. It is padded 12px above and, at the bottom, the safe area or
+    12px, whichever is larger. A column: the 13/18 600 label;
+    4px below, the 48px field and the 48px Join (padded 16px) in one row 8px
+    apart; the field error 8px under the row, so the bar grows upward; and
+    the 13/18 ink-600 microline 6px below. It slides in from below once per
+    reveal.
   */
   valstara-signup-form .signup-dock:not([hidden]) {
     position: fixed;
@@ -1874,12 +1885,12 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     inset-inline: 0;
     inset-block-end: 0;
     display: block;
-    padding: var(--space-1-5) var(--space-2);
+    padding: var(--space-1-5) var(--space-3);
     padding-block-end: max(var(--space-1-5), env(safe-area-inset-bottom));
     color: var(--ink);
     font-family: var(--font-sans);
-    background-color: var(--surface);
-    box-shadow: var(--shadow-sticky), var(--edge);
+    background-color: var(--paper);
+    border-block-start: var(--border-thin) solid var(--line);
     animation-name: signup-dock-in;
     animation-duration: var(--duration-base);
     animation-timing-function: var(--ease-out);

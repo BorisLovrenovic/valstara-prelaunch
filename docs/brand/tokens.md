@@ -124,7 +124,7 @@ The token delta from the final design's change log, `docs/design/final-ui/projec
 | `--error-tint` | `rgba(192,57,43,.10)` | `rgba(192,57,43,.24)` | The error tile (unsubscribe failed) |
 | `--banner-ring-dark`, `--banner-ring-ink` | `rgba(255,255,255,.20)`, `rgba(16,16,20,.14)` | same | The ring layer inside provider banners (E11.5-11n) |
 | `--banner-sheen` | `rgba(255,255,255,.14)` | same | The canvas's top-left light on hero stack banners. **No consumer:** final-design rule 4 left the hero stack as built, and E11.9-04 replaced the hero banners with price cards that do not use it |
-| `--shadow-sticky` | unchanged | `0 -1px 0 rgba(240,240,238,.1), 0 -16px 40px rgba(0,0,0,.5)` | Both phone sticky bars |
+| `--shadow-sticky` | unchanged | `0 -1px 0 rgba(240,240,238,.1), 0 -16px 40px rgba(0,0,0,.5)` | The trust pages' phone join bar. The signup bar used it until E11.9-05 gave it the redesign header's top hairline |
 | `--shadow-band` | `none` | unchanged | The guarantee band and the footer in dark |
 | `--overlay-hover` | unchanged | `inset 0 0 0 100px rgba(16,16,20,.10)` | Primary button hover |
 
