@@ -23,9 +23,10 @@ import TaskNotice from './task-notice.astro';
 // from 64rem the 12-column split with the card in columns 1–6 and its
 // picture from the split line at column 7, as /verify's task card is drawn
 // (E11.9-12). The picture is the state's icon on a surface tile on the panel
-// ground, hidden from assistive technology. Pages still waiting on their own
-// E11.9 ticket (partners, E11.9-15; prices, E11.9-16) keep the card as
-// E11.5-11t drew it until that ticket opts them in.
+// ground, hidden from assistive technology. The paused price card opts in
+// with E11.9-16. Pages still waiting on their own E11.9 ticket (partners,
+// E11.9-15) keep the card as E11.5-11t drew it until that ticket opts them
+// in.
 type Props = HTMLAttributes<'article'> & {
   heading: string;
   icon: IconName;
