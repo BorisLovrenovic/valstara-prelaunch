@@ -22,7 +22,6 @@ export const verificationCopy = {
     copied: 'Link copied.',
     copyFailed: 'Select and copy the link instead.',
     share: 'Share link',
-    wave: (window: string) => `Access wave ${window.slice(-1)}`,
   },
   resend: {
     emailLabel: 'Email address',

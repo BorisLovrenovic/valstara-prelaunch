@@ -44,7 +44,16 @@ test('verification marketing copy stays within the E11.5 scan budget', () => {
     verificationReferralFigures(baseStatus).ladder.line,
     referralLadderCopy.coupon(1, 5),
     referralLadderCopy.earlyAccessPill,
-    verificationCopy.referral.wave('wave-1'),
+    // Named rewrite (founder-authorised 2026-12-01, D-109): the wave line is
+    // the early-access line /me shows, so every wording it can take is held
+    // to the same budget.
+    referralLadderCopy.waveOne.firstMembers('1,000'),
+    referralLadderCopy.waveOne.referrals(3),
+    referralLadderCopy.waveOne.activePartner,
+    referralLadderCopy.waveOne.partnerReferral,
+    referralLadderCopy.waveOne.other,
+    referralLadderCopy.waveOne.notYet(3),
+    referralLadderCopy.waveOne.notYet(1),
     ...verificationCopy.survey.categoryOptions.map((option) => option.label),
     ...verificationCopy.survey.frequencyOptions.map((option) => option.label),
   ]) {
