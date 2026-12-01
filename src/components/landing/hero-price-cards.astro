@@ -116,7 +116,7 @@ const copy = landingCopy.hero.cards;
     card is a surface card, radius 12, padded 16px, on --shadow-2, at most
     20rem wide alone below 64rem; from 64rem the three share one row of equal
     columns and equal heights, 24px apart, at most 60rem wide, and position 2
-    sits 16px above the other two.
+    rises 16px.
     Its content stays inside the frame's least height, so --hero-frame-min
     holds one card whole.
   */
@@ -265,6 +265,7 @@ const copy = landingCopy.hero.cards;
   @media (min-width: 64rem) {
     .hero-offers__up-to {
       display: block;
+      translate: var(--space-0) calc(var(--space-1) * -1);
     }
 
     .hero-offers__cards {
@@ -278,15 +279,12 @@ const copy = landingCopy.hero.cards;
       display: flex;
     }
 
-    /* Position 2 sits 16px above its neighbours: it rises 8px and they
-       drop 8px, so the group stays centred in the frame and the raised card
-       clears the "up to" line by 8px. */
-    .hero-card {
-      translate: var(--space-0) var(--space-1);
-    }
-
+    /* Position 2 rises 16px above its neighbours, and the "up to" line
+       rises 8px, so the raised card clears it by 8px. Both move up, never
+       down, so nothing overflows the box below it and the frame's height
+       is unchanged. */
     .hero-card:nth-child(2) {
-      translate: var(--space-0) calc(var(--space-1) * -1);
+      translate: var(--space-0) calc(var(--space-2) * -1);
       box-shadow: var(--shadow-3);
     }
   }

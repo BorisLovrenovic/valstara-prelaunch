@@ -638,7 +638,7 @@ test('the large hero is centred on the redesign container at 1440, in both theme
     // frame, the row centred on it, and the cards' geometry from the built
     // styles: equal 304px columns (the row at most 12 × --space-10, 960px)
     // 24px (--space-3) apart, equal heights, 16px (--space-2) padding, and
-    // position 2 16px above its neighbours (each moved 8px, --space-1).
+    // position 2 raised by 16px (--space-2).
     assertCardRow(hero, 1440, '1440');
     assertCardsInFrame(hero, '1440');
     const [first, second, third] = hero.visibleCards;
@@ -648,7 +648,7 @@ test('the large hero is centred on the redesign container at 1440, in both theme
     near(first.box.top - second.box.top, 16, 'position 2 raised');
     near(third.box.top, first.box.top, 'positions 1 and 3 level');
     near(
-      second.box.top - hero.frame.top,
+      first.box.top - hero.frame.top,
       hero.frame.bottom - first.box.bottom,
       'the card row centred in the frame',
     );
@@ -1022,13 +1022,11 @@ test('the frame is a list of live price cards in position order, with the real p
         item.valstara ? pricesCopy.page.valstara.columns.valstara : null,
       );
       // A card on screen reaches assistive technology as live text; one
-      // hidden below 64rem does not.
+      // hidden below 64rem does not. Its name is unique to it; its market
+      // label may repeat another card's, so it is read only when shown.
       assert.equal(accessible.includes(item.label), item.visible, item.label);
-      assert.equal(
-        accessible.includes(item.marketLabel),
-        item.visible,
-        item.marketLabel,
-      );
+      if (item.visible)
+        assert.ok(accessible.includes(item.marketLabel), item.marketLabel);
     }
     const logos = await page.evaluate(() =>
       [...globalThis.document.querySelectorAll('.hero-card img')]
@@ -1038,7 +1036,11 @@ test('the frame is a list of live price cards in position order, with the real p
           loaded: image.complete && image.naturalWidth > 0,
           sameOrigin:
             new URL(image.currentSrc).origin === globalThis.location.origin,
-          ratio: image.width / image.height,
+          // The exact rendered box: image.width and image.height round to
+          // whole pixels, which at a 24px logo alone moves the ratio by 0.06.
+          ratio:
+            image.getBoundingClientRect().width /
+            image.getBoundingClientRect().height,
           natural: image.naturalWidth / image.naturalHeight,
         })),
     );
