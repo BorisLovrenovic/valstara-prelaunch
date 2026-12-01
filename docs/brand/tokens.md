@@ -275,13 +275,14 @@ The font transfer set is all six files in `public/fonts/` (the Instrument Sans a
 
 | Token | Value and use |
 | --- | --- |
-| `--text-display-1`, `--leading-display-1` | Fluid 38/40 at 390px to 72/74 at 1440px, for the waitlist hero |
+| `--text-display-1`, `--leading-display-1` | Fluid 38/40 at 390px to 72/74 at 1440px, for the waitlist hero and seller statement |
 | `--text-display-2`, `--leading-display-2` | Fluid 30/36 at 390px to 48/52 at 1440px, for waitlist section headings |
 | `--tracking-display` | −0.025em on the two waitlist display sizes |
 | `--panel-ground` | Coral-tint to paper in light. Surface to paper in dark |
 | `--shadow-mock` | Two soft shadows on a drawn interface, using the locked light ink or black in dark |
 | `--redesign-container-max` | `80rem`, the redesign container cap used by Products and the site shell |
 | `--section-min` | Resolves to `0px` below 64rem and `100svh` from 64rem through `--section-min-at-width` |
+| `--seller-stagger-range`, `--seller-travel-range` | The seller letters start in reading order over `40svh` and travel for `30svh` on the section’s view timeline |
 | `--loop-cycle` | 3.2s for the pausable Steps arrows |
 | `--button-tone`, `--button-tone-hover` | Ink at 8% and 14% for tonal controls |
 | `--overlay-active` | The primary press uses ink at 12% so the label on coral clears AA in both themes |

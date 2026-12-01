@@ -197,7 +197,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 175 | E11.9-03 | The hero: centred text, the signup form and the entrance | Epic E11.9 — The redesign | done | auto |
 | 176 | E11.9-04 | The hero's product price cards | Epic E11.9 — The redesign | todo | auto |
 | 177 | E11.9-05 | Signup form states and the mobile sticky bar | Epic E11.9 — The redesign | todo | auto |
-| 178 | E11.9-07 | The seller statement and its letters moment | Epic E11.9 — The redesign | todo | auto |
+| 178 | E11.9-07 | The seller statement and its letters moment | Epic E11.9 — The redesign | done | auto |
 | 179 | E11.9-08 | The Triple Guarantee band and its line reveal | Epic E11.9 — The redesign | todo | auto |
 | 180 | E11.9-09 | "How it works" with the arrow fill | Epic E11.9 — The redesign | todo | auto |
 | 181 | E11.9-10 | Rewards, each with its own picture | Epic E11.9 — The redesign | todo | auto |
@@ -207,7 +207,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 185 | E11.9-14 | Trust, legal, rules and Trust Ledger pages | Epic E11.9 — The redesign | todo | auto |
 | 186 | E11.9-15 | Partner pages | Epic E11.9 — The redesign | todo | auto |
 | 187 | E11.9-16 | Price pages and the price index | Epic E11.9 — The redesign | todo | auto |
-| 188 | E11.9-17 | Task pages, and the 404 and 500 pages | Epic E11.9 — The redesign | todo | auto |
+| 188 | E11.9-17 | Task pages, and the 404 and 500 pages | Epic E11.9 — The redesign | done | auto |
 | 189 | E11.9-18 | Design QA, the re-audits and founder sign-off | Epic E11.9 — The redesign | todo | auto |
 | 190 | GATE-9 | QA gate 9 — E11.9 | E11.9 | todo | auto |
 | 191 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
