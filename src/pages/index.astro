@@ -11,7 +11,7 @@ import Section from '../components/section.astro';
 import TextLink from '../components/text-link.astro';
 import landingHeroList from '../content/landing-hero.json';
 import { svgIntrinsicSize } from '../components/provider-banner.ts';
-import { resolveLandingHero } from '../content/landing-hero.ts';
+import { heroLead, resolveLandingHero } from '../content/landing-hero.ts';
 import providerData from '../content/provider-showcase.json';
 import type { Provider } from '../content/provider-showcase.ts';
 import { referralLadderCopy } from '../copy/referral-ladder.ts';
@@ -31,6 +31,8 @@ import { currentRules } from '../server/giveaway/rules-catalog.ts';
 import { accessWindows } from '../server/referral/config.ts';
 import {
   landingFaq,
+  landingHeroNote,
+  landingHeroPill,
   landingLadder,
 } from '../server/referral/ladder-presentation.ts';
 import {
@@ -59,6 +61,15 @@ const hero = resolveLandingHero(landingHeroList, providers, (logo) => {
   const source = logoSources[`/public${logo}`];
   return source === undefined ? null : svgIntrinsicSize(source);
 });
+// The hero's figures (E11.9-03): the launch date and the wave-1 member
+// limit from configuration, and "{n} more" from the showcase.
+const heroPill = landingHeroPill();
+const heroNote = landingHeroNote();
+const heroLeadLine = heroLead(
+  landingCopy.hero.leadProviders,
+  providers,
+  landingCopy.hero.lead,
+);
 // The coupon ladder and wave 1, from configuration (E11.7-04).
 const ladder = landingLadder();
 // "What you get" (E11.5-11e): the cards reflow across three, two and one
@@ -102,70 +113,68 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
 >
   <div class="landing">
     <section id="join" class="landing-hero" aria-labelledby="landing-title">
-      <Container>
-        <div class="landing-hero__grid">
-          <div class="landing-hero__copy">
-            {
-              /*
-              The first-paint entrance (E11.5-11l): the star (0), the
-              positioning line (1), the H1 and the supporting line (2), then
-              the form card (3). The H1 and the form only rise, so they are
-              visible and usable from first paint.
-            */
-            }
-            <p class="landing-eyebrow">
-              <span
-                class="landing-eyebrow__star"
-                data-enter
-                style="--enter-index: 0"><Icon name="star" size="sm" /></span
-              ><span data-enter style="--enter-index: 1"
-                >{landingCopy.hero.eyebrow}</span
-              >
-            </p>
-            <h1 id="landing-title" data-enter="shift" style="--enter-index: 2">
-              {landingCopy.hero.heading}
-            </h1>
-            <p class="landing-hero__body" data-enter style="--enter-index: 2">
-              {landingCopy.hero.body}
-            </p>
-            {
-              signupEnabled ? (
+      <Container class="landing-hero__container">
+        <div class="landing-hero__copy">
+          {
+            /*
+            The centred hero (E11.9-03) and its first-paint entrance, on
+            E11.5-11i's data-enter rules: the pill (0), the H1 (1), the lead
+            (2), then the form (3). The H1 and the form only rise, so they are
+            visible and usable from first paint. The note and the frame never
+            wait. The pill and the lead keep the positioning line's and the
+            supporting line's hooks.
+          */
+          }
+          <a
+            class="landing-eyebrow"
+            href="/#rewards"
+            data-enter
+            style="--enter-index: 0"
+            ><span class="landing-eyebrow__text"
+              ><span>{heroPill.launch}</span>
+              <span class="landing-eyebrow__muted">{heroPill.wave}</span></span
+            ></a
+          >
+          <h1 id="landing-title" data-enter="shift" style="--enter-index: 1">
+            {landingCopy.hero.heading}
+          </h1>
+          <p class="landing-hero__body" data-enter style="--enter-index: 2">
+            {heroLeadLine}
+          </p>
+          {
+            signupEnabled ? (
+              <>
                 <SignupForm
                   signedReferralCapture={signedReferralCapture}
                   referralPrefill={prefill}
                   giveawayEnabled={giveawayEnabled}
                   ageThirteen={ageThirteen}
-                >
-                  <ul class="landing-facts" slot="facts">
-                    {landingCopy.hero.facts.map((fact) => (
-                      <li>
-                        <Icon name={fact.icon} size="base" />
-                        <span>{fact.text}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </SignupForm>
-              ) : (
-                <div class="landing-paused" role="status">
-                  <div class="landing-paused__head">
-                    <span class="landing-paused__tile">
-                      <Icon name="pause" size="md" />
-                    </span>
-                    <h2>{landingCopy.paused.heading}</h2>
-                  </div>
-                  <p>{landingCopy.paused.body}</p>
+                />
+                <p class="landing-hero__note">{heroNote}</p>
+              </>
+            ) : (
+              <div class="landing-paused" role="status">
+                <div class="landing-paused__head">
+                  <span class="landing-paused__tile">
+                    <Icon name="pause" size="md" />
+                  </span>
+                  <h2>{landingCopy.paused.heading}</h2>
                 </div>
-              )
-            }
-            <div class="landing-hero__strip" aria-hidden="true">
-              {
-                hero.strip.map((banner) => (
-                  <ProviderBanner banner={banner} size="strip" />
-                ))
-              }
-            </div>
-          </div>
-          <div class="landing-hero__stack" aria-hidden="true">
+                <p>{landingCopy.paused.body}</p>
+              </div>
+            )
+          }
+        </div>
+        {
+          /*
+            The picture frame (E11.9-03, D-106 Q3 A): a midnight panel with a
+            soft coral-lift glow, filling the rest of the screen from 64rem.
+            Until E11.9-04's price cards, it holds the approved hero banners:
+            three from 64rem, the first alone below. Decorative.
+          */
+        }
+        <div class="landing-hero__frame" aria-hidden="true">
+          <div class="landing-hero__stack">
             {
               hero.stack.map((banner) => (
                 <ProviderBanner banner={banner} size="stack" />
@@ -687,111 +696,153 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     line-height: var(--leading-3);
   }
   /*
-    The #join hero from the final design (Hero.dc.html, E11.5-11l), on the
-    E11.5-11c layout. Small: one column, 16px top padding (the phone fold),
-    the logo strip 24px below the form. Medium (48rem): 40px top padding, the
-    text in columns 1-7 and the banner stack in 8-12, rows centred. Large
-    (64rem): 48px top padding and the large stack. The section gap above the
-    Products section is the only space below the hero. The stack and the strip are
-    E11.5-11c's, unchanged (final-design rule 4).
+    The centred hero (E11.9-03, decision 4) on the redesign container (at
+    most 1280px, 24px gutters). The pill, the H1, the lead, the form and its
+    note stand centred in one column; the picture frame spans the container
+    under them. Below 64rem the hero takes its natural height. From 64rem it
+    fills the screen under the fixed header exactly: the frame takes what the
+    text leaves, never less than --hero-frame-min, and past that the hero
+    grows rather than squeeze the frame (D-106 Q5 B). The hero's 24px bottom
+    padding, then the section gap, separate the frame from Products.
   */
   .landing-hero {
-    padding-block-start: var(--space-2);
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--space-3);
+    text-align: center;
+  }
+  .landing-hero > :global(.container) {
+    flex: 1 1 auto;
+  }
+  .landing-hero :global(.landing-hero__container) {
+    display: flex;
+    flex-direction: column;
   }
   .landing-hero__copy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     min-width: 0;
   }
+  /*
+    The pill (E11.9-03), linking to the rewards: a surface pill with an
+    inset line, the dated half in ink and the wave-1 half in ink-600, which
+    hides below 64rem. A 44px target below 64rem.
+  */
   .landing-eyebrow {
-    display: flex;
-    gap: var(--space-1);
+    display: inline-flex;
     align-items: center;
-    color: var(--ink-600);
+    max-inline-size: 100%;
+    min-block-size: var(--tap-min);
+    padding-inline: var(--space-2);
+    color: var(--ink);
     font-size: var(--step-1);
     font-weight: var(--weight-medium);
     line-height: var(--leading-1);
+    text-decoration: none;
+    background-color: var(--surface);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--inset-line), var(--edge);
   }
-  .landing-eyebrow :global(.icon) {
-    color: var(--coral);
+  @media (prefers-reduced-motion: no-preference) {
+    .landing-eyebrow {
+      transition: box-shadow var(--duration-fast) var(--ease-out);
+    }
   }
-  .landing-eyebrow__star {
-    display: flex;
+  .landing-eyebrow:hover {
+    box-shadow: var(--inset-strong), var(--edge);
+  }
+  .landing-eyebrow:focus-visible {
+    outline: var(--focus-width) solid var(--coral);
+    outline-offset: var(--focus-offset);
+  }
+  .landing-eyebrow__muted {
+    display: none;
+    margin-inline-start: var(--space-0-5);
+    color: var(--ink-600);
   }
   .landing-hero h1,
   .landing-hero :global(p) {
     margin-block-end: var(--space-0);
   }
+  /*
+    The display line height is tighter than the face's content area, so the
+    last line's descenders reach about a tenth of the size below the line
+    box; the H1's own bottom padding holds them, so its text never overflows
+    its box.
+  */
   .landing-hero h1 {
-    margin-block-start: var(--space-1-5);
+    margin-block-start: var(--space-2);
+    padding-block-end: calc(var(--text-display-1) / 10);
+    font-size: var(--text-display-1);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-1);
+    letter-spacing: var(--tracking-display);
     text-wrap: balance;
   }
   /* Under .landing-hero so it outranks the page's paragraph reset. */
   .landing-hero .landing-hero__body {
-    max-inline-size: calc(var(--space-10) * 7.5);
+    max-inline-size: calc(var(--space-10) * 9);
     margin-block-start: var(--space-1-5);
     color: var(--ink-600);
     font-size: var(--step-2);
     line-height: var(--leading-2);
-    text-wrap: pretty;
+    text-wrap: balance;
+    text-rendering: geometricPrecision;
   }
-  /* The form card, or the paused panel in its place, at most 600px wide. */
+  /* The form, or the paused panel in its place, at most 560px wide. */
   .landing-hero :global(valstara-signup-form),
   .landing-paused {
-    max-inline-size: calc(var(--space-10) * 7.5);
+    inline-size: 100%;
+    max-inline-size: calc(var(--space-10) * 7);
     margin-block-start: var(--space-3);
   }
   /*
-    The star's entrance (E11.5-11l): the data-enter fade and rise, plus a
-    turn from --star-turn and a scale from --star-scale, both to rest. Only
-    without reduced motion, like every motion.css utility; the keyframe
-    names no end, so the star finishes on its resting style.
+    The lead, the note and the field hint render at their exact scaled size,
+    not a hinted whole-pixel one, so these centred lines keep their place
+    when the web font swaps in (D-108).
   */
-  @media (prefers-reduced-motion: no-preference) {
-    .landing-eyebrow__star[data-enter] {
-      animation-name: landing-star-enter;
-    }
-
-    @keyframes landing-star-enter {
-      from {
-        opacity: 0;
-        translate: 0 var(--enter-distance);
-        rotate: var(--star-turn);
-        scale: var(--star-scale);
-      }
-    }
-  }
-  .landing-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2-5);
-    margin: var(--space-0);
-    padding: var(--space-0);
-    color: var(--ink);
-    font-size: var(--step-1);
-    font-weight: var(--weight-medium);
-    line-height: var(--leading-1);
-    list-style: none;
-  }
-  .landing-facts li {
-    display: inline-flex;
-    gap: var(--space-1);
-    align-items: center;
-  }
-  .landing-facts :global(.icon) {
+  .landing-hero .landing-hero__note {
+    margin-block-start: var(--space-1-5);
     color: var(--ink-600);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+    text-wrap: balance;
+    text-rendering: geometricPrecision;
   }
-  /* Three 56px banners, 8px apart, flexing 1 : 1 : 1.35. */
-  .landing-hero__strip {
+  /*
+    The frame (D-106 Q3 A): a midnight panel, radius 12, with a soft glow
+    between coral-lift and midnight rising behind the banners, holding the
+    first hero banner below 64rem and all three from 64rem.
+  */
+  .landing-hero__frame {
     display: flex;
-    gap: var(--space-1);
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--hero-frame-min);
     margin-block-start: var(--space-3);
-  }
-  .landing-hero__strip :global(.hero-banner) {
-    flex: 1 1 0;
-  }
-  .landing-hero__strip :global(.hero-banner:last-child) {
-    flex-grow: 1.35;
+    padding: var(--space-3);
+    box-sizing: border-box;
+    background-color: var(--midnight);
+    background-image: radial-gradient(
+      ellipse at 50% 100%,
+      color-mix(in srgb, var(--coral-lift) 34%, var(--midnight)),
+      var(--midnight) 72%
+    );
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-mock);
   }
   .landing-hero__stack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: 100%;
+    max-inline-size: calc(var(--space-10) * 4);
+  }
+  .landing-hero__stack :global(.hero-banner:not(:first-child)) {
     display: none;
   }
   /*
@@ -800,7 +851,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     --shadow-2, 24px padding (32px from 48rem), a
     column holding the head (the 48px neutral tile and the 24/32 600
     heading, 16px apart and centred on each other) and, 12px below, the
-    16/24 ink-600 body, at most 32rem wide.
+    16/24 ink-600 body, at most 32rem wide. It reads left-aligned.
   */
   .landing-paused {
     box-sizing: border-box;
@@ -808,6 +859,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     flex-direction: column;
     align-items: flex-start;
     padding: var(--space-3);
+    text-align: start;
     background-color: var(--surface);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-2);
@@ -1823,59 +1875,12 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
       line-height: var(--leading-3);
       letter-spacing: var(--tracking-tight);
     }
-    .landing-hero {
-      padding-block-start: var(--space-5);
-    }
-    .landing-hero__grid {
-      display: grid;
-      grid-template-columns: repeat(var(--grid-columns-wide), minmax(0, 1fr));
-      column-gap: var(--grid-gap-wide);
-      align-items: center;
-    }
-    .landing-hero__copy {
-      grid-column: 1 / span 7;
-    }
     .landing-hero .landing-hero__body {
-      margin-block-start: var(--space-2);
-    }
-    .landing-hero :global(valstara-signup-form),
-    .landing-paused {
-      margin-block-start: var(--space-4);
+      font-size: var(--step-3);
+      line-height: var(--leading-3);
     }
     .landing-paused {
       padding: var(--space-4);
-    }
-    .landing-hero__strip {
-      display: none;
-    }
-    /*
-      Medium: 290px tall; 136px banners at 84.5% of the column (236px at
-      768), stepped 76px down and 8% and 15.5% of the column in (22px and
-      43px at 768, drawn 22 and 44). Width plus the last offset is exactly
-      the column, so the stack never crosses into column 7. Netflix, last,
-      is drawn on top.
-    */
-    .landing-hero__stack {
-      position: relative;
-      display: block;
-      grid-column: 8 / span 5;
-      block-size: calc(var(--space-10) * 3.625);
-    }
-    .landing-hero__stack :global(.hero-banner) {
-      position: absolute;
-      width: 84.5%;
-    }
-    .landing-hero__stack :global(.hero-banner:nth-child(1)) {
-      top: var(--space-0);
-      right: var(--space-0);
-    }
-    .landing-hero__stack :global(.hero-banner:nth-child(2)) {
-      top: calc(var(--space-1) * 9.5);
-      right: calc(100% * 0.08);
-    }
-    .landing-hero__stack :global(.hero-banner:nth-child(3)) {
-      top: calc(var(--space-1) * 19);
-      right: calc(100% * 0.155);
     }
   }
   /*
@@ -1905,33 +1910,31 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     .landing-steps-panel {
       padding: var(--space-5) var(--space-6);
     }
+    /*
+      Large: one screen under the fixed header. The frame takes the rest of
+      it, never less than --hero-frame-min, and holds the three banners in
+      one row, 24px apart.
+    */
     .landing-hero {
-      padding-block-start: var(--space-6);
+      box-sizing: border-box;
+      min-block-size: calc(var(--section-min) - var(--site-header-height));
     }
     .landing-eyebrow {
-      font-size: var(--step-2);
-      line-height: var(--leading-2);
+      min-block-size: var(--space-4);
     }
-    .landing-facts {
-      column-gap: var(--space-3);
+    .landing-eyebrow__muted {
+      display: inline;
     }
-    /*
-      Large: 400px tall; 184px banners at 70% of the column (340px at 1440),
-      stepped 104px down and 15% of the column in.
-    */
+    .landing-hero__frame {
+      flex: 1 1 auto;
+    }
     .landing-hero__stack {
-      block-size: calc(var(--space-10) * 5);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-3);
+      max-inline-size: calc(var(--space-10) * 12);
     }
-    .landing-hero__stack :global(.hero-banner) {
-      width: 70%;
-    }
-    .landing-hero__stack :global(.hero-banner:nth-child(2)) {
-      top: calc(var(--space-1) * 13);
-      right: calc(100% * 0.15);
-    }
-    .landing-hero__stack :global(.hero-banner:nth-child(3)) {
-      top: calc(var(--space-1) * 26);
-      right: calc(100% * 0.3);
+    .landing-hero__stack :global(.hero-banner:not(:first-child)) {
+      display: flex;
     }
     /*
       Large: the cards share one row in equal, equal-height columns: three

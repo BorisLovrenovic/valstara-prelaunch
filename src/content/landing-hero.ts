@@ -66,6 +66,39 @@ export function validateLandingHero(
 }
 
 /**
+ * The hero lead's "{n} more" (E11.9-03, D-106 Q2 A): every launch provider in
+ * the showcase other than the named ones. Each named provider must be a
+ * distinct launch provider, and at least one other must remain, so the count
+ * is never invented or zero.
+ */
+export function heroLeadCount(
+  named: readonly string[],
+  providers: readonly Pick<Provider, 'name'>[],
+): number {
+  if (named.length === 0) throw new Error('The hero lead names no provider');
+  if (new Set(named).size !== named.length)
+    throw new Error('The hero lead repeats a provider');
+  const showcase = new Set(providers.map((provider) => provider.name));
+  for (const name of named) {
+    if (!showcase.has(name))
+      throw new Error(`The hero lead names a non-launch provider: ${name}`);
+  }
+  const more = showcase.size - named.length;
+  if (more < 1)
+    throw new Error('The hero lead needs a launch provider beyond those named');
+  return more;
+}
+
+/** The hero lead, with "{n} more" derived from the showcase. */
+export function heroLead(
+  named: readonly string[],
+  providers: readonly Pick<Provider, 'name'>[],
+  lead: (named: readonly string[], more: number) => string,
+): string {
+  return lead(named, heroLeadCount(named, providers));
+}
+
+/**
  * Resolves the validated list against the showcase, composing each banner
  * with the shared catalogue function and its stack shape.
  */

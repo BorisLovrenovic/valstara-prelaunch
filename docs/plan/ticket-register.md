@@ -194,7 +194,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 172 | E11.9-01 | Redesign foundations: the Taste Skill for every agent, the design source, the rules, the tokens and the shared components | Epic E11.9 — The redesign | done | auto |
 | 173 | E11.9-06 | The products section in four groups | Epic E11.9 — The redesign | done | auto |
 | 174 | E11.9-02 | The site shell: the header with its products menu, and the midnight footer | Epic E11.9 — The redesign | done | auto |
-| 175 | E11.9-03 | The hero: centred text, the signup form and the entrance | Epic E11.9 — The redesign | todo | auto |
+| 175 | E11.9-03 | The hero: centred text, the signup form and the entrance | Epic E11.9 — The redesign | done | auto |
 | 176 | E11.9-04 | The hero's product price cards | Epic E11.9 — The redesign | todo | auto |
 | 177 | E11.9-05 | Signup form states and the mobile sticky bar | Epic E11.9 — The redesign | todo | auto |
 | 178 | E11.9-07 | The seller statement and its letters moment | Epic E11.9 — The redesign | todo | auto |
