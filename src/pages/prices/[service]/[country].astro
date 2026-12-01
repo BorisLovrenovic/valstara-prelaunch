@@ -805,9 +805,12 @@ const lastCrumb = view === null ? -1 : view.breadcrumbs.length - 1;
     max-inline-size: var(--measure);
   }
 
-  /* The form is at most 560px wide, as the landing hero's is (E11.9-03),
-     so the consent label wraps and its checkbox's 44px hit area stays
-     inside the form (D-040 item 4, finding L3). */
+  /* Below 64rem the form follows the text at most 560px wide, as the
+     landing hero's is (E11.9-03), so the consent label wraps and its
+     checkbox's 44px hit area stays inside the form (D-040 item 4, finding
+     L3). From 64rem the form runs from the split line to the right line,
+     like every block's card; there its column is narrow enough that the
+     label wraps without the cap. */
   .price-cta__form {
     min-inline-size: var(--space-0);
     max-inline-size: calc(var(--space-10) * 7);
@@ -873,6 +876,10 @@ const lastCrumb = view === null ? -1 : view.breadcrumbs.length - 1;
     .price-block > .price-card,
     .price-cta__form {
       grid-column: 7 / span 6;
+    }
+
+    .price-cta__form {
+      max-inline-size: none;
     }
 
     .price-block--wide > .price-card {

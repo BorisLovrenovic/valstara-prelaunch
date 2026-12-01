@@ -41,6 +41,9 @@ import { scrollRevealCount } from './helpers/redesigned-routes.mjs';
 //   column 7 to the right line, top-aligned, from 1024px; stacked text first,
 //   full width, below it; the Valstara comparison's card full width under
 //   its text at every width;
+// - the call to action's form from the split line to the right line from
+//   1024px, and below 1024px on the left line under its text, at most the
+//   landing hero form's 560px wide;
 // - E11.9-04's card style (surface, radius 12, padded 16px, --shadow-2);
 // - every published price in the monospace token with tabular figures; with
 //   prices.valstara_comparison on, the list price struck in ink-600 beside
@@ -217,6 +220,10 @@ function measure(page) {
         ),
         card: box(block.querySelector(':scope > .price-card')),
       }));
+    const ctaText = article.querySelector('.price-cta__text');
+    const ctaForm = article.querySelector('.price-cta__form');
+    const cta =
+      ctaForm === null ? null : { text: box(ctaText), form: box(ctaForm) };
     const cards = [...article.querySelectorAll('.price-card')].map((card) => {
       const cardStyle = style(card);
       return {
@@ -254,6 +261,7 @@ function measure(page) {
         align: style(heading).textAlign,
       },
       splits,
+      cta,
       cards,
       amounts,
       valstara:
@@ -311,6 +319,24 @@ function issues(reading, width) {
         width >= 768 ? 24 : 16,
         `${name} card under its text`,
       );
+    }
+  }
+  if (reading.cta !== null) {
+    const { text, form } = reading.cta;
+    near(text.left, container.left, 'call to action text left');
+    if (width >= 1024) {
+      near(form.left, split, 'call to action form on the split line');
+      near(form.right, container.right, 'call to action form right');
+      near(form.top, text.top, 'call to action form top-aligned with its text');
+    } else {
+      near(form.left, container.left, 'call to action form left');
+      near(
+        form.width,
+        Math.min(560, container.width),
+        'call to action form width',
+      );
+      if (form.top < text.bottom - tolerance)
+        found.push('call to action form above the end of its text');
     }
   }
   for (const card of reading.cards) {
