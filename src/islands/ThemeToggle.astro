@@ -33,12 +33,20 @@ import { themeToggleCopy } from '../copy/theme-toggle.ts';
 
   class ValstaraThemeToggle extends HTMLElement {
     readonly #mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    readonly #desktopHeader = window.matchMedia('(min-width: 64rem)');
     readonly #reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     );
     readonly #systemThemeChanged = (): void => {
       if (readThemePreference() === null) {
         this.#render(resolveTheme(null, this.#mediaQuery.matches));
+      }
+    };
+    readonly #syncHeader = (): void => {
+      if (this.#desktopHeader.matches) {
+        // An open popover stays in the top layer on resize. Closing it
+        // lets the compact panel yield its theme control to the header row.
+        this.closest<HTMLElement>('#site-mobile-menu')?.hidePopover?.();
       }
     };
 
@@ -54,12 +62,15 @@ import { themeToggleCopy } from '../copy/theme-toggle.ts';
       button.disabled = false;
       button.addEventListener('click', this.#toggle);
       this.#mediaQuery.addEventListener('change', this.#systemThemeChanged);
+      this.#desktopHeader.addEventListener('change', this.#syncHeader);
+      this.#syncHeader();
     }
 
     disconnectedCallback(): void {
       const button = this.querySelector('button');
       button?.removeEventListener('click', this.#toggle);
       this.#mediaQuery.removeEventListener('change', this.#systemThemeChanged);
+      this.#desktopHeader.removeEventListener('change', this.#syncHeader);
     }
 
     readonly #toggle = (): void => {

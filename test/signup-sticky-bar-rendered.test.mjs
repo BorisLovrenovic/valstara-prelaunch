@@ -689,16 +689,38 @@ test('frame 3, focus while tabbing: the scroll padding is the bar height plus 16
         ),
       );
       near(padding, bar[0][3] + clearance, `${where}: scroll padding`);
-      // As drawn: tabbing through the FAQ items above the bar. The first is
-      // placed mid-screen, so the footer is still below the viewport.
+      // Start at the FAQ while the footer is still below the viewport.
+      const { summaryTop, summaryBottom, footerTop, height } = await page
+        .locator('#faq summary')
+        .first()
+        .evaluate((summary, gap) => {
+          const footer = globalThis.document.querySelector('body > footer');
+          const height = globalThis.innerHeight;
+          globalThis.scrollTo({
+            top:
+              globalThis.scrollY +
+              footer.getBoundingClientRect().top -
+              height -
+              gap,
+            behavior: 'instant',
+          });
+          const { top, bottom } = summary.getBoundingClientRect();
+          return {
+            summaryTop: top,
+            summaryBottom: bottom,
+            footerTop: footer.getBoundingClientRect().top,
+            height,
+          };
+        }, clearance);
+      assert.ok(
+        summaryTop >= 0 && summaryBottom <= height,
+        `${where}: the first FAQ summary is in view`,
+      );
+      assert.ok(footerTop >= height, `${where}: the footer is below view`);
       await page
         .locator('#faq summary')
         .first()
-        .evaluate((summary) => {
-          // E11.5-11i named rewrite: a setup scroll is instant.
-          summary.scrollIntoView({ block: 'center', behavior: 'instant' });
-          summary.focus({ preventScroll: true });
-        });
+        .evaluate((summary) => summary.focus({ preventScroll: true }));
       await page.waitForFunction(barShown);
       let checked = 0;
       const count = await page.locator('#faq summary').count();
@@ -1121,7 +1143,7 @@ test('the visibility matrix: small widths only, never over the hero form or with
     }
   }
 
-  // Signups paused: no bar, and nothing docked, at any scroll position.
+  // Signups paused: no bar or extra fixed elements at any scroll position.
   const paused = await openPage({ html: signupsPausedPage, safeArea: 0 });
   try {
     assert.equal(await paused.page.locator('[data-dock]').count(), 0);
@@ -1136,7 +1158,7 @@ test('the visibility matrix: small widths only, never over the hero form or with
           (element) =>
             globalThis.getComputedStyle(element).position === 'fixed' &&
             element.getClientRects().length > 0 &&
-            !element.matches('.skip-link'),
+            !element.matches('.skip-link, body > header.site-header'),
         ).length;
       }, fraction);
       assert.equal(docked, 0, `paused at ${fraction}: nothing docked`);

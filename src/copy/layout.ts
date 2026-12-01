@@ -2,33 +2,38 @@ export const layoutCopy = {
   skipToContent: 'Skip to content',
   siteName: 'Valstara',
   headerNavLabel: 'Page sections',
-  // Anchors on the landing page. Every other page prefixes them with "/".
+  menuLabel: 'Menu',
+  productsMenuLabel: 'Browse product groups',
   headerLinks: [
-    { anchor: '#how', label: 'How it works' },
-    { anchor: '#rewards', label: 'What you get' },
+    { anchor: '#products', label: 'Products' },
     { anchor: '#guarantee', label: 'Guarantee' },
-    { anchor: '#faq', label: 'FAQ' },
+    { anchor: '#how', label: 'Steps' },
+    { anchor: '#rewards', label: 'Rewards' },
+    { anchor: '#faq', label: 'Questions' },
   ],
   joinAnchor: '#join',
   joinLabel: 'Join the waitlist',
-  footerNavLabel: 'Company and legal',
+  footerNavLabel: 'Products and company',
   footerGroups: [
+    { id: 'products', heading: 'Products' },
     { id: 'company', heading: 'Company' },
-    { id: 'legal', heading: 'Legal' },
   ],
+  footerBoilerplate: 'Valstara sells digital goods with a guarantee.',
+  footerCopyright: (year: number) => `© ${year} 3NITY Digital Limited`,
+  footerLegalLabel: 'Legal',
   footerLinks: [
-    { group: 'company', href: '/about', label: 'About' },
-    { group: 'company', href: '/legit', label: 'Legit' },
     { group: 'company', href: '/guarantee', label: 'Guarantee' },
-    // D5 (E11.6-12): every price page is crawlable from every page.
+    { group: 'company', href: '/about', label: 'About' },
+    { group: 'company', href: '/legit', label: 'Is Valstara legit?' },
+    // D-098 Q3: kept when the price index serves its paused page as well.
     { group: 'company', href: '/prices', label: 'Price index' },
-    { group: 'legal', href: '/terms', label: 'Terms' },
+    { group: 'company', href: '/partners', label: 'Partners' },
     { group: 'legal', href: '/privacy', label: 'Privacy' },
-    { group: 'legal', href: '/privacy/storage', label: 'Storage inventory' },
+    { group: 'legal', href: '/terms', label: 'Terms' },
+    { group: 'legal', href: '/privacy/storage', label: 'Storage' },
     { group: 'legal', href: '/giveaway/rules', label: 'Giveaway rules' },
   ],
-  // E11.8-01: shown after Guarantee only once a Trust Ledger entry is
-  // committed (it follows the committed entries, not the flag).
+  // E11.8-01: follows committed entries, including when the page is paused.
   trustLedgerFooterLink: {
     group: 'company',
     href: '/trust-ledger',
@@ -36,7 +41,6 @@ export const layoutCopy = {
   },
   contactHeading: 'Contact',
   supportEmail: 'support@valstara.com',
-  // identity-guidelines §3.4, the legal footer. LOCKED wording.
   legalLine:
     'Valstara is a trading brand of 3NITY Digital Limited, registered in Hong Kong.',
 } as const;

@@ -140,3 +140,7 @@ All on this branch, the local Compose stack up.
 ## Products performance coverage (E11.9-06)
 
 The landing performance test at 390px with 4× CPU throttling measures the exact 31 approved logo paths and verifies each response byte count against its shipped file. The 2.5-second LCP budget, zero layout shift at load and after scrolling, and JavaScript byte measurement continue to apply.
+
+## Shell regression coverage (E11.9-02)
+
+The redesigned header and midnight footer have their own rendered geometry and keyboard tests. These cover the native interest invoker, the activation fallback and small-width rows. The footer close replaces the E11.5-11p card. Its display heading, supporting line and primary action each have a required contrast reading at 390 and 1440px in both themes. The link inventory, palette and focus checks, exact approved logo requests and landing performance thresholds apply to the redesigned shell.

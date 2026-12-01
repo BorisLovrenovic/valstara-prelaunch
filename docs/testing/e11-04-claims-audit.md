@@ -62,4 +62,8 @@ Each partner-referred friend's welcome states the partner's code and the friend'
 
 ## Products display (E11.9-06)
 
-The claims audit compares all 33 launch records with P8, including their confirmation and provenance, and verifies the exact 31 Products logos in the four approved groups. It checks that World of Warcraft and AION2 have no tile or logo on the landing page. The hero and closing banners remain subject to the P8 confirmation check.
+The claims audit compares all 33 launch records with P8, including their confirmation and provenance, and verifies the exact 31 Products logos in the four approved groups. It checks that World of Warcraft and AION2 have no tile or logo on the landing page. At the E11.9-06 audit, the hero and closing banners were subject to the P8 confirmation check.
+
+## Shell display amendment (E11.9-02)
+
+The rendered claims test checks the Products menu's existing marks against P8 and checks that every hero banner still names a confirmed provider. It requires the retired final card and its decorative banners to be absent. The Products section retains its exact 31 approved marks and four display groups. The current P8 comparison, provenance checks, negative cases and exclusions still apply.

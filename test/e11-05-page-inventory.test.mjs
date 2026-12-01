@@ -504,8 +504,8 @@ async function crawl(
       `${path} protected-form count`,
     );
     if (pageUrl.pathname === '/') {
-      // Bring the Products, hero and final logos into view so the browser
-      // requests every lazy image from this origin's showcase files.
+      // Bring the hero and Products logos into view, then open the desktop
+      // Products menu so its lazy logos load as well.
       await page.evaluate(async () => {
         const frame = () =>
           new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
@@ -520,6 +520,8 @@ async function crawl(
         }
         globalThis.scrollTo({ top: 0, behavior: 'instant' });
       });
+      await page.locator('[interestfor="site-products-menu"]').hover();
+      await page.locator('#site-products-menu:popover-open').waitFor();
       await page.waitForFunction(() =>
         [
           ...globalThis.document.querySelectorAll(
@@ -527,6 +529,7 @@ async function crawl(
           ),
         ].every((image) => image.complete && image.naturalWidth > 0),
       );
+      await page.keyboard.press('Escape');
       const showcase = JSON.parse(
         await readFile(`${root}/src/content/provider-showcase.json`, 'utf8'),
       );
@@ -542,7 +545,7 @@ async function crawl(
       assert.deepEqual(
         [...new Set(logoRequests.map((url) => new URL(url).pathname))].sort(),
         expected,
-        '/ loads exactly the approved Products logo files, including their hero and final uses',
+        '/ loads exactly the approved Products logo files across the hero, section and menu',
       );
       assert.deepEqual(
         logoRequests.filter((url) => new URL(url).hostname !== 'valstara.test'),

@@ -141,7 +141,9 @@ export const landingCopy = {
     ],
   },
   final: {
-    heading: 'Ready when you are',
+    heading: 'Join the Valstara waitlist',
+    intro: (members: number) =>
+      `Free, with early access for the first ${members.toLocaleString('en-US')} verified members`,
     action: 'Join the waitlist',
   },
 } as const;

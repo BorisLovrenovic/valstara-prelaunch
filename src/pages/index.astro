@@ -1,6 +1,5 @@
 ---
 import Accordion from '../components/accordion.astro';
-import Button from '../components/button.astro';
 import Card from '../components/card.astro';
 import Container from '../components/container.astro';
 import Icon from '../components/icon.astro';
@@ -12,8 +11,6 @@ import Section from '../components/section.astro';
 import TextLink from '../components/text-link.astro';
 import landingHeroList from '../content/landing-hero.json';
 import { svgIntrinsicSize } from '../components/provider-banner.ts';
-import { resolveLandingFinal } from '../content/landing-final.ts';
-import landingFinalList from '../content/landing-final.json';
 import { resolveLandingHero } from '../content/landing-hero.ts';
 import providerData from '../content/provider-showcase.json';
 import type { Provider } from '../content/provider-showcase.ts';
@@ -62,15 +59,6 @@ const hero = resolveLandingHero(landingHeroList, providers, (logo) => {
   const source = logoSources[`/public${logo}`];
   return source === undefined ? null : svgIntrinsicSize(source);
 });
-// The final call to action's three logo-only banners (E11.5-11p).
-const finalBanners = resolveLandingFinal(
-  landingFinalList,
-  providers,
-  (logo) => {
-    const source = logoSources[`/public${logo}`];
-    return source === undefined ? null : svgIntrinsicSize(source);
-  },
-);
 // The coupon ladder and wave 1, from configuration (E11.7-04).
 const ladder = landingLadder();
 // "What you get" (E11.5-11e): the cards reflow across three, two and one
@@ -668,34 +656,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
             </Accordion>
           ))
         }
-      </Card>
-    </Section>
-
-    <Section class="landing-final" aria-labelledby="final-title">
-      <Card class="landing-final__card" data-reveal>
-        <div class="landing-final__text">
-          <h2 id="final-title" class="landing-final__title">
-            {landingCopy.final.heading}
-          </h2>
-          <Button href="#join" class="landing-final__action" data-focus-signup>
-            {landingCopy.final.action}
-          </Button>
-        </div>
-        {
-          /* Three logo-only banners from the showcase file, decorative, from
-            48rem. They rise one after another, after the card's text. */
-        }
-        <div class="landing-final__visual" aria-hidden="true">
-          {
-            finalBanners.map((banner, index) => (
-              <ProviderBanner
-                banner={banner}
-                size="final"
-                revealIndex={index + 1}
-              />
-            ))
-          }
-        </div>
       </Card>
     </Section>
   </div>
@@ -1638,45 +1598,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     padding-block: var(--space-0);
     padding-inline: var(--space-2-5);
   }
-  /*
-    The final call to action: one surface card across the content width,
-    padded 24px (40px from 48rem, 48px from 64rem). Its text column holds
-    the 24/32 H2 and the primary button 24px apart; below 48rem the button
-    is full width. From 48rem the card is a row, the text beside the
-    decorative logo-only banners (22rem wide, 24px apart, centred on each
-    other); from 64rem the text takes columns 1-7 and the banners 8-12 of
-    the 12-column grid. The three banners share their row 12px apart, the
-    middle one raised 12px. Below 48rem there are no banners. The section
-    gap above the footer is the only space below the card.
-  */
-  .landing :global(.card.landing-final__card) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-  .landing-final__text {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    align-items: flex-start;
-    min-width: 0;
-  }
-  .landing :global(.landing-final__action) {
-    align-self: stretch;
-  }
-  .landing .landing-final__title {
-    margin-block: var(--space-0);
-    font-size: var(--step-4);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-4);
-    letter-spacing: var(--tracking-tight);
-  }
-  .landing-final__visual {
-    display: none;
-  }
-  .landing-final__visual > :global(:nth-child(2)) {
-    top: calc(var(--space-1-5) * -1);
-  }
   @media (min-width: 48rem) {
     .landing :global(.text-link.landing-guarantee__link) {
       min-block-size: auto;
@@ -1684,19 +1605,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     }
     .landing :global(.card.landing-faq__card) {
       padding-inline: var(--space-4);
-    }
-    .landing :global(.card.landing-final__card) {
-      grid-template-columns: minmax(0, 1fr) calc(var(--space-2) * 22);
-      align-items: center;
-      padding: var(--space-5);
-    }
-    .landing :global(.landing-final__action) {
-      align-self: auto;
-    }
-    .landing-final__visual {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-1-5);
     }
   }
   @media (min-width: 48rem) and (width < 64rem) {
@@ -1760,26 +1668,13 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     .landing :global(.card.landing-faq__card) {
       grid-column: 5 / span 8;
     }
-    .landing :global(.card.landing-final__card) {
-      grid-template-columns: repeat(var(--grid-columns-wide), minmax(0, 1fr));
-      column-gap: var(--grid-gap-wide);
-      padding: var(--space-6);
-    }
-    .landing-final__text {
-      grid-column: 1 / span 7;
-    }
-    .landing-final__visual {
-      grid-column: 8 / span 5;
-    }
   }
   /*
     The closing motion (E11.5-11p), only with motion allowed and
     scroll-driven animations supported; otherwise everything is at rest and
     every ring is whole. The band's header block and its link, the trust
-    cards (in order), the FAQ heading and card, and the final card reveal
-    through data-reveal; the final card's three banners rise after its text
-    (data-reveal, --reveal-index 1 to 3). The band itself and its panels do
-    not move.
+    cards (in order), and the FAQ heading and card reveal through data-reveal.
+    The band itself and its panels do not move.
 
     The rings run on each panel's own view timeline (--landing-promise,
     inset 0), from --sequence-start to --sequence-end into its cover range:

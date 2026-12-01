@@ -33,6 +33,25 @@ export const ladderPresentationConfiguration: LadderPresentationConfiguration =
     bands: accessWindowBands,
   });
 
+export function landingFooterLine(
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+): string {
+  const limit = waveOneMemberLimit(configuration);
+  if (limit === null) {
+    throw new RangeError('Wave 1 requires a verification-order limit.');
+  }
+  return landingCopy.final.intro(limit);
+}
+
+function waveOneMemberLimit(
+  configuration: LadderPresentationConfiguration,
+): number | null {
+  return (
+    configuration.bands.find(({ window }) => window === 'wave-1')
+      ?.maximumVerificationOrder ?? null
+  );
+}
+
 /** Every count at which the ladder changes, ascending. */
 function ladderMarks(ladder: CouponLadder): readonly number[] {
   assertCouponLadder(ladder);
@@ -167,9 +186,7 @@ export function earlyAccess(
       : state.confirmedReferrals >= threshold
         ? 'referrals'
         : (state.partnerWaveReason ?? null);
-  const firstMembers =
-    configuration.bands.find(({ window }) => window === 'wave-1')
-      ?.maximumVerificationOrder ?? null;
+  const firstMembers = waveOneMemberLimit(configuration);
   return {
     inWaveOne,
     reason,
