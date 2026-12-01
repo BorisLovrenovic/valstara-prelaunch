@@ -589,6 +589,40 @@ function assertTaskGeometry(m, width, label) {
   }
 }
 
+// The outcome's fade, proven on a fresh copy of the outcome that replaces it
+// once the page is loaded: the copy has no style yet, so its first style
+// applies the @starting-style rule. Returns the opacity transitions that
+// start in the card from then on, each marked by whether it ran on the
+// outcome. With the fade removed, none starts and this returns [].
+function outcomeFadeOnFirstStyle(page) {
+  return page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const outcome = globalThis.document.querySelector(
+          '[data-task-outcome]',
+        );
+        const before = globalThis.__taskTransitions.length;
+        const fresh = outcome.cloneNode(true);
+        let settled = false;
+        const settle = (event) => {
+          if (settled) return;
+          if (event !== undefined && event.target !== fresh) return;
+          settled = true;
+          resolve(
+            globalThis.__taskTransitions
+              .slice(before)
+              .filter((transition) => transition.property === 'opacity'),
+          );
+        };
+        fresh.addEventListener('transitionend', settle);
+        fresh.addEventListener('transitioncancel', settle);
+        // Without a fade, nothing ends: settle after ten seconds.
+        globalThis.setTimeout(settle, 10_000);
+        outcome.replaceWith(fresh);
+      }),
+  );
+}
+
 test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the award field error, geometry at rest, motion and axe', async () => {
   await ensureAppBuild();
   const data = await fixture();
@@ -1307,13 +1341,28 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
         const opacity = transitions.filter(
           (transition) => transition.property === 'opacity',
         );
-        assert.deepEqual(
-          opacity,
-          entry.method === 'POST'
-            ? [{ property: 'opacity', outcome: true }]
-            : [],
-          `${label} outcome fade`,
+        // Under CPU load, Chrome sometimes gives the outcome its first style
+        // without starting the @starting-style transition, so the load itself
+        // records the fade at most once, on the outcome only, and never on a
+        // GET page (docs/testing/strategy.md, known flake e). The fade itself
+        // is proven on a fresh copy of the outcome, first styled at rest.
+        assert.ok(
+          opacity.length <= (entry.method === 'POST' ? 1 : 0) &&
+            opacity.every((transition) => transition.outcome),
+          `${label} outcome fade on load: ${JSON.stringify(opacity)}`,
         );
+        if (entry.method === 'POST') {
+          assert.deepEqual(
+            await outcomeFadeOnFirstStyle(page),
+            [{ property: 'opacity', outcome: true }],
+            `${label} outcome fade`,
+          );
+          await page.waitForFunction(() =>
+            globalThis.document
+              .getAnimations()
+              .every((animation) => animation.playState !== 'running'),
+          );
+        }
         assert.equal(
           await page.evaluate(() =>
             [...globalThis.document.querySelectorAll('[data-task-state] *')]
@@ -1384,7 +1433,24 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
     try {
       const page = await open(context, replay);
       await entranceEnded(page);
-      await page.waitForFunction(() => globalThis.__taskTransitions.length > 0);
+      assert.deepEqual(
+        await outcomeFadeOnFirstStyle(page),
+        [{ property: 'opacity', outcome: true }],
+        'the outcome fades on its first style',
+      );
+      await page.waitForFunction(() =>
+        globalThis.document
+          .getAnimations()
+          .every((animation) => animation.playState !== 'running'),
+      );
+      const opacityCount = () =>
+        page.evaluate(
+          () =>
+            globalThis.__taskTransitions.filter(
+              (transition) => transition.property === 'opacity',
+            ).length,
+        );
+      const faded = await opacityCount();
       await atRest(page, async () => {});
       await page.evaluate(
         () =>
@@ -1395,13 +1461,8 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
           ),
       );
       assert.equal(
-        await page.evaluate(
-          () =>
-            globalThis.__taskTransitions.filter(
-              (transition) => transition.property === 'opacity',
-            ).length,
-        ),
-        1,
+        await opacityCount(),
+        faded,
         'the outcome fades once, on first render',
       );
     } finally {
