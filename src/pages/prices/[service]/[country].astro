@@ -805,8 +805,12 @@ const lastCrumb = view === null ? -1 : view.breadcrumbs.length - 1;
     max-inline-size: var(--measure);
   }
 
+  /* The form is at most 560px wide, as the landing hero's is (E11.9-03),
+     so the consent label wraps and its checkbox's 44px hit area stays
+     inside the form (D-040 item 4, finding L3). */
   .price-cta__form {
     min-inline-size: var(--space-0);
+    max-inline-size: calc(var(--space-10) * 7);
   }
 
   .price-cta__paused {
