@@ -5317,6 +5317,8 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **Founder decisions (2026-12-01):**
 1. **Use the animated seller statement as the section’s visual (D-115 Q1, option A).** The `#seller` section is an exception to E11.9 design rule 3. Its live-text heading and supporting line form the entire section, as shown in `docs/design/redesign-2026-11/index.html#seller`. Keep the CSS scroll moment, the single accessible reading, the finished-state fallbacks, and every acceptance criterion and test in E11.9-07. *(accepted under the founder's standing rule of 2026-11-11)*
+2. **Start the seller letters animation at the registered `48rem` breakpoint (D-116 Q1, option B).** This supersedes “below 640px” in the Build. Show the finished statement below `48rem` (768px at the default browser font size), under reduced motion, and without scroll-animation support. Use the breakpoint from the closed set in `docs/brand/tokens.md`. Verify the finished state immediately below the cutoff and the animation at the cutoff with motion allowed and support present. Keep the ten-position moment guard and the completion by 20%.
+3. **Keep the exact 27-word seller supporting line from the Build (D-116 Q2, option A).** Keep it in `src/copy/` or `src/content/` as written in `docs/design/redesign-2026-11/index.html#seller`. The one seller supporting-line entry is an exception to the inherited E11.5 design rule 3 limit of 20 words. Cover the entry by name in the copy-budget checks, pin it to 27 words, and verify it exceeds the ordinary budget when its exception is removed.
 
 **Docs:** `docs/design/redesign-2026-11/` · `docs/brand/page-design.md` (motion)
 
