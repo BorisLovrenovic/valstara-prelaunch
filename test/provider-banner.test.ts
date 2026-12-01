@@ -6,8 +6,11 @@ import {
   catalogueShape,
   composeBanner,
 } from '../src/components/provider-banner.ts';
-import { resolveLandingHero } from '../src/content/landing-hero.ts';
+import { parseLandingHero } from '../src/content/landing-hero.ts';
 import type { Provider } from '../src/content/provider-showcase.ts';
+import { readPriceSiteInputs } from '../src/server/prices/files.ts';
+import { resolveHeroCards } from '../src/server/prices/hero.ts';
+import { createPriceSite } from '../src/server/prices/site.ts';
 
 // E11.5-11d: the one banner function the catalogue and the hero share.
 
@@ -73,20 +76,35 @@ test('a composed banner carries its data colours, chip tone and logo size', () =
   assert.deepEqual([netflix.logoWidth, netflix.logoHeight], [1, 1]);
 });
 
-test('the hero composes its banners with the same function', () => {
-  const hero = resolveLandingHero(
-    {
-      stack: ['ChatGPT', 'Microsoft 365', 'CyberGhost'],
-      strip: ['ChatGPT', 'CyberGhost', 'Microsoft 365'],
-    },
+// E11.9-04 named rewrite (founder-authorised 2026-12-01, D-113 Q3 A): the
+// hero's banners are retired with resolveLandingHero; a hero card's logo is
+// its mapped showcase entry's logo, resolved over the repository's own price
+// data, and a changed mapping changes the card's logo.
+test('a hero card shows its mapped showcase entry’s logo', async () => {
+  const content = parseLandingHero(
+    JSON.parse(await readFile('src/content/landing-hero.json', 'utf8')),
     providers,
-    () => null,
   );
-  assert.deepEqual(
-    hero.stack[2],
-    composeBanner(byName('CyberGhost'), 't2', () => null),
-  );
-  assert.equal(hero.strip[1].chipTone, 'dark');
+  const site = createPriceSite(await readPriceSiteInputs(process.cwd()));
+  const resolve = (logos: Record<string, string>) =>
+    resolveHeroCards({
+      site,
+      content: { ...content, logos },
+      providers,
+      comparisonOn: false,
+      logoSize: () => null,
+    }).cards;
+  const cards = resolve(content.logos);
+  assert.equal(cards.length, 3);
+  for (const card of cards) {
+    const mapped = byName(content.logos[card.serviceId]);
+    assert.equal(card.provider.name, mapped.name, card.serviceId);
+    assert.equal(card.provider.logo, mapped.logo, card.serviceId);
+  }
+  const spotify = cards.findIndex((card) => card.serviceId === 'spotify');
+  assert.equal(cards[spotify].provider.logo, '/images/providers/spotify.svg');
+  const remapped = resolve({ ...content.logos, spotify: 'Apple Music' });
+  assert.equal(remapped[spotify].provider.logo, byName('Apple Music').logo);
 });
 
 test('a composed banner carries the data file’s wordmark height, or null for an icon mark', () => {

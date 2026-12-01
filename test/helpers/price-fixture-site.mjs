@@ -74,6 +74,10 @@ export const priceFixtureFiles = {
   // E11.6-13: two monthly reports; 2026-11 has none, so it has no page.
   'monthly/2026-09.json': 'data/price-index/monthly/2026-09.json',
   'monthly/2026-10.json': 'data/price-index/monthly/2026-10.json',
+  // E11.9-04: the landing hero's defaults and logo map, for the fixture
+  // catalogue. The real defaults name plans the fixture data does not
+  // publish, which would fail the build's hero check.
+  'landing-hero.json': 'src/content/landing-hero.json',
 };
 
 async function exists(path) {
