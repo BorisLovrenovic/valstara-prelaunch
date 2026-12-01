@@ -20,9 +20,9 @@ import {
   type VerificationCompletion,
 } from '../server/verification/complete.ts';
 import { currentSurveyVersion } from '../server/survey/questions.ts';
-import { accessWindows } from '../server/referral/config.ts';
 import { presentPartnerWelcomePerk } from '../server/referral/partner-welcome-presentation.ts';
 import { verificationReferralFigures } from '../server/referral/verification-presentation.ts';
+import { earlyAccess as presentEarlyAccess } from '../server/referral/ladder-presentation.ts';
 import { createAnalyticsService } from '../server/analytics/service.ts';
 import {
   hoursToVerifyBucket,
@@ -95,17 +95,17 @@ const ladderFigures = referralFigures?.ladder ?? null;
 const welcomePerk = referralEnabled
   ? presentPartnerWelcomePerk(completion.referralStatus?.partnerWelcomePerk)
   : null;
-const accessWindow = referralFigures?.accessWindow ?? null;
-// The badge's bars: one per access wave, filled up to the visitor's own,
-// so the four-wave set and the wave come from their sources.
-const waveBars =
-  accessWindow === null
-    ? []
-    : accessWindows.map(
-        (wave) =>
-          accessWindows.indexOf(wave) <=
-          accessWindows.indexOf(accessWindow as (typeof accessWindows)[number]),
-      );
+// Wave 1 in words, as /me states it (D-109): in, and why, or the
+// referrals still needed. While referrals are paused the page offers no link
+// and new referrals do not count, so only a member already in wave 1 sees it.
+const earlyAccess =
+  completion.referralStatus === null
+    ? null
+    : presentEarlyAccess(completion.referralStatus);
+const waveLine =
+  earlyAccess !== null && (referralEnabled || earlyAccess.inWaveOne)
+    ? earlyAccess.line
+    : null;
 const surveyEnabled =
   completed && !completion.surveyCompleted
     ? await getFlagService().isEnabled('survey.enabled')
@@ -150,7 +150,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
   description={verificationCopy.meta.description}
 >
   <div class="verification-page">
-    <Container class="verification-container">
+    <Container class="verification-container wrap">
       {
         showConfirmation ? (
           <div class="verification-task">
@@ -159,14 +159,9 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                 class="verification-task__card"
                 aria-labelledby="verification-title"
               >
-                <div class="verification-task__head">
-                  <span class="verification-tile verification-tile--task">
-                    <Icon name="mail" />
-                  </span>
-                  <h1 id="verification-title">
-                    {verificationCopy.confirm.body}
-                  </h1>
-                </div>
+                <h1 class="verification-display" id="verification-title">
+                  {verificationCopy.confirm.body}
+                </h1>
                 <p class="verification-task__line">
                   {verificationCopy.confirm.next}
                 </p>
@@ -178,6 +173,11 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                 </div>
               </Card>
             </form>
+            <div class="verification-picture" aria-hidden="true">
+              <span class="verification-picture__tile">
+                <Icon name="mail" size="lg" />
+              </span>
+            </div>
           </div>
         ) : completed ? (
           <div
@@ -187,32 +187,31 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
               showSurvey && 'verification-success--survey',
             ]}
           >
-            <Card
-              class="verification-hero verification-main"
-              aria-labelledby="verification-title"
-            >
-              <div class="verification-hero__head">
-                <span
-                  class="verification-tile verification-tile--success"
-                  data-enter
-                  style="--enter-index: 0"
-                >
-                  <Icon name="check-circle" draw class="verification-check" />
-                </span>
-                <h1
-                  class="verification-success__message"
-                  id="verification-title"
-                  data-enter="shift"
-                  style="--enter-index: 1"
-                >
-                  {verificationCopy.complete}
-                </h1>
-                <p data-enter="shift" style="--enter-index: 1">
-                  {referralEnabled
-                    ? verificationCopy.completeNext
-                    : verificationCopy.completeNextNoReferral}
-                </p>
-              </div>
+            <div class="verification-hero">
+              <span
+                class="verification-tile verification-tile--success"
+                data-enter
+                style="--enter-index: 0"
+              >
+                <Icon name="check-circle" draw class="verification-check" />
+              </span>
+              <h1
+                class="verification-display verification-success__message"
+                id="verification-title"
+                data-enter="shift"
+                style="--enter-index: 1"
+              >
+                {verificationCopy.complete}
+              </h1>
+              <p
+                class="verification-hero__line"
+                data-enter="shift"
+                style="--enter-index: 1"
+              >
+                {referralEnabled
+                  ? verificationCopy.completeNext
+                  : verificationCopy.completeNextNoReferral}
+              </p>
               {welcomePerk !== null && (
                 <p class="verification-hero__perk" data-partner-welcome>
                   {welcomePerk.lead}
@@ -220,199 +219,192 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                   {welcomePerk.benefits}
                 </p>
               )}
-              {accessWindow !== null ? (
-                <div class="verification-hero__meta">
-                  <span
-                    class="verification-wave"
-                    data-access-wave
-                    data-enter="shift"
-                    style="--enter-index: 2"
-                  >
-                    <span class="verification-wave__bars" aria-hidden="true">
-                      {waveBars.map((on) => (
-                        <i class:list={[on && 'is-on']} />
-                      ))}
-                    </span>
-                    {verificationCopy.referral.wave(accessWindow)}
-                  </span>
-                </div>
+              {waveLine !== null ? (
+                <span
+                  class="verification-wave"
+                  data-access-wave
+                  data-enter="shift"
+                  style="--enter-index: 2"
+                >
+                  {waveLine}
+                </span>
               ) : null}
-            </Card>
+            </div>
 
             {showReferral &&
             referralParts !== null &&
             ladderFigures !== null ? (
-              <Card
-                class="verification-referral verification-main"
-                aria-labelledby="verification-referral-title"
-                data-referral-card
-                data-enter="shift"
-                style="--enter-index: 3"
-              >
-                <div class="verification-card-head">
-                  <span class="verification-tile">
-                    <Icon name="people" size="base" />
-                  </span>
-                  <h2
-                    class="verification-card-title"
-                    id="verification-referral-title"
-                  >
-                    {verificationCopy.referral.label}
-                  </h2>
-                </div>
-                {/* The link, Copy link and Share link, named for assistive
+              <div class="verification-referral-panel">
+                <Card
+                  class="verification-referral"
+                  aria-labelledby="verification-referral-title"
+                  data-referral-card
+                  data-enter="shift"
+                  style="--enter-index: 3"
+                >
+                  <div class="verification-card-head">
+                    <span class="verification-tile">
+                      <Icon name="people" size="base" />
+                    </span>
+                    <h2
+                      class="verification-card-title"
+                      id="verification-referral-title"
+                    >
+                      {verificationCopy.referral.label}
+                    </h2>
+                  </div>
+                  {/* The link, Copy link and Share link, named for assistive
                     technology by the E11.5-07 line the canvas no longer
                     draws. */}
-                <div
-                  class="verification-share-group"
-                  role="group"
-                  aria-label={verificationCopy.referral.link}
-                >
-                  <div class="verification-ref-row">
-                    <p
-                      class="verification-linkbox"
-                      data-referral-link
-                      data-referral-url={referralUrl?.toString()}
-                    >
-                      {/* One expression, so no whitespace enters the link. */}
-                      {[
-                        referralParts.base,
-                        <wbr />,
-                        referralParts.query,
-                        <span class="verification-linkbox__code">
-                          {referralParts.code}
-                        </span>,
-                      ]}
-                    </p>
-                    <Button
-                      class="verification-copy"
-                      data-copy-referral
-                      data-copied={verificationCopy.referral.copied}
-                      data-copy-failed={verificationCopy.referral.copyFailed}
-                    >
-                      <span class="verification-copy__faces">
-                        <span class="verification-copy__face">
-                          <Icon name="copy" size="base" />
-                          <span>{verificationCopy.referral.copy}</span>
-                        </span>
-                        <span
-                          class="verification-copy__face verification-copy__face--done"
-                          aria-hidden="true"
-                        >
-                          <Icon name="check" size="base" />
-                          <span>{verificationCopy.referral.copied}</span>
-                        </span>
-                      </span>
-                    </Button>
-                  </div>
-                  <div class="verification-copy-result" data-copy-result>
-                    <Icon name="info" size="base" />
-                    <p aria-live="polite" data-copy-status />
-                  </div>
                   <div
-                    class="verification-share"
-                    data-share-host
-                    data-share-title={verificationCopy.referral.label}
+                    class="verification-share-group"
+                    role="group"
+                    aria-label={verificationCopy.referral.link}
                   >
-                    <template data-share-template>
-                      <Button
-                        class="verification-native-share verification-keep"
-                        variant="secondary"
-                        full
+                    <div class="verification-ref-row">
+                      <p
+                        class="verification-linkbox"
+                        data-referral-link
+                        data-referral-url={referralUrl?.toString()}
                       >
-                        <Icon name="upload-share" size="base" />
-                        {verificationCopy.referral.share}
-                      </Button>
-                    </template>
-                  </div>
-                </div>
-                <div class="verification-well">
-                  {meter === null ? (
-                    <p class="verification-meter__value" data-meter-text>
-                      {ladderFigures.line}
-                    </p>
-                  ) : (
-                    <div class="verification-meter">
-                      <div class="verification-meter__top">
-                        <label
-                          class="verification-meter__value"
-                          for="referral-progress"
-                          data-meter-text
-                        >
-                          {ladderFigures.line}
-                        </label>
-                      </div>
-                      <progress
-                        class="verification-meter__native"
-                        id="referral-progress"
-                        data-referral-progress
-                        value={meter.progress}
-                        max={meter.span}
-                      />
-                      <span
-                        class="verification-meter__track"
-                        aria-hidden="true"
-                        data-meter-track
-                      >
-                        {meterSegments.map((filled) => (
-                          <i
-                            class:list={[
-                              'verification-meter__segment',
-                              filled && 'is-filled',
-                            ]}
-                          >
-                            {filled ? (
-                              <b class="verification-meter__fill" />
-                            ) : null}
-                          </i>
-                        ))}
-                      </span>
-                    </div>
-                  )}
-                  {meter === null ? null : (
-                    <div class="verification-unlocks">
-                      <p class="verification-label">
-                        {referralLadderCopy.nextAt(meter.target)}
+                        {/* One expression, so no whitespace enters the link. */}
+                        {[
+                          referralParts.base,
+                          <wbr />,
+                          referralParts.query,
+                          <span class="verification-linkbox__code">
+                            {referralParts.code}
+                          </span>,
+                        ]}
                       </p>
-                      <ul class="verification-unlocks__list">
-                        {meter.earlyAccessTiming === null ? null : (
-                          <li>
-                            <Pill>
-                              <Icon name="check" size="sm" />
-                              {referralLadderCopy.earlyAccessPill}
-                            </Pill>
-                          </li>
-                        )}
-                        {meter.coupon === null ? null : (
-                          <li>
-                            <Pill variant="coral">
-                              {referralLadderCopy.coupon(
-                                meter.coupon.number,
-                                meter.coupon.percent,
-                              )}
-                            </Pill>
-                          </li>
-                        )}
-                      </ul>
+                      <Button
+                        class="verification-copy"
+                        data-copy-referral
+                        data-copied={verificationCopy.referral.copied}
+                        data-copy-failed={verificationCopy.referral.copyFailed}
+                      >
+                        <span class="verification-copy__faces">
+                          <span class="verification-copy__face">
+                            <Icon name="copy" size="base" />
+                            <span>{verificationCopy.referral.copy}</span>
+                          </span>
+                          <span
+                            class="verification-copy__face verification-copy__face--done"
+                            aria-hidden="true"
+                          >
+                            <Icon name="check" size="base" />
+                            <span>{verificationCopy.referral.copied}</span>
+                          </span>
+                        </span>
+                      </Button>
                     </div>
-                  )}
-                </div>
-                <p>{referralLadderCopy.earlyAccessOpens}</p>
-                <p class="verification-held">
-                  <Icon name="clock" size="sm" />
-                  <span>{ladderFigures.held}</span>
-                </p>
-              </Card>
+                    <div class="verification-copy-result" data-copy-result>
+                      <Icon name="info" size="base" />
+                      <p aria-live="polite" data-copy-status />
+                    </div>
+                    <div
+                      class="verification-share"
+                      data-share-host
+                      data-share-title={verificationCopy.referral.label}
+                    >
+                      <template data-share-template>
+                        <Button
+                          class="verification-native-share verification-keep"
+                          variant="secondary"
+                          full
+                        >
+                          <Icon name="upload-share" size="base" />
+                          {verificationCopy.referral.share}
+                        </Button>
+                      </template>
+                    </div>
+                  </div>
+                  <div class="verification-well">
+                    {meter === null ? (
+                      <p class="verification-meter__value" data-meter-text>
+                        {ladderFigures.line}
+                      </p>
+                    ) : (
+                      <div class="verification-meter">
+                        <div class="verification-meter__top">
+                          <label
+                            class="verification-meter__value"
+                            for="referral-progress"
+                            data-meter-text
+                          >
+                            {ladderFigures.line}
+                          </label>
+                        </div>
+                        <progress
+                          class="verification-meter__native"
+                          id="referral-progress"
+                          data-referral-progress
+                          value={meter.progress}
+                          max={meter.span}
+                        />
+                        <span
+                          class="verification-meter__track"
+                          aria-hidden="true"
+                          data-meter-track
+                        >
+                          {meterSegments.map((filled) => (
+                            <i
+                              class:list={[
+                                'verification-meter__segment',
+                                filled && 'is-filled',
+                              ]}
+                            >
+                              {filled ? (
+                                <b class="verification-meter__fill" />
+                              ) : null}
+                            </i>
+                          ))}
+                        </span>
+                      </div>
+                    )}
+                    {meter === null ? null : (
+                      <div class="verification-unlocks">
+                        <p class="verification-label">
+                          {referralLadderCopy.nextAt(meter.target)}
+                        </p>
+                        <ul class="verification-unlocks__list">
+                          {meter.earlyAccessTiming === null ? null : (
+                            <li>
+                              <Pill>
+                                <Icon name="check" size="sm" />
+                                {referralLadderCopy.earlyAccessPill}
+                              </Pill>
+                            </li>
+                          )}
+                          {meter.coupon === null ? null : (
+                            <li>
+                              <Pill variant="coral">
+                                {referralLadderCopy.coupon(
+                                  meter.coupon.number,
+                                  meter.coupon.percent,
+                                )}
+                              </Pill>
+                            </li>
+                          )}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                  <p class="verification-timing">
+                    {referralLadderCopy.earlyAccessOpens}
+                  </p>
+                  <p class="verification-held">
+                    <Icon name="clock" size="sm" />
+                    <span>{ladderFigures.held}</span>
+                  </p>
+                </Card>
+              </div>
             ) : null}
 
             {showSurvey ? (
               <Card
-                class:list={[
-                  'verification-survey-card',
-                  showReferral ? 'verification-side' : 'verification-main',
-                ]}
+                class="verification-survey-card"
                 aria-labelledby="verification-survey-title"
-                data-reveal
               >
                 <h2
                   class="verification-card-title"
@@ -533,7 +525,6 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
               <Card
                 class="verification-status"
                 aria-labelledby="verification-status-title"
-                data-reveal
               >
                 <div class="verification-card-head">
                   <span class="verification-tile verification-tile--neutral">
@@ -567,14 +558,9 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                 <Icon name="info" size="base" />
                 <p>{verificationCopy.invalid}</p>
               </div>
-              <div class="verification-task__head">
-                <span class="verification-tile verification-tile--task verification-tile--neutral">
-                  <Icon name="refresh" />
-                </span>
-                <h1 id="verification-title">
-                  {verificationCopy.invalidHeading}
-                </h1>
-              </div>
+              <h1 class="verification-display" id="verification-title">
+                {verificationCopy.invalidHeading}
+              </h1>
               <noscript>
                 <div class="verification-notice verification-notice--info verification-task__notice">
                   <Icon name="info" size="base" />
@@ -636,6 +622,11 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                 defer
               />
             </Card>
+            <div class="verification-picture" aria-hidden="true">
+              <span class="verification-picture__tile">
+                <Icon name="refresh" size="lg" />
+              </span>
+            </div>
           </div>
         )
       }
@@ -846,17 +837,22 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
 <style>
   /*
-    /verify on the final design (E11.5-11q, Verify.dc.html). The confirm and
-    invalid states are one task card: columns 1–7 from 64rem, at most 40rem
-    wide from 48rem, padded 24 (40 from 48rem). The success state is the
-    canvas's .vgrid: the verified card and the referral card in columns 1–7,
-    the status card beside the verified card from 64rem (last below it), and
-    the survey beside the referral card when both show.
+    /verify on the redesign (E11.9-12, design rules 2 to 5). The page sits on
+    the shell's 1280px container with 24px gutters (80px at 1440). From 64rem
+    it is the 12-column split: the text in columns 1–6 and its picture from
+    column 7, top-aligned. The confirm and invalid states are a task card
+    beside a drawn panel; the success state is the verified text beside the
+    referral card on its panel, then the survey and the status card. Below
+    64rem everything stacks, the text first.
   */
   /* The page sets its own rhythm: it takes back the shell's main padding,
-     as the landing page does, so the grid sits on the canvas's gutters and
+     as the landing page does, so the grid sits on the shell's gutters and
      starts 32, 48 or 64px below the header (.page-main). */
   .verification-page {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+
     margin-inline: calc(-1 * var(--space-3));
     margin-block-start: calc(-1 * var(--space-4));
   }
@@ -871,12 +867,16 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     margin: 0;
   }
 
-  h1 {
-    font-size: var(--step-5);
-    font-weight: var(--weight-bold);
-    line-height: var(--leading-5);
-    letter-spacing: var(--tracking-tight);
+  /* Display 2, left-aligned, as every redesigned section heading. Its
+     tallest glyphs can reach below the line box, so it keeps a 4px foot. */
+  .verification-display {
+    padding-block-end: var(--space-0-5);
+    font-size: var(--text-display-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
     text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   .verification-card-title {
@@ -893,7 +893,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     line-height: var(--leading-0);
   }
 
-  /* Tiles: 40 (card heads), 48 (task cards), 56 (the success icon). */
+  /* Tiles: 40 (card heads), 56 (the success icon). */
   .verification-tile {
     display: inline-flex;
     flex: none;
@@ -908,11 +908,6 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
   .verification-tile--neutral {
     background-color: var(--wash);
-  }
-
-  .verification-tile--task {
-    inline-size: var(--space-6);
-    block-size: var(--space-6);
   }
 
   .verification-tile--success {
@@ -996,6 +991,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
   .verification-task {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
   }
 
   .verification-confirm {
@@ -1016,15 +1012,30 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     line-height: var(--leading-2);
   }
 
-  .verification-task__head {
-    display: flex;
-    gap: var(--space-2);
-    align-items: flex-start;
+  /* The task's picture: the state's icon on a white tile, on the panel
+     ground (E11.9-01), drawn and hidden from assistive technology. */
+  .verification-picture {
+    display: grid;
+    place-items: center;
+    min-block-size: calc(var(--space-10) * 2);
+    background-image: var(--panel-ground);
+    border-radius: var(--radius-card);
   }
 
-  .verification-task__head h1 {
-    padding-block-start: var(--space-0-5);
-    overflow-wrap: anywhere;
+  .verification-picture__tile {
+    display: grid;
+    place-items: center;
+    inline-size: calc(var(--space-10) + var(--space-4));
+    block-size: calc(var(--space-10) + var(--space-4));
+    color: var(--ink);
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-mock);
+  }
+
+  .verification-picture__tile :global(.icon) {
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
   }
 
   .verification-task__line {
@@ -1104,24 +1115,22 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     padding: var(--space-3);
   }
 
+  /* The verified text: the success tile, the heading and its line, any
+     partner perk, then wave 1 in words. It is text on the page ground, not
+     a card. */
   .verification-hero {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+    align-items: flex-start;
+    min-inline-size: 0;
   }
 
-  .verification-hero__head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1) var(--space-2);
-    align-items: start;
-  }
-
-  .verification-hero__head .verification-tile {
+  .verification-hero .verification-tile {
     margin-block-end: var(--space-1);
   }
 
-  .verification-hero__head p,
+  .verification-hero__line,
   .verification-hero__perk {
     max-inline-size: calc(var(--space-6) * 12);
     color: var(--ink-600);
@@ -1134,67 +1143,34 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     font-family: var(--font-mono);
   }
 
-  .verification-hero__meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
-    align-items: center;
-    justify-content: flex-end;
-    padding-block-start: var(--space-2);
-    border-block-start: var(--border-thin) solid var(--line);
-  }
-
-  /* The access-wave badge: four bars rising left to right, filled in coral
-     up to the visitor's wave, then the wave in mono. */
+  /* Wave 1 in words (D-109): one line from the ladder presentation, the
+     words /me shows, on the coral tint. It names no other wave. */
   .verification-wave {
-    display: inline-flex;
-    gap: var(--space-1);
-    align-items: center;
-    block-size: var(--space-4);
-    padding-inline: var(--space-1) var(--space-1-5);
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: var(--step-0);
-    font-weight: var(--weight-semibold);
-    font-variant-numeric: tabular-nums;
-    line-height: var(--leading-0);
-    white-space: nowrap;
-    background-color: var(--coral-tint);
-    border-radius: var(--radius-pill);
-  }
-
-  .verification-wave__bars {
-    display: inline-flex;
-    gap: var(--wave-bar-gap);
-    align-items: flex-end;
-    block-size: var(--space-1-75);
-  }
-
-  .verification-wave__bars i {
     display: block;
-    inline-size: var(--wave-bar-width);
-    background-color: var(--ink-300);
-    border-radius: var(--wave-bar-radius);
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    margin-block-start: var(--space-1);
+    padding: var(--space-1-5) var(--space-2);
+    color: var(--ink);
+    font-size: var(--step-1);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-1);
+    text-wrap: pretty;
+    background-color: var(--coral-tint);
+    border-radius: var(--radius-control);
   }
 
-  .verification-wave__bars i:nth-child(1) {
-    block-size: var(--space-0-75);
+  /* The referral card is the success page's picture: the live card on the
+     panel ground, casting the drawn-interface shadow. */
+  .verification-referral-panel {
+    min-inline-size: 0;
+    padding: var(--space-2);
+    background-image: var(--panel-ground);
+    border-radius: var(--radius-card);
   }
 
-  .verification-wave__bars i:nth-child(2) {
-    block-size: calc(var(--space-0-75) * 1.5);
-  }
-
-  .verification-wave__bars i:nth-child(3) {
-    block-size: var(--space-1-5);
-  }
-
-  .verification-wave__bars i:nth-child(4) {
-    block-size: var(--space-1-75);
-  }
-
-  .verification-wave__bars i.is-on {
-    background-color: var(--coral);
+  .verification-referral-panel :global(.verification-referral) {
+    box-shadow: var(--shadow-mock);
   }
 
   .verification-card-head {
@@ -1361,6 +1337,16 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     list-style: none;
   }
 
+  /* When early access opens (E11.8-05 decision 6), under the well. */
+  .verification-timing {
+    margin-block-start: var(--space-2);
+    color: var(--ink);
+    font-size: var(--step-1);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-1);
+    text-wrap: pretty;
+  }
+
   .verification-held {
     display: flex;
     gap: var(--space-1);
@@ -1524,7 +1510,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     justify-content: center;
     min-block-size: var(--tap-min);
     text-align: center;
-    padding-inline: var(--space-2);
+    padding-inline: var(--space-1-5);
     color: var(--ink-600);
     border-radius: var(--radius-control);
   }
@@ -1556,10 +1542,6 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
      actions, or an invalid-option message under its question. */
   .verification-survey-result {
     margin-block-start: var(--space-3);
-  }
-
-  .verification-survey-result:focus {
-    outline: none;
   }
 
   .verification-survey-result:focus-visible {
@@ -1639,11 +1621,13 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
   /* ---- motion and finish (E11.5-11q) ----
      The success entrance runs on data-enter, indices 0 to 3: the success
-     tile, whose check draws in; the heading and its line; the wave badge;
+     tile, whose check draws in; the heading and its line; the wave line;
      the referral card, whose meter fills from 0 as it rises. Only the tile
      fades in. Every piece of text and every control only rises (shift), so
      it is at full opacity and readable from first paint, and the meter's
-     text is its exact figure throughout. */
+     text is its exact figure throughout. Nothing reveals on scroll (E11.9
+     design rule 5): the survey and the status card are at rest from first
+     paint. */
   @media (prefers-reduced-motion: no-preference) {
     :global(.verification-check path) {
       stroke-dasharray: 1;
@@ -1705,9 +1689,12 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       padding-block-start: var(--space-6);
     }
 
+    .verification-task {
+      gap: var(--space-3);
+    }
+
     .verification-task :global(.verification-task__card) {
       padding: var(--space-5);
-      max-inline-size: calc(var(--space-10) * 8);
     }
 
     .verification-task__actions {
@@ -1728,18 +1715,8 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       padding: var(--space-4);
     }
 
-    .verification-hero__head {
-      grid-template-columns: auto minmax(0, 1fr);
-      column-gap: var(--space-3);
-    }
-
-    .verification-hero__head .verification-tile {
-      grid-row: span 3;
-      margin-block-end: var(--space-0);
-    }
-
-    .verification-hero__head h1 {
-      padding-block-start: var(--space-0-5);
+    .verification-referral-panel {
+      padding: var(--space-4);
     }
 
     .verification-ref-row {
@@ -1766,6 +1743,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
     .verification-segment {
       min-block-size: calc(var(--space-4) + var(--space-0-5));
+      padding-inline: var(--space-2);
     }
 
     .verification-survey-actions {
@@ -1789,61 +1767,111 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     }
   }
 
+  /* The split (design rule 2): text in columns 1–6, its picture from the
+     split line at column 7, top-aligned, on the 12-column grid with 24px
+     gutters. */
   @media (min-width: 64rem) {
     :global(.verification-container) {
       padding-block-start: var(--space-8);
     }
 
-    .verification-task {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--grid-gap-wide);
-    }
-
-    .verification-task :global(.verification-task__card) {
-      grid-column: 1 / span 7;
-      max-inline-size: none;
-    }
-
+    .verification-task,
     .verification-success {
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: var(--grid-gap-wide);
+    }
+
+    .verification-task {
+      row-gap: var(--space-0);
+    }
+
+    .verification-task > :global(*) {
+      grid-row: 1;
+    }
+
+    .verification-task
+      > .verification-confirm
+      :global(.verification-task__card),
+    .verification-task > :global(.verification-task__card) {
+      grid-column: 1 / span 6;
+    }
+
+    .verification-task > .verification-picture {
+      grid-column: 7 / span 6;
+      min-block-size: 100%;
+    }
+
+    /* Two split rows. The first is the verified text beside its picture,
+       the referral card on its panel; the second is the survey beside the
+       status card, under the taller of the two above. With referrals paused
+       the survey is the picture and the status card follows the text; with
+       the survey off or answered the status card follows the text; with
+       neither, the status card stands beside the text. */
+    .verification-success {
       row-gap: var(--space-3);
-      align-items: stretch;
+      align-items: start;
     }
 
     .verification-success > :global(*) {
-      grid-column: 1 / -1;
+      grid-column: 1 / span 6;
+      grid-row: 2;
     }
 
-    .verification-success > :global(.verification-main) {
-      grid-column: 1 / span 7;
-    }
-
-    .verification-success > :global(.verification-side),
-    .verification-success > :global(.verification-status) {
-      grid-column: 8 / span 5;
-    }
-
-    .verification-success > :global(.verification-status) {
+    .verification-success > .verification-hero {
       grid-row: 1;
-      flex-direction: column;
-      align-items: stretch;
     }
 
+    .verification-success > .verification-referral-panel,
+    .verification-success:not(.verification-success--referral)
+      > :global(.verification-survey-card),
+    .verification-success:not(.verification-success--referral):not(
+        .verification-success--survey
+      )
+      > :global(.verification-status) {
+      grid-column: 7 / span 6;
+      grid-row: 1;
+    }
+
+    /* The second row is one height: the status card takes the survey's,
+       with its button at the foot. */
     .verification-success--referral.verification-success--survey
-      > :global(:is(.verification-referral, .verification-survey-card)) {
-      align-self: start;
+      > :global(.verification-status) {
+      grid-column: 7 / span 6;
+      align-self: stretch;
+      justify-content: space-between;
     }
 
-    :global(.verification-side) .verification-segments {
+    /* The half column is narrowest at 1024px: the segments take two rows,
+       and a long label wraps rather than overflowing. */
+    .verification-segments {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
-    /* The side column is narrowest at 1024px, which the canvas does not
-       draw: a long segment label wraps there rather than overflowing. */
-    :global(.verification-side) .verification-segment {
+    .verification-segment {
       white-space: normal;
+    }
+
+    :global(.verification-status) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+
+  /* From 80rem the half column holds the four segments in one row, and the
+     referral panel takes its full 48px inset. */
+  @media (min-width: 80rem) {
+    .verification-referral-panel {
+      padding: var(--space-6);
+    }
+
+    .verification-segments {
+      display: inline-grid;
+      grid-template-columns: repeat(4, auto);
+    }
+
+    .verification-segment {
+      white-space: nowrap;
     }
   }
 </style>

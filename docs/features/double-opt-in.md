@@ -32,7 +32,7 @@ Verification rate by cohort and source, time-to-verify distribution, reminder at
 ## E11.5-07 verification page
 The inert GET presents one confirmation card. Token-authenticated POST still
 commits verification once, and a replay renders the same success state. The
-success page shows the assigned access wave, the shared referral status and
+success page shows wave 1 in words (see below), the shared referral status and
 configured tier ladder when referrals are enabled, the v2 survey when enabled,
 and the bearer status link. Invalid and
 expired tokens retain one generic message and the Turnstile-protected
@@ -61,3 +61,21 @@ The page follows the final-design canvas (`docs/brand/page-design.md`,
   returns after `--copy-confirm-hold` (2s). The live region still announces
   the result. A failed copy selects the link and shows "Select and copy the
   link instead."
+
+## E11.9-12 redesign
+The page follows the redesign (`docs/brand/page-design.md`, "Verification and
+the success page (E11.9-12)"). Two behaviours change by founder decision
+(D-109, 2026-12-01):
+
+- **Wave 1 in words, not an access-wave badge.** The success page states
+  `earlyAccess(status).line` from the ladder presentation, the line `/me`
+  shows: in wave 1 and why, or how many more confirmed referrals qualify the
+  member. It names no wave other than 1. The four-bar "Access wave N" badge is
+  removed.
+- **With referrals paused, only a member already in wave 1 sees the line.**
+  A member not yet in wave 1 gets no wave line and no "qualify for wave 1"
+  text while `referral.enabled` is off, because the page offers no referral
+  link and new referrals do not count. The heading, the line under it and the
+  status link still render.
+
+The survey and status cards no longer reveal on scroll.
