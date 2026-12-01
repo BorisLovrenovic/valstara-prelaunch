@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
@@ -15,7 +14,8 @@ import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
 import { verificationCopy } from '../src/copy/verification.ts';
 import { surveyCopy } from '../src/copy/survey.ts';
 import { resendVerificationCopy } from '../src/copy/resend-verification.ts';
-import { accessWindows } from '../src/server/referral/config.ts';
+import { accessWindowBands } from '../src/server/referral/config.ts';
+import { earlyAccess } from '../src/server/referral/ladder-presentation.ts';
 import { verificationReferralFigures } from '../src/server/referral/verification-presentation.ts';
 import { deriveEmailToken } from '../src/server/verification/token-derivation.ts';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
@@ -28,20 +28,15 @@ import {
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded, focusMotionIssues } from './helpers/motion.mjs';
 import {
-  buildSelectors,
-  measureVerify,
-} from './fixtures/final-ui/verify-measure.mjs';
-import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
 
-// E11.5-07 built /verify; E11.5-11q restyles every state to the final-design
-// canvas (Verify.dc.html, as Verify1440, Verify768 and Verify390 place it)
-// and adds its motion. Every box is compared with the canvas's own, measured
-// from the pinned snapshot by test/fixtures/final-ui/measure-verify-geometry.mjs
-// on the self-hosted fonts, at rest (a reduced-motion context, design rule
-// 12), with a 1px tolerance, in both themes.
+// E11.5-07 built /verify; E11.5-11q added its motion and states; E11.9-12
+// restyles every state to the redesign (design rules 2 to 5). Named rewrite:
+// the canvas geometry (verify-geometry.json and its measurers) is replaced by
+// the redesign's own grid, measured on the live page at rest (a reduced-motion
+// context) with a 1px tolerance, in both themes. Behaviour assertions stay.
 
 const execFileAsync = promisify(execFile);
 const databaseUrl =
@@ -52,24 +47,9 @@ const appPassword =
 const playwrightImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 const browserContainer = `valstara-verify-final-playwright-${process.pid}`;
-const canvas = JSON.parse(
-  await readFile(
-    new URL('./fixtures/final-ui/verify-geometry.json', import.meta.url),
-    'utf8',
-  ),
-);
-const verifyWidths = [1440, 768, 390];
+// The redesign's widths: the split from 1024px, the stack below it.
+const verifyWidths = [1440, 1024, 768, 390];
 const tolerance = 1;
-// The board's compact Turnstile slot (valstara.css .turnstile--compact,
-// 8.75rem) and the form's 24px gap above it. The built widget renders only
-// when the check needs interaction (data-appearance="interaction-only", as
-// the signup form's does), so the slot is empty and takes no room
-// (founder decision 2026-11-11, E11.5-11q decision 4).
-const turnstileSlot = 140 + 24;
-// The component library's Field puts its control 8px under the label
-// (E11.5-11j). On the board, .input's own `margin: 0` cancels the
-// .field__control margin that draws that gap, so its field sits 8px higher.
-const fieldGap = 8;
 
 let fixture;
 let app;
@@ -101,7 +81,7 @@ async function createFixture() {
     },
   );
   const subscribers = {};
-  for (const label of ['main', 'figures', 'saved']) {
+  for (const label of ['main', 'figures', 'saved', 'notYet']) {
     const subscriberId = randomUUID();
     const tokenId = randomUUID();
     const token = deriveEmailToken(tokenId, process.env.EMAIL_TOKEN_SECRET);
@@ -119,6 +99,15 @@ async function createFixture() {
     appUrl: appUrl.toString(),
     database,
     subscribers,
+    // Verified members up to the first-members limit, so the next member to
+    // verify is placed after it by the real verification order (the order
+    // window is write-once and assigned by verification itself).
+    async seedVerifiedMembersUpTo(limit) {
+      await database.query(
+        "INSERT INTO subscriber (id,email,email_normalised,email_domain,status,verified_at) SELECT gen_random_uuid(), 'verify-final-seed-' || n || '@example.test', 'verify-final-seed-' || n || '@example.test', 'example.test', 'verified', now() FROM generate_series(1, $1::integer - (SELECT count(*)::integer FROM subscriber WHERE status = 'verified')) n",
+        [limit],
+      );
+    },
     async setFlag(key, enabled) {
       await database.query(
         "INSERT INTO campaign_flag (key,enabled,updated_by) VALUES ($1,$2,'e11-5-11q-test') ON CONFLICT (key) DO UPDATE SET enabled=EXCLUDED.enabled",
@@ -439,176 +428,213 @@ const stateOptions = {
   'invalid-nojs': { state: 'invalid', javaScriptEnabled: false },
 };
 
-// E11.8-05 decision 6: the referral card's timing sentence, the paragraph
-// after the well, has no canvas box, so this suite measures it beside the
-// shared measurer, relative to its card as every referral box is.
-const timingSelector = '[data-referral-card] .verification-well + p';
-
-async function measure(page) {
-  const result = await page.evaluate(measureVerify, buildSelectors);
-  if (result.referral)
-    result.referral.timing = await page.evaluate((selector) => {
-      const element = globalThis.document.querySelector(selector);
-      if (element === null || element.getClientRects().length === 0)
-        return null;
-      const card = element.closest('[data-referral-card]');
-      const from = card.getBoundingClientRect();
+// The page's layout, read at the top of the page: the shell's and the page's
+// containers, the content's distance below the header, each top-level block
+// of the state (the task card and its picture, or the verified text, the
+// referral panel, the survey and the status card), the referral card's inset
+// on its panel, the headings' type and the wave line's box.
+function measureLayout(page) {
+  return page.evaluate(() => {
+    const { document, getComputedStyle } = globalThis;
+    globalThis.scrollTo({ top: 0, behavior: 'instant' });
+    const box = (element) => {
       const rect = element.getBoundingClientRect();
+      return {
+        x: rect.left,
+        y: rect.top,
+        w: rect.width,
+        h: rect.height,
+        right: rect.right,
+        bottom: rect.bottom,
+      };
+    };
+    const names = [
+      ['.verification-task__card', 'task'],
+      ['.verification-picture', 'picture'],
+      ['.verification-hero', 'hero'],
+      ['.verification-referral-panel', 'referral'],
+      ['.verification-survey-card', 'survey'],
+      ['.verification-status', 'status'],
+    ];
+    const grid = document.querySelector(
+      '.verification-success, .verification-task',
+    );
+    const blocks = [...grid.children]
+      .map((child) =>
+        child.matches('form')
+          ? child.querySelector('.verification-task__card')
+          : child,
+      )
+      .filter((element) => element.getClientRects().length > 0)
+      .map((element) => ({
+        name:
+          names.find(([selector]) => element.matches(selector))?.[1] ??
+          String(element.className),
+        ...box(element),
+      }));
+    const probe = document.createElement('div');
+    probe.style.fontSize = 'var(--text-display-2)';
+    document.body.append(probe);
+    const display = getComputedStyle(probe).fontSize;
+    probe.remove();
+    const panel = document.querySelector('.verification-referral-panel');
+    const card = panel?.querySelector('[data-referral-card]') ?? null;
+    const wave = document.querySelector('[data-access-wave]');
+    const hero = document.querySelector('.verification-hero');
+    const inset = () => {
+      const outer = box(panel);
+      const inner = box(card);
       return [
-        rect.left - from.left,
-        rect.top - from.top,
-        rect.width,
-        rect.height,
-      ].map((value) => Math.round(value * 100) / 100);
-    }, timingSelector);
-  return result;
+        inner.x - outer.x,
+        inner.y - outer.y,
+        outer.right - inner.right,
+        outer.bottom - inner.bottom,
+      ];
+    };
+    return {
+      viewport: document.documentElement.clientWidth,
+      header: box(document.querySelector('.site-header')),
+      shell: box(
+        document.querySelector('.site-header [data-design-container]'),
+      ),
+      container: box(document.querySelector('.verification-container')),
+      grid: box(grid),
+      blocks,
+      display,
+      headings: [...grid.querySelectorAll('h1')].map((heading) => ({
+        size: getComputedStyle(heading).fontSize,
+        align: getComputedStyle(heading).textAlign,
+      })),
+      inset: card === null ? null : inset(),
+      wave:
+        wave === null
+          ? null
+          : {
+              ...box(wave),
+              tag: wave.tagName.toLowerCase(),
+              children: wave.children.length,
+              inHero: hero?.contains(wave) ?? false,
+              heroRight: hero === null ? null : box(hero).right,
+            },
+    };
+  });
 }
 
-// Compares a measured structure with the canvas's, box by box, collecting
-// every difference.
-function canvasIssues(actual, expected, label, issues = []) {
-  if (expected === null || actual === null || actual === undefined) {
-    if ((actual ?? null) !== expected)
-      issues.push(`${label} presence: ${JSON.stringify(actual)}`);
-    return issues;
-  }
-  if (typeof expected === 'number') {
+// Where the redesign puts each block (design rule 2): one 1280px container
+// with 24px gutters on the shell's edges; from 1024px the 12-column split,
+// text in columns 1–6 and the picture from column 7, top-aligned, each column
+// stacking with the 24px row gap; below 1024px one column in reading order,
+// 16px apart (24px from 768px). Returns every difference found.
+function layoutIssues(layout, label) {
+  const issues = [];
+  const near = (actual, expected, what) => {
     if (Math.abs(actual - expected) > tolerance)
-      issues.push(`${label}: ${actual} is not ${expected}`);
-    return issues;
-  }
-  if (Array.isArray(expected) && typeof expected[0] === 'number') {
-    ['x', 'y', 'w', 'h'].forEach((axis, index) => {
-      if (Math.abs(actual[index] - expected[index]) > tolerance)
-        issues.push(
-          `${label} ${axis}: ${Math.round(actual[index] * 100) / 100} is not ${expected[index]}`,
-        );
-    });
-    return issues;
-  }
-  if (Array.isArray(expected)) {
-    if (actual.length !== expected.length)
-      issues.push(`${label} count: ${actual.length} is not ${expected.length}`);
-    else
-      expected.forEach((item, index) =>
-        canvasIssues(actual[index], item, `${label} ${index + 1}`, issues),
+      issues.push(
+        `${label} ${what}: ${Math.round(actual * 100) / 100} is not ${Math.round(expected * 100) / 100}`,
       );
-    return issues;
+  };
+  const width = layout.viewport;
+  const gutter = 24;
+  const containerWidth = Math.min(width - 2 * gutter, 1280);
+  const left = (width - containerWidth) / 2;
+  near(layout.container.x, left, 'container left');
+  near(layout.container.w, containerWidth, 'container width');
+  near(layout.container.x, layout.shell.x, 'container on the shell left');
+  near(
+    layout.container.right,
+    layout.shell.right,
+    'container on the shell right',
+  );
+  near(
+    layout.grid.y - layout.header.bottom,
+    width >= 1024 ? 64 : width >= 768 ? 48 : 32,
+    'content below the header',
+  );
+  for (const heading of layout.headings) {
+    if (heading.size !== layout.display)
+      issues.push(`${label} heading size ${heading.size} is not Display 2`);
+    if (!['start', 'left'].includes(heading.align))
+      issues.push(`${label} heading is aligned ${heading.align}`);
   }
-  for (const [key, value] of Object.entries(expected))
-    canvasIssues(actual[key], value, `${label} ${key}`, issues);
+  const known = ['task', 'picture', 'hero', 'referral', 'survey', 'status'];
+  const unknown = layout.blocks.filter(({ name }) => !known.includes(name));
+  if (unknown.length > 0)
+    issues.push(
+      `${label} unknown blocks ${unknown.map(({ name }) => name).join(' ')}`,
+    );
+  const byName = Object.fromEntries(
+    layout.blocks.map((block) => [block.name, block]),
+  );
+  if (width >= 1024) {
+    const column = (containerWidth - 11 * gutter) / 12;
+    const half = 6 * column + 5 * gutter;
+    const split = left + half + gutter;
+    const rowGap = 24;
+    const place = (name, side, top) => {
+      const block = byName[name];
+      if (block === undefined) return;
+      near(block.x, side === 'left' ? left : split, `${name} left`);
+      near(block.w, half, `${name} width`);
+      near(block.y, top, `${name} top`);
+    };
+    const top = layout.grid.y;
+    if (byName.task) {
+      place('task', 'left', top);
+      place('picture', 'right', top);
+      if (byName.picture === undefined) issues.push(`${label} no picture`);
+      else near(byName.picture.h, byName.task.h, 'picture height');
+    } else {
+      const { hero, referral, survey, status } = byName;
+      place('hero', 'left', top);
+      place('referral', 'right', top);
+      if (survey)
+        place(
+          'survey',
+          referral ? 'left' : 'right',
+          referral ? hero.bottom + rowGap : top,
+        );
+      if (status)
+        place(
+          'status',
+          referral && survey ? 'right' : 'left',
+          referral && survey ? referral.bottom + rowGap : hero.bottom + rowGap,
+        );
+    }
+  } else {
+    const gap = width >= 768 ? 24 : 16;
+    let previous = null;
+    for (const block of layout.blocks) {
+      near(block.x, left, `${block.name} left`);
+      near(block.w, containerWidth, `${block.name} width`);
+      near(
+        block.y,
+        previous === null ? layout.grid.y : previous.bottom + gap,
+        `${block.name} top`,
+      );
+      previous = block;
+    }
+  }
+  if (layout.inset !== null) {
+    const inset = width >= 1280 ? 48 : width >= 768 ? 32 : 16;
+    layout.inset.forEach((value, index) =>
+      near(value, inset, `referral card inset ${index + 1}`),
+    );
+  }
+  if (layout.wave !== null) {
+    if (layout.wave.tag === 'p' || layout.wave.children !== 0)
+      issues.push(`${label} wave line is not one text element`);
+    if (!layout.wave.inHero) issues.push(`${label} wave line outside the text`);
+    if (layout.wave.right > layout.wave.heroRight + tolerance)
+      issues.push(`${label} wave line overflows the text column`);
+  }
   return issues;
 }
 
-// The canvas's boxes for a state, with the build's deliberate differences
-// applied. Each is checked on its own by the assertions that follow, so no
-// box is left unmeasured.
-function canvasFor(width, state, actual) {
-  const expected = globalThis.structuredClone(canvas.widths[width][state]);
-  if (expected.task?.input) {
-    for (const key of ['input', 'button']) expected.task[key][1] += fieldGap;
-    expected.task.card[3] += fieldGap;
-    expected.grid[3] += fieldGap;
-  }
-  if (state === 'invalid') {
-    expected.task.card[3] -= turnstileSlot;
-    expected.grid[3] -= turnstileSlot;
-  }
-  if (expected.referral) {
-    // Founder decision 2026-11-10: Copy link's label cross-fades to "Link
-    // copied." in place, so the button is as wide as its wider face (equal at
-    // full width, below 48rem) and the link box gives up that width. Its
-    // right edge, height and row are the canvas's.
-    const copy = expected.referral.copy;
-    const built = actual.referral.copy;
-    const grown = built[2] - copy[2];
-    assert.ok(grown >= 0, `${width} ${state}: Copy link is narrower`);
-    // Up to 20px wider than the board's (docs/brand/page-design.md), within
-    // the suite's 1px tolerance.
-    assert.ok(
-      grown <= 20 + tolerance,
-      `${width} ${state}: Copy link is ${grown}px wider than the board's`,
-    );
-    if (width < 768) assert.equal(grown, 0);
-    expected.referral.copy = [copy[0] - grown, copy[1], built[2], copy[3]];
-    expected.referral.linkbox[2] -= grown;
-    // E11.7-04: the canvas draws the retired tier ("0 of 3 to Tier 1", two
-    // pills for a wave upgrade and the 15% discount, and the one-line 90-day
-    // held note). The build states the coupon ladder in their place, so these
-    // text boxes take their own text's size while keeping the canvas's
-    // anchors: the meter value stays right-aligned at the canvas's right
-    // edge, each pill keeps the first pill's row and height, and the held
-    // note keeps its left edge and width. Whatever the new words add or
-    // remove moves the boxes below them, inside and after the card, by
-    // exactly that much; every other box is still the canvas's.
-    const ref = expected.referral;
-    const rendered = actual.referral;
-    const sections = () =>
-      [
-        expected.hero?.card,
-        ref.card,
-        expected.survey?.card,
-        expected.status?.card,
-      ].filter(Boolean);
-    const contentBottom = (boxes) =>
-      Math.max(...boxes.map(([, y, , h]) => y + h));
-    const oldBottom = contentBottom(sections());
-    const cardBottom = ref.card[1] + ref.card[3];
-    const meterGrow = rendered.meterValue[3] - ref.meterValue[3];
-    ref.meterValue = [
-      ref.meterValue[0] + ref.meterValue[2] - rendered.meterValue[2],
-      ref.meterValue[1],
-      rendered.meterValue[2],
-      rendered.meterValue[3],
-    ];
-    ref.track[1] += meterGrow;
-    for (const segment of ref.segments) segment[1] += meterGrow;
-    ref.unlocksLabel[1] += meterGrow;
-    const [first] = ref.pills;
-    const extent = (pills) =>
-      Math.max(...pills.map(([, y, , h]) => y + h)) -
-      Math.min(...pills.map(([, y]) => y));
-    const pillsGrow = extent(rendered.pills) - extent(ref.pills);
-    ref.pills = rendered.pills.map((pill, index) => [
-      index === 0 ? first[0] : pill[0],
-      first[1] + meterGrow,
-      pill[2],
-      first[3],
-    ]);
-    ref.well[3] += meterGrow + pillsGrow;
-    ref.held[1] += meterGrow + pillsGrow;
-    // E11.8-05 decision 6: the timing sentence has no canvas box. It sits on
-    // the well's bottom with the held note's left edge and width, at its own
-    // rendered height, and the held note keeps the canvas's gap below it, so
-    // every box below moves by exactly the sentence's height.
-    ref.timing = [
-      ref.held[0],
-      ref.well[1] + ref.well[3],
-      ref.held[2],
-      rendered.timing[3],
-    ];
-    const timingGrow = rendered.timing[3];
-    ref.held[1] += timingGrow;
-    const heldGrow = rendered.held[3] - ref.held[3];
-    ref.held[3] = rendered.held[3];
-    const grow = meterGrow + pillsGrow + timingGrow + heldGrow;
-    ref.card[3] += grow;
-    for (const section of [expected.survey, expected.status])
-      if (section?.card && section.card[1] >= cardBottom)
-        section.card[1] += grow;
-    expected.grid[3] += contentBottom(sections()) - oldBottom;
-  }
-  return expected;
-}
-
-test('every /verify state matches the canvas at 1440, 768 and 390, in both themes, at rest', async () => {
+test('every /verify state follows the redesign grid at 1440, 1024, 768 and 390, in both themes, at rest', async () => {
   const issues = [];
   for (const width of verifyWidths)
     for (const theme of designThemes)
       for (const [state, options] of Object.entries(stateOptions)) {
-        // The board draws Share link below 1024px, where navigator.share
-        // usually exists, and not from 1024px (E11.5-07: it renders wherever
-        // navigator.share exists, which the share test covers).
         const { context, page } = await openVerify({
           ...options,
           width,
@@ -617,58 +643,22 @@ test('every /verify state matches the canvas at 1440, 768 and 390, in both theme
         });
         try {
           await enterState(page, state);
-          const actual = await measure(page);
-          if (state === 'copied-saved') {
-            // Founder decision 2026-11-10: "Link copied." is the button's
-            // label, and the live region that announces it is not shown, so
-            // the referral card keeps its resting layout (the canvas's
-            // success frame). The survey card is the board's saved state.
-            const success = canvasFor(width, 'success', actual);
-            const saved = canvas.widths[width]['copied-saved'];
-            canvasIssues(
-              actual.referral,
-              success.referral,
-              `${width} ${theme} ${state} referral`,
-              issues,
-            );
-            const { card, ...inside } = saved.survey;
-            canvasIssues(
-              actual.survey,
-              inside,
-              `${width} ${theme} ${state} survey`,
-              issues,
-            );
-            canvasIssues(
-              [0, 0, actual.survey.card[2], actual.survey.card[3]],
-              [0, 0, card[2], card[3]],
-              `${width} ${theme} ${state} survey card size`,
-              issues,
-            );
-            assert.equal(actual.referral.copyStatus, null);
-          } else if (state === 'survey-errors') {
-            // The board draws the invalid-option message and the server
-            // error notice at once; the page shows one result at a time,
-            // each read below. Here: the selected chips and segment.
-            const drawn = canvas.widths[width][state].survey;
-            for (const key of [
-              'title',
-              'legends',
-              'chips',
-              'segmented',
-              'segments',
-            ])
-              canvasIssues(
-                actual.survey[key],
-                drawn[key],
-                `${width} ${theme} ${state} survey ${key}`,
-                issues,
-              );
-          } else
-            canvasIssues(
-              actual,
-              canvasFor(width, state, actual),
+          issues.push(
+            ...layoutIssues(
+              await measureLayout(page),
               `${width} ${theme} ${state}`,
-              issues,
+            ),
+          );
+          if (state === 'copied-saved')
+            // Founder decision 2026-11-10: "Link copied." is the button's
+            // label, and the live region that announces it is not shown.
+            assert.equal(
+              await page
+                .locator('[data-copy-result]')
+                .evaluate(
+                  (element) => globalThis.getComputedStyle(element).clipPath,
+                ),
+              'inset(50%)',
             );
         } finally {
           await context.close();
@@ -677,55 +667,60 @@ test('every /verify state matches the canvas at 1440, 768 and 390, in both theme
   assert.deepEqual(issues, []);
 });
 
-test('the survey result: an invalid option sits under its question, a server error above the actions, as drawn', async () => {
+// The survey's result and the boxes around it, relative to the form.
+function measureSurveyResult(page) {
+  return page.evaluate(() => {
+    const { document } = globalThis;
+    const box = (selector) => {
+      const rect = document.querySelector(selector).getBoundingClientRect();
+      return { x: rect.left, y: rect.top, w: rect.width, bottom: rect.bottom };
+    };
+    return {
+      fields: box('.verification-survey__fields'),
+      segmented: box('.verification-segments'),
+      result: box('[data-survey-result]'),
+      actions: box('.verification-survey-actions .button'),
+    };
+  });
+}
+
+test('the survey result: an invalid option sits under its question, a server error above the actions, in the redesign', async () => {
   const issues = [];
+  const near = (actual, expected, what) => {
+    if (Math.abs(actual - expected) > tolerance)
+      issues.push(`${what}: ${actual} is not ${expected}`);
+  };
   for (const width of verifyWidths)
     for (const theme of designThemes) {
-      const drawn = canvas.widths[width]['survey-errors'].survey;
       for (const [response, check] of [
         [
           invalidResponse,
           (survey) => {
-            canvasIssues(
-              survey.fieldError,
-              drawn.fieldError,
-              `${width} ${theme} invalid option`,
-              issues,
-            );
-            // The actions follow the message, 32px below it.
-            canvasIssues(
-              survey.actions[0][1] -
-                (survey.fieldError[1] + survey.fieldError[3]),
-              drawn.result[1] -
-                (drawn.fieldError[1] + drawn.fieldError[3]) +
-                32 -
-                24,
-              `${width} ${theme} actions under the invalid option`,
-              issues,
+            // The field-error line, 8px under its question, then the actions
+            // 32px under it.
+            const label = `${width} ${theme} invalid option`;
+            near(survey.result.y - survey.segmented.bottom, 8, `${label} gap`);
+            near(survey.result.x, survey.fields.x, `${label} left`);
+            near(
+              survey.actions.y - survey.result.bottom,
+              32,
+              `${label} actions`,
             );
           },
         ],
         [
           unavailableResponse,
           (survey) => {
-            // The notice is 24px under the segments and 32px above the
-            // actions, at the board's size.
-            canvasIssues(
-              [
-                survey.result[0],
-                survey.result[1] - (survey.segmented[1] + survey.segmented[3]),
-                survey.result[2],
-                survey.result[3],
-              ],
-              [drawn.result[0], 24, drawn.result[2], drawn.result[3]],
-              `${width} ${theme} server error`,
-              issues,
-            );
-            canvasIssues(
-              survey.actions[0][1] - (survey.result[1] + survey.result[3]),
-              drawn.actions[0][1] - (drawn.result[1] + drawn.result[3]),
-              `${width} ${theme} actions under the server error`,
-              issues,
+            // The notice is 24px under the questions, as wide as they are,
+            // and 32px above the actions.
+            const label = `${width} ${theme} server error`;
+            near(survey.result.y - survey.segmented.bottom, 24, `${label} gap`);
+            near(survey.result.x, survey.fields.x, `${label} left`);
+            near(survey.result.w, survey.fields.w, `${label} width`);
+            near(
+              survey.actions.y - survey.result.bottom,
+              32,
+              `${label} actions`,
             );
           },
         ],
@@ -742,8 +737,7 @@ test('the survey result: an invalid option sits under its question, a server err
             .locator('[data-survey-form] button[type="submit"]')
             .click();
           await page.getByText(response.body.error.message).waitFor();
-          const actual = await measure(page);
-          check(actual.survey);
+          check(await measureSurveyResult(page));
           // The questions stay, with the answers given.
           assert.equal(
             await page.locator('input[value="ai"]').isChecked(),
@@ -771,7 +765,7 @@ test('the survey result: an invalid option sits under its question, a server err
   assert.deepEqual(issues, []);
 });
 
-test('the flag-off matrix: referral off has no referral card or meter, survey off no survey, both off neither, each as drawn', async () => {
+test('the flag-off matrix: referral off has no referral card or meter, survey off no survey, both off neither, each on the redesign grid', async () => {
   const issues = [];
   try {
     for (const [state, referral, survey] of [
@@ -810,12 +804,11 @@ test('the flag-off matrix: referral off has no referral card or meter, survey of
             share: width < 1024,
           });
           try {
-            const actual = await measure(page);
-            canvasIssues(
-              actual,
-              canvasFor(width, state, actual),
-              `${width} ${theme} ${state}`,
-              issues,
+            issues.push(
+              ...layoutIssues(
+                await measureLayout(page),
+                `${width} ${theme} ${state}`,
+              ),
             );
           } finally {
             await context.close();
@@ -845,9 +838,10 @@ function shownFigures(page) {
         '.verification-meter__segment.is-filled',
       ).length,
       wave: document.querySelector('[data-access-wave]').textContent.trim(),
-      bars: document.querySelectorAll('.verification-wave__bars i').length,
-      barsOn: document.querySelectorAll('.verification-wave__bars i.is-on')
-        .length,
+      // Named rewrite (D-109): no bars render, in or beside the wave line.
+      bars: document.querySelectorAll(
+        '[data-access-wave] *, .verification-wave__bars',
+      ).length,
       unlocks: document
         .querySelector('.verification-unlocks .verification-label')
         .textContent.trim(),
@@ -859,19 +853,25 @@ function shownFigures(page) {
 }
 
 // What the page must show for a status, from the shared presentation and
-// the configured ladder. Every fixture verifies among the first 1,000, so it
-// is in wave 1 by verification order and the next step promises only a
-// coupon.
-function expectedFigures(confirmedReferrals, accessWindow) {
-  const figures = verificationReferralFigures({
+// the configured ladder. A fixture that verifies among the first 1,000 is in
+// wave 1 by verification order, so its next step promises only a coupon; the
+// not-yet member verifies after them (order window 'wave-2'), so its next
+// step also brings early access.
+function expectedFigures(
+  confirmedReferrals,
+  accessWindow,
+  verificationOrderWindow = 'wave-1',
+) {
+  const status = {
     accessWindow,
     confirmedReferrals,
     giveawayEntries: 0,
     ownRank: null,
     referralLink: 'https://valstara.com/?ref=X',
     subscriberStatus: 'verified',
-    verificationOrderWindow: 'wave-1',
-  });
+    verificationOrderWindow,
+  };
+  const figures = verificationReferralFigures(status);
   const { line, meter } = figures.ladder;
   return {
     meter: line,
@@ -879,12 +879,23 @@ function expectedFigures(confirmedReferrals, accessWindow) {
     max: String(meter.span),
     segments: meter.span,
     filled: meter.progress,
-    wave: verificationCopy.referral.wave(accessWindow),
-    bars: accessWindows.length,
-    barsOn: accessWindows.indexOf(accessWindow) + 1,
+    // Named rewrite (founder-authorised 2026-12-01, D-109): wave 1 in words,
+    // the early-access line /me shows, and no bars.
+    wave: earlyAccess(status).line,
+    bars: 0,
     unlocks: referralLadderCopy.nextAt(meter.target),
     pills: [
-      referralLadderCopy.coupon(meter.coupon.number, meter.coupon.percent),
+      ...(meter.earlyAccessTiming === null
+        ? []
+        : [referralLadderCopy.earlyAccessPill]),
+      ...(meter.coupon === null
+        ? []
+        : [
+            referralLadderCopy.coupon(
+              meter.coupon.number,
+              meter.coupon.percent,
+            ),
+          ]),
     ],
   };
 }
@@ -912,6 +923,31 @@ test('every figure comes from ReferralService.status and the ladder: count, next
     } finally {
       await context.close();
     }
+  }
+  // Named rewrite (D-109): a member who verifies after the first members
+  // (order window 'wave-2') with fewer confirmed referrals than wave 1's
+  // threshold is told what still qualifies them, and the meter's next step
+  // brings early access.
+  const notYet = fixture.subscribers.notYet;
+  const [firstMembers] = accessWindowBands;
+  await fixture.seedVerifiedMembersUpTo(firstMembers.maximumVerificationOrder);
+  await successHtml(notYet.token);
+  const { rows } = await fixture.database.query(
+    'SELECT verification_order_window FROM subscriber WHERE id=$1',
+    [notYet.subscriberId],
+  );
+  assert.equal(rows[0].verification_order_window, 'wave-2');
+  await fixture.database.query(
+    "UPDATE subscriber SET confirmed_referrals=1, access_window='wave-2' WHERE id=$1",
+    [notYet.subscriberId],
+  );
+  const { context, page } = await openVerify({ token: notYet.token });
+  try {
+    const shown = await shownFigures(page);
+    assert.deepEqual(shown, expectedFigures(1, 'wave-2', 'wave-2'));
+    assert.match(shown.wave, /qualify for wave 1/u);
+  } finally {
+    await context.close();
   }
 });
 
@@ -1658,6 +1694,7 @@ test('the success entrance: tile and check, heading and line, wave badge, then t
           status: document
             .querySelector('.verification-status')
             .hasAttribute('data-reveal'),
+          reveals: document.querySelectorAll('[data-reveal]').length,
         };
       });
       assert.deepEqual(
@@ -1697,15 +1734,22 @@ test('the success entrance: tile and check, heading and line, wave badge, then t
       assert.ok(entrance.check.end <= 600);
       // The meter fills with the referral card, by 580ms.
       assert.ok(entrance.fillEnds.every((end) => end === 580));
-      assert.equal(entrance.survey, true);
-      assert.equal(entrance.status, true);
+      // Named rewrite (founder-authorised 2026-12-01, D-109): design rule 5
+      // removes the scroll reveals, so neither card carries data-reveal and
+      // the page renders none.
+      assert.equal(entrance.survey, false);
+      assert.equal(entrance.status, false);
+      assert.equal(entrance.reveals, 0);
     } finally {
       await context.close();
     }
   }
 });
 
-test('the survey and status card reveal on scroll and are at rest by 70% of the viewport height and at the page end, at every design width', async () => {
+// Named rewrite (founder-authorised 2026-12-01, D-109): the cards no longer
+// reveal on scroll (design rule 5), so each is selected by name, must exist
+// without data-reveal, and is checked at rest at both points.
+test('the survey and status cards are at rest at 70% of the viewport height and at the page end, with no data-reveal, at every design width', async () => {
   for (const width of designWidths) {
     for (const theme of designThemes) {
       const { context, page } = await openVerify({
@@ -1719,17 +1763,28 @@ test('the survey and status card reveal on scroll and are at rest by 70% of the 
           const frame = () =>
             new Promise((resolve) => globalThis.requestAnimationFrame(resolve));
           const problems = [];
-          const atRest = (element, where) => {
+          const cards = [
+            '.verification-survey-card',
+            '.verification-status',
+          ].map((selector) => [selector, document.querySelector(selector)]);
+          const atRest = (selector, element, where) => {
             const style = getComputedStyle(element);
             if (
               style.opacity !== '1' ||
-              !['none', '0px', '0px 0px'].includes(style.translate)
+              !['none', '0px', '0px 0px'].includes(style.translate) ||
+              !['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(style.transform)
             )
               problems.push(
-                `${element.className} ${where}: ${style.opacity} ${style.translate}`,
+                `${selector} ${where}: ${style.opacity} ${style.translate} ${style.transform}`,
               );
           };
-          for (const element of document.querySelectorAll('[data-reveal]')) {
+          for (const [selector, element] of cards) {
+            if (element === null) {
+              problems.push(`${selector} is missing`);
+              continue;
+            }
+            if (element.hasAttribute('data-reveal'))
+              problems.push(`${selector} carries data-reveal`);
             const top =
               element.getBoundingClientRect().top + globalThis.scrollY;
             globalThis.scrollTo({
@@ -1738,7 +1793,7 @@ test('the survey and status card reveal on scroll and are at rest by 70% of the 
             });
             await frame();
             await frame();
-            atRest(element, 'at 70%');
+            atRest(selector, element, 'at 70%');
           }
           globalThis.scrollTo({
             top: document.documentElement.scrollHeight,
@@ -1746,8 +1801,8 @@ test('the survey and status card reveal on scroll and are at rest by 70% of the 
           });
           await frame();
           await frame();
-          for (const element of document.querySelectorAll('[data-reveal]'))
-            atRest(element, 'at the end');
+          for (const [selector, element] of cards)
+            if (element !== null) atRest(selector, element, 'at the end');
           return problems;
         });
         assert.deepEqual(issues, [], `${width} ${theme}`);
