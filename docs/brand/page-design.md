@@ -565,6 +565,12 @@ The landing hero at `#join` centres its text and form (decision 4) on the redesi
 
 **Taste report.** The landing hero is checked in context with the skill's commands above. The repository's choices win where they differ: the centred hero with its form (decision 4), the brand palette and type, and the form's existing controls in their order.
 
+### Seller statement (E11.9-07)
+
+The landing section at `#seller` follows Products. Its Display 1 heading, “Sold and guaranteed by us”, is the visual under the seller-only exception to design rule 3 (D-115). The compact heading measure follows the prototype’s three-line composition. The supporting paragraph sits beneath it on the same left edge, within the standard reading measure. The section uses the redesign container and is one screen tall from 64rem, with natural height and section padding below that width. `landingCopy.seller.supportingLine` is the sole D-116 exception to the ordinary 20-word landing supporting-line budget. The copy-budget test pins the approved wording at 27 words and exercises it with the exception removed.
+
+The server derives a fixed sequence of offsets and turns for the decorative letter spans. The H2 exposes the complete statement as one accessible name. From 48rem with motion allowed and view timelines supported, the letters move into position in reading order on the section’s own view timeline. Horizontal travel scales with the display size. Vertical travel uses the spacing scale to keep the letters clear of the supporting line. The section clips its overflow. By the time the section top reaches 20% of viewport height the entire heading is at rest. Below 48rem, under reduced motion, and without view-timeline support, the section renders in the finished state. The geometry and ten-position moment checks exercise both themes, including 767px and 768px. The accessibility-tree and axe checks cover the section in both themes.
+
 ### Verification and the success page (E11.9-12)
 
 `/verify` sits on the shell's 1280px container with 24px gutters and takes back the shell's main padding, so its content starts 32px below the header (48px from 768px, 64px from 1024px). From 1024px every state is the 12-column split: the text in columns 1–6, its picture from the split line at column 7, top-aligned, in rows 24px apart. Below 1024px the blocks stack in reading order, 16px apart (24px from 768px). Headings are Display 2, left-aligned, with a 4px foot for their tallest glyphs.

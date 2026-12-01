@@ -291,6 +291,9 @@ const motionTokens = {
   // tier's cover range.
   '--sequence-start': '10vh',
   '--sequence-end': '25vh',
+  // E11.9-07: the seller letters finish during their section's entry.
+  '--seller-stagger-range': '40svh',
+  '--seller-travel-range': '30svh',
   // E11.5-11q (founder decision 2026-11-10): Copy link's confirmation hold.
   '--copy-confirm-hold': '2s',
   // E11.5-11r (founder decision 2026-11-11): the leaderboard rows' step.

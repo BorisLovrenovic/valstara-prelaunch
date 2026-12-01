@@ -1,0 +1,110 @@
+---
+import Container from '../container.astro';
+import { landingCopy } from '../../copy/landing.ts';
+import { sellerLetters } from './seller-letters.ts';
+
+const { heading, supportingLine } = landingCopy.seller;
+const words = sellerLetters(heading);
+---
+
+<section id="seller" data-moment="letters-assemble">
+  <Container class="wrap">
+    <h2 class="seller__heading" aria-label={heading}>
+      <span aria-hidden="true"
+        >{
+          words.map((word, index) => (
+            <>
+              {index > 0 && ' '}
+              <span class="seller__word">
+                {word.map(({ glyph, order, x, y, turn }) => (
+                  <span
+                    class="mo-i"
+                    aria-hidden="true"
+                    style={`--seller-order: ${order}; --seller-x: ${x}; --seller-y: ${y}; --seller-turn: ${turn}deg`}
+                  >
+                    {glyph}
+                  </span>
+                ))}
+              </span>
+            </>
+          ))
+        }</span
+      >
+    </h2>
+    <p class="seller__line">{supportingLine}</p>
+  </Container>
+</section>
+
+<style>
+  #seller {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+
+    box-sizing: border-box;
+    min-block-size: var(--section-min);
+    padding-block: var(--section-gap);
+    overflow: clip;
+    color: var(--ink);
+  }
+
+  #seller .seller__heading {
+    --seller-descender-room: calc(var(--text-display-1) / 10);
+
+    max-inline-size: calc(var(--text-display-1) * 6);
+    margin: var(--space-0) var(--space-0) var(--space-3);
+    padding-block-end: var(--seller-descender-room);
+    font-size: var(--text-display-1);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-1);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .seller__word,
+  .mo-i {
+    display: inline-block;
+    /* Fit the font's descenders inside the word and letter boxes while
+       preserving the display line height and each letter's baseline. */
+    padding-block-end: var(--seller-descender-room);
+    margin-block-end: calc(-1 * var(--seller-descender-room));
+  }
+
+  #seller .seller__line {
+    max-inline-size: var(--measure);
+    margin: var(--space-0);
+    color: var(--ink-600);
+    font-size: var(--step-2);
+    line-height: var(--leading-2);
+  }
+
+  @supports (animation-timeline: view()) and (view-timeline-name: --seller-view)
+    and (animation-range: cover 0% cover 100%) {
+    @media (min-width: 48rem) and (prefers-reduced-motion: no-preference) {
+      #seller {
+        view-timeline-name: --seller-view;
+        view-timeline-inset: 0;
+      }
+
+      .mo-i {
+        --seller-start: calc(var(--seller-order) * var(--seller-stagger-range));
+        animation: seller-assemble auto var(--ease-enter) both;
+        animation-timeline: --seller-view;
+        animation-range: cover var(--seller-start) cover
+          calc(var(--seller-start) + var(--seller-travel-range));
+      }
+    }
+  }
+
+  @keyframes seller-assemble {
+    from {
+      transform: translate(
+          calc(var(--seller-x) * var(--text-display-1)),
+          calc(var(--seller-y) * var(--space-1-5))
+        )
+        rotate(var(--seller-turn));
+    }
+    to {
+      transform: none;
+    }
+  }
+</style>
