@@ -68,7 +68,10 @@ const copy = landingCopy.hero.cards;
           {card.saving === null ? (
             <>
               <p class="hero-card__prices">
-                <span class="hero-card__price" data-list-amount={card.listAmount}>
+                <span
+                  class="hero-card__price"
+                  data-list-amount={card.listAmount}
+                >
                   {card.listText}
                 </span>
               </p>
@@ -87,8 +90,7 @@ const copy = landingCopy.hero.cards;
                 >
                   <span class="hero-card__hidden">
                     {pricesCopy.page.valstara.columns.valstara}
-                  </span>
-                  {' '}
+                  </span>{' '}
                   {card.saving.valstaraText}
                 </span>
               </p>
@@ -97,7 +99,8 @@ const copy = landingCopy.hero.cards;
                 class="hero-card__pill"
                 data-below-percent={card.saving.belowPercent}
               >
-                <span class="tabular-figure">{card.saving.belowText}</span>
+                <span class="tabular-figure">{card.saving.belowFigure}</span>
+                {card.saving.belowRest}
               </Pill>
             </>
           )}
@@ -112,7 +115,8 @@ const copy = landingCopy.hero.cards;
     The frame's one child: the "up to" line over the card row, centred. A
     card is a surface card, radius 12, padded 16px, on --shadow-2, at most
     20rem wide alone below 64rem; from 64rem the three share one row of equal
-    columns, 24px apart, at most 60rem wide, and position 2 rises by 16px.
+    columns and equal heights, 24px apart, at most 60rem wide, and position 2
+    sits 16px above the other two.
     Its content stays inside the frame's least height, so --hero-frame-min
     holds one card whole.
   */
@@ -188,12 +192,14 @@ const copy = landingCopy.hero.cards;
     background: var(--banner-ink);
   }
 
+  /* At most 24px tall and 80px wide, in the logo's own proportions, so the
+     declared width and height reserve its box before it loads. */
   .hero-card__chip img {
     display: block;
     inline-size: auto;
     max-inline-size: var(--space-10);
-    block-size: var(--space-3);
-    object-fit: contain;
+    block-size: auto;
+    max-block-size: var(--space-3);
   }
 
   .hero-card__label {
@@ -264,7 +270,7 @@ const copy = landingCopy.hero.cards;
     .hero-offers__cards {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: var(--space-3);
-      align-items: center;
+      align-items: stretch;
       max-inline-size: calc(var(--space-10) * 12);
     }
 
@@ -272,8 +278,15 @@ const copy = landingCopy.hero.cards;
       display: flex;
     }
 
+    /* Position 2 sits 16px above its neighbours: it rises 8px and they
+       drop 8px, so the group stays centred in the frame and the raised card
+       clears the "up to" line by 8px. */
+    .hero-card {
+      translate: var(--space-0) var(--space-1);
+    }
+
     .hero-card:nth-child(2) {
-      translate: var(--space-0) calc(var(--space-2) * -1);
+      translate: var(--space-0) calc(var(--space-1) * -1);
       box-shadow: var(--shadow-3);
     }
   }

@@ -11,6 +11,7 @@ import { chromium } from 'playwright';
 import axe from 'axe-core';
 
 import { landingCopy } from '../src/copy/landing.ts';
+import { pricesCopy } from '../src/copy/prices.ts';
 import { signupFormCopy } from '../src/copy/signup.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded } from './helpers/motion.mjs';
@@ -41,7 +42,9 @@ import {
 // at rest in this file's pinned browser: the pill, the H1 at --text-display-1,
 // the lead, the form with its label above the field-and-button row and no
 // card, the note, and the midnight frame holding the approved hero banners
-// (three from 1024px, the first alone below; D-106 Q3 A). The trust facts
+// (three from 1024px, the first alone below; D-106 Q3 A). E11.9-04 (named
+// rewrites, founder-authorised 2026-12-01, D-113 Q1 A and Q2 A): the frame's
+// reads are of the price cards that replaced the banners. The trust facts
 // left the hero (D-106 Q4 A). The fold is tested 900 tall at 1024, 1280, 1440
 // and 1920 wide and at 1920 × 1080 (D-106 Q5 B). Every behaviour assertion is
 // unchanged.
@@ -65,6 +68,12 @@ const heroList = JSON.parse(
     new URL('../src/content/landing-hero.json', import.meta.url),
     'utf8',
   ),
+);
+const catalogue = JSON.parse(
+  await readFile(new URL('../config/catalogue.json', import.meta.url), 'utf8'),
+);
+const markets = JSON.parse(
+  await readFile(new URL('../config/markets.json', import.meta.url), 'utf8'),
 );
 
 let app;
@@ -315,19 +324,18 @@ function measureHero(page) {
     document.body.append(probe);
     const frameMin = Number.parseFloat(getComputedStyle(probe).minHeight);
     probe.remove();
-    const banners = [
-      ...document.querySelectorAll('.landing-hero__frame .hero-banner'),
-    ].map((banner) => ({
-      name: banner.dataset.heroBanner,
-      visible: banner.getClientRects().length > 0,
-      box: box(banner),
-      padding: Number.parseFloat(getComputedStyle(banner).paddingLeft),
-      chip: box(banner.querySelector('.hero-banner__chip')),
-      chipText: banner.querySelector('.hero-banner__chip').textContent.trim(),
-      logo: banner.querySelector('img')?.getAttribute('src') ?? null,
-      category:
-        banner.querySelector('.hero-banner__category')?.textContent ?? null,
+    // E11.9-04 named rewrite (D-113 Q1 A): the frame holds the price cards.
+    const cards = [
+      ...document.querySelectorAll('.landing-hero__frame .hero-card'),
+    ].map((card) => ({
+      name: card.dataset.heroBanner,
+      position: Number(card.dataset.heroPosition),
+      visible: card.getClientRects().length > 0,
+      box: box(card),
+      padding: Number.parseFloat(getComputedStyle(card).paddingLeft),
+      chip: box(card.querySelector('.hero-card__chip')),
     }));
+    const upTo = document.querySelector('.hero-offers__up-to');
     return {
       viewport: document.documentElement.clientWidth,
       viewportHeight: globalThis.innerHeight,
@@ -357,8 +365,9 @@ function measureHero(page) {
       note: pick('.landing-hero__note'),
       noteStyle: style('.landing-hero__note'),
       frame: pick('.landing-hero__frame'),
-      banners,
-      visibleBanners: banners.filter((banner) => banner.visible),
+      cards,
+      visibleCards: cards.filter((card) => card.visible),
+      upToDisplay: upTo === null ? null : getComputedStyle(upTo).display,
       productsHeading: pick('#products h2'),
     };
   });
@@ -374,17 +383,39 @@ function near(actual, expected, label) {
 // A box's horizontal centre.
 const centre = (box) => box.left + box.width / 2;
 
-// Each visible banner is whole inside the frame.
-function assertBannersInFrame(hero, where) {
-  for (const banner of hero.visibleBanners) {
+// Each visible price card is whole inside the frame (E11.9-04).
+function assertCardsInFrame(hero, where) {
+  for (const card of hero.visibleCards) {
     assert.ok(
-      banner.box.left >= hero.frame.left - 0.5 &&
-        banner.box.right <= hero.frame.right + 0.5 &&
-        banner.box.top >= hero.frame.top - 0.5 &&
-        banner.box.bottom <= hero.frame.bottom + 0.5,
-      `${banner.name} is whole inside the frame, ${where}`,
+      card.box.left >= hero.frame.left - 0.5 &&
+        card.box.right <= hero.frame.right + 0.5 &&
+        card.box.top >= hero.frame.top - 0.5 &&
+        card.box.bottom <= hero.frame.bottom + 0.5,
+      `${card.name} is whole inside the frame, ${where}`,
     );
   }
+}
+
+// The visible cards' positions, left to right on screen.
+const shownPositions = (hero) =>
+  [...hero.visibleCards]
+    .sort((a, b) => a.box.left - b.box.left)
+    .map((card) => card.position);
+
+// From 1024px positions 1, 2, 3 left to right with position 2 raised above
+// the other two; below, position 1 alone (D-112 Q5 A).
+function assertCardRow(hero, width, where) {
+  if (width < 1024) {
+    assert.deepEqual(shownPositions(hero), [1], `position 1 alone, ${where}`);
+    return;
+  }
+  assert.deepEqual(shownPositions(hero), [1, 2, 3], `positions, ${where}`);
+  const [first, second, third] = hero.visibleCards;
+  assert.ok(
+    second.box.top < first.box.top - tolerance &&
+      second.box.top < third.box.top - tolerance,
+    `position 2 is raised, ${where}`,
+  );
 }
 
 // E11.9-03 named rewrite (founder-authorised 2026-12-01, D-106 Q5 B): with
@@ -456,8 +487,9 @@ test('above the fold the hero fills the screen at 1024, 1280, 1440 and 1920 wide
         `frame at least ${large.frameMin}px, ${where}: ${large.frame.height}`,
       );
       near(large.hero.bottom - large.frame.bottom, 24, `frame fills, ${where}`);
-      assert.equal(large.visibleBanners.length, 3, where);
-      assertBannersInFrame(large, where);
+      // E11.9-04 named rewrite (D-113 Q1 A): three cards from 1024px.
+      assertCardRow(large, width, where);
+      assertCardsInFrame(large, where);
       assert.ok(
         large.productsHeading.top >= height,
         `"${landingCopy.catalogue.heading}" starts at or below ${height}, ${where}: ${large.productsHeading.top}`,
@@ -511,16 +543,13 @@ test('above the fold the hero fills the screen at 1024, 1280, 1440 and 1920 wide
       `no horizontal overflow at 320 in ${colorScheme}, ${variant}: ${narrow.scrollWidth}`,
     );
     assert.ok(narrow.frame.right <= 320 - 24 + tolerance, 'frame at 320');
-    assert.equal(
-      narrow.visibleBanners.length,
-      1,
-      `one banner at 320, ${variant}`,
-    );
-    assertBannersInFrame(narrow, `320, ${variant}`);
-    for (const banner of narrow.visibleBanners)
+    // E11.9-04 named rewrite (D-113 Q1 A): position 1's card alone.
+    assertCardRow(narrow, 320, `320, ${variant}`);
+    assertCardsInFrame(narrow, `320, ${variant}`);
+    for (const card of narrow.visibleCards)
       assert.ok(
-        banner.chip.right <= banner.box.right - banner.padding + tolerance,
-        `${banner.name} chip fits its banner at 320`,
+        card.chip.right <= card.box.right - card.padding + tolerance,
+        `${card.name} chip fits its card at 320`,
       );
     await smallest.context.close();
   }
@@ -604,24 +633,29 @@ test('the large hero is centred on the redesign container at 1440, in both theme
     near(hero.frame.left, hero.container.left, 'frame on the container');
     near(hero.frame.width, hero.container.width, 'frame spans it');
     near(hero.frame.bottom, hero.hero.bottom - 24, 'frame fills the screen');
-    assert.deepEqual(
-      hero.visibleBanners.map((banner) => banner.name),
-      heroList.stack,
+    // E11.9-04 named rewrite (D-113 Q1 A): the price cards in position
+    // order, 1, 2, 3 left to right, position 2 raised, each whole inside the
+    // frame, the row centred on it, and the cards' geometry from the built
+    // styles: equal 304px columns (the row at most 12 × --space-10, 960px)
+    // 24px (--space-3) apart, equal heights, 16px (--space-2) padding, and
+    // position 2 16px above its neighbours (each moved 8px, --space-1).
+    assertCardRow(hero, 1440, '1440');
+    assertCardsInFrame(hero, '1440');
+    const [first, second, third] = hero.visibleCards;
+    near(second.box.left - first.box.right, 24, 'card gap');
+    near(third.box.left - second.box.right, 24, 'card gap');
+    near((first.box.left + third.box.right) / 2, middle, 'cards centred');
+    near(first.box.top - second.box.top, 16, 'position 2 raised');
+    near(third.box.top, first.box.top, 'positions 1 and 3 level');
+    near(
+      second.box.top - hero.frame.top,
+      hero.frame.bottom - first.box.bottom,
+      'the card row centred in the frame',
     );
-    const [first, second, third] = hero.visibleBanners;
-    near(second.box.left - first.box.right, 24, 'banner gap');
-    near(third.box.left - second.box.right, 24, 'banner gap');
-    near((first.box.left + third.box.right) / 2, middle, 'banners centred');
-    for (const banner of hero.visibleBanners) {
-      near(banner.box.width, 304, `${banner.name} width`);
-      near(banner.box.height, 184, `${banner.name} height`);
-      near(
-        banner.box.top - hero.frame.top,
-        hero.frame.bottom - banner.box.bottom,
-        `${banner.name} centred in the frame`,
-      );
-      near(banner.padding, 24, `${banner.name} padding`);
-      near(banner.chip.height, 48, `${banner.name} chip`);
+    for (const card of hero.visibleCards) {
+      near(card.box.width, 304, `${card.name} width`);
+      near(card.box.height, first.box.height, `${card.name} height`);
+      near(card.padding, 16, `${card.name} padding`);
     }
     await context.close();
   }
@@ -663,16 +697,13 @@ test('the medium hero is centred at 768, in both themes', async () => {
     near(hero.frame.left, hero.container.left, 'frame on the container');
     near(hero.frame.width, hero.container.width, 'frame spans it');
     near(hero.frame.height, hero.frameMin, 'frame at its minimum');
-    assert.deepEqual(
-      hero.visibleBanners.map((banner) => banner.name),
-      heroList.stack.slice(0, 1),
-    );
-    const [banner] = hero.visibleBanners;
-    near(banner.box.width, 320, 'banner width');
-    near(banner.box.height, 136, 'banner height');
-    near(centre(banner.box), middle, 'banner centred');
-    near(banner.padding, 16, 'banner padding');
-    near(banner.chip.height, 40, 'banner chip');
+    // E11.9-04 named rewrite (D-113 Q1 A): position 1's card alone, whole
+    // inside the frame and centred on it, and no "up to" line on screen.
+    assertCardRow(hero, 768, '768');
+    assertCardsInFrame(hero, '768');
+    const [card] = hero.visibleCards;
+    near(centre(card.box), centre(hero.frame), 'card centred');
+    assert.ok(hero.upToDisplay === null || hero.upToDisplay === 'none');
     await context.close();
   }
 });
@@ -715,14 +746,13 @@ test('the small hero is centred at 390, in both themes', async () => {
     near(hero.frame.top - hero.note.bottom, 24, 'frame below the note');
     near(hero.frame.width, 342, 'frame full width');
     near(hero.frame.height, hero.frameMin, 'frame at its minimum');
-    assert.deepEqual(
-      hero.visibleBanners.map((banner) => banner.name),
-      heroList.stack.slice(0, 1),
-    );
-    const [banner] = hero.visibleBanners;
-    near(banner.box.width, 294, 'banner width');
-    near(banner.box.height, 136, 'banner height');
-    near(centre(banner.box), centre(hero.frame), 'banner centred');
+    // E11.9-04 named rewrite (D-113 Q1 A): position 1's card alone, whole
+    // inside the frame and centred on it, and no "up to" line on screen.
+    assertCardRow(hero, 390, '390');
+    assertCardsInFrame(hero, '390');
+    const [card] = hero.visibleCards;
+    near(centre(card.box), centre(hero.frame), 'card centred');
+    assert.ok(hero.upToDisplay === null || hero.upToDisplay === 'none');
     await context.close();
   }
 });
@@ -894,18 +924,15 @@ test('the open Turnstile widget fits the form card at every design width', async
   }
 });
 
-// E11.9-03 named rewrite (D-106 Q3 A): the frame holds the approved hero
-// banners, three from 1024px and the first alone below, each whole inside it.
-test('the frame shows the three hero banners from 1024px and the first alone below, inside the frame, at every design width', async () => {
+// E11.9-04 named rewrite (D-113 Q1 A): the frame holds the price cards,
+// positions 1 to 3 from 1024px with position 2 raised, and position 1 alone
+// below, each whole inside it.
+test('the frame shows the three price cards from 1024px, position 2 raised, and position 1 alone below, inside the frame, at every design width', async () => {
   for (const width of designWidths) {
     const { context, page } = await openHero({ width });
     const hero = await measureHero(page);
-    assert.deepEqual(
-      hero.visibleBanners.map((banner) => banner.name),
-      width >= 1024 ? heroList.stack : heroList.stack.slice(0, 1),
-      `banners at ${width}`,
-    );
-    assertBannersInFrame(hero, `${width}px`);
+    assertCardRow(hero, width, `${width}px`);
+    assertCardsInFrame(hero, `${width}px`);
     assert.ok(
       hero.frame.left >= hero.container.left - 0.5 &&
         hero.frame.right <= hero.container.right + 0.5,
@@ -915,58 +942,111 @@ test('the frame shows the three hero banners from 1024px and the first alone bel
   }
 });
 
-test('the frame is aria-hidden and draws the real providers: logo, name and category', async () => {
+// E11.9-04 named rewrite (D-113 Q2 A): the frame is not aria-hidden; the
+// cards are a list of live text in position order. Each logo is decorative
+// (alt=""), the provider's real same-origin showcase logo through the
+// landing-hero.json map; each card names its product and plan as the
+// catalogue does, its term and its market; a Valstara price, when one shows,
+// carries the visually hidden "Valstara price" label.
+test('the frame is a list of live price cards in position order, with the real providers’ logos, names, terms and markets', async () => {
   const byName = new Map(showcase.map((provider) => [provider.name, provider]));
+  const services = new Map(
+    catalogue.services.map((service) => [service.service_id, service]),
+  );
+  const marketNames = new Map(
+    markets.markets.map((market) => [market.code, market.name]),
+  );
   for (const width of [1440, 390]) {
     const { context, page } = await openHero({ width });
     const hero = await measureHero(page);
-    const hidden = await page.evaluate(() =>
-      globalThis.document
-        .querySelector('.landing-hero__frame')
-        .getAttribute('aria-hidden'),
-    );
-    assert.equal(hidden, 'true');
-    const accessible = await page
-      .locator('#join')
-      .ariaSnapshot({ timeout: 5_000 });
-    // The lead names ChatGPT and Netflix in text; every other banner name,
-    // and every banner's category, stays out of the accessibility tree.
-    for (const name of heroList.stack) {
-      if (landingCopy.hero.leadProviders.includes(name)) continue;
-      assert.ok(
-        !accessible.includes(name),
-        `${name} stays out of the accessibility tree`,
-      );
-    }
-    assert.doesNotMatch(
-      accessible,
-      /Streaming and subscriptions|Software/u,
-      'the banner categories stay out of the accessibility tree',
+    const frame = await page.evaluate(() => {
+      const { document } = globalThis;
+      const root = document.querySelector('.landing-hero__frame');
+      return {
+        hidden: root.getAttribute('aria-hidden'),
+        hiddenInside: root.querySelectorAll('[aria-hidden]').length,
+        items: [...root.querySelectorAll('ul > li.hero-card')].map((card) => ({
+          position: Number(card.dataset.heroPosition),
+          name: card.dataset.heroBanner,
+          service: card.dataset.heroService,
+          plan: card.dataset.heroPlan,
+          market: card.dataset.heroMarket,
+          term: Number(card.dataset.heroTerm),
+          visible: card.getClientRects().length > 0,
+          label: card.querySelector('.hero-card__label').textContent.trim(),
+          marketLabel: card
+            .querySelector('.hero-card__market')
+            .textContent.trim(),
+          valstara: card.querySelector('[data-valstara-amount]') !== null,
+          valstaraLabel:
+            card
+              .querySelector('[data-valstara-amount] .hero-card__hidden')
+              ?.textContent.trim() ?? null,
+          logo: card.querySelector('img').getAttribute('src'),
+        })),
+      };
+    });
+    assert.equal(frame.hidden, null, 'the frame is not aria-hidden');
+    assert.equal(frame.hiddenInside, 0, 'nothing in the frame is aria-hidden');
+    assert.deepEqual(
+      frame.items.map((item) => item.position),
+      [1, 2, 3],
+      'one list item per card, in position order',
     );
     assert.deepEqual(
-      hero.visibleBanners.map((banner) => banner.name),
-      width === 1440 ? heroList.stack : heroList.stack.slice(0, 1),
+      frame.items.filter((item) => item.visible).map((item) => item.position),
+      shownPositions(hero),
     );
-    for (const banner of hero.visibleBanners) {
-      const provider = byName.get(banner.name);
-      assert.equal(banner.logo, provider.logo);
-      assert.equal(banner.chipText, provider.name);
-      assert.ok(banner.category, `${banner.name} shows its category`);
+    const accessible = await page
+      .locator('.landing-hero__frame')
+      .ariaSnapshot({ timeout: 5_000 });
+    assert.match(accessible, /^- list:/mu, 'the cards are a list');
+    for (const item of frame.items) {
+      const service = services.get(item.service);
+      const plan = service.plans.find((entry) => entry.plan_id === item.plan);
+      assert.equal(item.name, heroList.logos[item.service], 'mapped provider');
+      assert.equal(
+        item.label,
+        landingCopy.hero.cards.name(
+          pricesCopy.planLabel(service.name, plan.name),
+          pricesCopy.page.valstara.term(item.term),
+        ),
+      );
+      assert.equal(
+        item.marketLabel,
+        landingCopy.hero.cards.marketList(marketNames.get(item.market)),
+      );
+      assert.equal(item.logo, byName.get(item.name).logo);
+      assert.equal(
+        item.valstaraLabel,
+        item.valstara ? pricesCopy.page.valstara.columns.valstara : null,
+      );
+      // A card on screen reaches assistive technology as live text; one
+      // hidden below 64rem does not.
+      assert.equal(accessible.includes(item.label), item.visible, item.label);
+      assert.equal(
+        accessible.includes(item.marketLabel),
+        item.visible,
+        item.marketLabel,
+      );
     }
     const logos = await page.evaluate(() =>
-      [...globalThis.document.querySelectorAll('.hero-banner img')]
+      [...globalThis.document.querySelectorAll('.hero-card img')]
         .filter((image) => image.getClientRects().length > 0)
         .map((image) => ({
           alt: image.getAttribute('alt'),
           loaded: image.complete && image.naturalWidth > 0,
+          sameOrigin:
+            new URL(image.currentSrc).origin === globalThis.location.origin,
           ratio: image.width / image.height,
           natural: image.naturalWidth / image.naturalHeight,
         })),
     );
-    assert.equal(logos.length, hero.visibleBanners.length);
+    assert.equal(logos.length, hero.visibleCards.length);
     for (const logo of logos) {
       assert.equal(logo.alt, '');
       assert.ok(logo.loaded, 'the same-origin logo loads');
+      assert.ok(logo.sameOrigin, 'the logo is same-origin');
       // The declared size reserves the logo's box before it loads.
       assert.ok(Math.abs(logo.ratio - logo.natural) < 0.05);
     }

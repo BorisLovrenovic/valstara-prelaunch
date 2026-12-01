@@ -31,6 +31,10 @@ export interface HeroSaving {
   /** Floored to one decimal by the comparison rules: "12.5". */
   readonly belowPercent: string;
   readonly belowText: string;
+  /** belowText's leading figure, "12.5%", set in tabular figures. */
+  readonly belowFigure: string;
+  /** The rest of belowText after the figure: " below list price". */
+  readonly belowRest: string;
 }
 
 export interface HeroCard {
@@ -115,6 +119,16 @@ function tenths(percent: string): number {
   return Number(match[1]) * 10 + Number(match[2]);
 }
 
+/** The pill's figure and its words, from the comparison's own text. */
+function pillParts(belowPercent: string, belowText: string) {
+  const belowFigure = `${belowPercent}%`;
+  if (!belowText.startsWith(belowFigure))
+    throw new HeroCardError(
+      `The saving text "${belowText}" does not start with ${belowFigure}`,
+    );
+  return { belowFigure, belowRest: belowText.slice(belowFigure.length) };
+}
+
 /** The three cards in position order, and the "up to" line. */
 export function resolveHeroCards(inputs: HeroCardInputs): HeroCards {
   const { site, content, providers, comparisonOn, logoSize } = inputs;
@@ -139,8 +153,7 @@ export function resolveHeroCards(inputs: HeroCardInputs): HeroCards {
         `Hero position ${position} shows ${plan.serviceId}, which has no showcase logo in the landing hero logo map`,
       );
     const size = logoSize(provider.logo) ?? { width: 1, height: 1 };
-    const valstara =
-      comparisonOn && source === 'entry' ? plan.valstara : null;
+    const valstara = comparisonOn && source === 'entry' ? plan.valstara : null;
     return {
       position,
       source,
@@ -167,6 +180,7 @@ export function resolveHeroCards(inputs: HeroCardInputs): HeroCards {
               valstaraText: valstara.valstaraText,
               belowPercent: valstara.belowPercent,
               belowText: valstara.belowText,
+              ...pillParts(valstara.belowPercent, valstara.belowText),
             },
     };
   });

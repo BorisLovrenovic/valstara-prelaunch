@@ -150,7 +150,7 @@ test('with no hero entry, the three positions show their defaults in order, in t
   }
   // An entry without a hero position never reaches the hero, even when it
   // would show a saving on its price page.
-  const noPosition = { ...savingEntries[2], price_local: '100.00' };
+  const noPosition: Entry = { ...savingEntries[2], price_local: '100.00' };
   delete noPosition.hero;
   const site = siteWith([noPosition]);
   const page = site.route('/prices/apple-music/sweden');
@@ -214,12 +214,20 @@ test('with the flag on, each positioned card shows the comparison rules’ own f
       (item) => item.planId === card.planId && item.termMonths === 1,
     );
     assert.ok(row, path);
+    assert.ok(card.saving);
+    assert.equal(
+      card.saving.belowFigure + card.saving.belowRest,
+      card.saving.belowText,
+    );
     assert.deepEqual(
       {
         listAmount: card.listAmount,
         listText: card.listText,
         currency: card.currency,
-        ...card.saving,
+        valstaraAmount: card.saving.valstaraAmount,
+        valstaraText: card.saving.valstaraText,
+        belowPercent: card.saving.belowPercent,
+        belowText: card.saving.belowText,
       },
       {
         listAmount: row.listAmount,
@@ -234,6 +242,8 @@ test('with the flag on, each positioned card shows the comparison rules’ own f
   }
   // Exact arithmetic in minor units: (14900 - 11895) / 14900 = 20.167%.
   assert.equal(hero.cards[0].saving?.belowPercent, '20.1');
+  assert.equal(hero.cards[0].saving?.belowFigure, '20.1%');
+  assert.equal(hero.cards[0].saving?.belowRest, ' below list price');
   assert.equal(hero.cards[1].saving?.belowPercent, '13.1');
   // The price page shows no comparison for the 0.077% entry either.
   assert.equal(site.route('/prices/apple-music/sweden')?.kind, 'generated');

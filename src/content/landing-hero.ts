@@ -84,10 +84,7 @@ export function parseLandingHero(
 ): LandingHeroContent {
   const entry = record(input, 'Landing hero');
   onlyKeys(entry, ['defaults', 'logos'], 'Landing hero');
-  if (
-    !Array.isArray(entry.defaults) ||
-    entry.defaults.length !== heroPositions
-  )
+  if (!Array.isArray(entry.defaults) || entry.defaults.length !== heroPositions)
     throw new Error(
       `Landing hero must name ${heroPositions} defaults, one per position`,
     );

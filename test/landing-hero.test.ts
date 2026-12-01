@@ -238,7 +238,9 @@ test('the prebuild check fails the build on a mapped name the showcase lacks', a
       /logo for spotify names a provider the showcase lacks: Spotify Premium/u,
     );
     // A launch service left out of the map fails it too.
-    const { 'youtube-premium': _left, ...rest } = file.logos;
+    const rest = Object.fromEntries(
+      Object.entries(file.logos).filter(([key]) => key !== 'youtube-premium'),
+    );
     await writeFile(
       join(root, 'src/content/landing-hero.json'),
       JSON.stringify({ ...file, logos: rest }),
@@ -280,7 +282,9 @@ test('every launch service maps to a showcase entry with a logo, so any hero ent
   assert.equal(hero.logos['linkedin-premium'], 'LinkedIn');
   checkHeroLogoMap(hero, catalogueServices);
   // A launch service without a mapping, or a key the catalogue lacks, fails.
-  const { notion: _notion, ...withoutNotion } = hero.logos;
+  const withoutNotion = Object.fromEntries(
+    Object.entries(hero.logos).filter(([key]) => key !== 'notion'),
+  );
   assert.throws(
     () => checkHeroLogoMap({ logos: withoutNotion }, catalogueServices),
     /no showcase name for the launch service notion/u,
