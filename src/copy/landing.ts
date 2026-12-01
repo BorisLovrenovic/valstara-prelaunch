@@ -38,6 +38,11 @@ export const landingCopy = {
     heading: 'What you can buy at launch.',
     body: "Each sold under its provider's own name.",
   },
+  seller: {
+    heading: 'Sold and guaranteed by us',
+    supportingLine:
+      'On a marketplace, the site steps back and you chase a stranger. Valstara is the seller, so a problem with your order is ours to put right.',
+  },
   how: {
     heading: 'How it works',
     steps: [
