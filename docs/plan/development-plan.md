@@ -5314,6 +5314,10 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 - Reduced motion and no support show the finished statement
 
 **Tests:** The moment guard · the accessible name · the reduced-motion and no-support renders · geometry at every width · axe · the Taste Skill report (design rule 8).
+
+**Founder decisions (2026-12-01):**
+1. **Use the animated seller statement as the section’s visual (D-115 Q1, option A).** The `#seller` section is an exception to E11.9 design rule 3. Its live-text heading and supporting line form the entire section, as shown in `docs/design/redesign-2026-11/index.html#seller`. Keep the CSS scroll moment, the single accessible reading, the finished-state fallbacks, and every acceptance criterion and test in E11.9-07. *(accepted under the founder's standing rule of 2026-11-11)*
+
 **Docs:** `docs/design/redesign-2026-11/` · `docs/brand/page-design.md` (motion)
 
 ### E11.9-08 — The Triple Guarantee band and its line reveal
