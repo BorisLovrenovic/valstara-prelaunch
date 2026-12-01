@@ -20,7 +20,11 @@ import test, { before } from 'node:test';
 import { landingCopy } from '../src/copy/landing.ts';
 import { signupFormCopy } from '../src/copy/signup.ts';
 import { createReferralCaptureService } from '../src/server/referral/capture.ts';
-import { landingFaq } from '../src/server/referral/ladder-presentation.ts';
+import { heroLead } from '../src/content/landing-hero.ts';
+import {
+  landingFaq,
+  landingHeroPill,
+} from '../src/server/referral/ladder-presentation.ts';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { giveawayCard, renderLanding } from './helpers/landing-render.mjs';
 
@@ -58,9 +62,24 @@ test('with signup.enabled on, the landing page renders the signup form and every
   assert.match(body, /name="email"/u);
 
   // Every visible string comes from the copy layer, not from inline prose.
+  // E11.9-03 named rewrite (founder-authorised 2026-12-01): the pill and the
+  // derived lead in place of the positioning line.
+  const showcase = JSON.parse(
+    await readFile(
+      new URL('../src/content/provider-showcase.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const pill = landingHeroPill();
   assert.ok(rendersCopy(body, landingCopy.hero.heading));
-  assert.ok(rendersCopy(body, landingCopy.hero.eyebrow));
-  assert.ok(rendersCopy(body, landingCopy.hero.body));
+  assert.ok(rendersCopy(body, pill.launch));
+  assert.ok(rendersCopy(body, pill.wave));
+  assert.ok(
+    rendersCopy(
+      body,
+      heroLead(landingCopy.hero.leadProviders, showcase, landingCopy.hero.lead),
+    ),
+  );
   assert.ok(rendersCopy(body, landingCopy.form.submit));
   assert.ok(rendersCopy(body, landingCopy.catalogue.heading));
   assert.ok(rendersCopy(body, landingCopy.how.heading));

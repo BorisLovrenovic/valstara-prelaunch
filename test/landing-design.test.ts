@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+import { heroLead } from '../src/content/landing-hero.ts';
+import providerShowcase from '../src/content/provider-showcase.json' with { type: 'json' };
 import { landingCopy } from '../src/copy/landing.ts';
 import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
 import { resendVerificationCopy } from '../src/copy/resend-verification.ts';
@@ -11,6 +13,8 @@ import { couponLadder } from '../src/server/referral/config.ts';
 import {
   ladderPresentationConfiguration,
   landingFaq,
+  landingHeroNote,
+  landingHeroPill,
   landingLadder,
   landingFooterLine,
 } from '../src/server/referral/ladder-presentation.ts';
@@ -38,13 +42,13 @@ function landingRulesFigures(): {
 }
 
 // The landing card, step and badge text, by key, under the 15-word card
-// budget.
+// budget. E11.9-03 named rewrite (founder-authorised 2026-12-01): the hero's
+// trust facts left the hero, and its pill is badge text.
 function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
   const figures = landingRulesFigures();
+  const pill = landingHeroPill();
   return [
-    ...landingCopy.hero.facts.map(
-      (fact, index) => [`landingCopy.hero.facts[${index}]`, fact.text] as const,
-    ),
+    ['landingHeroPill()', `${pill.launch} ${pill.wave}`],
     ...landingCopy.how.steps.map(
       (step, index) => [`landingCopy.how.steps[${index}]`, step] as const,
     ),
@@ -117,8 +121,16 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
   ];
   for (const heading of headings) assert.ok(words(heading) <= 7, heading);
 
+  // E11.9-03 named rewrite (founder-authorised 2026-12-01): the derived lead,
+  // read with {n} filled in, and the note under the form are supporting
+  // lines.
   const lines = [
-    landingCopy.hero.body,
+    heroLead(
+      landingCopy.hero.leadProviders,
+      providerShowcase,
+      landingCopy.hero.lead,
+    ),
+    landingHeroNote(),
     landingCopy.paused.body,
     landingCopy.catalogue.body,
     landingCopy.rewards.accessBody,

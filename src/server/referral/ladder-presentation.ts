@@ -43,6 +43,35 @@ export function landingFooterLine(
   return landingCopy.final.intro(limit);
 }
 
+/**
+ * The note under the hero form (E11.9-03): the wave-1 verification-order
+ * limit, from the configuration.
+ */
+export function landingHeroNote(
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+): string {
+  const limit = waveOneMemberLimit(configuration);
+  if (limit === null) {
+    throw new RangeError('Wave 1 requires a verification-order limit.');
+  }
+  return landingCopy.hero.note(limit);
+}
+
+/**
+ * The hero pill (E11.9-03): the configured public-launch date, then the muted
+ * wave-1 half. No early-access date is named (D-088, D-089).
+ */
+export function landingHeroPill(
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+): { readonly launch: string; readonly wave: string } {
+  return {
+    launch: landingCopy.hero.pillLaunch(
+      launchDates(configuration).publicLaunch,
+    ),
+    wave: landingCopy.hero.pillWave,
+  };
+}
+
 function waveOneMemberLimit(
   configuration: LadderPresentationConfiguration,
 ): number | null {

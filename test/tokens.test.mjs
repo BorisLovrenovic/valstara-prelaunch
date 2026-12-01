@@ -75,6 +75,12 @@ const redesignLightTokens = {
     '0 4px 10px rgba(16, 16, 20, 0.08), 0 16px 32px rgba(16, 16, 20, 0.14)',
 };
 
+// E11.9-03 (D-106 Q5 B, founder-authorised 2026-12-01): the landing hero
+// frame's least height, a size token on bare :root only.
+const heroFrameTokens = {
+  '--hero-frame-min': '15rem',
+};
+
 // Values in both dark blocks. E11.5-11a replaces the E11.5-01 dark
 // --shadow-1 and --shadow-2 with the wireframe values and adds the dark line,
 // coral-tint, error text and edges; --shadow-3 keeps its E11.5-01 value,
@@ -495,6 +501,7 @@ test('every colour value reuses the locked §5 palette and only the authorised t
       ...Object.keys(motionTokens),
       ...Object.keys(finalDesignTokens),
       ...Object.keys(redesignLightTokens),
+      ...Object.keys(heroFrameTokens),
       '--space-0',
       ...Array.from({ length: 10 }, (_, index) => `--space-${index + 1}`),
     ].sort(),
@@ -1116,4 +1123,17 @@ test('the redesign types, backgrounds, elevation and loop have the recorded base
     /@media\s*\(min-width:\s*64rem\)\s*\{\s*:root\s*\{(?<block>[\s\S]*?)\}\s*\}/u,
   );
   assert.deepEqual([...min], [['--section-min-at-width', '100svh']]);
+});
+
+test('the hero frame minimum is a size token on bare :root only', async () => {
+  const source = await readFile(tokenPath, 'utf8');
+  const root = blockOf(source, /:root\s*\{(?<block>[\s\S]*?)\}/u);
+  const dark = blockOf(
+    source,
+    /:root\[data-theme=['"]dark['"]\]\s*\{(?<block>[\s\S]*?)\}/u,
+  );
+  for (const [name, value] of Object.entries(heroFrameTokens)) {
+    assert.equal(cssValue(root.get(name)), cssValue(value), name);
+    assert.equal(dark.has(name), false, `${name} has no dark redefinition`);
+  }
 });

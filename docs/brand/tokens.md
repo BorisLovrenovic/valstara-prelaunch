@@ -106,7 +106,7 @@ The portable file also carries `--shadow-1` through `--shadow-3` (with paired da
 | Spacing off the 8px ramp | `--space-0-5` 4px, `--space-0-75` 6px, `--space-1-5` 12px, `--space-1-75` 14px (E11.5-11c, the medium hero chip), `--space-2-5` 20px (named for their share of the 8px step) | — | — |
 | Sizes | `--icon-base` 20px, `--star-sm` 12px and `--star-md` 16px wide (2:3), `--control-height` 48px, `--check-size` 20px, `--badge-size` 24px, `--tile-size` 40px, and the derived `--control-inset-strong` and `--check-target-offset` | — | — |
 
-**The closed breakpoint set is `22.5rem`, `48rem`, `64rem` and `80rem`** (E11.5-11a amends E11.5 design rule 7). Small is below 48rem, medium is 48rem to below 64rem, large is 64rem and up, and wide is 80rem and up. `22.5rem` is used by the header's Join button and, as the 320 frame draws it, by the landing hero's tight logo strip (E11.5-11c, founder-authorised 2026-10-27). `40rem` is no longer in the set, because no query uses it. These are the only literal lengths permitted in an `@media` condition, because CSS custom properties cannot be used there.
+**The closed breakpoint set is `22.5rem`, `48rem`, `64rem` and `80rem`** (E11.5-11a amends E11.5 design rule 7). Small is below 48rem, medium is 48rem to below 64rem, large is 64rem and up, and wide is 80rem and up. `22.5rem` is used, as the 320 frame draws it, by the header's Join button (E11.5-11c, founder-authorised 2026-10-27), the provider banner's tighter padding and the member page's fact row. `40rem` is no longer in the set, because no query uses it. These are the only literal lengths permitted in an `@media` condition, because CSS custom properties cannot be used there.
 
 E11.5-04 moved the provider showcase's presentation values into the portable file. `--space-0: 0` remains. E11.5-11d (founder-authorised 2026-10-28) removed the other four, `--provider-layer-decor`, `--provider-banner-tone`, `--provider-depth-brightness` and `--provider-rail-peek`, because the wireframe banner replaced the gradient tone, the depth circle and the peeking rail column, and nothing referenced them.
 
@@ -199,7 +199,7 @@ The [page-design engineering reference](page-design.md) defines how pages use th
 
 ## Type
 
-**Instrument Sans and JetBrains Mono**, both OFL, both self-hosted as Latin-subset variable **WOFF2 with WOFF fallback** (ADR-016). The OFL files ship beside the binaries. Instrument Sans uses a metric-adjusted local Arial fallback (`size-adjust`, ascent, descent and line-gap overrides); JetBrains Mono does the same against Courier New.
+**Instrument Sans and JetBrains Mono**, both OFL, both self-hosted as Latin-subset variable **WOFF2 with WOFF fallback** (ADR-016). The OFL files ship beside the binaries. Instrument Sans uses a metric-adjusted local Arial fallback (`size-adjust`, ascent, descent and line-gap overrides), split by weight ([the sans fallback by weight](#the-sans-fallback-by-weight-e119-03)); JetBrains Mono does the same against Courier New.
 
 - **Never the Google Fonts CDN.** The Munich ruling makes it a live liability in a named target market, and self-hosting is the correct default regardless.
 - **Metric-matched fallbacks with `size-adjust` and `ascent-override` from the first commit.** Söhne is bought at store launch, and the swap should then be one `@font-face` change plus a QA pass — not a re-layout.
@@ -269,7 +269,7 @@ E11-07 source-to-target reconciliation (targets are the storefront routes to bui
 
 `src/content/giveaway-award-catalog.json` is a pre-launch award configuration file with no published prose and no storefront port target. `src/content/landing-hero.json` and its validator `src/content/landing-hero.ts` (E11.5-11c) choose the waitlist hero's three providers from the showcase; they carry no prose and have no storefront port target. `src/content/landing-final.json` and its validator `src/content/landing-final.ts` (E11.5-11p) record the former final call to action's three logo-only banners. E11.9-02 retires that visual from the landing render. The midnight footer close and the Products menu are waitlist shell presentation. The menu reuses the current P8 files, and the permanent footer routes retain their port targets. `src/content/partner-countries.json` (E11.7-05) is the partner application's country dropdown, with no prose. `src/content/partner-programme.json` (E11.7-05) is the `/partners` page's prose; it is campaign mechanics with no storefront port target, since `/partners` redirects at cutover (`docs/ops/launch-cutover.md`). `src/content/partner-kit.json` (E11.7-11) lists the partner asset kit's files and video links and ships empty, and `src/content/partner-message-templates.json` (E11.7-11) holds the kit's message templates; both are campaign mechanics for the private partner dashboard, with no storefront port target. The entries in `src/content/trust-ledger/` port with `/trust-ledger` and its "How we count" (E11.8-01): one `YYYY-MM.json` data file per month, rendered on that page and never edited, so they have no row of their own; none is committed before December 2026. The Markdown files in `src/content/partner-announcements/` (E11.7-16) are the founder's announcements to partners, sent by email and never rendered as a page, so they have no storefront port target and no row in the checklist above. Likewise the Markdown files in `src/content/weekly-notes/` (E11.8-03) are the founder's notes in the weekly update, sent by email and never rendered as a page, with no storefront port target and no row. The rules articles above retain their recorded rendered-article SHA-256 values when ported; archived versions keep the E11-04 notice outside the hashed article, `noindex`, and sitemap exclusion. The runbook's named current version must equal `currentRules()`.
 
-The font transfer set is all six files in `public/fonts/` (the Instrument Sans and JetBrains Mono WOFF2 and WOFF files and both OFL licence files). Their four `@font-face` declarations, including local metric-matched fallbacks and `/fonts/` URLs, live in `src/styles/tokens.css`; copy that stylesheet verbatim and place the font assets at the same URLs. Confirm the destination's reverse mapping lists only these sources for the font layer.
+The font transfer set is all six files in `public/fonts/` (the Instrument Sans and JetBrains Mono WOFF2 and WOFF files and both OFL licence files). Their five `@font-face` declarations, including local metric-matched fallbacks and `/fonts/` URLs, live in `src/styles/tokens.css`; copy that stylesheet verbatim and place the font assets at the same URLs. Confirm the destination's reverse mapping lists only these sources for the font layer.
 
 ### Redesign tokens (E11.9-01)
 
@@ -285,5 +285,24 @@ The font transfer set is all six files in `public/fonts/` (the Instrument Sans a
 | `--loop-cycle` | 3.2s for the pausable Steps arrows |
 | `--button-tone`, `--button-tone-hover` | Ink at 8% and 14% for tonal controls |
 | `--overlay-active` | The primary press uses ink at 12% so the label on coral clears AA in both themes |
+
+### The sans fallback by weight (E11.9-03)
+
+`Instrument Sans Fallback` is two `@font-face` rules under one family name (D-107 Q1 D, D-108 Q1 E). Both source local faces only, so nothing new loads, and neither has a `font-display`.
+
+| Face | `font-weight` | `src` | `size-adjust` | Ascent / descent / line gap |
+| --- | --- | --- | --- | --- |
+| Regular | `400 500` | `local('Arial')`, `local('ArialMT')`, `local('Liberation Sans')`, `local('LiberationSans')` | `101.4%` | `95.6607%` / `24.6548%` / `0%` |
+| Semibold and bold | `600 700` | `local('Arial')`, `local('Liberation Sans')` | `108%` | `89.8148%` / `23.1481%` / `0%` |
+
+**Why.** One face had one `size-adjust` for every weight. Its 108% matched the semibold headings, where Chrome synthesises bold from the regular face, but made regular text about 6% too wide. Left-aligned text hid this. The centred hero lead, field hint and note re-centred sideways when Instrument Sans replaced the fallback, and the zero-shift font-swap guard in `test/landing-themes.test.mjs` scored 0.00107. Over the hero lines, Instrument Sans regular is 1.014 times as wide as Arial and Liberation Sans regular, so the regular face is scaled 101.4%. Its ascent and descent overrides are Instrument Sans's 970 and 250 per 1000 em divided by 1.014, so the line box keeps Instrument Sans's height. The semibold and bold face keeps the original metrics and sources, limited to 600 and 700. It does not source Liberation Sans Bold, because that face at 108% wraps the H1 onto three lines. Medium (500) uses the regular face.
+
+In the pinned test image Chrome hints Liberation Sans to whole-pixel sizes, so `size-adjust` alone snaps 14px text to 13, 14, 15 or 16px. The four centred regular-weight lines (the lead, the field hint, the note and the hero form's microline, D-111) therefore also render with `text-rendering: geometricPrecision`, in their component styles ([page design, the hero](./page-design.md#the-hero-e119-03)). With both, the guard scores exactly 0 in `mcr.microsoft.com/playwright:v1.62.1-noble`.
+
+### Hero frame token (E11.9-03)
+
+| Token | Value and use |
+| --- | --- |
+| `--hero-frame-min` | `15rem`, on bare `:root` only: the landing hero frame's least height, a large hero banner with the frame's padding now and one E11.9-04 price card later. Below it the hero runs past the screen rather than squeeze the frame (D-106 Q5 B) |
 
 **E11.9-01 port checklist.** Copy `src/styles/tokens.css` verbatim. Both dark blocks carry the same names and values. The storefront continues to use its locked §6.1 type scale. The redesign display sizes and section and loop tokens are waitlist roles.
