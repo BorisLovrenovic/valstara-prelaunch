@@ -1,0 +1,29 @@
+{
+  "defaults": [
+    {
+      "service_id": "netflix",
+      "plan_id": "standard",
+      "market": "US",
+      "term_months": 1
+    },
+    {
+      "service_id": "spotify",
+      "plan_id": "individual",
+      "market": "US",
+      "term_months": 1
+    },
+    {
+      "service_id": "duolingo",
+      "plan_id": "super",
+      "market": "FR",
+      "term_months": 1
+    }
+  ],
+  "logos": {
+    "apple-music": "Apple Music",
+    "chatgpt": "ChatGPT",
+    "duolingo": "Duolingo",
+    "netflix": "Netflix",
+    "spotify": "Spotify"
+  }
+}

@@ -8,18 +8,19 @@ import test from 'node:test';
 import {
   bannerForeground,
   bannerTone,
+  checkHeroLogoMap,
   heroLead,
   heroLeadCount,
+  parseLandingHero,
   relativeLuminance,
-  resolveLandingHero,
   svgIntrinsicSize,
-  validateLandingHero,
+  type LandingHeroContent,
 } from '../src/content/landing-hero.ts';
-import {
-  validateProviderShowcase,
-  type Provider,
-} from '../src/content/provider-showcase.ts';
+import { validateProviderShowcase } from '../src/content/provider-showcase.ts';
 import { landingCopy } from '../src/copy/landing.ts';
+import { readPriceSiteInputs } from '../src/server/prices/files.ts';
+import { resolveHeroCards } from '../src/server/prices/hero.ts';
+import { createPriceSite } from '../src/server/prices/site.ts';
 import { couponLadder } from '../src/server/referral/config.ts';
 import {
   ladderPresentationConfiguration,
@@ -28,48 +29,193 @@ import {
 } from '../src/server/referral/ladder-presentation.ts';
 
 const executeFile = promisify(execFile);
-const heroList: unknown = JSON.parse(
+const heroFile: unknown = JSON.parse(
   await readFile('src/content/landing-hero.json', 'utf8'),
 );
 const providers = await validateProviderShowcase(
   JSON.parse(await readFile('src/content/provider-showcase.json', 'utf8')),
 );
+// E11.9-04 named rewrite (founder-authorised 2026-12-01, D-113 Q3 A): the
+// retired banner list's tests become the defaults and logo-map tests, read
+// against the repository's own catalogue and price data.
+const priceInputs = await readPriceSiteInputs(process.cwd());
+const site = createPriceSite(priceInputs);
+const catalogueServices = (
+  priceInputs.catalogue as {
+    services: { service_id: string; name: string; status: string }[];
+  }
+).services;
+const hero = parseLandingHero(heroFile, providers);
 
-test('the hero list names the wireframe trio: the stack back to front, the strip left to right', () => {
-  assert.deepEqual(validateLandingHero(heroList, providers), {
-    stack: ['ChatGPT', 'Microsoft 365', 'Netflix'],
-    strip: ['ChatGPT', 'Netflix', 'Microsoft 365'],
+function resolve(content: LandingHeroContent, comparisonOn = false) {
+  return resolveHeroCards({
+    site,
+    content,
+    providers,
+    comparisonOn,
+    logoSize: () => null,
   });
-});
+}
 
-test('a hero provider outside the showcase, a short or repeated list, or a strip outside the stack fails', () => {
-  const list = { stack: ['ChatGPT', 'Microsoft 365', 'Netflix'] };
-  for (const [input, message] of [
-    [
-      { ...list, strip: ['ChatGPT', 'Netflix', 'Disney+'] },
-      /not in the showcase: Disney\+/u,
-    ],
-    [
-      {
-        stack: ['ChatGPT', 'Microsoft 365', 'Hulu'],
-        strip: ['ChatGPT', 'Netflix', 'Microsoft 365'],
-      },
-      /not in the showcase: Hulu/u,
-    ],
-    [{ ...list, strip: ['ChatGPT', 'Netflix'] }, /strip must list 3/u],
-    [{ ...list, strip: ['ChatGPT', 'Netflix', 'Netflix'] }, /repeats/u],
-    [
-      { ...list, strip: ['ChatGPT', 'Netflix', 'Gemini'] },
-      /strip must show the stack providers/u,
-    ],
-    [{ stack: 'ChatGPT', strip: [] }, /stack must list 3/u],
-    [[], /must be an object/u],
-  ] as const) {
-    assert.throws(() => validateLandingHero(input, providers), message);
+function withDefault(
+  position: number,
+  slot: Partial<LandingHeroContent['defaults'][number]>,
+): LandingHeroContent {
+  const defaults = hero.defaults.map((item, index) =>
+    index === position - 1 ? { ...item, ...slot } : item,
+  ) as unknown as LandingHeroContent['defaults'];
+  return { ...hero, defaults };
+}
+
+test('the defaults name three launch services in position order: ChatGPT Plus, Netflix Premium (4K) and Spotify Premium Individual, United States, 1 month', () => {
+  assert.deepEqual(hero.defaults, [
+    { service_id: 'chatgpt', plan_id: 'plus', market: 'US', term_months: 1 },
+    { service_id: 'netflix', plan_id: 'premium', market: 'US', term_months: 1 },
+    {
+      service_id: 'spotify',
+      plan_id: 'individual',
+      market: 'US',
+      term_months: 1,
+    },
+  ]);
+  for (const slot of hero.defaults)
+    assert.equal(
+      catalogueServices.find((item) => item.service_id === slot.service_id)
+        ?.status,
+      'launch',
+      slot.service_id,
+    );
+  // config/valstara-prices.json has no hero entry yet (P13), so every
+  // position shows its default, in the flag-off form, with the flag on too.
+  for (const comparisonOn of [false, true]) {
+    const cards = resolve(hero, comparisonOn);
+    assert.deepEqual(
+      cards.cards.map((card) => ({
+        position: card.position,
+        source: card.source,
+        provider: card.provider.name,
+        name: card.name,
+        market: card.marketLabel,
+        list: card.listText,
+        saving: card.saving,
+      })),
+      [
+        {
+          position: 1,
+          source: 'default',
+          provider: 'ChatGPT',
+          name: 'ChatGPT — Plus · 1 month',
+          market: 'United States list price',
+          list: '20.00 USD',
+          saving: null,
+        },
+        {
+          position: 2,
+          source: 'default',
+          provider: 'Netflix',
+          name: 'Netflix — Premium (4K) · 1 month',
+          market: 'United States list price',
+          list: '26.99 USD',
+          saving: null,
+        },
+        {
+          position: 3,
+          source: 'default',
+          provider: 'Spotify',
+          name: 'Spotify Premium — Individual · 1 month',
+          market: 'United States list price',
+          list: '12.99 USD',
+          saving: null,
+        },
+      ],
+    );
+    assert.equal(cards.upTo, null);
   }
 });
 
-test('the prebuild check fails the build on a hero name the showcase lacks', async () => {
+test('an unknown, non-launch, unpublished or non-like-for-like default, one provider on two cards, or a malformed file fails', () => {
+  for (const [content, message] of [
+    [
+      withDefault(1, { service_id: 'hulu' }),
+      /default 1 \(hulu\/plus in US for 1 months\) names a service, plan or market the price configuration does not have/u,
+    ],
+    [
+      withDefault(2, { plan_id: 'ultra' }),
+      /default 2 \(netflix\/ultra in US for 1 months\) names a service, plan or market/u,
+    ],
+    [
+      withDefault(3, { market: 'ZZ' }),
+      /default 3 \(spotify\/individual in ZZ for 1 months\) names a service, plan or market/u,
+    ],
+    // Perplexity Pro is a catalogue service with status planned.
+    [
+      withDefault(1, { service_id: 'perplexity', plan_id: 'pro' }),
+      /default 1 \(perplexity\/pro in US for 1 months\) is not a launch service: its catalogue status is planned/u,
+    ],
+    // US Netflix Basic publishes no list price in data/price-index/latest.json.
+    [
+      withDefault(2, { plan_id: 'basic' }),
+      /default 2 \(netflix\/basic in US for 1 months\) has no published list price/u,
+    ],
+    [
+      withDefault(3, { term_months: 12 }),
+      /default 3 \(spotify\/individual in US for 12 months\) must be 1 month on a monthly plan or 12 months on a yearly plan/u,
+    ],
+    [
+      withDefault(3, { service_id: 'netflix', plan_id: 'standard' }),
+      /The hero would show Netflix on two cards/u,
+    ],
+  ] as const) {
+    assert.throws(() => resolve(content), { name: 'HeroCardError', message });
+  }
+  const file = heroFile as { defaults: unknown[]; logos: unknown };
+  for (const [input, message] of [
+    [[], /Landing hero must be an object/u],
+    [{ ...file, stack: [] }, /Landing hero has unknown key stack/u],
+    [
+      { ...file, defaults: file.defaults.slice(0, 2) },
+      /must name 3 defaults, one per position/u,
+    ],
+    [
+      {
+        ...file,
+        defaults: [
+          {
+            service_id: 'chatgpt',
+            plan_id: 'plus',
+            market: 'us',
+            term_months: 1,
+          },
+          ...file.defaults.slice(1),
+        ],
+      },
+      /default 1 market must be an ISO 3166-1 alpha-2 code/u,
+    ],
+    [
+      {
+        ...file,
+        defaults: [
+          ...file.defaults.slice(0, 2),
+          {
+            service_id: 'spotify',
+            plan_id: 'individual',
+            market: 'US',
+            term_months: 0,
+          },
+        ],
+      },
+      /default 3 term_months must be a whole number of months/u,
+    ],
+    [
+      { ...file, logos: { chatgpt: 'OpenAI' } },
+      /logo for chatgpt names a provider the showcase lacks: OpenAI/u,
+    ],
+  ] as const) {
+    assert.throws(() => parseLandingHero(input, providers), message);
+  }
+});
+
+test('the prebuild check fails the build on a mapped name the showcase lacks', async () => {
   const root = await mkdtemp(join(tmpdir(), 'valstara-landing-hero-'));
   try {
     await cp('src', join(root, 'src'), { recursive: true });
@@ -79,20 +225,80 @@ test('the prebuild check fails the build on a hero name the showcase lacks', asy
     const check = join(process.cwd(), 'scripts/ci/provider-showcase-check.ts');
     const tsx = join(process.cwd(), 'node_modules/.bin/tsx');
     await executeFile(tsx, [check], { cwd: root });
+    const file = heroFile as { logos: Record<string, string> };
     await writeFile(
       join(root, 'src/content/landing-hero.json'),
       JSON.stringify({
-        stack: ['ChatGPT', 'Microsoft 365', 'Netflix'],
-        strip: ['ChatGPT', 'Netflix', 'Microsoft 366'],
+        ...file,
+        logos: { ...file.logos, spotify: 'Spotify Premium' },
       }),
     );
     await assert.rejects(
       executeFile(tsx, [check], { cwd: root }),
-      /not in the showcase: Microsoft 366/u,
+      /logo for spotify names a provider the showcase lacks: Spotify Premium/u,
+    );
+    // A launch service left out of the map fails it too.
+    const rest = Object.fromEntries(
+      Object.entries(file.logos).filter(([key]) => key !== 'youtube-premium'),
+    );
+    await writeFile(
+      join(root, 'src/content/landing-hero.json'),
+      JSON.stringify({ ...file, logos: rest }),
+    );
+    await assert.rejects(
+      executeFile(tsx, [check], { cwd: root }),
+      /no showcase name for the launch service youtube-premium/u,
+    );
+    // So does an unpublished default.
+    await writeFile(
+      join(root, 'src/content/landing-hero.json'),
+      JSON.stringify(withDefault(2, { plan_id: 'basic' })),
+    );
+    await assert.rejects(
+      executeFile(tsx, [check], { cwd: root }),
+      /default 2 \(netflix\/basic in US for 1 months\) has no published list price/u,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('every launch service maps to a showcase entry with a logo, so any hero entry has its real logo', async () => {
+  const launch = catalogueServices
+    .filter((service) => service.status === 'launch')
+    .map((service) => service.service_id)
+    .sort();
+  assert.equal(launch.length, 18);
+  assert.deepEqual(Object.keys(hero.logos).sort(), launch);
+  for (const [serviceId, name] of Object.entries(hero.logos)) {
+    const provider = providers.find((item) => item.name === name);
+    assert.ok(provider, `${serviceId} maps to the showcase entry ${name}`);
+    assert.match(provider.logo, /^\/images\/providers\/[a-z0-9-]+\.svg$/u);
+    await readFile(join('public', provider.logo));
+  }
+  // Decision 4's examples.
+  assert.equal(hero.logos.spotify, 'Spotify');
+  assert.equal(hero.logos['amazon-prime'], 'Prime Video');
+  assert.equal(hero.logos['linkedin-premium'], 'LinkedIn');
+  checkHeroLogoMap(hero, catalogueServices);
+  // A launch service without a mapping, or a key the catalogue lacks, fails.
+  const withoutNotion = Object.fromEntries(
+    Object.entries(hero.logos).filter(([key]) => key !== 'notion'),
+  );
+  assert.throws(
+    () => checkHeroLogoMap({ logos: withoutNotion }, catalogueServices),
+    /no showcase name for the launch service notion/u,
+  );
+  assert.throws(
+    () =>
+      checkHeroLogoMap(
+        { logos: { ...hero.logos, hulu: 'Netflix' } },
+        catalogueServices,
+      ),
+    /names a service the catalogue lacks: hulu/u,
+  );
+  // A planned service needs no mapping.
+  assert.ok(!('perplexity' in hero.logos));
 });
 
 test('banner colours follow luminance and contrast, as the wireframe computes them', () => {
@@ -127,61 +333,20 @@ test('an SVG logo reports its declared size; one without a size reports none', (
   assert.equal(svgIntrinsicSize('<svg width="0" height="10">'), null);
 });
 
-test('the resolved hero gives each provider its stack shape in both views, its data colours and its logo size', () => {
-  const sizes = new Map([
-    ['/images/providers/chatgpt.svg', { width: 320, height: 320 }],
-    ['/images/providers/microsoft-365.svg', { width: 40, height: 44 }],
-  ]);
-  const hero = resolveLandingHero(
-    heroList,
-    providers,
-    (logo) => sizes.get(logo) ?? null,
+test('swapping a default changes the resolved card', () => {
+  const swapped = resolve(
+    withDefault(2, { service_id: 'youtube-premium', plan_id: 'individual' }),
   );
-  const view = (banners: typeof hero.stack) =>
-    banners.map(({ provider, shape, tone, foreground }) => [
-      provider.name,
-      shape,
-      tone,
-      foreground,
-    ]);
-  assert.deepEqual(view(hero.stack), [
-    ['ChatGPT', 't3', 'dark', 'white'],
-    ['Microsoft 365', 't1', 'light', 'white'],
-    ['Netflix', 't2', 'light', 'white'],
-  ]);
-  assert.deepEqual(view(hero.strip), [
-    ['ChatGPT', 't3', 'dark', 'white'],
-    ['Netflix', 't2', 'light', 'white'],
-    ['Microsoft 365', 't1', 'light', 'white'],
-  ]);
+  const card = swapped.cards[1];
+  assert.equal(card.provider.name, 'YouTube Premium');
+  assert.equal(card.provider.logo, '/images/providers/youtube-premium.svg');
+  assert.equal(card.name, 'YouTube Premium — Individual · 1 month');
+  assert.equal(card.listText, '15.99 USD');
+  // The other positions keep their defaults.
   assert.deepEqual(
-    hero.stack.map(({ logoWidth, logoHeight }) => [logoWidth, logoHeight]),
-    [
-      [320, 320],
-      [40, 44],
-      [1, 1],
-    ],
+    swapped.cards.map((item) => item.provider.name),
+    ['ChatGPT', 'YouTube Premium', 'Spotify'],
   );
-  // The provider object is the showcase entry itself, logo and colour included.
-  const chatgpt = providers.find(
-    (provider) => provider.name === 'ChatGPT',
-  ) as Provider;
-  assert.equal(hero.stack[0].provider, chatgpt);
-});
-
-test('swapping a hero provider in the list changes the resolved banner', () => {
-  const hero = resolveLandingHero(
-    {
-      stack: ['ChatGPT', 'Microsoft 365', 'CyberGhost'],
-      strip: ['ChatGPT', 'CyberGhost', 'Microsoft 365'],
-    },
-    providers,
-    () => null,
-  );
-  assert.equal(hero.stack[2].provider.name, 'CyberGhost');
-  assert.equal(hero.stack[2].shape, 't2');
-  assert.equal(hero.stack[2].foreground, 'ink');
-  assert.equal(hero.stack[2].tone, 'ink');
 });
 
 // E11.9-03: the hero's figures are derived, never written into the copy. Each
