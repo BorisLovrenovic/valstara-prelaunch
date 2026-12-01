@@ -1401,6 +1401,10 @@ async function sellerFrame(page, offset) {
       range.selectNodeContents(letter);
       return {
         glyph: letter.textContent,
+        visible: letter.checkVisibility({
+          opacityProperty: true,
+          visibilityProperty: true,
+        }),
         atRest:
           style.transform === 'none' ||
           new globalThis.DOMMatrixReadOnly(style.transform).isIdentity,
@@ -1414,15 +1418,18 @@ async function sellerFrame(page, offset) {
   });
 }
 
-function assertSellerAtRest(letters, progress = null) {
+function assertSellerAtRest(letters, progress = null, label = 'seller') {
   assert.equal(
     letters.map(({ glyph }) => glyph).join(''),
     'Soldandguaranteedbyus',
+    label,
   );
-  for (const { atRest, opacity, progress: actualProgress } of letters) {
-    assert.equal(atRest, true);
-    assert.equal(opacity, '1');
-    assert.equal(actualProgress, progress);
+  for (const [index, letter] of letters.entries()) {
+    const glyphLabel = `${label}: glyph ${index + 1} (${letter.glyph})`;
+    assert.equal(letter.visible, true, `${glyphLabel} must be visible`);
+    assert.equal(letter.atRest, true, `${glyphLabel} must be at rest`);
+    assert.equal(letter.opacity, '1', `${glyphLabel} must be fully opaque`);
+    assert.equal(letter.progress, progress, `${glyphLabel} animation progress`);
   }
 }
 
@@ -1499,6 +1506,11 @@ test('seller fits the redesign grid and passes the ten-position moment guard at 
         assert.equal(by, us, label);
         assert.deepEqual(await checkRegionLayout(page, ['#seller']), [], label);
         assert.deepEqual(await momentIssues(page), [], label);
+        assertSellerAtRest(
+          await sellerFrame(page, 0.2),
+          width >= 768 ? 1 : null,
+          `${label} at 20%`,
+        );
         for (const offset of [1, 0.7]) {
           const letters = await sellerFrame(page, offset);
           assert.ok(
