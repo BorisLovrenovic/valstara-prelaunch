@@ -1,4 +1,42 @@
 {
-  "stack": ["ChatGPT", "Microsoft 365", "Netflix"],
-  "strip": ["ChatGPT", "Netflix", "Microsoft 365"]
+  "defaults": [
+    {
+      "service_id": "chatgpt",
+      "plan_id": "plus",
+      "market": "US",
+      "term_months": 1
+    },
+    {
+      "service_id": "netflix",
+      "plan_id": "premium",
+      "market": "US",
+      "term_months": 1
+    },
+    {
+      "service_id": "spotify",
+      "plan_id": "individual",
+      "market": "US",
+      "term_months": 1
+    }
+  ],
+  "logos": {
+    "adobe-creative-cloud": "Adobe Creative Cloud",
+    "amazon-prime": "Prime Video",
+    "apple-music": "Apple Music",
+    "apple-tv": "Apple TV",
+    "bolt-new": "Bolt.new",
+    "canva": "Canva",
+    "chatgpt": "ChatGPT",
+    "crunchyroll": "Crunchyroll",
+    "duolingo": "Duolingo",
+    "figma": "Figma",
+    "linkedin-premium": "LinkedIn",
+    "lovable": "Lovable",
+    "myfitnesspal": "MyFitnessPal",
+    "n8n": "n8n",
+    "netflix": "Netflix",
+    "notion": "Notion",
+    "spotify": "Spotify",
+    "youtube-premium": "YouTube Premium"
+  }
 }

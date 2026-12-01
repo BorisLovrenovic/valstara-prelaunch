@@ -5,13 +5,13 @@ import Container from '../components/container.astro';
 import Icon from '../components/icon.astro';
 import IconTile from '../components/icon-tile.astro';
 import Pill from '../components/pill.astro';
-import ProviderBanner from '../components/provider-banner.astro';
+import HeroPriceCards from '../components/landing/hero-price-cards.astro';
 import ProductsSection from '../components/landing/products-section.astro';
 import Section from '../components/section.astro';
 import TextLink from '../components/text-link.astro';
-import landingHeroList from '../content/landing-hero.json';
+import landingHeroContent from '../content/landing-hero.json';
 import { svgIntrinsicSize } from '../components/provider-banner.ts';
-import { heroLead, resolveLandingHero } from '../content/landing-hero.ts';
+import { heroLead, parseLandingHero } from '../content/landing-hero.ts';
 import providerData from '../content/provider-showcase.json';
 import type { Provider } from '../content/provider-showcase.ts';
 import { referralLadderCopy } from '../copy/referral-ladder.ts';
@@ -28,6 +28,8 @@ import { getConfig } from '../server/config.ts';
 import { getFlagService } from '../server/flags/app-service.ts';
 import { campaignFlagRegistry } from '../server/flags/registry.ts';
 import { currentRules } from '../server/giveaway/rules-catalog.ts';
+import { bundledPriceSite } from '../server/prices/bundled.ts';
+import { resolveHeroCards } from '../server/prices/hero.ts';
 import { accessWindows } from '../server/referral/config.ts';
 import {
   landingFaq,
@@ -57,9 +59,17 @@ const logoSources = import.meta.glob<string>('/public/images/providers/*.svg', {
   import: 'default',
   eager: true,
 });
-const hero = resolveLandingHero(landingHeroList, providers, (logo) => {
-  const source = logoSources[`/public${logo}`];
-  return source === undefined ? null : svgIntrinsicSize(source);
+// E11.9-04: the three price cards. No Valstara price, saving or "up to" line
+// renders while prices.valstara_comparison is off.
+const heroCards = resolveHeroCards({
+  site: bundledPriceSite(),
+  content: parseLandingHero(landingHeroContent, providers),
+  providers,
+  comparisonOn: enabled('prices.valstara_comparison'),
+  logoSize: (logo) => {
+    const source = logoSources[`/public${logo}`];
+    return source === undefined ? null : svgIntrinsicSize(source);
+  },
 });
 // The hero's figures (E11.9-03): the launch date and the wave-1 member
 // limit from configuration, and "{n} more" from the showcase.
@@ -169,18 +179,12 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
           /*
             The picture frame (E11.9-03, D-106 Q3 A): a midnight panel with a
             soft coral-lift glow, filling the rest of the screen from 64rem.
-            Until E11.9-04's price cards, it holds the approved hero banners:
-            three from 64rem, the first alone below. Decorative.
+            It holds E11.9-04's price cards, live text in a list: three from
+            64rem, position 1 alone below (D-113 Q1 A and Q2 A).
           */
         }
-        <div class="landing-hero__frame" aria-hidden="true">
-          <div class="landing-hero__stack">
-            {
-              hero.stack.map((banner) => (
-                <ProviderBanner banner={banner} size="stack" />
-              ))
-            }
-          </div>
+        <div class="landing-hero__frame">
+          <HeroPriceCards hero={heroCards} />
         </div>
       </Container>
     </section>
@@ -816,8 +820,8 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
   }
   /*
     The frame (D-106 Q3 A): a midnight panel, radius 12, with a soft glow
-    between coral-lift and midnight rising behind the banners, holding the
-    first hero banner below 64rem and all three from 64rem.
+    between coral-lift and midnight rising behind the price cards (E11.9-04),
+    holding position 1's card below 64rem and all three from 64rem.
   */
   .landing-hero__frame {
     display: flex;
@@ -835,15 +839,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     );
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-mock);
-  }
-  .landing-hero__stack {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    inline-size: 100%;
-    max-inline-size: calc(var(--space-10) * 4);
-  }
-  .landing-hero__stack :global(.hero-banner:not(:first-child)) {
-    display: none;
   }
   /*
     The paused panel (state 17, Hero.dc.html, E11.5-11m) is the signup
@@ -1912,8 +1907,8 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     }
     /*
       Large: one screen under the fixed header. The frame takes the rest of
-      it, never less than --hero-frame-min, and holds the three banners in
-      one row, 24px apart.
+      it, never less than --hero-frame-min, and holds the three price cards
+      in one row (E11.9-04).
     */
     .landing-hero {
       box-sizing: border-box;
@@ -1927,14 +1922,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     }
     .landing-hero__frame {
       flex: 1 1 auto;
-    }
-    .landing-hero__stack {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-3);
-      max-inline-size: calc(var(--space-10) * 12);
-    }
-    .landing-hero__stack :global(.hero-banner:not(:first-child)) {
-      display: flex;
     }
     /*
       Large: the cards share one row in equal, equal-height columns: three

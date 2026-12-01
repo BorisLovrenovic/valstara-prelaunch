@@ -1,0 +1,280 @@
+---
+import Pill from '../pill.astro';
+import { landingCopy } from '../../copy/landing.ts';
+import { pricesCopy } from '../../copy/prices.ts';
+import type { HeroCards } from '../../server/prices/hero.ts';
+
+interface Props {
+  hero: HeroCards;
+}
+
+const { hero } = Astro.props;
+const copy = landingCopy.hero.cards;
+---
+
+{
+  /*
+  The hero's price cards (E11.9-04), inside the E11.9-03 frame. A list of
+  live text in position order, 1 to 3 left to right; position 2 is raised.
+  Below 64rem only position 1 shows, and the "up to" line is hidden; both are
+  display: none there, so assistive technology never reads what is not on
+  screen (D-112 Q5 A, D-113 Q2 A). Each card keeps data-hero-banner, its
+  provider's showcase name, for the claims audit and the contrast probe
+  (D-113 Q1 A). The logo is decorative: the card names its product in text.
+*/
+}
+<div class="hero-offers">
+  {
+    hero.upTo !== null && (
+      <p class="hero-offers__up-to" data-hero-up-to={hero.upTo.percent}>
+        {hero.upTo.text}
+      </p>
+    )
+  }
+  <ul class="hero-offers__cards" role="list">
+    {
+      hero.cards.map((card) => (
+        <li
+          class:list={[
+            'hero-card',
+            card.saving === null ? 'hero-card--list' : 'hero-card--saving',
+          ]}
+          data-hero-banner={card.provider.name}
+          data-hero-position={card.position}
+          data-hero-source={card.source}
+          data-hero-service={card.serviceId}
+          data-hero-plan={card.planId}
+          data-hero-market={card.market}
+          data-hero-term={card.termMonths}
+        >
+          <p class="hero-card__name">
+            <span
+              class:list={[
+                'hero-card__chip',
+                { 'hero-card__chip--ink': card.provider.chipTone === 'dark' },
+              ]}
+            >
+              <img
+                src={card.provider.logo}
+                width={card.logoWidth}
+                height={card.logoHeight}
+                decoding="async"
+                alt=""
+              />
+            </span>
+            <span class="hero-card__label">{card.name}</span>
+          </p>
+          <p class="hero-card__market">{card.marketLabel}</p>
+          {card.saving === null ? (
+            <>
+              <p class="hero-card__prices">
+                <span class="hero-card__price" data-list-amount={card.listAmount}>
+                  {card.listText}
+                </span>
+              </p>
+              <p class="hero-card__fact">{copy.delivered}</p>
+              <p class="hero-card__fact">{copy.guarantee}</p>
+            </>
+          ) : (
+            <>
+              <p class="hero-card__prices">
+                <s class="hero-card__list" data-list-amount={card.listAmount}>
+                  {card.listText}
+                </s>
+                <span
+                  class="hero-card__price"
+                  data-valstara-amount={card.saving.valstaraAmount}
+                >
+                  <span class="hero-card__hidden">
+                    {pricesCopy.page.valstara.columns.valstara}
+                  </span>
+                  {' '}
+                  {card.saving.valstaraText}
+                </span>
+              </p>
+              <Pill
+                variant="coral"
+                class="hero-card__pill"
+                data-below-percent={card.saving.belowPercent}
+              >
+                <span class="tabular-figure">{card.saving.belowText}</span>
+              </Pill>
+            </>
+          )}
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  /*
+    The frame's one child: the "up to" line over the card row, centred. A
+    card is a surface card, radius 12, padded 16px, on --shadow-2, at most
+    20rem wide alone below 64rem; from 64rem the three share one row of equal
+    columns, 24px apart, at most 60rem wide, and position 2 rises by 16px.
+    Its content stays inside the frame's least height, so --hero-frame-min
+    holds one card whole.
+  */
+  .hero-offers {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    align-items: center;
+    inline-size: 100%;
+  }
+
+  .hero-offers__up-to {
+    display: none;
+    margin: var(--space-0);
+    color: var(--on-midnight);
+    font-size: var(--step-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-offers__cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: 100%;
+    max-inline-size: calc(var(--space-10) * 4);
+    margin: var(--space-0);
+    padding: var(--space-0);
+    list-style: none;
+  }
+
+  .hero-card {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-inline-size: var(--space-0);
+    padding: var(--space-2);
+    color: var(--ink);
+    text-align: start;
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-2);
+  }
+
+  .hero-card:not(:first-child) {
+    display: none;
+  }
+
+  .hero-card__name {
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+    margin: var(--space-0);
+    font-size: var(--step-1);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-1);
+    text-wrap: balance;
+  }
+
+  /* The light chip backs every mark in both themes; a white-only mark takes
+     the ink chip, as Products draws them. */
+  .hero-card__chip {
+    display: block;
+    flex: none;
+    padding: var(--space-0-5);
+    background: var(--banner-white);
+    border-radius: var(--radius-check);
+    box-shadow: var(--inset-line);
+  }
+
+  .hero-card__chip--ink {
+    background: var(--banner-ink);
+  }
+
+  .hero-card__chip img {
+    display: block;
+    inline-size: auto;
+    max-inline-size: var(--space-10);
+    block-size: var(--space-3);
+    object-fit: contain;
+  }
+
+  .hero-card__label {
+    min-inline-size: var(--space-0);
+  }
+
+  .hero-card__market {
+    margin: var(--space-1-5) var(--space-0) var(--space-0);
+    color: var(--ink-600);
+    font-size: var(--step-0);
+    line-height: var(--leading-0);
+  }
+
+  /* Identity §6.2: mono with tabular figures, the list price struck in
+     ink-600 beside our price in ink. */
+  .hero-card__prices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-0) var(--space-1);
+    align-items: baseline;
+    margin: var(--space-0-5) var(--space-0) var(--space-0);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hero-card__price {
+    position: relative;
+    color: var(--ink);
+    font-size: var(--step-4);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-4);
+  }
+
+  .hero-card__list {
+    color: var(--ink-600);
+    font-size: var(--step-2);
+    line-height: var(--leading-2);
+  }
+
+  /* Read by assistive technology, clipped to nothing on screen. */
+  .hero-card__hidden {
+    position: absolute;
+    inset: var(--space-0);
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .hero-card__fact {
+    margin: var(--space-0);
+    color: var(--ink-600);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+  }
+
+  .hero-card__prices + .hero-card__fact {
+    margin-block-start: var(--space-1);
+  }
+
+  .hero-card :global(.hero-card__pill) {
+    margin-block-start: var(--space-1);
+  }
+
+  @media (min-width: 64rem) {
+    .hero-offers__up-to {
+      display: block;
+    }
+
+    .hero-offers__cards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-3);
+      align-items: center;
+      max-inline-size: calc(var(--space-10) * 12);
+    }
+
+    .hero-card:not(:first-child) {
+      display: flex;
+    }
+
+    .hero-card:nth-child(2) {
+      translate: var(--space-0) calc(var(--space-2) * -1);
+      box-shadow: var(--shadow-3);
+    }
+  }
+</style>

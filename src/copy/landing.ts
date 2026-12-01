@@ -23,6 +23,22 @@ export const landingCopy = {
       `${providers.join(', ')} and ${more} more, below list price. Valstara is the seller, so the Triple Guarantee covers every order.`,
     note: (members: number) =>
       `Free to join. The first ${members.toLocaleString('en-US')} verified members get early access.`,
+    // E11.9-04: the price cards in the hero frame. Every figure is the
+    // comparison rules' output (src/server/prices/hero.ts); the plan label,
+    // the term, the prices, the saving and the hidden "Valstara price" label
+    // reuse the price pages' copy (src/copy/prices.ts).
+    cards: {
+      // "Netflix — Premium (4K) · 1 month" (D-113 Q4 A).
+      name: (plan: string, term: string) => `${plan} · ${term}`,
+      // The market in words, because each price is in its market's currency.
+      marketList: (market: string) => `${market} list price`,
+      // The flag-off form's two lines, in place of a Valstara price.
+      delivered: 'Delivered within 24 hours',
+      guarantee: 'Covered by the Triple Guarantee',
+      // Only while two or more cards show a saving: the largest floored
+      // saving among them, never an average (decision 2).
+      upTo: (percent: string) => `Up to ${percent}% below list price`,
+    },
   },
   form: {
     label: 'Email address',
