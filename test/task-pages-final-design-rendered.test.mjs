@@ -1,7 +1,8 @@
 // E11.5-11t: the final-design task pages (Task.dc.html and its placements on
 // TaskUnsubDsr1440/390, Award1440/390 and Errors). Asserts /dsr's own POST
 // and every outcome it renders, the award checks step's country field error,
-// the canvas geometry at rest at 390 and 1440 in both themes, the entrance
+// the redesign's geometry (E11.9-17) at rest at 390, 768, 1024 and 1440 in
+// both themes, the entrance
 // and the outcome fade with motion allowed, nothing moving under reduced
 // motion, focus never mid-motion, the layout checks and axe.
 import assert from 'node:assert/strict';
@@ -47,8 +48,9 @@ const browserImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 const browserContainer = 'valstara-task-final-' + process.pid;
 const rulesVersion = 'VAL-GW-LAUNCH-20261009-r1';
-// The canvas draws the task pages at these two widths.
-const canvasWidths = [390, 1440];
+// The redesign's widths (E11.9-17): the split from 1024px, the stack below
+// it, and the card's 40px padding from 768px.
+const taskWidths = [390, 768, 1024, 1440];
 const offer = {
   approvedBy: 'founder',
   unavailableProductIds: ['bundle-item'],
@@ -350,10 +352,11 @@ function assertTile(body, state, tone, icon) {
   );
 }
 
-// Boxes of the card's parts, relative to the viewport, plus the theme
-// colours the tile and notices resolve to.
+// Boxes of the card's parts and its picture, relative to the viewport, plus
+// the theme colours the tile and notices resolve to.
 function measureCard() {
   const { document, getComputedStyle } = globalThis;
+  globalThis.scrollTo({ top: 0, behavior: 'instant' });
   const box = (element) => {
     if (element === null) return null;
     const style = getComputedStyle(element);
@@ -369,14 +372,15 @@ function measureCard() {
       right: rect.right,
     };
   };
-  const probe = (value) => {
+  const probe = (property, value) => {
     const element = document.createElement('div');
-    element.style.backgroundColor = value;
+    element.style[property] = value;
     document.body.append(element);
-    const colour = getComputedStyle(element).backgroundColor;
+    const resolved = getComputedStyle(element)[property];
     element.remove();
-    return colour;
+    return resolved;
   };
+  const colour = (value) => probe('backgroundColor', value);
   const article = document.querySelector('[data-task-state]');
   const style = getComputedStyle(article);
   // The nearest drawn box before an element: its previous drawn sibling, or
@@ -394,8 +398,13 @@ function measureCard() {
   const leadNotice = article.querySelector(':scope > .task-card__notice');
   const link = article.querySelector('.task-card__link');
   const tile = article.querySelector('.task-card__tile');
+  const heading = article.querySelector('h1');
+  const picture = document.querySelector('.task-picture');
+  const pictureTile = picture?.querySelector('.task-picture__tile') ?? null;
   return {
-    main: box(document.querySelector('main')),
+    viewport: document.documentElement.clientWidth,
+    header: box(document.querySelector('.site-header')),
+    shell: box(document.querySelector('.site-header [data-design-container]')),
     footer: box(document.querySelector('body > footer')),
     container: box(article.closest('[data-design-container]')),
     card: box(article),
@@ -403,17 +412,19 @@ function measureCard() {
     tile: box(tile),
     tileColour: getComputedStyle(tile).backgroundColor,
     tileTones: {
-      accent: probe('var(--coral-tint)'),
-      neutral: probe('var(--wash)'),
-      success: probe('var(--success-tint)'),
-      error: probe('var(--error-tint)'),
+      accent: colour('var(--coral-tint)'),
+      neutral: colour('var(--wash)'),
+      success: colour('var(--success-tint)'),
+      error: colour('var(--error-tint)'),
     },
-    heading: box(article.querySelector('h1')),
+    heading: box(heading),
     headingType: [
-      getComputedStyle(article.querySelector('h1')).fontSize,
-      getComputedStyle(article.querySelector('h1')).fontWeight,
-      getComputedStyle(article.querySelector('h1')).paddingTop,
+      getComputedStyle(heading).fontSize,
+      getComputedStyle(heading).fontWeight,
+      getComputedStyle(heading).paddingTop,
+      getComputedStyle(heading).textAlign,
     ],
+    display: probe('fontSize', 'var(--text-display-2)'),
     head: box(article.querySelector('.task-card__head')),
     line: box(article.querySelector('.task-card__line')),
     notice: box(leadNotice),
@@ -421,8 +432,8 @@ function measureCard() {
       leadNotice === null ? null : getComputedStyle(leadNotice).boxShadow,
     noticeBackground:
       leadNotice === null ? null : getComputedStyle(leadNotice).backgroundColor,
-    surface: probe('var(--surface)'),
-    wash: probe('var(--wash)'),
+    surface: colour('var(--surface)'),
+    wash: colour('var(--wash)'),
     form: box(article.querySelector('.task-card__form')),
     actions: box(actions),
     beforeActions: actions === null ? null : visibleBefore(actions),
@@ -431,6 +442,18 @@ function measureCard() {
     ),
     link: box(link),
     beforeLink: link === null ? null : visibleBefore(link),
+    picture: box(picture),
+    pictureHidden: picture?.getAttribute('aria-hidden') ?? null,
+    pictureGround:
+      picture === null ? null : getComputedStyle(picture).backgroundImage,
+    panelGround: probe('backgroundImage', 'var(--panel-ground)'),
+    pictureTile: box(pictureTile),
+    pictureTileColour:
+      pictureTile === null
+        ? null
+        : getComputedStyle(pictureTile).backgroundColor,
+    pictureTileShadow:
+      pictureTile === null ? null : getComputedStyle(pictureTile).boxShadow,
   };
 }
 
@@ -441,33 +464,84 @@ function near(actual, expected, message) {
   );
 }
 
-// The canvas geometry (valstara.css: .task, .task-card, .task-card__head,
-// __line, __notice, __form, __actions, __link and .page-main), at rest.
-function assertCanvasGeometry(m, width, label) {
+// The redesign's geometry (E11.9-17, design rules 2 to 4, as /verify's task
+// card, E11.9-12), at rest. The shell's 1280px container with 24px gutters;
+// from 1024px the 12-column split, the card in columns 1–6 and its picture
+// from column 7, top-aligned and as tall as the card; below 1024px the card
+// then the 160px picture, full width, 16px apart (24px from 768px). Inside
+// the card: the 48px tile above the Display 2 heading, then the line,
+// notice, form, actions and link at their spacing.
+function assertTaskGeometry(m, width, label) {
   const wide = width >= 1024;
   const pad = width >= 768 ? 40 : 24;
-  near(m.card.left, m.container.left, `${label} card on the grid`);
+  const gutter = 24;
+  const containerWidth = Math.min(m.viewport - 2 * gutter, 1280);
+  const left = (m.viewport - containerWidth) / 2;
+  near(m.container.left, left, `${label} container left`);
+  near(m.container.width, containerWidth, `${label} container width`);
+  near(m.container.left, m.shell.left, `${label} container on the shell left`);
+  near(
+    m.container.right,
+    m.shell.right,
+    `${label} container on the shell right`,
+  );
+  near(m.card.left, left, `${label} card on the left line`);
+  near(
+    m.card.top - m.header.bottom,
+    wide ? 64 : width >= 768 ? 48 : 32,
+    `${label} card below the header`,
+  );
+  assert.ok(m.picture !== null, `${label} draws its picture`);
+  assert.equal(m.pictureHidden, 'true', `${label} picture is decorative`);
   if (wide) {
-    // Columns 1–7 of the 12-column grid with its 24px gaps.
-    const column = (m.container.width - 11 * 24) / 12;
-    near(m.card.width, column * 7 + 6 * 24, `${label} card spans cols 1–7`);
+    const column = (containerWidth - 11 * gutter) / 12;
+    const half = column * 6 + 5 * gutter;
+    near(m.card.width, half, `${label} card spans cols 1–6`);
+    near(m.picture.left, left + half + gutter, `${label} picture on col 7`);
+    near(m.picture.width, half, `${label} picture spans cols 7–12`);
+    near(m.picture.top, m.card.top, `${label} picture top-aligned`);
+    near(m.picture.height, m.card.height, `${label} picture as tall as card`);
   } else {
-    near(m.card.width, m.container.width, `${label} card is full width`);
+    near(m.card.width, containerWidth, `${label} card is full width`);
+    near(m.picture.left, left, `${label} picture on the left line`);
+    near(m.picture.width, containerWidth, `${label} picture is full width`);
+    near(
+      m.picture.top - m.card.bottom,
+      width >= 768 ? 24 : 16,
+      `${label} picture below the card`,
+    );
+    near(m.picture.height, 160, `${label} picture height`);
   }
-  near(m.card.top - m.main.top, wide ? 64 : 32, `${label} page-main top`);
-  near(m.footer.top - m.card.bottom, wide ? 80 : 64, `${label} footer gap`);
+  const last = wide ? m.card : m.picture;
+  near(m.footer.top - last.bottom, wide ? 80 : 64, `${label} footer gap`);
+  assert.equal(m.pictureGround, m.panelGround, `${label} panel ground`);
+  assert.equal(m.pictureTileColour, m.surface, `${label} picture tile`);
+  assert.notEqual(m.pictureTileShadow, 'none', `${label} picture shadow`);
+  near(
+    m.pictureTile.left + m.pictureTile.width / 2,
+    m.picture.left + m.picture.width / 2,
+    `${label} picture tile centred across`,
+  );
+  near(
+    m.pictureTile.top + m.pictureTile.height / 2,
+    m.picture.top + m.picture.height / 2,
+    `${label} picture tile centred down`,
+  );
   assert.deepEqual(m.padding, [pad + 'px', pad + 'px'], `${label} padding`);
   near(m.tile.left - m.card.left, pad, `${label} tile x`);
   near(m.tile.top - m.card.top, pad, `${label} tile y`);
   near(m.tile.width, 48, `${label} tile width`);
   near(m.tile.height, 48, `${label} tile height`);
-  near(m.heading.left - m.tile.right, 16, `${label} tile to H1`);
-  // The H1 box starts level with the tile and its text 4px down (padding).
-  near(m.heading.top - m.tile.top, 0, `${label} H1 level with the tile`);
+  near(m.heading.left, m.tile.left, `${label} H1 on the tile's left line`);
+  near(m.heading.top - m.tile.bottom, 24, `${label} H1 24px below the tile`);
   assert.deepEqual(
-    m.headingType,
-    ['32px', '700', '4px'],
-    `${label} H1 type and 4px offset`,
+    [m.headingType[0], m.headingType[1], m.headingType[2]],
+    [m.display, '600', '0px'],
+    `${label} H1 is Display 2 semibold`,
+  );
+  assert.ok(
+    ['start', 'left'].includes(m.headingType[3]),
+    `${label} H1 is left-aligned`,
   );
   let previous = m.head;
   if (m.line !== null) {
@@ -1078,9 +1152,9 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
       return page;
     };
 
-    // Geometry, layout checks and axe, at rest, at the canvas widths.
+    // Geometry, layout checks and axe, at rest, at the redesign's widths.
     for (const entry of states) {
-      for (const width of canvasWidths) {
+      for (const width of taskWidths) {
         for (const theme of designThemes) {
           const label = `${entry.path} (${entry.state}) ${width}px ${theme}`;
           const context = await remote.browser.newContext({
@@ -1092,7 +1166,7 @@ test('the task pages, 404 and 500 follow the final design: /dsr outcomes, the aw
             const page = await open(context, entry);
             assert.deepEqual(await checkPageLayout(page), [], label);
             const m = await page.evaluate(measureCard);
-            assertCanvasGeometry(m, width, label);
+            assertTaskGeometry(m, width, label);
             const tone = await page.evaluate(
               () =>
                 [

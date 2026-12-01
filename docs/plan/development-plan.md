@@ -5483,6 +5483,10 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 **Acceptance criteria:** every task and error page and state renders to this epic's rules in both themes; their suites pass, changed only by the named rewrites.
 **Tests:** Page geometry · the task and error suites · axe · the Taste Skill report (design rule 8).
 **Named test rewrites:** the task-page geometry assertions only.
+
+**Founder decisions (2026-12-01):**
+1. **Proceed to pre-PR review with the task pages' Taste evidence and carry the open findings into integrated review (D-114 Q1 A).** For this ticket's design rule 8 report, attach the round-1 run (`GATE: FAIL 21 (round 1 of 3)`) and the round-2 run (`GATE: FAIL 16 (round 2 of 3)`) on `/unsubscribe`'s confirm state, the five waivers in `.taste-skill/waivers.json` (the copy-layer heading against the headline and fact checks, no scroll moment, and the one-screen and one-section checks under design rule 2), the per-finding register tying each of the 16 open findings to its repository rule or owning ticket, and the contact sheet. A further round cannot be spent without changing the page beyond the Build, and an unchanged rerun is not a round. Record the 16 findings as open. E11.9-18 reruns the checks on the integrated redesign, accounts for each of these findings in its report and ties any remaining FAIL to the repository rule it conflicts with; it checks by hand the footer's "Privacy" link focus finding (the shell draws a 2px ring there) and the 390 `flush` reading of the gap above the footer, neither of which /verify's report carried, alongside D-110's shared Container `edge-left` reading. GATE-9 audits the completed redesign as planned. E11.9-17 keeps all acceptance criteria and named tests. The accepted evidence applies to E11.9-17 only.
+
 **Docs:** E11.5-11t
 
 ### E11.9-18 — Design QA, the re-audits and founder sign-off

@@ -16,6 +16,16 @@ import TaskNotice from './task-notice.astro';
 // renders after a POST (`outcome`), the outcome notice, or the line where
 // there is no notice, fades in instead, opacity only, over --duration-base
 // (founder decision 2026-11-12). With reduced motion nothing moves.
+//
+// The redesign (E11.9-17) is opted into with `redesign`, by /unsubscribe,
+// /dsr, /giveaway/award, /404 and /500: the card on the shell's 1280px
+// container with 24px gutters, the state tile above a Display 2 heading, and
+// from 64rem the 12-column split with the card in columns 1–6 and its
+// picture from the split line at column 7, as /verify's task card is drawn
+// (E11.9-12). The picture is the state's icon on a surface tile on the panel
+// ground, hidden from assistive technology. Pages still waiting on their own
+// E11.9 ticket (partners, E11.9-15; prices, E11.9-16) keep the card as
+// E11.5-11t drew it until that ticket opts them in.
 type Props = HTMLAttributes<'article'> & {
   heading: string;
   icon: IconName;
@@ -27,6 +37,7 @@ type Props = HTMLAttributes<'article'> & {
     readonly message: string;
   } | null;
   outcome?: boolean;
+  redesign?: boolean;
 };
 
 const {
@@ -38,14 +49,18 @@ const {
   line = null,
   notice = null,
   outcome = false,
+  redesign = false,
   ...attributes
 } = Astro.props;
 const lineIsOutcome = outcome && notice === null;
 ---
 
-<div class="task-page">
+<div
+  class:list={['task-page', redesign && 'task-page--redesign']}
+  data-task-design={redesign ? 'redesign' : undefined}
+>
   <Container class="task-container">
-    <div class="task">
+    <div class:list={['task', redesign && 'task--split']}>
       <Card
         {...attributes}
         class:list={['task-card', className]}
@@ -106,6 +121,17 @@ const lineIsOutcome = outcome && notice === null;
           <slot />
         </div>
       </Card>
+      {
+        redesign && (
+          <div class="task-picture" aria-hidden="true">
+            <span
+              class:list={['task-picture__tile', `task-picture__tile--${tone}`]}
+            >
+              <Icon name={icon} size="lg" />
+            </span>
+          </div>
+        )
+      }
     </div>
   </Container>
 </div>
@@ -524,6 +550,99 @@ const lineIsOutcome = outcome && notice === null;
     .task :global(.task-card__box),
     .task :global(.task-card__option) {
       transition-property: none;
+    }
+  }
+  /* ---- The redesign (E11.9-17, design rules 2 to 4) ----
+     The shell's 1280px container with 24px gutters at every width, as
+     /verify's (E11.9-12). Below 64rem the card and its picture stack, full
+     width, 16px apart (24px from 48rem), the picture 160px tall; from 64rem
+     the 12-column split puts the card in columns 1–6 and the picture from
+     column 7, top-aligned and as tall as the card. */
+  .task-page--redesign {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+  }
+
+  .task--split {
+    gap: var(--space-2);
+  }
+
+  /* The state tile sits above the heading, 24px clear, so the Display 2
+     heading takes the card's full measure. */
+  .task--split .task-card__head {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  /* Display 2, left-aligned, as every redesigned heading, with a 4px foot
+     for its tallest glyphs. */
+  .task--split .task-card__head h1 {
+    padding-block: var(--space-0) var(--space-0-5);
+    font-size: var(--text-display-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .task-picture {
+    display: grid;
+    place-items: center;
+    min-block-size: calc(var(--space-10) * 2);
+    background-image: var(--panel-ground);
+    border-radius: var(--radius-card);
+  }
+
+  .task-picture__tile {
+    display: grid;
+    place-items: center;
+    inline-size: calc(var(--space-10) + var(--space-4));
+    block-size: calc(var(--space-10) + var(--space-4));
+    color: var(--ink);
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-mock);
+  }
+
+  .task-picture__tile :global(.icon) {
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
+  }
+
+  .task-picture__tile--success {
+    color: var(--success-icon);
+  }
+
+  .task-picture__tile--error {
+    color: var(--error-text);
+  }
+
+  @media (min-width: 48rem) {
+    .task--split {
+      gap: var(--space-3);
+    }
+
+    .task--split > :global(.task-card) {
+      max-inline-size: none;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .task--split {
+      row-gap: var(--space-0);
+    }
+
+    .task--split > :global(*) {
+      grid-row: 1;
+    }
+
+    .task--split > :global(.task-card) {
+      grid-column: 1 / span 6;
+    }
+
+    .task--split > .task-picture {
+      grid-column: 7 / span 6;
+      min-block-size: 100%;
     }
   }
 </style>
