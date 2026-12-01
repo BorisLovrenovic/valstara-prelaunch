@@ -522,9 +522,9 @@ function measureLayout(page) {
 
 // Where the redesign puts each block (design rule 2): one 1280px container
 // with 24px gutters on the shell's edges; from 1024px the 12-column split,
-// text in columns 1–6 and the picture from column 7, top-aligned, each column
-// stacking with the 24px row gap; below 1024px one column in reading order,
-// 16px apart (24px from 768px). Returns every difference found.
+// text in columns 1–6 and the picture from column 7, top-aligned, in rows
+// 24px apart; below 1024px one column in reading order, 16px apart (24px
+// from 768px). Returns every difference found.
 function layoutIssues(layout, label) {
   const issues = [];
   const near = (actual, expected, what) => {
@@ -584,21 +584,30 @@ function layoutIssues(layout, label) {
       if (byName.picture === undefined) issues.push(`${label} no picture`);
       else near(byName.picture.h, byName.task.h, 'picture height');
     } else {
-      const { hero, referral, survey, status } = byName;
+      // Two split rows: the text beside its picture (the referral panel,
+      // else the survey, else the status card), then what is left, under
+      // the taller of the two above.
+      const { referral, survey, status } = byName;
+      const right =
+        referral !== undefined
+          ? 'referral'
+          : survey !== undefined
+            ? 'survey'
+            : 'status';
       place('hero', 'left', top);
-      place('referral', 'right', top);
-      if (survey)
-        place(
-          'survey',
-          referral ? 'left' : 'right',
-          referral ? hero.bottom + rowGap : top,
-        );
-      if (status)
-        place(
-          'status',
-          referral && survey ? 'right' : 'left',
-          referral && survey ? referral.bottom + rowGap : hero.bottom + rowGap,
-        );
+      place(right, 'right', top);
+      const secondTop =
+        Math.max(
+          ...['hero', right]
+            .filter((name) => byName[name] !== undefined)
+            .map((name) => byName[name].bottom),
+        ) + rowGap;
+      if (referral && survey) {
+        place('survey', 'left', secondTop);
+        place('status', 'right', secondTop);
+      } else if (right !== 'status' && status) {
+        place('status', 'left', secondTop);
+      }
     }
   } else {
     const gap = width >= 768 ? 24 : 16;

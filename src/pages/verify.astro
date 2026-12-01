@@ -991,7 +991,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
   .verification-task {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-3);
+    gap: var(--space-2);
   }
 
   .verification-confirm {
@@ -1510,7 +1510,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     justify-content: center;
     min-block-size: var(--tap-min);
     text-align: center;
-    padding-inline: var(--space-2);
+    padding-inline: var(--space-1-5);
     color: var(--ink-600);
     border-radius: var(--radius-control);
   }
@@ -1693,6 +1693,10 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       padding-block-start: var(--space-6);
     }
 
+    .verification-task {
+      gap: var(--space-3);
+    }
+
     .verification-task :global(.verification-task__card) {
       padding: var(--space-5);
     }
@@ -1743,6 +1747,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
     .verification-segment {
       min-block-size: calc(var(--space-4) + var(--space-0-5));
+      padding-inline: var(--space-2);
     }
 
     .verification-survey-actions {
@@ -1800,49 +1805,40 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       min-block-size: 100%;
     }
 
-    /* The verified text and the status card on the left; the referral card
-       on its panel at the right, the survey under the text. Each column
-       stacks with the row gap: the referral spans the text's row and the
-       next, the survey that row and the last. */
+    /* Two split rows. The first is the verified text beside its picture,
+       the referral card on its panel; the second is the survey beside the
+       status card, under the taller of the two above. With referrals paused
+       the survey is the picture and the status card follows the text; with
+       the survey off or answered the status card follows the text; with
+       neither, the status card stands beside the text. */
     .verification-success {
       row-gap: var(--space-3);
       align-items: start;
     }
 
-    .verification-hero {
+    .verification-success > :global(*) {
       grid-column: 1 / span 6;
+      grid-row: 2;
+    }
+
+    .verification-success > .verification-hero {
       grid-row: 1;
     }
 
-    .verification-referral-panel {
-      grid-column: 7 / span 6;
-      grid-row: 1 / span 2;
-    }
-
-    .verification-success > :global(.verification-survey-card) {
-      grid-column: 1 / span 6;
-      grid-row: 2 / span 2;
-    }
-
-    .verification-success > :global(.verification-status) {
-      grid-column: 7 / span 6;
-      grid-row: 3;
-    }
-
-    /* Referrals paused: the survey takes the picture's place at the right,
-       and the status card follows the text. */
+    .verification-success > .verification-referral-panel,
     .verification-success:not(.verification-success--referral)
-      > :global(.verification-survey-card) {
-      grid-column: 7 / span 6;
-      grid-row: 1 / span 2;
-    }
-
-    .verification-success:not(.verification-success--survey)
-      > :global(.verification-status),
-    .verification-success:not(.verification-success--referral)
+      > :global(.verification-survey-card),
+    .verification-success:not(.verification-success--referral):not(
+        .verification-success--survey
+      )
       > :global(.verification-status) {
-      grid-column: 1 / span 6;
-      grid-row: 2;
+      grid-column: 7 / span 6;
+      grid-row: 1;
+    }
+
+    .verification-success--referral.verification-success--survey
+      > :global(.verification-status) {
+      grid-column: 7 / span 6;
     }
 
     /* The half column is narrowest at 1024px: the segments take two rows,
