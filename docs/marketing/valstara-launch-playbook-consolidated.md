@@ -201,7 +201,7 @@ Rules for using the line:
 
 # PART 1 — STRATEGY
 
-1. **Trust is the wedge; price is the reason to care.** The site leads with *"Digital goods you know are real"* and follows with *"Premium digital goods, for less."* Keep that order everywhere. **Never lead with "up to 80% off".** In this category a deep discount raises perceived risk until the buyer has a reason to trust it. That is the reports' unanimous finding, and the site has been designed around it.
+1. **Trust is the wedge; price is the reason to care.** The live hero (E11.9-03, the founder-approved redesign) carries the heading *"Subscriptions and AI tools for less"* and answers it in the same lead with who is accountable: *"Valstara is the seller, so the Triple Guarantee covers every order."* Keep the guarantee beside the price everywhere. **Never lead with "up to 80% off".** In this category a deep discount raises perceived risk until the buyer has a reason to trust it. That is the reports' unanimous finding, and the site has been designed around it.
 2. **The competitive message is direct-seller accountability.** One seller, one checkout, one support team, one guarantee, and no anonymous marketplace seller to chase. **Attack uncertainty, not competitors.** *"You should know who is responsible before you pay. Every order on Valstara is sold and guaranteed by Valstara."*
 3. **Valstara is a new brand, publicly.** No SubSlush story (0.6).
 4. **The pre-launch campaign has one job: verified, category-qualified members who will buy once early access opens and public launch (1 Oct 2027).** Its engines are:
