@@ -98,55 +98,76 @@ export const landingCopy = {
     prefix: (numeral: string) => `${numeral}. `,
     link: 'Read the guarantee',
   },
-  trustLinks: {
-    heading: 'Get to know Valstara',
-    items: [
-      {
-        href: '/legit',
-        icon: 'search-check',
-        heading: 'Is Valstara legit?',
-        line: 'See the evidence before you join.',
-      },
-      {
-        href: '/about',
-        icon: 'office',
-        heading: 'Who we are',
-        line: 'Meet the company behind the store.',
-      },
-      {
-        href: 'mailto:support@valstara.com',
-        icon: 'mail',
-        heading: 'Contact us',
-        line: 'Email support@valstara.com.',
-      },
-    ],
-  },
+  // E11.9-11: the questions section. The left column holds the heading, its
+  // line, the support action, the support card (the section's picture, with
+  // P14's photograph above it once supplied) and two trust links; the right
+  // column holds the questions, collapsed. The questions that state a reward
+  // or the giveaway follow their flags, and every figure is filled from its
+  // source by landingFaq() in ladder-presentation.ts.
   faq: {
-    heading: 'Common questions',
-    items: [
-      {
-        question: 'What happens when I sign up?',
-        answer:
-          'We send one verification link. Click it to confirm your place. Nothing counts until you verify.',
-      },
-      {
-        question: 'What do you do with my email?',
-        answer:
-          'We store it to run your waitlist place and send your verification link and launch updates. Our email providers process it to deliver those messages. Our privacy notice explains how we use and keep it.',
-      },
-      {
-        question: 'When does Valstara launch?',
-        // The public-launch date comes from the configuration, through
-        // landingFaq() in ladder-presentation.ts (D-090 Q1 A). No early-access
-        // date is named.
-        answer: (dates: { publicLaunch: string }) =>
-          `Early access opens after the giveaway awards are resolved and we verify the handover to the store. The public launch is on ${dates.publicLaunch}. Join the waitlist and we'll email you when the store opens.`,
-      },
-      {
-        question: 'Can I leave the waitlist?',
-        answer: 'Yes. Every email we send carries a one-click unsubscribe.',
-      },
+    heading: 'Questions',
+    line: 'Something else on your mind? Our support team reads every message.',
+    emailAction: 'Email support',
+    // P14: the alt text of the support photograph, used only once the
+    // founder supplies it (src/content/support-photo.ts).
+    photoAlt: 'The person who answers Valstara support',
+    card: {
+      title: 'Valstara support',
+      // Recorded in docs/brand/copy-rules.md#claims-that-must-stay-true as
+      // the one wording of the response time used on the site.
+      responseTime:
+        'We aim to answer every message within 24–48 hours. It can take up to 7 days when a question needs investigation.',
+    },
+    links: [
+      { href: '/legit', label: 'Is Valstara legit? See the evidence' },
+      { href: '/about', label: 'Who we are' },
     ],
+    questions: {
+      price: 'How is it below list price?',
+      company: 'Is Valstara a real company?',
+      launch: 'When does Valstara open?',
+      earlyAccess: 'Who gets early access?',
+      coupons: 'How do the coupons work?',
+      giveaway: 'How does the giveaway work?',
+      cost: 'What does it cost to join?',
+      email: 'What do you do with my email?',
+      delivery: 'How fast is delivery after launch?',
+      leave: 'Can I leave the waitlist?',
+    },
+    answers: {
+      // The About page's sourcing sentences (src/content/about.md, "Why we
+      // exist" and "What we are, and what we are not").
+      price:
+        "We source our goods from verified suppliers or acquire them directly, then sell them under our own name at our own prices. We won't always have the lowest price on the internet, but we state our terms and keep them.",
+      // The legal line, then the About page's pointer to /legit.
+      company: (legalLine: string) =>
+        `Yes. ${legalLine} The company's registration details, and how to check us for yourself, are at valstara.com/legit.`,
+      // The public-launch date comes from the configuration, through
+      // landingFaq() in ladder-presentation.ts (D-090 Q1 A). No early-access
+      // date is named.
+      launch: (dates: { publicLaunch: string }) =>
+        `Early access opens after the giveaway awards are resolved and we verify the handover to the store. The public launch is on ${dates.publicLaunch}. Join the waitlist and we'll email you when the store opens.`,
+      // The wave-1 member limit and, while referral.enabled is on, the
+      // referral threshold, from configuration.
+      earlyAccess: (members: number) =>
+        `The first ${members.toLocaleString('en-US')} verified members are in wave 1, which gets early access.`,
+      earlyAccessReferrals: (threshold: number) =>
+        `Members who reach ${threshold} confirmed referrals join wave 1 too.`,
+      // The first unlock; the ladder's own sentences follow it.
+      couponsFirst: (threshold: number, percent: number) =>
+        `${threshold} confirmed referrals unlock Coupon 1 at ${percent}%.`,
+      // The current rules revision's figures (ADR-026).
+      giveaway: (prizeCount: number, valueEur: number) =>
+        `Join and verify your email for one entry. There are ${prizeCount} prizes, each a bundle of digital goods worth approximately €${valueEur.toLocaleString('en-US')}. No purchase necessary, 18 and over, one prize per person. The giveaway rules give every detail.`,
+      cost: 'Nothing. Joining the waitlist is free, and staying on it is free too.',
+      email:
+        'We store it to run your waitlist place and send your verification link and launch updates. Our email providers process it to deliver those messages. Our privacy notice explains how we use and keep it.',
+      // The guarantee's first promise, word for word, then where it comes
+      // from.
+      delivery: (promise: string) =>
+        `${promise} It is the first promise of the Triple Guarantee.`,
+      leave: 'Yes. Every email we send carries a one-click unsubscribe.',
+    },
   },
   final: {
     heading: 'Join the Valstara waitlist',

@@ -52,10 +52,6 @@ function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
     ...landingCopy.how.steps.map(
       (step, index) => [`landingCopy.how.steps[${index}]`, step] as const,
     ),
-    ...landingCopy.trustLinks.items.map(
-      (item, index) =>
-        [`landingCopy.trustLinks.items[${index}].line`, item.line] as const,
-    ),
     ['landingCopy.rewards.accessBody', landingCopy.rewards.accessBody],
     ...[1, 2, 3, 4].map(
       (wave) =>
@@ -113,11 +109,9 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
     landingCopy.rewards.referralHeading,
     landingCopy.rewards.giveawayHeading,
     landingCopy.trust.heading,
-    landingCopy.trustLinks.heading,
     landingCopy.faq.heading,
     landingCopy.final.heading,
     ...landingCopy.trust.promises.map((promise) => promise.title),
-    ...landingCopy.trustLinks.items.map((item) => item.heading),
   ];
   for (const heading of headings) assert.ok(words(heading) <= 7, heading);
 
@@ -138,12 +132,24 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
     landingCopy.trust.intro,
     landingFooterLine(),
     ...landingCopy.trust.promises.map((promise) => promise.line),
+    // E11.9-11 named rewrite (founder-authorised 2026-12-01): #faq's line and
+    // link labels join the line budget, its heading the heading budget.
+    landingCopy.faq.line,
+    landingCopy.faq.emailAction,
+    ...landingCopy.faq.links.map((link) => link.label),
   ];
   for (const line of lines) assert.ok(words(line) <= 20, line);
 
   assert.deepEqual(landingCardsOverBudget(landingCardBudgetExceptions), []);
   assert.equal(words(landingLadder().waveOne), 17);
-  for (const item of landingFaq()) {
+  // All ten questions, with every flag on.
+  const faq = landingFaq({
+    referralEnabled: true,
+    giveawayOpen: true,
+    rules: landingRulesFigures(),
+  });
+  assert.equal(faq.length, 10);
+  for (const item of faq) {
     assert.ok(words(item.question) <= 7, item.question);
     assert.ok(words(item.answer) <= 45, item.answer);
   }

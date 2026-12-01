@@ -1,17 +1,18 @@
 ---
-import Accordion from '../components/accordion.astro';
 import Card from '../components/card.astro';
 import Container from '../components/container.astro';
 import Icon from '../components/icon.astro';
 import IconTile from '../components/icon-tile.astro';
 import Pill from '../components/pill.astro';
 import ProviderBanner from '../components/provider-banner.astro';
+import FaqSection from '../components/landing/faq-section.astro';
 import ProductsSection from '../components/landing/products-section.astro';
 import Section from '../components/section.astro';
 import TextLink from '../components/text-link.astro';
 import landingHeroList from '../content/landing-hero.json';
 import { svgIntrinsicSize } from '../components/provider-banner.ts';
 import { heroLead, resolveLandingHero } from '../content/landing-hero.ts';
+import { resolveSupportPhoto } from '../content/support-photo.ts';
 import providerData from '../content/provider-showcase.json';
 import type { Provider } from '../content/provider-showcase.ts';
 import { referralLadderCopy } from '../copy/referral-ladder.ts';
@@ -79,6 +80,21 @@ const rewardCards = 1 + Number(showReferralCard) + Number(rules !== null);
 const showRewardsFooter = referralEnabled || leaderboardEnabled;
 // The "How it works" step icons, in step order (E11.5-11d).
 const stepIcons = ['mail', 'check-circle', 'upload-share'] as const;
+// The questions (E11.9-11): each that states a reward or the giveaway
+// follows its flag, with the figures this page already computes.
+const faqItems = landingFaq({
+  referralEnabled,
+  giveawayOpen: giveawayEnabled,
+  rules,
+});
+// P14: the support photograph, once the founder commits it to
+// src/assets/support/ (src/content/support-photo.ts); until then, none.
+const supportPhoto = resolveSupportPhoto(
+  import.meta.glob('/src/assets/support/*.{avif,jpeg,jpg,png,webp}', {
+    import: 'default',
+    eager: true,
+  }),
+);
 
 const signedReferralCapture = landingReferralField(
   createReferralCaptureService(getConfig().referralSigningSecret),
@@ -623,50 +639,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
       <Icon name="star" size="md" class="landing-band__star" />
     </Section>
 
-    <Section aria-labelledby="trust-links-title">
-      <h2 id="trust-links-title" slot="heading">
-        {landingCopy.trustLinks.heading}
-      </h2>
-      <div class="landing-trust-links">
-        {
-          landingCopy.trustLinks.items.map((item, index) => (
-            <Card
-              href={item.href}
-              interactive
-              class="landing-trust-card"
-              data-reveal
-              style={`--reveal-index: ${index}`}
-            >
-              <IconTile name={item.icon} />
-              <h3 class="landing-trust-card__title">
-                {item.heading}
-                <Icon
-                  name="arrow-right"
-                  size="sm"
-                  class="card__arrow landing-trust-card__arrow"
-                />
-              </h3>
-              <p class="landing-trust-card__line">{item.line}</p>
-            </Card>
-          ))
-        }
-      </div>
-    </Section>
-
-    <Section id="faq" class="landing-faq" aria-labelledby="faq-title">
-      <h2 id="faq-title" slot="heading" data-reveal>
-        {landingCopy.faq.heading}
-      </h2>
-      <Card class="landing-faq__card" data-reveal>
-        {
-          landingFaq().map((item, index) => (
-            <Accordion summary={item.question} open={index === 0}>
-              {item.answer}
-            </Accordion>
-          ))
-        }
-      </Card>
-    </Section>
+    <FaqSection items={faqItems} photo={supportPhoto} />
   </div>
 </BaseLayout>
 
@@ -901,11 +874,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     margin: var(--space-0);
     padding: var(--space-0);
     list-style: none;
-  }
-  /* The FAQ's heading is the canvas's .faq__head, not .section-head, so it
-     takes no 40rem cap (E11.5-11n). */
-  .landing :global(.landing-faq .section__heading) {
-    max-inline-size: none;
   }
   /*
     "How it works" (E11.5-11n, Main.dc.html): one surface panel (shadow 1 and
@@ -1580,8 +1548,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
   .landing-promise__digits {
     position: relative;
   }
-  .landing .landing-promise__title,
-  .landing .landing-trust-card__title {
+  .landing .landing-promise__title {
     position: relative;
     margin-block: var(--space-0);
     font-size: var(--step-3);
@@ -1610,53 +1577,10 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     display: none;
     color: var(--coral-lift);
   }
-  /*
-    "Get to know Valstara": one column 16px apart below 64rem, three equal
-    columns 24px apart from 64rem. The whole card is the link (E11.5-11j: it
-    rises by --lift and its arrow moves 3px on hover): the icon tile, the
-    20/28 H3 24px below it with the 16px ink-600 arrow 8px after its text,
-    and the 16/24 ink-600 line 8px below. From 48rem to 64rem a card is a
-    row: the tile, centred on the title and line, 16px before them.
-  */
-  .landing-trust-links {
-    display: grid;
-    gap: var(--space-2);
-  }
-  .landing :global(.landing-trust-card) {
-    min-width: 0;
-  }
-  .landing .landing-trust-card__title {
-    display: flex;
-    gap: var(--space-1);
-    align-items: center;
-    margin-block-start: var(--space-3);
-  }
-  .landing .landing-trust-card__line {
-    margin-block: var(--space-1) var(--space-0);
-    color: var(--ink-600);
-    font-size: var(--step-2);
-    line-height: var(--leading-2);
-  }
-  /*
-    FAQ: the H2 24px above the card below 64rem; from 64rem, on the
-    12-column grid, the H2 in columns 1-4 and the card in 5-12. The card is
-    padded 0 20px below 48rem and 0 32px from 48rem, and holds the native
-    details items, the first open.
-  */
-  .landing :global(.landing-faq .section__heading) {
-    margin-block-end: var(--space-3);
-  }
-  .landing :global(.card.landing-faq__card) {
-    padding-block: var(--space-0);
-    padding-inline: var(--space-2-5);
-  }
   @media (min-width: 48rem) {
     .landing :global(.text-link.landing-guarantee__link) {
       min-block-size: auto;
       margin-block-start: var(--space-5);
-    }
-    .landing :global(.card.landing-faq__card) {
-      padding-inline: var(--space-4);
     }
   }
   @media (min-width: 48rem) and (width < 64rem) {
@@ -1678,23 +1602,9 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
       align-self: start;
       margin-block-start: var(--space-0);
     }
-    .landing :global(.landing-trust-card) {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: var(--space-1) var(--space-2);
-      align-items: center;
-    }
-    .landing :global(.landing-trust-card .icon-tile) {
-      grid-row: span 2;
-    }
-    .landing .landing-trust-card__title,
-    .landing .landing-trust-card__line {
-      margin-block-start: var(--space-0);
-    }
   }
   @media (min-width: 64rem) {
-    .landing-guarantee,
-    .landing-trust-links {
+    .landing-guarantee {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: var(--space-3);
     }
@@ -1707,26 +1617,12 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
       right: var(--space-0);
       display: block;
     }
-    .landing :global(.landing-faq .container__content) {
-      display: grid;
-      grid-template-columns: repeat(var(--grid-columns-wide), minmax(0, 1fr));
-      column-gap: var(--grid-gap-wide);
-      align-items: start;
-    }
-    .landing :global(.landing-faq .section__heading) {
-      grid-column: 1 / span 4;
-      margin-block-end: var(--space-0);
-    }
-    .landing :global(.card.landing-faq__card) {
-      grid-column: 5 / span 8;
-    }
   }
   /*
     The closing motion (E11.5-11p), only with motion allowed and
     scroll-driven animations supported; otherwise everything is at rest and
-    every ring is whole. The band's header block and its link, the trust
-    cards (in order), and the FAQ heading and card reveal through data-reveal.
-    The band itself and its panels do not move.
+    every ring is whole. The band's header block and its link reveal through
+    data-reveal. The band itself and its panels do not move.
 
     The rings run on each panel's own view timeline (--landing-promise,
     inset 0), from --sequence-start to --sequence-end into its cover range:
