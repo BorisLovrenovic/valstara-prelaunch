@@ -8,6 +8,8 @@ import test from 'node:test';
 import {
   bannerForeground,
   bannerTone,
+  heroLead,
+  heroLeadCount,
   relativeLuminance,
   resolveLandingHero,
   svgIntrinsicSize,
@@ -17,6 +19,13 @@ import {
   validateProviderShowcase,
   type Provider,
 } from '../src/content/provider-showcase.ts';
+import { landingCopy } from '../src/copy/landing.ts';
+import { couponLadder } from '../src/server/referral/config.ts';
+import {
+  ladderPresentationConfiguration,
+  landingHeroNote,
+  landingHeroPill,
+} from '../src/server/referral/ladder-presentation.ts';
 
 const executeFile = promisify(execFile);
 const heroList: unknown = JSON.parse(
@@ -173,4 +182,130 @@ test('swapping a hero provider in the list changes the resolved banner', () => {
   assert.equal(hero.stack[2].shape, 't2');
   assert.equal(hero.stack[2].foreground, 'ink');
   assert.equal(hero.stack[2].tone, 'ink');
+});
+
+// E11.9-03: the hero's figures are derived, never written into the copy. Each
+// assertion changes its source fixture and reads the copy again.
+test('the hero lead counts every other launch provider in the showcase', () => {
+  const named = landingCopy.hero.leadProviders;
+  assert.deepEqual(named, ['ChatGPT', 'Netflix', 'Spotify']);
+  assert.equal(heroLeadCount(named, providers), providers.length - 3);
+  assert.equal(
+    heroLead(named, providers, landingCopy.hero.lead),
+    `ChatGPT, Netflix, Spotify and ${providers.length - 3} more, below list price. Valstara is the seller, so the Triple Guarantee covers every order.`,
+  );
+  // A provider joins or leaves the showcase: the count follows it.
+  const joined = [...providers, { name: 'Fixture Provider' }];
+  assert.equal(heroLeadCount(named, joined), providers.length - 2);
+  assert.match(
+    heroLead(named, joined, landingCopy.hero.lead),
+    new RegExp(`Spotify and ${providers.length - 2} more,`, 'u'),
+  );
+  const left = providers.filter((provider) => provider.name !== 'Discord');
+  assert.equal(left.length, providers.length - 1);
+  assert.equal(heroLeadCount(named, left), providers.length - 4);
+  // A fixed showcase gives an exact figure.
+  const five = ['ChatGPT', 'Netflix', 'Spotify', 'Notion', 'Figma'].map(
+    (name) => ({ name }),
+  );
+  assert.equal(
+    heroLead(named, five, landingCopy.hero.lead),
+    'ChatGPT, Netflix, Spotify and 2 more, below list price. Valstara is the seller, so the Triple Guarantee covers every order.',
+  );
+});
+
+test('the hero lead names only distinct launch providers, with at least one more', () => {
+  const named = landingCopy.hero.leadProviders;
+  const withoutNetflix = providers.filter(
+    (provider) => provider.name !== 'Netflix',
+  );
+  assert.throws(
+    () => heroLeadCount(named, withoutNetflix),
+    /non-launch provider: Netflix/u,
+  );
+  assert.throws(
+    () => heroLeadCount(['ChatGPT', 'ChatGPT', 'Spotify'], providers),
+    /repeats a provider/u,
+  );
+  assert.throws(() => heroLeadCount([], providers), /names no provider/u);
+  assert.throws(
+    () =>
+      heroLeadCount(
+        named,
+        named.map((name) => ({ name })),
+      ),
+    /beyond those named/u,
+  );
+});
+
+test('the prebuild check fails the build on a hero lead provider the showcase lacks', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'valstara-landing-lead-'));
+  try {
+    await cp('src', join(root, 'src'), { recursive: true });
+    await cp('public/images/providers', join(root, 'public/images/providers'), {
+      recursive: true,
+    });
+    const check = join(process.cwd(), 'scripts/ci/provider-showcase-check.ts');
+    const tsx = join(process.cwd(), 'node_modules/.bin/tsx');
+    await executeFile(tsx, [check], { cwd: root });
+    const showcase = JSON.parse(
+      await readFile(join(root, 'src/content/provider-showcase.json'), 'utf8'),
+    ) as { name: string }[];
+    await writeFile(
+      join(root, 'src/content/provider-showcase.json'),
+      JSON.stringify(showcase.filter(({ name }) => name !== 'Spotify')),
+    );
+    await assert.rejects(
+      executeFile(tsx, [check], { cwd: root }),
+      /non-launch provider: Spotify/u,
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('the hero pill and note read the launch date and the wave-1 limit from configuration', () => {
+  assert.deepEqual(landingHeroPill(), {
+    launch: 'Public launch 1 October 2027',
+    wave: 'Wave 1 gets early access',
+  });
+  assert.equal(
+    landingHeroNote(),
+    'Free to join. The first 1,000 verified members get early access.',
+  );
+  // A moved launch date moves the pill; the wave half names no date.
+  const moved = landingHeroPill({
+    ...ladderPresentationConfiguration,
+    ladder: { ...couponLadder, publicLaunchDate: '2028-02-29' },
+  });
+  assert.equal(moved.launch, 'Public launch 29 February 2028');
+  assert.doesNotMatch(moved.wave, /\d{4}|January|February|October/u);
+  assert.throws(
+    () =>
+      landingHeroPill({
+        ...ladderPresentationConfiguration,
+        ladder: { ...couponLadder, publicLaunchDate: '2027-02-30' },
+      }),
+    /valid YYYY-MM-DD/u,
+  );
+  // A changed wave-1 limit changes the note; without one there is no note.
+  const bands = ladderPresentationConfiguration.bands.map((band) =>
+    band.window === 'wave-1'
+      ? { ...band, maximumVerificationOrder: 2_500 }
+      : band,
+  );
+  assert.equal(
+    landingHeroNote({ ...ladderPresentationConfiguration, bands }),
+    'Free to join. The first 2,500 verified members get early access.',
+  );
+  assert.throws(
+    () =>
+      landingHeroNote({
+        ...ladderPresentationConfiguration,
+        bands: ladderPresentationConfiguration.bands.filter(
+          ({ window }) => window !== 'wave-1',
+        ),
+      }),
+    /verification-order limit/u,
+  );
 });

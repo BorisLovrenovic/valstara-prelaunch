@@ -286,4 +286,10 @@ The font transfer set is all six files in `public/fonts/` (the Instrument Sans a
 | `--button-tone`, `--button-tone-hover` | Ink at 8% and 14% for tonal controls |
 | `--overlay-active` | The primary press uses ink at 12% so the label on coral clears AA in both themes |
 
+### Hero frame token (E11.9-03)
+
+| Token | Value and use |
+| --- | --- |
+| `--hero-frame-min` | `15rem`, on bare `:root` only: the landing hero frame's least height, a large hero banner with the frame's padding now and one E11.9-04 price card later. Below it the hero runs past the screen rather than squeeze the frame (D-106 Q5 B) |
+
 **E11.9-01 port checklist.** Copy `src/styles/tokens.css` verbatim. Both dark blocks carry the same names and values. The storefront continues to use its locked §6.1 type scale. The redesign display sizes and section and loop tokens are waitlist roles.

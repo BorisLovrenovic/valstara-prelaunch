@@ -142,6 +142,10 @@
   --panel-ground: linear-gradient(to bottom, var(--coral-tint), var(--paper));
   --shadow-mock:
     0 4px 10px rgba(16, 16, 20, 0.08), 0 16px 32px rgba(16, 16, 20, 0.14);
+  /* E11.9-03 (D-106 Q5 B): the landing hero frame's least height, enough to
+     show its picture whole: a hero banner now, one price card later. Below
+     it the hero runs past the screen rather than squeeze the frame. */
+  --hero-frame-min: 15rem;
 
   /* spacing */
   --space-0: 0;

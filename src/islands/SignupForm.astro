@@ -442,7 +442,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
   }
 
   // Cloudflare's normal widget is a fixed 300px wide, the size the hero
-  // design draws. Where the form's content box is narrower (the card on a
+  // design draws. Where the form's content box is narrower (the form on a
   // 320px screen), the compact widget renders instead, as on the task pages,
   // so the check never overflows the page (E11.5-12). The slot itself is
   // hidden while empty, so the form is measured.
@@ -1396,6 +1396,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
   valstara-signup-form {
     display: block;
+    text-align: start;
   }
 
   /*
@@ -1405,26 +1406,24 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     visible. The island hides the form this way once a signup succeeds.
   */
   /*
-    The hero form card from the final design (Hero.dc.html, E11.5-11l), on
-    the E11.5-11c form. A surface card, radius 12, --shadow-1 plus the
-    dark-only edge, 20px padding (24px from 48rem). Small: the field, then a
-    full-width button 12px below it. From 48rem the field and the button share
-    one row, 8px apart, and a field error sits under the field only. The
-    Field's wrapper steps aside (display: contents) so its label and hint span
-    the row above. Under the row: the microline 12px below, the Turnstile slot
-    12px below that only while Cloudflare shows the widget, a 1px --line
-    divider 20px below, the trust facts 16px under the divider and the
-    marketing box 16px below them. Rows that hold only hidden elements
-    collapse to nothing.
+    The centred hero form (E11.9-03, on the E11.5-11c form): no card, so the
+    field and the button sit on the hero's ground in a column centred under
+    the lead. The label and its hint are centred above the field. Small: the
+    field, then a full-width button 12px below it. From 48rem the field and
+    the button share one row, 8px apart, and a field error sits under the
+    field only. The Field's wrapper steps aside (display: contents) so its
+    label and hint span the row above. Under the row: the microline 12px
+    below, centred; the Turnstile slot 12px below that, centred, only while
+    Cloudflare shows the widget; then the marketing box 16px below and the
+    rest of the controls in their order, left-aligned. A filled facts slot
+    still sits between the slot and the box, over a 1px --line divider. Rows
+    that hold only hidden elements collapse to nothing. The panels and the
+    notices read left-aligned.
   */
   valstara-signup-form form:not([hidden]) {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    padding: var(--space-2-5);
-    background-color: var(--surface);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-1), var(--edge);
     grid-template-areas:
       'alert'
       'head'
@@ -1523,6 +1522,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
   valstara-signup-form form > .field > .field__head {
     grid-area: head;
+    text-align: center;
   }
 
   valstara-signup-form #signup-email {
@@ -1545,6 +1545,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
   valstara-signup-form form > .signup-age:not([hidden]) {
     grid-area: micro;
     margin-block-start: var(--space-1-5);
+    text-align: center;
   }
 
   /*
@@ -1577,6 +1578,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
   valstara-signup-form .signup-turnstile {
     grid-area: check;
+    justify-self: center;
   }
 
   valstara-signup-form .signup-turnstile[data-open] {
@@ -1648,7 +1650,6 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     valstara-signup-form form:not([hidden]) {
       grid-template-columns: minmax(0, 1fr) auto;
       column-gap: var(--space-1);
-      padding: var(--space-3);
       grid-template-areas:
         'alert alert'
         'head head'

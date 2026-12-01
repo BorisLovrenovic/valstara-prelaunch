@@ -6,15 +6,23 @@ export const landingCopy = {
     description:
       'Join the waitlist for Valstara, a direct seller of digital goods backed by the Triple Guarantee.',
   },
+  // E11.9-03: the centred hero. Every figure is filled from its source: the
+  // launch date from the launch configuration and the member limit from wave
+  // 1, through ladder-presentation.ts, and the provider count from
+  // provider-showcase.json, through landing-hero.ts.
   hero: {
-    eyebrow: 'Digital goods you know are real.',
-    heading: 'Premium digital goods, for less.',
-    body: 'Join the waitlist for earlier access to Valstara, a direct seller of digital goods backed by the Triple Guarantee.',
-    facts: [
-      { icon: 'check', text: 'Free to join' },
-      { icon: 'link', text: 'One-click unsubscribe' },
-      { icon: 'shield', text: 'Your data is never sold' },
-    ],
+    // The pill, linking to the rewards: the dated half, then the muted half,
+    // which shows from 64rem. No early-access date is named (D-088, D-089).
+    pillLaunch: (publicLaunch: string) => `Public launch ${publicLaunch}`,
+    pillWave: 'Wave 1 gets early access',
+    heading: 'Subscriptions and AI tools for less',
+    // The three named providers must each be a launch provider; {n} is every
+    // other launch provider (D-106 Q2 A).
+    leadProviders: ['ChatGPT', 'Netflix', 'Spotify'],
+    lead: (providers: readonly string[], more: number) =>
+      `${providers.join(', ')} and ${more} more, below list price. Valstara is the seller, so the Triple Guarantee covers every order.`,
+    note: (members: number) =>
+      `Free to join. The first ${members.toLocaleString('en-US')} verified members get early access.`,
   },
   form: {
     label: 'Email address',
