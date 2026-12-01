@@ -228,6 +228,7 @@
   "test/price-index/source-youfundceo-plan.test.ts": 28.2,
   "test/price-index/validate-data.test.ts": 2.6,
   "test/price-index/valstara-hero-schema.test.ts": 0.7,
+  "test/price-pages-redesign-rendered.test.mjs": 90,
   "test/price-pages-rendered.test.mjs": 22,
   "test/production-compose-environment.test.mjs": 0.8,
   "test/production-image-entry-closure.test.mjs": 0.3,

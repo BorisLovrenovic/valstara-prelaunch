@@ -45,11 +45,7 @@ const columns = pricesCopy.hubs.columns;
       </nav>
       <div class="price-head__text">
         <h1>{view.heading}</h1>
-        {
-          view.kind === 'index' && (
-            <p class="price-hub__note">{view.intro}</p>
-          )
-        }
+        {view.kind === 'index' && <p class="price-hub__note">{view.intro}</p>}
         {
           view.kind === 'index' && view.empty !== null && (
             <p class="price-hub__empty" role="status" data-hub-empty>
@@ -176,7 +172,9 @@ const columns = pricesCopy.hubs.columns;
                         </span>
                       </td>
                       <td>
-                        <time datetime={row.verifiedOn}>{row.verifiedText}</time>
+                        <time datetime={row.verifiedOn}>
+                          {row.verifiedText}
+                        </time>
                       </td>
                     </tr>
                   ))}
@@ -234,7 +232,9 @@ const columns = pricesCopy.hubs.columns;
                         </span>
                       </td>
                       <td>
-                        <time datetime={row.verifiedOn}>{row.verifiedText}</time>
+                        <time datetime={row.verifiedOn}>
+                          {row.verifiedText}
+                        </time>
                       </td>
                     </tr>
                   ))}
@@ -509,7 +509,10 @@ const columns = pricesCopy.hubs.columns;
 
     /* The market list runs in columns inside its card. */
     .price-hub__links--columns {
-      grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-6) * 4), 1fr));
+      grid-template-columns: repeat(
+        auto-fill,
+        minmax(calc(var(--space-6) * 4), 1fr)
+      );
       column-gap: var(--space-3);
     }
   }
