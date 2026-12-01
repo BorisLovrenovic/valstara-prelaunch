@@ -106,7 +106,7 @@ export const landingCopy = {
   // source by landingFaq() in ladder-presentation.ts.
   faq: {
     heading: 'Questions',
-    line: 'Something else on your mind? Our support team reads every message.',
+    line: 'Something else on your mind? We read every message.',
     emailAction: 'Email support',
     // P14: the alt text of the support photograph, used only once the
     // founder supplies it (src/content/support-photo.ts).
@@ -116,7 +116,7 @@ export const landingCopy = {
       // Recorded in docs/brand/copy-rules.md#claims-that-must-stay-true as
       // the one wording of the response time used on the site.
       responseTime:
-        'We aim to answer every message within 24–48 hours. It can take up to 7 days when a question needs investigation.',
+        'We aim to reply within 24–48 hours; up to 7 days if it needs investigation.',
     },
     links: [
       { href: '/legit', label: 'Is Valstara legit? See the evidence' },

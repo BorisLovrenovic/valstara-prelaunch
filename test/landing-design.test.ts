@@ -73,6 +73,9 @@ function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
       `${landingCopy.rewards.freeEntry} · ${landingCopy.rewards.age}`,
     ],
     ['landingCopy.rewards.rulesLink', landingCopy.rewards.rulesLink],
+    // E11.9-11 named rewrite (founder-authorised 2026-12-01, D-119 Q2 A):
+    // the support card's response-time line, with no exception.
+    ['landingCopy.faq.card.responseTime', landingCopy.faq.card.responseTime],
   ];
 }
 // Founder-authorised 2026-11-29 (E11.8-05 decision 5, D-091 Q1): the

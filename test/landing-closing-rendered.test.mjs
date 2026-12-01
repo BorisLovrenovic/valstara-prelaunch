@@ -91,11 +91,11 @@ const frameCopy = {
   bandLink: 'Read the guarantee',
   // E11.9-11: the questions section, from the copy layer.
   faqHeading: 'Questions',
-  faqLine: 'Something else on your mind? Our support team reads every message.',
+  faqLine: 'Something else on your mind? We read every message.',
   faqEmail: ['mailto:support@valstara.com', 'Email support'],
   faqReply: [
     'Valstara support',
-    'We aim to answer every message within 24–48 hours. It can take up to 7 days when a question needs investigation.',
+    'We aim to reply within 24–48 hours; up to 7 days if it needs investigation.',
     'support@valstara.com',
   ],
   faqLinks: [
