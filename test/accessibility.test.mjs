@@ -977,36 +977,83 @@ test('the reading-order check fails on a list whose DOM order differs from its v
       visualReadingOrder(layout),
       layout.map((_, index) => index),
     );
+
+    // E11.9-11 (founder decision 2026-12-02): the two named columns of a split
+    // section, side by side, with the right column's first control above the
+    // left column's first. Each column is read as one block at its box.
+    const split = (leftStyle, rightStyle) =>
+      `<!doctype html><html lang="en"><body><section id="faq" style="display:flex;gap:40px;align-items:flex-start"><div class="faq__support" style="display:flex;flex-direction:column;padding-top:60px;${leftStyle}"><a href="/a">A</a><a href="/b">B</a></div><div class="faq__list" style="display:flex;flex-direction:column;${rightStyle}"><a href="/c">C</a><a href="/d">D</a></div></section></body></html>`;
+
+    // Column order passes, though C sits above A.
+    await page.setContent(split('', ''));
+    layout = await focusLayout(page, selector);
+    assert.ok(layout[2].top < layout[0].top, 'C renders above A');
+    assert.deepEqual(visualReadingOrder(layout), [0, 1, 2, 3]);
+
+    // Planted: the columns are swapped visually with order. The check must
+    // fail.
+    await page.setContent(split('order:2', ''));
+    layout = await focusLayout(page, selector);
+    assert.notDeepEqual(
+      visualReadingOrder(layout),
+      layout.map((_, index) => index),
+    );
+    assert.deepEqual(visualReadingOrder(layout), [2, 3, 0, 1]);
+
+    // Planted: the left column renders bottom to top. The check must fail.
+    await page.setContent(split('flex-direction:column-reverse', ''));
+    layout = await focusLayout(page, selector);
+    assert.notDeepEqual(
+      visualReadingOrder(layout),
+      layout.map((_, index) => index),
+    );
+    assert.deepEqual(visualReadingOrder(layout), [1, 0, 2, 3]);
   } finally {
     await page.close();
   }
 });
 
+// The columns of a split section (D-123, founder decision 2026-12-02). A
+// control inside one is read with its column as one block at the column's box,
+// as a control inside a list is read at its list's.
+const splitColumns = ['#faq .faq__support', '#faq .faq__list'];
+
 async function focusLayout(page, selector) {
-  return page.evaluate((focusable) => {
-    const elements = [
-      ...globalThis.document.querySelectorAll(focusable),
-    ].filter((element) => element.getClientRects().length > 0);
-    const lists = [];
-    return elements.map((element, index) => {
-      element.setAttribute('data-a11y-order', String(index));
-      const rectangle = element.getBoundingClientRect();
-      const list = element.closest('ul, ol');
-      let listBox = null;
-      if (list !== null) {
-        if (!lists.includes(list)) lists.push(list);
-        const box = list.getBoundingClientRect();
-        listBox = { bottom: box.bottom, left: box.left, top: box.top };
-      }
-      return {
-        bottom: rectangle.bottom,
-        left: rectangle.left,
-        list: list === null ? null : lists.indexOf(list),
-        listBox,
-        top: rectangle.top,
+  return page.evaluate(
+    ({ focusable, columnSelector }) => {
+      const elements = [
+        ...globalThis.document.querySelectorAll(focusable),
+      ].filter((element) => element.getClientRects().length > 0);
+      const lists = [];
+      const columns = [];
+      const indexOf = (seen, element) => {
+        if (element === null) return null;
+        if (!seen.includes(element)) seen.push(element);
+        return seen.indexOf(element);
       };
-    });
-  }, selector);
+      const boxOf = (element) => {
+        if (element === null) return null;
+        const box = element.getBoundingClientRect();
+        return { bottom: box.bottom, left: box.left, top: box.top };
+      };
+      return elements.map((element, index) => {
+        element.setAttribute('data-a11y-order', String(index));
+        const rectangle = element.getBoundingClientRect();
+        const list = element.closest('ul, ol');
+        const column = element.closest(columnSelector);
+        return {
+          bottom: rectangle.bottom,
+          column: indexOf(columns, column),
+          columnBox: boxOf(column),
+          left: rectangle.left,
+          list: indexOf(lists, list),
+          listBox: boxOf(list),
+          top: rectangle.top,
+        };
+      });
+    },
+    { columnSelector: splitColumns.join(','), focusable: selector },
+  );
 }
 
 // Cluster boxes into rows by vertical overlap — so two controls centred on one
@@ -1034,27 +1081,63 @@ function rowOrder(units) {
 // The visual reading order. Controls inside one list (a footer column, a nav
 // row) are read as a single block at that list's position, and within the
 // block top to bottom by the same row rule (E11.5-03, founder decision
-// 2026-10-20). Every other control is read by the row rule directly.
+// 2026-10-20). Controls inside one column of a split section are read the same
+// way at that column's position, and within the column by the same rules, so a
+// list inside it is still one block (E11.9-11, founder decision 2026-12-02).
+// Every other control is read by the row rule directly.
 function visualReadingOrder(layout) {
   const units = [];
-  const blocks = new Map();
+  const columns = new Map();
   layout.forEach((box, index) => {
     const item = { ...box, index };
-    if (box.list === null) {
-      units.push({ ...item, members: [item] });
+    if (box.column === null) {
+      units.push(item);
       return;
     }
-    let block = blocks.get(box.list);
-    if (block === undefined) {
-      block = { ...box.listBox, members: [] };
-      blocks.set(box.list, block);
-      units.push(block);
+    let column = columns.get(box.column);
+    if (column === undefined) {
+      column = { ...box.columnBox, items: [] };
+      columns.set(box.column, column);
+      units.push(column);
     }
-    block.members.push(item);
-    block.bottom = Math.max(block.bottom, item.bottom);
+    column.items.push(item);
+    column.bottom = Math.max(column.bottom, item.bottom);
   });
+  for (const column of columns.values()) {
+    column.members = listBlocks(column.items);
+  }
+  return flattenReading(listBlocks(units));
+}
+
+// Gather controls that share a list into one block at the list's box; every
+// other unit (a control, or a column block) stands alone.
+function listBlocks(units) {
+  const result = [];
+  const blocks = new Map();
+  for (const unit of units) {
+    if (unit.members !== undefined || unit.items !== undefined) {
+      result.push(unit);
+      continue;
+    }
+    if (unit.list === null) {
+      result.push(unit);
+      continue;
+    }
+    let block = blocks.get(unit.list);
+    if (block === undefined) {
+      block = { ...unit.listBox, members: [] };
+      blocks.set(unit.list, block);
+      result.push(block);
+    }
+    block.members.push(unit);
+    block.bottom = Math.max(block.bottom, unit.bottom);
+  }
+  return result;
+}
+
+function flattenReading(units) {
   return rowOrder(units).flatMap((unit) =>
-    rowOrder(unit.members).map((member) => member.index),
+    unit.members === undefined ? [unit.index] : flattenReading(unit.members),
   );
 }
 
