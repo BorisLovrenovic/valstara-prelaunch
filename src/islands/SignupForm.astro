@@ -1534,6 +1534,14 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     text-rendering: geometricPrecision;
   }
 
+  /*
+    The hero form's centred microline renders at exact size for the same
+    reason; the sticky dock's microline keeps hinted rendering (D-111).
+  */
+  valstara-signup-form form > .signup-age {
+    text-rendering: geometricPrecision;
+  }
+
   valstara-signup-form #signup-email {
     grid-area: field;
     margin-block-start: var(--space-1);

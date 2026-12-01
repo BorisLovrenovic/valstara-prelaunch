@@ -735,7 +735,7 @@ test('the mobile Products rows link to all four destinations with JavaScript off
         true,
       );
       await trigger.press('Enter');
-      for (let stop = 0; stop < 11; stop += 1) {
+      for (let stop = 0; stop < 12; stop += 1) {
         await page.keyboard.press('Tab');
       }
       await menu.waitFor();
