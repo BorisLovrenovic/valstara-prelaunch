@@ -1,4 +1,5 @@
 import { landingCopy } from '../../copy/landing.ts';
+import { layoutCopy } from '../../copy/layout.ts';
 import { referralLadderCopy } from '../../copy/referral-ladder.ts';
 
 import {
@@ -13,6 +14,7 @@ import {
   type CouponLadder,
   type LadderCoupon,
 } from './config.ts';
+import type { RulesRevision } from '../giveaway/rules.ts';
 import type { PartnerWaveReason } from './status.ts';
 
 /**
@@ -338,14 +340,86 @@ export interface LandingFaqItem {
   readonly answer: string;
 }
 
-/** The landing FAQ with the launch answer filled from the configuration. */
+/**
+ * The flag states and the rules revision the landing FAQ follows (E11.9-11,
+ * founder decision 1 of 2026-12-01). They are required: no default shows a
+ * gated question.
+ */
+export interface LandingFaqState {
+  /** `referral.enabled`: question 5 and question 4's referral way in. */
+  readonly referralEnabled: boolean;
+  /** `giveaway.open`: question 6. */
+  readonly giveawayOpen: boolean;
+  /** The revision `currentRules()` returns, or null while the flag is off. */
+  readonly rules: Pick<
+    RulesRevision,
+    'prizeCount' | 'prizeApproxRetailValueEur'
+  > | null;
+}
+
+/**
+ * The landing questions (E11.9-11), in the Build's order: ten with every flag
+ * on. Each figure comes from its source: the launch date, wave 1 and the
+ * coupon ladder from the configuration, the prizes from the current rules
+ * revision, the delivery time from the guarantee's first promise.
+ */
 export function landingFaq(
+  state: LandingFaqState,
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): readonly LandingFaqItem[] {
-  const dates = launchDates(configuration);
-  return landingCopy.faq.items.map((item) => ({
-    question: item.question,
-    answer:
-      typeof item.answer === 'function' ? item.answer(dates) : item.answer,
-  }));
+  const { questions, answers } = landingCopy.faq;
+  if (state.giveawayOpen && state.rules === null) {
+    throw new RangeError('The open giveaway requires its rules revision.');
+  }
+  const members = waveOneMemberLimit(configuration);
+  if (members === null) {
+    throw new RangeError('Wave 1 requires a verification-order limit.');
+  }
+  const ladder = landingLadder(configuration);
+  const [delivery] = landingCopy.trust.promises;
+  const item = (question: string, answer: string): LandingFaqItem => ({
+    question,
+    answer,
+  });
+  return [
+    item(questions.price, answers.price),
+    item(questions.company, answers.company(layoutCopy.legalLine)),
+    item(questions.launch, answers.launch(launchDates(configuration))),
+    item(
+      questions.earlyAccess,
+      state.referralEnabled
+        ? `${answers.earlyAccess(members)} ${answers.earlyAccessReferrals(configuration.waveOneReferrals)}`
+        : answers.earlyAccess(members),
+    ),
+    ...(state.referralEnabled
+      ? [
+          item(
+            questions.coupons,
+            [
+              answers.couponsFirst(ladder.threshold, ladder.percent),
+              ladder.steps,
+              ladder.moreCoupons,
+              ladder.held,
+            ]
+              .filter((sentence) => sentence !== null)
+              .join(' '),
+          ),
+        ]
+      : []),
+    ...(state.giveawayOpen && state.rules !== null
+      ? [
+          item(
+            questions.giveaway,
+            answers.giveaway(
+              state.rules.prizeCount,
+              state.rules.prizeApproxRetailValueEur,
+            ),
+          ),
+        ]
+      : []),
+    item(questions.cost, answers.cost),
+    item(questions.email, answers.email),
+    item(questions.delivery, answers.delivery(delivery.line)),
+    item(questions.leave, answers.leave),
+  ];
 }

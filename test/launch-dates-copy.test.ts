@@ -13,7 +13,16 @@ import {
 // #208 of 2026-11-28 with D-089 Q4 A). No early-access date is named. The FAQ
 // fills the date from the configuration; the About page is prose, so this
 // checks it against the same date.
-const launchQuestion = 'When does Valstara launch?';
+// E11.9-11 named rewrite (founder-authorised 2026-12-01): the question is
+// "When does Valstara open?", and the list is the Build's ten with both flags
+// on.
+const launchQuestion = 'When does Valstara open?';
+const bothFlagsOn = {
+  referralEnabled: true,
+  giveawayOpen: true,
+  // Question 6's figures do not bear on the dates; any revision will do.
+  rules: { prizeCount: 5, prizeApproxRetailValueEur: 300 },
+};
 const conditionalEarlyAccess =
   'Early access opens after the giveaway awards are resolved and we verify the handover to the store.';
 const sentence = ({ publicLaunch }: ReturnType<typeof launchDates>) =>
@@ -33,7 +42,7 @@ test('the configured launch dates are 1 September and 1 October 2027', () => {
 
 test('the landing FAQ answer follows the configured dates', () => {
   const answer = (configuration = ladderPresentationConfiguration) =>
-    landingFaq(configuration).find(
+    landingFaq(bothFlagsOn, configuration).find(
       ({ question }) => question === launchQuestion,
     )?.answer;
   assert.equal(
@@ -57,11 +66,17 @@ test('the landing FAQ answer follows the configured dates', () => {
 });
 
 test('the other FAQ answers are unchanged by the dates', () => {
-  const questions = landingFaq().map(({ question }) => question);
+  const questions = landingFaq(bothFlagsOn).map(({ question }) => question);
   assert.deepEqual(questions, [
-    'What happens when I sign up?',
-    'What do you do with my email?',
+    'How is it below list price?',
+    'Is Valstara a real company?',
     launchQuestion,
+    'Who gets early access?',
+    'How do the coupons work?',
+    'How does the giveaway work?',
+    'What does it cost to join?',
+    'What do you do with my email?',
+    'How fast is delivery after launch?',
     'Can I leave the waitlist?',
   ]);
 });

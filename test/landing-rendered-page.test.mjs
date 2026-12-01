@@ -90,7 +90,14 @@ test('with signup.enabled on, the landing page renders the signup form and every
     assert.ok(rendersCopy(body, promise.title));
     assert.ok(rendersCopy(body, promise.line));
   }
-  for (const item of landingFaq()) {
+  // E11.9-11 named rewrite (founder-authorised 2026-12-01): the questions
+  // for the flag states rendered (referral.enabled on and giveaway.open off,
+  // their registered defaults).
+  for (const item of landingFaq({
+    referralEnabled: true,
+    giveawayOpen: false,
+    rules: null,
+  })) {
     assert.ok(rendersCopy(body, item.question));
     assert.ok(rendersCopy(body, item.answer));
   }
@@ -121,7 +128,10 @@ test('sections and header targets follow the landing brief in DOM order', async 
   ]) {
     assert.ok(body.includes(`href="${anchor}"`), anchor);
   }
-  assert.ok(body.indexOf(landingCopy.trustLinks.heading) > positions[4]);
+  // E11.9-11 named rewrite (founder-authorised 2026-12-01): the "Get to know
+  // Valstara" trust row is retired; its destinations live in #faq.
+  assert.ok(!rendersCopy(body, 'Get to know Valstara'));
+  assert.doesNotMatch(body, /trust-links-title|landing-trust-/u);
   const footer = body.indexOf('<footer class="site-footer"');
   assert.ok(footer > positions[5]);
   assert.ok(body.indexOf(landingCopy.final.heading) > footer);
