@@ -150,7 +150,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
   description={verificationCopy.meta.description}
 >
   <div class="verification-page">
-    <Container class="verification-container">
+    <Container class="verification-container wrap">
       {
         showConfirmation ? (
           <div class="verification-task">
@@ -1544,10 +1544,6 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     margin-block-start: var(--space-3);
   }
 
-  .verification-survey-result:focus {
-    outline: none;
-  }
-
   .verification-survey-result:focus-visible {
     outline: var(--focus-width) solid var(--coral);
     outline-offset: var(--focus-offset);
@@ -1836,9 +1832,13 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       grid-row: 1;
     }
 
+    /* The second row is one height: the status card takes the survey's,
+       with its button at the foot. */
     .verification-success--referral.verification-success--survey
       > :global(.verification-status) {
       grid-column: 7 / span 6;
+      align-self: stretch;
+      justify-content: space-between;
     }
 
     /* The half column is narrowest at 1024px: the segments take two rows,
