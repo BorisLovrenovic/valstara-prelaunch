@@ -747,7 +747,11 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     background-color: var(--surface);
     border-radius: var(--radius-pill);
     box-shadow: var(--inset-line), var(--edge);
-    transition: box-shadow var(--duration-fast) var(--ease-out);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .landing-eyebrow {
+      transition: box-shadow var(--duration-fast) var(--ease-out);
+    }
   }
   .landing-eyebrow:hover {
     box-shadow: var(--inset-strong), var(--edge);
