@@ -1525,6 +1525,15 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     text-align: center;
   }
 
+  /*
+    The centred hint renders at its exact scaled size, not a hinted
+    whole-pixel one, so it keeps its place when the web font swaps in
+    (D-108).
+  */
+  valstara-signup-form #signup-email-hint {
+    text-rendering: geometricPrecision;
+  }
+
   valstara-signup-form #signup-email {
     grid-area: field;
     margin-block-start: var(--space-1);

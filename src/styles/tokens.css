@@ -14,8 +14,26 @@
     U+2215, U+FEFF, U+FFFD;
 }
 
+/* The sans fallback is split by weight under one family name (D-107, D-108).
+   Regular: Arial and Liberation Sans regular, scaled to Instrument Sans
+   regular (1.014) with its 970/250 per 1000 em ascent and descent divided by
+   that scale. Semibold and bold: the original synthesised face from the
+   regular sources at 108%, which matches the semibold headings. */
 @font-face {
   font-family: 'Instrument Sans Fallback';
+  font-weight: 400 500;
+  src:
+    local('Arial'), local('ArialMT'), local('Liberation Sans'),
+    local('LiberationSans');
+  size-adjust: 101.4%;
+  ascent-override: 95.6607%;
+  descent-override: 24.6548%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Instrument Sans Fallback';
+  font-weight: 600 700;
   src: local('Arial'), local('Liberation Sans');
   size-adjust: 108%;
   ascent-override: 89.8148%;

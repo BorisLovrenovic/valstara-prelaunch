@@ -788,6 +788,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     font-size: var(--step-2);
     line-height: var(--leading-2);
     text-wrap: balance;
+    text-rendering: geometricPrecision;
   }
   /* The form, or the paused panel in its place, at most 560px wide. */
   .landing-hero :global(valstara-signup-form),
@@ -796,12 +797,18 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     max-inline-size: calc(var(--space-10) * 7);
     margin-block-start: var(--space-3);
   }
+  /*
+    The lead, the note and the field hint render at their exact scaled size,
+    not a hinted whole-pixel one, so these centred lines keep their place
+    when the web font swaps in (D-108).
+  */
   .landing-hero .landing-hero__note {
     margin-block-start: var(--space-1-5);
     color: var(--ink-600);
     font-size: var(--step-1);
     line-height: var(--leading-1);
     text-wrap: balance;
+    text-rendering: geometricPrecision;
   }
   /*
     The frame (D-106 Q3 A): a midnight panel, radius 12, with a soft glow
