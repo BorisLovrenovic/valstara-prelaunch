@@ -849,15 +849,16 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     --shadow-2, 24px padding (32px from 48rem), a
     column holding the head (the 48px neutral tile and the 24/32 600
     heading, 16px apart and centred on each other) and, 12px below, the
-    16/24 ink-600 body, at most 32rem wide. It reads left-aligned.
+    16/24 ink-600 body, at most 32rem wide. Since E11.9-05 it is centred,
+    as the success panel is.
   */
   .landing-paused {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     padding: var(--space-3);
-    text-align: start;
+    text-align: center;
     background-color: var(--surface);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-2);

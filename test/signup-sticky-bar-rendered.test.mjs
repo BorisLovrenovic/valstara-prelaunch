@@ -45,6 +45,14 @@ import {
 // were rendered the same way, with the label as its 13/18 block (the frame
 // sets it inline on a 24px line). Frames 2, 4 and 6 are unchanged; frame 5
 // takes the busy rows.
+//
+// E11.9-05 named rewrite: the bar takes the redesign header's look, opaque on
+// paper with the header's 1px line hairline along its top edge and no shadow,
+// on the header's 24px gutters. So every box inside the bar starts at 24px
+// and the rows are 342px wide. The hairline is a 1px top border, so the bar
+// is 1px taller and everything in it 1px lower; its padding, the vertical
+// rhythm, the safe area and every behaviour, visibility and focus assertion
+// are unchanged.
 
 const execFileAsync = promisify(execFile);
 const browserContainer = `valstara-sticky-bar-playwright-${process.pid}`;
@@ -78,37 +86,37 @@ const selectors = {
 // lines; nothing below it moves.
 const frames = {
   2: {
-    bar: [0, null, 390, 158],
-    label: [16, 12, null, 18],
-    input: [16, 34, 199, 48],
-    button: [223, 34, 151, 48],
-    micro: [16, 88, 358, 36 + 12],
+    bar: [0, null, 390, 159],
+    label: [24, 13, null, 18],
+    input: [24, 35, 183, 48],
+    button: [215, 35, 151, 48],
+    micro: [24, 89, 342, 36 + 12],
   },
   4: {
-    bar: [0, null, 390, 186],
-    label: [16, 12, null, 18],
-    input: [16, 34, 199, 48],
-    button: [223, 34, 151, 48],
-    error: [16, 90, 358, 20],
-    errorIcon: [16, 90, 20, 20],
-    micro: [16, 116, 358, 36 + 12],
+    bar: [0, null, 390, 187],
+    label: [24, 13, null, 18],
+    input: [24, 35, 183, 48],
+    button: [215, 35, 151, 48],
+    error: [24, 91, 342, 20],
+    errorIcon: [24, 91, 20, 20],
+    micro: [24, 117, 342, 36 + 12],
   },
   // E11.5-11m, rule-7 rewrite: in flight the field and the button each take
   // a full row (the final canvas, Sticky.dc.html frame 5, `is-busy`).
   5: {
-    bar: [0, null, 390, 214],
-    label: [16, 12, null, 18],
-    input: [16, 34, 358, 48],
-    button: [16, 90, 358, 48],
-    spinner: [79, 106, 16, 16],
-    micro: [16, 144, 358, 36 + 12],
+    bar: [0, null, 390, 215],
+    label: [24, 13, null, 18],
+    input: [24, 35, 342, 48],
+    button: [24, 91, 342, 48],
+    spinner: [79, 107, 16, 16],
+    micro: [24, 145, 342, 36 + 12],
   },
   6: {
-    bar: [0, null, 390, 90],
-    row: [16, 12, 358, 44],
-    done: [16, 22, 163, 24],
-    doneIcon: [16, 24, 20, 20],
-    close: [305, 12, 69, 44],
+    bar: [0, null, 390, 91],
+    row: [24, 13, 342, 44],
+    done: [24, 23, 163, 24],
+    doneIcon: [24, 25, 20, 20],
+    close: [297, 13, 69, 44],
   },
 };
 
@@ -471,14 +479,10 @@ function resolveTokens(page) {
       probe.style.color = `var(--${token})`;
       return getComputedStyle(probe).color;
     };
-    const shadow = (value) => {
-      probe.style.boxShadow = value;
-      return getComputedStyle(probe).boxShadow;
-    };
     const tokens = {
       ink: colour('ink'),
       ink600: colour('ink-600'),
-      surface: colour('surface'),
+      paper: colour('paper'),
       buttonTone: colour('button-tone'),
       coral: colour('coral'),
       coralTint: colour('coral-tint'),
@@ -486,7 +490,7 @@ function resolveTokens(page) {
       successIcon: colour('success-icon'),
       error: colour('error'),
       errorText: colour('error-text'),
-      bar: shadow('var(--shadow-sticky), var(--edge)'),
+      line: colour('line'),
     };
     probe.remove();
     return tokens;
@@ -524,11 +528,14 @@ async function assertBarStyle(page, where) {
   const tokens = await resolveTokens(page);
   const css = await styles(page);
   assert.equal(css.bar.position, 'fixed', `${where}: docked`);
-  assert.equal(css.bar.background, tokens.surface, `${where}: bar surface`);
-  assert.equal(css.bar.shadow, tokens.bar, `${where}: sticky shadow + edge`);
+  // E11.9-05 named rewrite: the header's paper ground and 1px line hairline
+  // along the top edge, with no shadow, and its 24px gutters.
+  assert.equal(css.bar.background, tokens.paper, `${where}: bar paper`);
+  assert.equal(css.bar.border, `1px ${tokens.line}`, `${where}: top hairline`);
+  assert.equal(css.bar.shadow, 'none', `${where}: no shadow`);
   assert.equal(
     css.bar.padding,
-    `12px 16px ${homeIndicator}px 16px`,
+    `12px 24px ${homeIndicator}px 24px`,
     `${where}: bar padding`,
   );
   return { tokens, css };
