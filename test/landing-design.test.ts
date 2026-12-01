@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+import { sellerLetters } from '../src/components/landing/seller-letters.ts';
 import { heroLead } from '../src/content/landing-hero.ts';
 import providerShowcase from '../src/content/provider-showcase.json' with { type: 'json' };
 import { landingCopy } from '../src/copy/landing.ts';
@@ -89,6 +90,47 @@ function landingCardsOverBudget(exceptions: readonly string[]): string[] {
     .map(([key]) => key);
 }
 
+// D-116 allows only this named supporting line to pass 20 words.
+const sellerLineKey = 'landingCopy.seller.supportingLine';
+const landingLineBudgetExceptions = [sellerLineKey];
+
+function landingLinesOverBudget(exceptions: readonly string[]): string[] {
+  const lines = {
+    'heroLead()': heroLead(
+      landingCopy.hero.leadProviders,
+      providerShowcase,
+      landingCopy.hero.lead,
+    ),
+    'landingHeroNote()': landingHeroNote(),
+    'landingCopy.paused.body': landingCopy.paused.body,
+    'landingCopy.catalogue.body': landingCopy.catalogue.body,
+    [sellerLineKey]: landingCopy.seller.supportingLine,
+    'landingCopy.rewards.accessBody': landingCopy.rewards.accessBody,
+    'landingLadder().held': landingLadder().held,
+    'landingCopy.trust.intro': landingCopy.trust.intro,
+    'landingFooterLine()': landingFooterLine(),
+    ...Object.fromEntries(
+      landingCopy.trust.promises.map((promise, index) => [
+        `landingCopy.trust.promises[${index}].line`,
+        promise.line,
+      ]),
+    ),
+    // E11.9-11 named rewrite (founder-authorised 2026-12-01): #faq's line and
+    // link labels join the line budget, its heading the heading budget.
+    'landingCopy.faq.line': landingCopy.faq.line,
+    'landingCopy.faq.emailAction': landingCopy.faq.emailAction,
+    ...Object.fromEntries(
+      landingCopy.faq.links.map((link, index) => [
+        `landingCopy.faq.links[${index}].label`,
+        link.label,
+      ]),
+    ),
+  };
+  return Object.entries(lines)
+    .filter(([key, line]) => words(line) > 20 && !exceptions.includes(key))
+    .map(([key]) => key);
+}
+
 test('the footer close formats the verification-order limit for wave 1', () => {
   const bands = ladderPresentationConfiguration.bands.map((band) =>
     band.window === 'wave-1'
@@ -106,6 +148,7 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
     landingCopy.hero.heading,
     landingCopy.paused.heading,
     landingCopy.catalogue.heading,
+    landingCopy.seller.heading,
     landingCopy.how.heading,
     landingCopy.rewards.heading,
     landingCopy.rewards.accessHeading,
@@ -118,30 +161,7 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
   ];
   for (const heading of headings) assert.ok(words(heading) <= 7, heading);
 
-  // E11.9-03 named rewrite (founder-authorised 2026-12-01): the derived lead,
-  // read with {n} filled in, and the note under the form are supporting
-  // lines.
-  const lines = [
-    heroLead(
-      landingCopy.hero.leadProviders,
-      providerShowcase,
-      landingCopy.hero.lead,
-    ),
-    landingHeroNote(),
-    landingCopy.paused.body,
-    landingCopy.catalogue.body,
-    landingCopy.rewards.accessBody,
-    landingLadder().held,
-    landingCopy.trust.intro,
-    landingFooterLine(),
-    ...landingCopy.trust.promises.map((promise) => promise.line),
-    // E11.9-11 named rewrite (founder-authorised 2026-12-01): #faq's line and
-    // link labels join the line budget, its heading the heading budget.
-    landingCopy.faq.line,
-    landingCopy.faq.emailAction,
-    ...landingCopy.faq.links.map((link) => link.label),
-  ];
-  for (const line of lines) assert.ok(words(line) <= 20, line);
+  assert.deepEqual(landingLinesOverBudget(landingLineBudgetExceptions), []);
 
   assert.deepEqual(landingCardsOverBudget(landingCardBudgetExceptions), []);
   assert.equal(words(landingLadder().waveOne), 17);
@@ -155,6 +175,36 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
   for (const item of faq) {
     assert.ok(words(item.question) <= 7, item.question);
     assert.ok(words(item.answer) <= 45, item.answer);
+  }
+});
+
+test('only the named 27-word seller supporting line exceeds the line budget', () => {
+  assert.deepEqual(landingLineBudgetExceptions, [
+    'landingCopy.seller.supportingLine',
+  ]);
+  assert.equal(
+    landingCopy.seller.supportingLine,
+    'On a marketplace, the site steps back and you chase a stranger. Valstara is the seller, so a problem with your order is ours to put right.',
+  );
+  assert.equal(words(landingCopy.seller.supportingLine), 27);
+  assert.deepEqual(landingLinesOverBudget([]), [sellerLineKey]);
+});
+
+test('the fixed seed gives the seller letters bounded, staggered offsets in reading order', () => {
+  const heading = landingCopy.seller.heading;
+  const letters = sellerLetters(heading);
+  assert.equal(
+    letters.map((word) => word.map(({ glyph }) => glyph).join('')).join(' '),
+    heading,
+  );
+  assert.deepEqual(sellerLetters(heading), letters);
+  const glyphs = letters.flat();
+  assert.ok(new Set(glyphs.map(({ turn }) => turn)).size > 1);
+  for (const [index, { order, x, y, turn }] of glyphs.entries()) {
+    assert.equal(order, index / glyphs.length);
+    assert.ok(Math.abs(x) <= 0.175);
+    assert.ok(y >= 0.4 && y <= 1.6);
+    assert.ok(Math.abs(turn) <= 16);
   }
 });
 
