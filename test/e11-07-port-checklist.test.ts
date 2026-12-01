@@ -115,6 +115,9 @@ test('the checklist maps every portable Markdown source to one known storefront 
       'src/content/partner-programme.json',
       'src/content/provider-showcase.json',
       'src/content/provider-showcase.ts',
+      // E11.9-11 (founder-authorised 2026-12-02, additive): P14's photograph
+      // resolver. No prose, no storefront port target (docs/brand/tokens.md).
+      'src/content/support-photo.ts',
     ],
   );
   const rows = [

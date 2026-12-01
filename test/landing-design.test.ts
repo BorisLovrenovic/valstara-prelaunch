@@ -53,10 +53,6 @@ function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
     ...landingCopy.how.steps.map(
       (step, index) => [`landingCopy.how.steps[${index}]`, step] as const,
     ),
-    ...landingCopy.trustLinks.items.map(
-      (item, index) =>
-        [`landingCopy.trustLinks.items[${index}].line`, item.line] as const,
-    ),
     ['landingCopy.rewards.accessBody', landingCopy.rewards.accessBody],
     ...[1, 2, 3, 4].map(
       (wave) =>
@@ -78,6 +74,9 @@ function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
       `${landingCopy.rewards.freeEntry} · ${landingCopy.rewards.age}`,
     ],
     ['landingCopy.rewards.rulesLink', landingCopy.rewards.rulesLink],
+    // E11.9-11 named rewrite (founder-authorised 2026-12-01, D-119 Q2 A):
+    // the support card's response-time line, with no exception.
+    ['landingCopy.faq.card.responseTime', landingCopy.faq.card.responseTime],
   ];
 }
 // Founder-authorised 2026-11-29 (E11.8-05 decision 5, D-091 Q1): the
@@ -116,6 +115,16 @@ function landingLinesOverBudget(exceptions: readonly string[]): string[] {
         promise.line,
       ]),
     ),
+    // E11.9-11 named rewrite (founder-authorised 2026-12-01): #faq's line and
+    // link labels join the line budget, its heading the heading budget.
+    'landingCopy.faq.line': landingCopy.faq.line,
+    'landingCopy.faq.emailAction': landingCopy.faq.emailAction,
+    ...Object.fromEntries(
+      landingCopy.faq.links.map((link, index) => [
+        `landingCopy.faq.links[${index}].label`,
+        link.label,
+      ]),
+    ),
   };
   return Object.entries(lines)
     .filter(([key, line]) => words(line) > 20 && !exceptions.includes(key))
@@ -146,11 +155,9 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
     landingCopy.rewards.referralHeading,
     landingCopy.rewards.giveawayHeading,
     landingCopy.trust.heading,
-    landingCopy.trustLinks.heading,
     landingCopy.faq.heading,
     landingCopy.final.heading,
     ...landingCopy.trust.promises.map((promise) => promise.title),
-    ...landingCopy.trustLinks.items.map((item) => item.heading),
   ];
   for (const heading of headings) assert.ok(words(heading) <= 7, heading);
 
@@ -158,7 +165,14 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
 
   assert.deepEqual(landingCardsOverBudget(landingCardBudgetExceptions), []);
   assert.equal(words(landingLadder().waveOne), 17);
-  for (const item of landingFaq()) {
+  // All ten questions, with every flag on.
+  const faq = landingFaq({
+    referralEnabled: true,
+    giveawayOpen: true,
+    rules: landingRulesFigures(),
+  });
+  assert.equal(faq.length, 10);
+  for (const item of faq) {
     assert.ok(words(item.question) <= 7, item.question);
     assert.ok(words(item.answer) <= 45, item.answer);
   }
