@@ -1123,7 +1123,8 @@ test('the hero and its flag variants pass WCAG axe in both themes', async () => 
 // top-left, at each test width, measured at rest in this file's pinned
 // browser with the referral disclosure off and a 900px-tall screen. `top` is
 // the H1's distance below the header: the hero's top padding, the pill and
-// its 16px gap. From 1024px the frame takes the rest of the screen.
+// its 16px gap. From 1024px the frame takes the rest of the screen. The
+// note, sized to its text, renders at its exact size (D-108).
 const heroText = {
   1440: {
     top: 72,
@@ -1137,7 +1138,7 @@ const heroText = {
     button: [651.52, 225.19, 167, 48],
     micro: [258.52, 285.19, 560, 20],
     consent: [258.52, 321.19, 560, 40],
-    note: [344.52, 373.19, 388, 20],
+    note: [342.09, 373.19, 392.84, 20],
     frame: [-101.48, 417.19, 1280, 306.81],
   },
   1024: {
@@ -1152,7 +1153,7 @@ const heroText = {
     button: [548.91, 210.38, 167, 48],
     micro: [155.91, 270.38, 560, 20],
     consent: [155.91, 306.38, 560, 40],
-    note: [241.91, 358.38, 388, 20],
+    note: [239.48, 358.38, 392.84, 20],
     frame: [-52.09, 402.38, 976, 321.63],
   },
   768: {
@@ -1167,7 +1168,7 @@ const heroText = {
     button: [481, 253.48, 159, 48],
     micro: [80, 313.48, 560, 20],
     consent: [80, 349.48, 560, 40],
-    note: [166, 401.48, 388, 20],
+    note: [163.58, 401.48, 392.84, 20],
     frame: [0, 445.48, 720, 240],
   },
   390: {
