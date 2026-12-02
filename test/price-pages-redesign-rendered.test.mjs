@@ -47,7 +47,8 @@ import { scrollRevealCount } from './helpers/redesigned-routes.mjs';
 // - E11.9-04's card style (surface, radius 12, padded 16px, --shadow-2);
 // - every published price in the monospace token with tabular figures; with
 //   prices.valstara_comparison on, the list price struck in ink-600 beside
-//   the Valstara price in ink and the saving in the coral pill;
+//   the Valstara price in ink and the saving in the coral pill, and nothing
+//   struck anywhere else on any price page;
 // - no sideways scroll and no scroll reveal;
 // - the paused card is the redesigned task card.
 // Every token is resolved from the page in each theme, never written here.
@@ -247,6 +248,19 @@ function measure(page) {
     const list = article.querySelector('[data-list-amount]');
     const valstara = article.querySelector('[data-valstara-amount]');
     const below = article.querySelector('[data-below-percent]');
+    // A list price is struck only beside a Valstara price: nothing outside
+    // the Valstara comparison is an <s> or draws a line through its text.
+    const struck = [...document.body.querySelectorAll('*')]
+      .filter(
+        (element) =>
+          element.closest('[data-valstara-comparison]') === null &&
+          (element.tagName === 'S' ||
+            style(element).textDecorationLine.includes('line-through')),
+      )
+      .map(
+        (element) =>
+          `<${element.tagName.toLowerCase()}${element.className === '' ? '' : ` class="${element.className}"`}> ${element.textContent.trim().slice(0, 40)}`,
+      );
     return {
       tokens,
       viewport: document.documentElement.clientWidth,
@@ -264,6 +278,7 @@ function measure(page) {
       cta,
       cards,
       amounts,
+      struck,
       valstara:
         list === null
           ? null
@@ -354,6 +369,8 @@ function issues(reading, width) {
     if (!amount.numeric.includes('tabular-nums'))
       found.push(`price figures ${amount.numeric}`);
   }
+  for (const element of reading.struck)
+    found.push(`struck outside the Valstara comparison: ${element}`);
   if (reading.valstara !== null) {
     const v = reading.valstara;
     if (v.listTag !== 'S') found.push(`list price is a ${v.listTag}`);
