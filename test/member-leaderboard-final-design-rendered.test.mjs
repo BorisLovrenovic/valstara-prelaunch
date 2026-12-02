@@ -1857,6 +1857,32 @@ test('/me and /leaderboard stay in the enforced layout-check set, and every stat
   assert.deepEqual(issues, []);
 });
 
+test('every selected member survey frequency fits at 320 and 1024px in both themes', async () => {
+  for (const width of [320, 1024])
+    for (const theme of designThemes) {
+      const { context, page } = await openPage({
+        path: mePath(fixture.tokens.main),
+        width,
+        theme,
+        open: true,
+      });
+      try {
+        const options = page.locator('.member-segments').getByRole('radio');
+        assert.equal(await options.count(), 4);
+        for (const option of await options.all()) {
+          await option.check();
+          assert.deepEqual(
+            await checkPageLayout(page),
+            [],
+            `${await option.getAttribute('value')} at ${width}px in ${theme}`,
+          );
+        }
+      } finally {
+        await context.close();
+      }
+    }
+});
+
 test('every /me and /leaderboard state passes WCAG axe in both themes', async () => {
   const states = [
     ...everyState(),

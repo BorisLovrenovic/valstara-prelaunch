@@ -651,6 +651,12 @@ Both pages use the redesign container, a left-aligned Display 2 heading and a 24
 
 The Access wave fact uses “Wave 1”, “Not yet” or “Not assigned yet” as specified in D-133. The stored value remains in the assigned fact's `<data>`. The reason and timing follow the facts once. The referral card retains the wrapping link, copy and share controls, and exact progress meter. The coupon chart uses the same well and coral scale as landing Rewards, with the configured discount and confirmed-referral count on each step of the first coupon and separate marks for the later unlocks. Each earned coupon's own row keeps its word, outlined clock badge and first-order condition.
 
+The survey frequency choices use two columns below 768px and four from 768px.
+Labels wrap inside their segments where needed. The selected segment uses
+`--space-1-5` at its start so its check and label fit together at 320px.
+The added layout regression exercises every selected frequency in both
+themes at 320px and in the 1024px split.
+
 The leaderboard's heading and side cards use the left half of the grid from 1024px. The unpadded board starts at column 7 and aligns to the top of the heading. Below 1024px the heading, board and side cards stack in reading order. The paused board uses the same split and natural height. The full and short lists render exact counts at rest, including after a poll. The loading skeleton, in-flight spinner and snapshot meta remain. The flag-off render and paused poll use the same partial.
 
 The member status heading, facts and wave words keep their first-paint entrance. The lower cards, progress fill and leaderboard rows are at rest from first paint. The switch, disclosure, copy and button transitions remain. The named browser suite checks the grid, chart and page states at 1440, 1024, 820, 768 and 390px in both themes, plus motion, controls, privacy, layout and axe. The shared route check visits both routes and the member suite also checks the authenticated dashboard.
@@ -676,6 +682,24 @@ node "$skill_dir/scripts/gate.mjs" "$page_url"
 ```
 
 Record conflicts in `.taste-skill/waivers.json` with the repository rule for each. The design system and prototype settle the palette, type, hero and navigation. Repository privacy rules require same-origin fonts and assets, and rule out the skill's stylesheets, scripts, WebGL, shaders and script-driven moments. The founder chose visible arrows between steps, ten collapsed FAQ answers and a centred landing hero with its form. Below 1024px section height follows content.
+
+For the integrated E11.9-18 audit, D-135 accepts the actual final `GATE: PASS`,
+`GATE: OPEN` or `GATE: FAIL` line. Start each rendered template in its own
+folder with `gate.mjs --start … --new`. Give each build its own
+`.taste-skill/waivers.json` with up to five entries, each matching one finding
+and citing its repository rule. Run copy lint, consistency and the layout
+check at 1440, 1024, 820, 768 and 390 where the command takes widths. Run the
+gate at the widths it selects. Keep its round count and the full result.
+
+Record each raw FAIL in the
+[integrated audit](../design/redesign-2026-11/e11-9-18-audit.md), with its
+target, width and disposition. Cite the fixing commit for a presentation
+defect, the measured or observed result for a checker misreading, or the
+specific repository rule for a conflict. Changes to approved copy,
+behaviour, composition or an existing assertion need a founder decision.
+Remove bearer links and tokens from public evidence. The founder reviews
+the report and complete contact sheet and records the visual decision on
+E11.9-18.
 
 The component sheet exists to compare real variants and states side by side (E11.9-01 item 6). Build and serve it from the repository root.
 
