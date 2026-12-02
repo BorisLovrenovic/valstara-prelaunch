@@ -65,7 +65,7 @@ Items no agent can complete. Each gates something, and the gate is stated so it 
 | **P13** | **Valstara launch prices for the hero's products** — for each product the founder wants in the landing hero (up to three), its Valstara launch price for one market, plan and term, in that market's currency, entered in `config/valstara-prices.json` with its `hero` position (founder-authorised 2026-11-29) | Founder input | **Only switching `prices.valstara_comparison` on.** E11.9-04 builds and tests the cards with fixtures; with no entries the hero shows its no-saving form. No Valstara price is ever invented | Before `prices.valstara_comparison` is switched on |
 | **P14** | **A photograph of the person who answers Valstara support** — a real, recent photograph the founder has the right to publish, with the person's consent, for the questions section (founder-authorised 2026-11-29) | Founder input | **Nothing.** E11.9-11 ships the support card alone until it is supplied; adding it later is a content change. No stock photograph stands in | Any time |
 
-**A ticket blocked on one of these reports `BLOCKED:` and stops.** It does not invent a placeholder and it does not build around it.
+**A ticket blocked on one of these reports `BLOCKED:` and stops.** It does not invent a placeholder and it does not build around it. **The one exception is a registered stand-in** (founder-authorised 2026-12-02; `AGENTS.md`, "Stop and ask"): the ticket then carries on, and what is missing is listed for the founder.
 
 ---
 
@@ -170,7 +170,7 @@ flowchart TD
 
 A gate runs after the listed epics, in a fresh session on `main`, using the integrated-QA prompt. **No next epic opens on a NO-GO.** Each gate is a row in `ticket-register.md`, after the last ticket it audits.
 
-**One run per gate, on one model — founder decision 2026-11-11.** The dual gates, with a second run on a model from a different family, are retired. The gates that cover something unrecoverable run at Extra High instead.
+**One run per gate, on one model — founder decision 2026-11-11.** The dual gates, with a second run on a model from a different family, are retired. The gates that cover something unrecoverable ran at Extra High instead. **From 2026-12-02, every gate runs at High** (founder-authorised 2026-12-02).
 
 | Gate | After | Model |
 |---|---|---|
@@ -182,9 +182,9 @@ A gate runs after the listed epics, in a fresh session on `main`, using the inte
 | 6 | E9 + E10 | Opus 5.5 — High |
 | 7 | E11 + E11.5 | Opus 5.5 — Extra High |
 | 8 | E11.6 + E11.7 + E11.8 | Opus 5.5 — Extra High |
-| 9 | E11.9 | Opus 5.5 — Extra High |
+| 9 | E11.9 | Opus 5.5 — High |
 
-**Gates 2, 3, 4, 5, 7 and 8 run at Extra High because each covers something unrecoverable**: the privacy properties, the fraud invariants, the prize draw, the sending reputation, the launch surface with its privacy re-audit, and, in gate 8, hundreds of new public pages carrying the signup island and published price claims (E11.6) together with partners' personal data and the rewritten reward rules under the reward-gating invariant (E11.7) (founder-authorised 2026-11-17). **Gate 8 runs once, after E11.8, and audits E11.6, E11.7 and E11.8 together** (founder-authorised 2026-11-17; E11.8 added 2026-11-24); it replaces the separate gates 8 and 9 first planned for them. **Gate 9 audits E11.9 at Extra High** (founder-authorised 2026-11-29): it is the launch surface again, with the signup island restyled, savings claims published in the hero, and the privacy and accessibility re-audits on every route. It also confirms that every E11.9 pull request carries the Taste Skill report its design rule 8 requires. A gate added with new epics names its model here, at Extra High when it covers personal data, privacy, security, money or email, and at High otherwise.
+**Gates 2, 3, 4, 5, 7 and 8 run at Extra High because each covers something unrecoverable**: the privacy properties, the fraud invariants, the prize draw, the sending reputation, the launch surface with its privacy re-audit, and, in gate 8, hundreds of new public pages carrying the signup island and published price claims (E11.6) together with partners' personal data and the rewritten reward rules under the reward-gating invariant (E11.7) (founder-authorised 2026-11-17). **Gate 8 runs once, after E11.8, and audits E11.6, E11.7 and E11.8 together** (founder-authorised 2026-11-17; E11.8 added 2026-11-24); it replaces the separate gates 8 and 9 first planned for them. **Gate 9 audits E11.9 at High** (founder-authorised 2026-11-29; level changed 2026-12-02): it is the launch surface again, with the signup island restyled, savings claims published in the hero, and the privacy and accessibility re-audits on every route. It also confirms that every E11.9 pull request carries the Taste Skill report its design rule 8 requires. A gate added with new epics names its model here, at High.
 
 **Founder decisions (2026-11-28):**
 1. **Require a pinned storefront rehearsal before the Gate 8 rerun (D-089 Q6 B).** Schedule the affiliate attribution importer and `/r/{CODE}` implementation in the storefront repository. On a pinned runnable revision and isolated synthetic staging data, import the same handoff and attribution files twice. Record counts and reconciliation by record kind, with zero additional records on the second import and one held coupon when present in both inputs. Record the four exact redirects for lowercase active, paused, member and unknown codes with the documented status, location, cache, body and cookie checks. Keep the live pre- and post-switch checks. The waitlist gate remains NO-GO until the rehearsal evidence is attached and the integrated rerun on `main` passes. E12 follows a Gate 8 GO. *(Accepted under the founder's standing rule for high-confidence recommendations.)*

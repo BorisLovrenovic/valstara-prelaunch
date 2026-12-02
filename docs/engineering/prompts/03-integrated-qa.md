@@ -55,7 +55,7 @@ Look for **mismatched assumptions between tickets, fields produced but never con
 - Verify no analytics event, log line or alert carries personal data; verify IP truncation precedes hashing and the pepper is outside the database.
 - Then: webhook signature verification **before** parsing · idempotency keys and unique constraints **actually present in the schema**, not only in code · **`audit_log` append-only enforced by database permission** · no secret in logs or templates · dependency risk.
 
-**5. Hygiene.** Dead code, duplicated logic across tickets, TODO or FIXME left in scope, unused exports, **flag debt** (a flag permanently on is overdue for removal), coverage regressions, **and any placeholder value where a founder input belongs.**
+**5. Hygiene.** Dead code, duplicated logic across tickets, TODO or FIXME left in scope, unused exports, **flag debt** (a flag permanently on is overdue for removal), coverage regressions, **and any placeholder value where a founder input belongs.** A registered stand-in (`FOUNDER-INPUT P-001`; `AGENTS.md`, "Stop and ask") is not a finding by itself. List each one in the report, and report it as a blocker only if it shows to a visitor, looks like a real fact, or does not follow its instruction.
 
 **6. Doc-drift sweep.** Compare implemented reality against: the touched `docs/modules/*.md` · `docs/api/README.md` versus actual routes, response shapes and error codes · `docs/data/model.md` versus the actual schema **and against what the privacy policy claims is collected** · the flag registry in `docs/features/README.md` versus registered flags · ADR statuses · `infra/ENV.md` versus actual env vars. **Every mismatch is a doc-drift item with the correct state stated.**
 
