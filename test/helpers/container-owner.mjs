@@ -135,7 +135,7 @@ export async function removeOrphanedContainers({
     .map(({ id }) => id);
   for (const id of orphans) {
     try {
-      await docker(['rm', '--force', id]);
+      await docker(['rm', '--force', '--volumes', id]);
     } catch (error) {
       if (!containerAlreadyGone.test(String(error.stderr ?? error.message))) {
         throw new Error(

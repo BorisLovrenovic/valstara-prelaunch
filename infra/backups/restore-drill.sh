@@ -24,7 +24,7 @@ cleanup() {
     return
   fi
 
-  docker rm --force "$scratch_container" >/dev/null 2>&1 || true
+  docker rm --force --volumes "$scratch_container" >/dev/null 2>&1 || true
   docker volume rm "$scratch_volume" >/dev/null 2>&1 || true
 }
 
@@ -33,7 +33,7 @@ trap cleanup EXIT HUP INT TERM
 # A previous run killed with SIGKILL cannot have run its trap, so sweep any
 # scratch containers it left behind before starting.
 docker ps --all --quiet --filter 'name=^valstara-backup-restore-' \
-  | xargs --no-run-if-empty docker rm --force >/dev/null 2>&1 || true
+  | xargs --no-run-if-empty docker rm --force --volumes >/dev/null 2>&1 || true
 docker volume ls --quiet --filter 'label=valstara.backup-restore-scratch=true' \
   | xargs --no-run-if-empty docker volume rm >/dev/null 2>&1 || true
 
