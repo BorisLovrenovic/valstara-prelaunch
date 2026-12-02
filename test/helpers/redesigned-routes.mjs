@@ -14,6 +14,9 @@
 // suite checks it.
 // E11.9-13: /me is checked here without a bearer and in its own suite
 // with an authenticated dashboard.
+// E11.9-15: the partner pages render none. Without a dashboard link the
+// dashboard and the flyer render their invalid-link card;
+// test/partner-pages-rendered.test.mjs checks the signed-in states.
 export const redesignedRoutes = [
   '/verify',
   '/me',
@@ -31,6 +34,10 @@ export const redesignedRoutes = [
   '/privacy/storage',
   '/terms',
   '/giveaway/rules',
+  '/partners',
+  '/partners/apply',
+  '/partners/dashboard',
+  '/partners/dashboard/flyer',
 ];
 
 export async function scrollRevealCount(page) {

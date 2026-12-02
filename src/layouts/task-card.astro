@@ -24,9 +24,11 @@ import TaskNotice from './task-notice.astro';
 // picture from the split line at column 7, as /verify's task card is drawn
 // (E11.9-12). The picture is the state's icon on a surface tile on the panel
 // ground, hidden from assistive technology. The paused price card opts in
-// with E11.9-16. Pages still waiting on their own E11.9 ticket (partners,
-// E11.9-15) keep the card as E11.5-11t drew it until that ticket opts them
-// in.
+// with E11.9-16, and the partner pages (/partners/apply, the dashboard and
+// the flyer) with E11.9-15. A card far taller than a screen (the partner
+// application and dashboard) also sets `pinnedPicture`: from 64rem its
+// picture's tile sits at the top of the panel and stays 80px below the fixed
+// header while the card scrolls, instead of centring out of view.
 type Props = HTMLAttributes<'article'> & {
   heading: string;
   icon: IconName;
@@ -39,6 +41,7 @@ type Props = HTMLAttributes<'article'> & {
   } | null;
   outcome?: boolean;
   redesign?: boolean;
+  pinnedPicture?: boolean;
 };
 
 const {
@@ -51,6 +54,7 @@ const {
   notice = null,
   outcome = false,
   redesign = false,
+  pinnedPicture = false,
   ...attributes
 } = Astro.props;
 const lineIsOutcome = outcome && notice === null;
@@ -61,7 +65,13 @@ const lineIsOutcome = outcome && notice === null;
   data-task-design={redesign ? 'redesign' : undefined}
 >
   <Container class="task-container">
-    <div class:list={['task', redesign && 'task--split']}>
+    <div
+      class:list={[
+        'task',
+        redesign && 'task--split',
+        redesign && pinnedPicture && 'task--pinned',
+      ]}
+    >
       <Card
         {...attributes}
         class:list={['task-card', className]}
@@ -644,6 +654,20 @@ const lineIsOutcome = outcome && notice === null;
     .task--split > .task-picture {
       grid-column: 7 / span 6;
       min-block-size: 100%;
+    }
+
+    /* A long card's picture: the panel stays as tall as the card, and its
+       tile sits 80px below the panel's top and stays 80px below the fixed
+       header while the card scrolls past. */
+    .task--pinned > .task-picture {
+      box-sizing: border-box;
+      align-items: start;
+      padding-block: var(--space-10);
+    }
+
+    .task--pinned .task-picture__tile {
+      position: sticky;
+      inset-block-start: calc(var(--site-navigation-offset) + var(--space-10));
     }
   }
 </style>

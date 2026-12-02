@@ -2,7 +2,9 @@
 // the programme page's terms and positioning line, the form's controls
 // against the field schema, the refused-code round trip as a plain HTML form
 // POST with no JavaScript (values kept, alternatives shown), the accepted
-// answer, the emailed link's confirmation, and flag off.
+// answer, the emailed link's confirmation, and flag off. E11.9-15 adds the
+// redesign's geometry and style at rest at 390, 768, 1024 and 1440 in both
+// themes.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -14,6 +16,11 @@ import test, { after, before } from 'node:test';
 import { Pool } from 'pg';
 import { chromium } from 'playwright';
 import { startBrowserServer } from '../scripts/design/full-contact-sheet.mjs';
+import {
+  atRestContext,
+  designThemes,
+  settlePage,
+} from '../scripts/design/layout-checks.mjs';
 import { partnersCopy } from '../src/copy/partners.ts';
 import { partnerApplicationFieldNames } from '../src/server/partner/fields.ts';
 import { createPool } from '../src/server/db/pool.ts';
@@ -902,6 +909,314 @@ test('both rendered receipts match for eligible, unknown and ineligible addresse
     );
     await drainIntake(() => new Date('2100-01-01T00:00:00Z'));
     await owner.close();
+  }
+});
+
+// E11.9-15: the partner pages' redesign geometry (design rules 2 and 4), at
+// rest. /partners takes the redesign's document layout (E11.9-14); the
+// application, recovery, dashboard and flyer take the redesign's task card
+// (E11.9-17). The long application form and the dashboard pin their
+// picture's tile: from 1024px it sits 80px below the top of the panel, which
+// stays as tall as the card, and stays 80px below the header on scroll.
+const partnerWidths = [390, 768, 1024, 1440];
+
+function measurePartnerPage(slotSelector) {
+  const { document, getComputedStyle } = globalThis;
+  globalThis.scrollTo({ top: 0, behavior: 'instant' });
+  const box = (element) => {
+    if (element === null || element === undefined) return null;
+    const { top, left, right, bottom, width, height } =
+      element.getBoundingClientRect();
+    return { top, left, right, bottom, width, height };
+  };
+  const probe = (property, value) => {
+    const element = document.createElement('div');
+    element.style[property] = value;
+    document.body.append(element);
+    const resolved = getComputedStyle(element)[property];
+    element.remove();
+    return resolved;
+  };
+  const card = document.querySelector('[data-task-state]');
+  const main = document.querySelector('.document__main');
+  const anchor = card ?? main;
+  const heading = document.querySelector('main h1');
+  const picture = document.querySelector('.task-picture');
+  const pictureTile = picture?.querySelector('.task-picture__tile') ?? null;
+  const article = main?.querySelector('article.document__prose') ?? null;
+  const slot = slotSelector === null ? null : card.querySelector(slotSelector);
+  return {
+    viewport: document.documentElement.clientWidth,
+    header: box(document.querySelector('.site-header')),
+    shell: box(document.querySelector('.site-header [data-design-container]')),
+    container: box(anchor.closest('[data-design-container]')),
+    heading: box(heading),
+    headingFont: getComputedStyle(heading).fontSize,
+    headingAlign: getComputedStyle(heading).textAlign,
+    display: probe('fontSize', 'var(--text-display-2)'),
+    reveals: document.querySelectorAll('[data-reveal]').length,
+    taskDesign:
+      document
+        .querySelector('[data-task-design]')
+        ?.getAttribute('data-task-design') ?? null,
+    documentDesign:
+      document
+        .querySelector('[data-document-design]')
+        ?.getAttribute('data-document-design') ?? null,
+    card: box(card),
+    line: box(card?.querySelector('.task-card__line')),
+    slot: box(slot),
+    picture: box(picture),
+    picturePosition:
+      picture === null ? null : getComputedStyle(picture).position,
+    tilePosition:
+      pictureTile === null ? null : getComputedStyle(pictureTile).position,
+    pictureHidden: picture?.getAttribute('aria-hidden') ?? null,
+    pictureGround:
+      picture === null ? null : getComputedStyle(picture).backgroundImage,
+    panelGround: probe('backgroundImage', 'var(--panel-ground)'),
+    pictureTile: box(pictureTile),
+    columns:
+      main === null
+        ? null
+        : getComputedStyle(main).gridTemplateColumns.split(' ').length,
+    body: box(article?.children[1]),
+    bodyRight:
+      article === null
+        ? null
+        : Math.max(
+            ...[...article.children]
+              .slice(1)
+              .map((child) => child.getBoundingClientRect().right),
+          ),
+    aside: box(document.querySelector('.document__aside')),
+  };
+}
+
+// Scrolls the card's middle under the header and measures the picture and
+// its tile.
+function measurePinned() {
+  const { document } = globalThis;
+  const card = document.querySelector('[data-task-state]');
+  const { top, height } = card.getBoundingClientRect();
+  globalThis.scrollTo({
+    top: globalThis.scrollY + top + height / 2 - 450,
+    behavior: 'instant',
+  });
+  const header = document.querySelector('.site-header').getBoundingClientRect();
+  const picture = document
+    .querySelector('.task-picture')
+    .getBoundingClientRect();
+  const tile = document
+    .querySelector('.task-picture__tile')
+    .getBoundingClientRect();
+  return {
+    scrolled: globalThis.scrollY,
+    headerBottom: header.bottom,
+    pictureTop: picture.top,
+    pictureBottom: picture.bottom,
+    tileTop: tile.top,
+    tileBottom: tile.bottom,
+    cardBottom: card.getBoundingClientRect().bottom,
+  };
+}
+
+function near(actual, expected, message) {
+  assert.ok(
+    Math.abs(actual - expected) <= 1,
+    `${message}: expected ${expected}, got ${actual}`,
+  );
+}
+
+function assertPartnerGeometry(m, entry, width, label) {
+  const wide = width >= 1024;
+  const gutter = 24;
+  const containerWidth = Math.min(m.viewport - 2 * gutter, 1280);
+  const left = (m.viewport - containerWidth) / 2;
+  const column = (containerWidth - 11 * gutter) / 12;
+  const half = column * 6 + 5 * gutter;
+  near(m.container.left, left, `${label} container left`);
+  near(m.container.width, containerWidth, `${label} container width`);
+  near(m.container.left, m.shell.left, `${label} on the shell's left edge`);
+  near(m.container.right, m.shell.right, `${label} on the shell's right edge`);
+  assert.equal(m.headingFont, m.display, `${label} H1 is Display 2`);
+  assert.match(m.headingAlign, /^(?:start|left)$/u, `${label} H1 left`);
+  assert.equal(m.reveals, 0, `${label} no scroll reveal`);
+
+  if (entry.kind === 'document') {
+    assert.equal(m.documentDesign, 'redesign', `${label} document design`);
+    near(m.heading.left, left, `${label} H1 on the left line`);
+    near(m.body.left, left, `${label} prose on the left line`);
+    assert.ok(m.aside !== null, `${label} apply card`);
+    if (wide) {
+      assert.equal(m.columns, 12, `${label} 12-column grid`);
+      assert.ok(m.bodyRight <= left + half + 1, `${label} prose in cols 1–6`);
+      near(m.aside.left, left + half + gutter, `${label} card on col 7`);
+      near(m.aside.right, left + containerWidth, `${label} card to the edge`);
+    } else {
+      near(m.aside.left, left, `${label} card on the left line`);
+      near(m.aside.width, containerWidth, `${label} card full width`);
+    }
+    return;
+  }
+
+  assert.equal(m.taskDesign, 'redesign', `${label} task design`);
+  near(m.card.left, left, `${label} card on the left line`);
+  assert.equal(m.pictureHidden, 'true', `${label} picture is decorative`);
+  assert.equal(m.pictureGround, m.panelGround, `${label} panel ground`);
+  near(
+    m.pictureTile.left + m.pictureTile.width / 2,
+    m.picture.left + m.picture.width / 2,
+    `${label} picture tile centred across`,
+  );
+  const pinned = wide && entry.pinned === true;
+  if (pinned) {
+    assert.equal(m.tilePosition, 'sticky', `${label} picture tile pinned`);
+    near(m.pictureTile.top - m.picture.top, 80, `${label} tile 80px down`);
+  } else {
+    assert.equal(m.tilePosition, 'static', `${label} picture tile in flow`);
+    near(
+      m.pictureTile.top + m.pictureTile.height / 2,
+      m.picture.top + m.picture.height / 2,
+      `${label} picture tile centred down`,
+    );
+  }
+  assert.equal(m.picturePosition, 'static', `${label} picture in flow`);
+  if (wide) {
+    near(m.card.width, half, `${label} card spans cols 1–6`);
+    near(m.picture.left, left + half + gutter, `${label} picture on col 7`);
+    near(m.picture.width, half, `${label} picture spans cols 7–12`);
+    near(m.picture.top, m.card.top, `${label} picture top-aligned`);
+    near(m.picture.height, m.card.height, `${label} picture as tall as card`);
+  } else {
+    near(m.card.width, containerWidth, `${label} card is full width`);
+    near(m.picture.left, left, `${label} picture on the left line`);
+    near(m.picture.width, containerWidth, `${label} picture is full width`);
+    near(
+      m.picture.top - m.card.bottom,
+      width >= 768 ? 24 : 16,
+      `${label} picture below the card`,
+    );
+    near(m.picture.height, 160, `${label} picture height`);
+  }
+  if (entry.slot !== undefined) {
+    const above = entry.after === 'line' ? m.line : m.heading;
+    near(m.slot.top - above.bottom, 24, `${label} content 24px below`);
+  }
+}
+
+test('every partner page renders on the redesign grid at rest at 390, 768, 1024 and 1440 in both themes', async (t) => {
+  const subscriberId = randomUUID();
+  await database.query(
+    `INSERT INTO subscriber (id, email, email_normalised, email_domain, status, verified_at, referral_code)
+      VALUES ($1, $2, $2, 'example.test', 'verified', '2026-11-01T00:00:00Z', 'GEOVIEWER2345')`,
+    [subscriberId, 'geometry-partner@example.test'],
+  );
+  const { token } = await seedPartnerDashboard(
+    database,
+    subscriberId,
+    process.env.EMAIL_TOKEN_SECRET,
+    'GEOMETRY2345',
+  );
+  const entries = [
+    { path: '/partners', kind: 'document' },
+    {
+      path: '/partners/apply',
+      kind: 'task',
+      state: 'application',
+      pinned: true,
+    },
+    {
+      path: '/partners/apply?operation=dashboard-recovery',
+      kind: 'task',
+      state: 'dashboard-recovery',
+    },
+    {
+      path: `/partners/dashboard?t=${token}`,
+      kind: 'task',
+      state: 'authenticated',
+      pinned: true,
+      slot: '.dashboard',
+    },
+    { path: '/partners/dashboard?t=invalid', kind: 'task', state: 'invalid' },
+    {
+      path: `/partners/dashboard/flyer?t=${token}`,
+      kind: 'task',
+      state: 'authenticated',
+      slot: '.flyer',
+      after: 'line',
+    },
+  ];
+  const remote = await startBrowserServer(
+    'valstara-partner-geometry-' + process.pid,
+  );
+  t.after(() => remote.stop());
+  const browser = await chromium.connect(remote.endpoint, {
+    exposeNetwork: '<loopback>',
+  });
+  t.after(() => browser.close());
+  const address = origin();
+  for (const entry of entries) {
+    for (const width of partnerWidths) {
+      for (const theme of designThemes) {
+        const label = `${entry.path.replace(/t=[^&]+/u, 't=…')} ${width}px ${theme}`;
+        const context = await browser.newContext({
+          ...atRestContext,
+          viewport: { width, height: 900 },
+          colorScheme: theme,
+        });
+        try {
+          const page = await context.newPage();
+          await page.route('**/*', (route) =>
+            new URL(route.request().url()).origin === address
+              ? route.continue()
+              : route.abort(),
+          );
+          await page.goto(address + entry.path, {
+            waitUntil: 'domcontentloaded',
+          });
+          await settlePage(page);
+          if (entry.state !== undefined)
+            assert.equal(
+              await page
+                .locator('[data-task-state]')
+                .getAttribute('data-task-state'),
+              entry.state,
+              label,
+            );
+          const m = await page.evaluate(measurePartnerPage, entry.slot ?? null);
+          assertPartnerGeometry(m, entry, width, label);
+          if (entry.pinned && width >= 1024) {
+            const pinned = await page.evaluate(measurePinned);
+            assert.ok(pinned.scrolled > 0, `${label} scrolled`);
+            near(
+              pinned.tileTop - pinned.headerBottom,
+              80,
+              `${label} tile 80px below the header`,
+            );
+            assert.ok(
+              pinned.pictureTop < pinned.headerBottom &&
+                pinned.tileBottom <= pinned.pictureBottom + 1,
+              `${label} tile stays inside its panel`,
+            );
+          }
+          if (entry.slot === '.flyer') {
+            await page.emulateMedia({ media: 'print' });
+            assert.equal(
+              await page
+                .locator('.task-picture')
+                .evaluate(
+                  (picture) => globalThis.getComputedStyle(picture).display,
+                ),
+              'none',
+              `${label} task picture is hidden in print`,
+            );
+          }
+        } finally {
+          await context.close();
+        }
+      }
+    }
   }
 });
 
