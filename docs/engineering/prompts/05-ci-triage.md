@@ -43,7 +43,7 @@ Migration check → run the migrations into an empty database and compare. Secur
 - **(d) Gate correctly firing** — a cookie or storage write, a fingerprinting call, a third-party request, an email SDK outside its provider module, a forbidden copy string, a leaked secret, a placeholder where a founder input belongs, a high or critical dependency vulnerability, coverage below bar, an accessibility violation → **the code is wrong, not the gate.** Fix the violation.
   - **A cookie, storage, fingerprinting or third-party finding is never fixed by allowlisting.** That gate is what makes the site's no-banner position defensible; widening it is a decision with legal consequences, not a CI fix. **Report NEEDS-DECISION.**
   - **A leaked secret additionally means rotate it — flag this to the founder immediately — and purge it.** Committing over it is not remediation.
-  - **A placeholder assertion firing means a founder prerequisite is outstanding.** Report it; do not invent the value.
+  - **A placeholder assertion firing means a founder prerequisite is outstanding.** Report it; do not invent the value. If a registered stand-in (`FOUNDER-INPUT P-001`) made it fire, the stand-in is wrong, not the check: leave that part out or switch it off.
   - Vulnerabilities: upgrade, or allowlist only with justification and expiry.
 - **(e) Infrastructure** — runner, cache, registry or the production host → describe the operational fix, apply what is possible from the repository, and **do not re-run your way past a broken environment without saying so.** A runner fault with no code change needed is status `RERUN`.
 
