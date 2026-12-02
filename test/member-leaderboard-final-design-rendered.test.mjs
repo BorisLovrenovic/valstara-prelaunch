@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
@@ -16,6 +15,7 @@ import { memberStatusCopy } from '../src/copy/member-status.ts';
 import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
 import { createPool } from '../src/server/db/pool.ts';
 import { flagCacheTtlMilliseconds } from '../src/server/flags/service.ts';
+import { landingRewardLadder } from '../src/server/referral/ladder-presentation.ts';
 import { createReferralService } from '../src/server/referral/service.ts';
 import { presentReferralStatus } from '../src/server/referral/status-presentation.ts';
 import { verificationReferralFigures } from '../src/server/referral/verification-presentation.ts';
@@ -31,22 +31,9 @@ import { seedGiveawayEntryRows } from './helpers/giveaway-entry-rows.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded, focusMotionIssues } from './helpers/motion.mjs';
 import {
-  buildSelectors,
-  measureMember,
-} from './fixtures/final-ui/member-measure.mjs';
-import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
-
-// E11.5-08 built /me and /leaderboard; E11.5-11r restyles every state to the
-// final-design canvas (Me.dc.html as Me1440, Me768 and Me390 place it, and
-// Leaderboard.dc.html as Leaderboard1440 and Leaderboard390 place it) and
-// adds its motion. Every box is compared with the canvas's own, measured
-// from the pinned snapshot by
-// test/fixtures/final-ui/measure-member-geometry.mjs on the self-hosted
-// fonts, at rest (a reduced-motion context, design rule 12), with a 1px
-// tolerance, in both themes.
 
 const execFileAsync = promisify(execFile);
 const databaseUrl =
@@ -57,13 +44,6 @@ const appPassword =
 const playwrightImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 const browserContainer = `valstara-member-final-playwright-${process.pid}`;
-const canvas = JSON.parse(
-  await readFile(
-    new URL('./fixtures/final-ui/member-geometry.json', import.meta.url),
-    'utf8',
-  ),
-);
-const tolerance = 1;
 const turnstileHost = 'challenges.cloudflare.com';
 
 // The canvas's sample leaderboard (Leaderboard.dc.html renderVals): ten
@@ -359,6 +339,7 @@ async function openPage({
   html = null,
   open = false,
   answers = false,
+  init = null,
 }) {
   const context = await browser.newContext({
     viewport: { width, height },
@@ -376,6 +357,7 @@ async function openPage({
     await context.unrouteAll({ behavior: 'ignoreErrors' });
     return closeContext(options);
   };
+  if (init !== null) await context.addInitScript(init);
   await context.route(`https://${turnstileHost}/**`, (route) => route.abort());
   if (share)
     await context.addInitScript(() => {
@@ -473,9 +455,7 @@ const leaderboardAnswers = {
   },
 };
 
-// How each canvas state is opened. A /me state at a width below 1024 gives
-// the browser navigator.share, because the board draws Share link there
-// (the build shows it wherever navigator.share exists, E11.5-08).
+// Open the geometry states with the controls available at each width.
 function stateOptions(board, state, width) {
   if (board === 'Leaderboard') {
     const ready = {
@@ -541,338 +521,252 @@ async function recoverySentHtml() {
   return html;
 }
 
-function measure(page) {
-  return page.evaluate(measureMember, buildSelectors);
-}
+async function measureRedesign(page, { member, earned, state }) {
+  return page.evaluate(
+    ({ member, earned, state, steps }) => {
+      const { document, getComputedStyle, innerWidth } = globalThis;
+      const container = document.querySelector(
+        member ? '.member-container' : '.leaderboard-container',
+      );
+      const box = (element) => element.getBoundingClientRect();
+      const root = box(container);
+      const problems = [];
+      const close = (actual, expected, label) => {
+        if (Math.abs(actual - expected) > 1)
+          problems.push(label + ': ' + actual + ' expected ' + expected);
+      };
+      const check = (condition, label) => {
+        if (!condition) problems.push(label);
+      };
+      // Read the resolved size, including clamp() and the theme's font roles.
+      const probe = document.createElement('span');
+      probe.style.fontSize = 'var(--text-display-2)';
+      container.append(probe);
+      const displaySize = getComputedStyle(probe).fontSize;
+      probe.remove();
 
-// Compares a measured structure with the canvas's, box by box, collecting
-// every difference.
-function canvasIssues(actual, expected, label, issues = []) {
-  if (expected === null || actual === null || actual === undefined) {
-    if ((actual ?? null) !== expected)
-      issues.push(`${label} presence: ${JSON.stringify(actual)}`);
-    return issues;
-  }
-  if (typeof expected === 'string') {
-    if (actual !== expected)
-      issues.push(`${label}: ${actual} is not ${expected}`);
-    return issues;
-  }
-  if (typeof expected === 'number') {
-    if (Math.abs(actual - expected) > tolerance)
-      issues.push(`${label}: ${actual} is not ${expected}`);
-    return issues;
-  }
-  if (Array.isArray(expected) && typeof expected[0] === 'number') {
-    ['x', 'y', 'w', 'h'].forEach((axis, index) => {
-      if (Math.abs(actual[index] - expected[index]) > tolerance)
-        issues.push(
-          `${label} ${axis}: ${Math.round(actual[index] * 100) / 100} is not ${expected[index]}`,
+      const split = innerWidth >= 1024;
+      const width = Math.min(1280, innerWidth - 48);
+      const half = (width - 24) / 2;
+      const heading = container.querySelector('h1');
+      const headingStyle = getComputedStyle(heading);
+      const header = document.querySelector('body > header');
+      close(root.width, width, 'container width');
+      close(root.left, (innerWidth - width) / 2, 'container left edge');
+      close(
+        root.top + globalThis.scrollY,
+        box(header).bottom,
+        'container starts below header',
+      );
+      check(headingStyle.fontSize === displaySize, 'display heading size');
+      check(headingStyle.fontWeight === '600', 'display heading weight');
+      check(
+        ['left', 'start'].includes(headingStyle.textAlign),
+        'heading alignment',
+      );
+      check(
+        document.documentElement.scrollWidth <= innerWidth,
+        'horizontal scroll',
+      );
+
+      const horizontal = (element, offset, span, label) => {
+        const rect = box(element);
+        close(rect.left, root.left + offset, label + ' left edge');
+        close(rect.width, span, label + ' width');
+      };
+      const stack = (above, below, gap, label) =>
+        close(box(below).top - box(above).bottom, gap, label + ' gap');
+      const pair = (left, right, label) => {
+        horizontal(left, 0, split ? half : width, label + ' first');
+        horizontal(
+          right,
+          split ? half + 24 : 0,
+          split ? half : width,
+          label + ' second',
         );
-    });
-    return issues;
-  }
-  if (Array.isArray(expected)) {
-    if (actual.length !== expected.length)
-      issues.push(`${label} count: ${actual.length} is not ${expected.length}`);
-    else
-      expected.forEach((item, index) =>
-        canvasIssues(actual[index], item, `${label} ${index + 1}`, issues),
-      );
-    return issues;
-  }
-  for (const [key, value] of Object.entries(expected))
-    canvasIssues(actual[key], value, `${label} ${key}`, issues);
-  return issues;
-}
+        if (split)
+          close(box(left).top, box(right).top, label + ' top alignment');
+        else stack(left, right, 24, label);
+      };
+      const topGap = split ? 64 : innerWidth >= 768 ? 48 : 32;
+      const softCard = (element, label) => {
+        const cardStyle = getComputedStyle(element);
+        check(cardStyle.boxShadow !== 'none', label + ' soft shadow');
+        check(cardStyle.borderRadius === '12px', label + ' radius');
+      };
 
-// The canvas's boxes for a state, with the build's deliberate differences
-// applied (docs/brand/page-design.md). Each is checked on its own here, so
-// no box is left unmeasured.
-// The early-access fact on /me (E11.8-05 decision 7): its index among the
-// facts, its value's text, rendered height and one line of the fact type.
-// Null when the status card has no such fact.
-function measureEarlyAccessFact(page) {
-  return page.evaluate(() => {
-    const facts = [...globalThis.document.querySelectorAll('.member-fact')];
-    const index = facts.findIndex(
-      (fact) => fact.dataset.memberField === 'earlyAccess',
-    );
-    if (index === -1) return null;
-    const value = facts[index].querySelector('dd');
-    const style = globalThis.getComputedStyle(value);
-    return {
-      index,
-      text: value.textContent.trim(),
-      height: value.getBoundingClientRect().height,
-      line: Number.parseFloat(style.lineHeight),
-      minimum: Number.parseFloat(style.minBlockSize),
-    };
-  });
-}
-
-function canvasFor(board, width, state, actual, earlyAccess = null) {
-  const expected = globalThis.structuredClone(
-    canvas.boards[board][width][state],
-  );
-  if (board === 'Leaderboard') {
-    const bottom = (item) => (item === null ? 0 : item[1] + item[3]);
-    const { board: card, aside } = expected;
-    // The column head ("Rank", "Handle", "Confirmed referrals") has no
-    // copy-layer entry for "Handle", so it is not built (final-design rule
-    // 5): every row and the meta line move up by its height, and the card's
-    // content ends that much higher.
-    const shift = card.head === null ? 0 : card.head[3];
-    for (const key of ['rows', 'ranks', 'skeleton'])
-      for (const item of card[key]) item[1] -= shift;
-    if (card.meta !== null) card.meta[1] -= shift;
-    card.head = null;
-    const content = Math.max(
-      bottom(card.meta),
-      bottom(card.state),
-      ...card.rows.map(bottom),
-      ...card.skeleton.map(bottom),
-    );
-    if (state === 'loading') {
-      // The board's skeleton rows are its list rows on the canvas; the
-      // build keeps them apart from the ranked list, which is empty while
-      // loading.
-      card.rows = [];
-      card.ranks = [];
-    }
-    if (state === 'paused') {
-      // Founder decision 2026-11-11 (E11.5-11r decision 3): no side panel
-      // with the switch off, so the card is its content's height rather
-      // than stretched beside the panel, and the grid is the card.
-      card.card[3] = content;
-      expected.grid[3] = content;
-      expected.aside = null;
-    } else if (width >= 1024) {
-      // Side by side, the row is as tall as the taller of the two.
-      const row = Math.max(content, bottom(aside.panels.at(-1)));
-      card.card[3] = row;
-      aside.box[3] = row;
-      expected.grid[3] = row;
-    } else {
-      // Stacked, the panel follows the card at the grid's gap.
-      const gap =
-        aside.box[1] - bottom(canvas.boards[board][width][state].board.card);
-      card.card[3] = content;
-      aside.box[1] = content + gap;
-      expected.grid[3] = bottom(aside.box);
-    }
-    return expected;
-  }
-  if (expected.rewards !== undefined) {
-    // E11.7-04: the canvas's rewards card shows the retired tier's two
-    // rewards, one settled and one held. The build shows one row per coupon,
-    // and every coupon is held, so each row takes the canvas's held row's
-    // x, width and badge position, stacked from the canvas's first row, at
-    // its own text's height. The coupons' held condition follows the rows
-    // (or the empty note) 16px (--space-2) below, as wide as they are.
-    const rows = expected.rewards.rows;
-    const heldIndex = expected.rewards.states.indexOf('held');
-    const template = rows[heldIndex] ?? null;
-    const badge = expected.rewards.badges[heldIndex] ?? null;
-    let top = rows[0]?.[1] ?? null;
-    expected.rewards.rows = actual.rewards.rows.map((row) => {
-      const placed = [template[0], top, template[2], row[3]];
-      top += row[3];
-      return placed;
-    });
-    expected.rewards.badges = actual.rewards.rows.map((row, index) => [
-      badge[0],
-      expected.rewards.rows[index][1] + badge[1] - template[1],
-      badge[2],
-      badge[3],
-    ]);
-    expected.rewards.states = actual.rewards.states;
-    // The empty note names the first coupon's unlock, so it takes its own
-    // text's height.
-    if (expected.rewards.empty !== null)
-      expected.rewards.empty[3] = actual.rewards.empty[3];
-    const above = expected.rewards.rows.at(-1) ?? expected.rewards.empty;
-    expected.rewards.held = [
-      above[0],
-      above[1] + above[3] + 16,
-      above[2],
-      actual.rewards.held[3],
-    ];
-  }
-  if (expected.referral) {
-    // Copy referral link cross-fades to "Referral link copied." in place
-    // (E11.5-11q decision 3, inherited), so from 48rem the button is as wide
-    // as its wider face and the link box gives up that width. Its right
-    // edge, height and row are the canvas's. Below 48rem it is full width.
-    const copy = expected.referral.copy;
-    const built = actual.referral.copy;
-    const grown = built[2] - copy[2];
-    assert.ok(grown >= 0, `${width} ${state}: Copy referral link is narrower`);
-    assert.ok(
-      grown <= 32 + tolerance,
-      `${width} ${state}: Copy referral link is ${grown}px wider than the board's`,
-    );
-    if (width < 768) assert.equal(grown, 0);
-    expected.referral.copy = [copy[0] - grown, copy[1], built[2], copy[3]];
-    expected.referral.linkbox[2] -= grown;
-    // The meter draws one segment per referral the enabled tier needs: the
-    // board's sample is "4 of 6 to Tier 2", the configured ladder's "3 of 3
-    // to Tier 1". The figure is right-aligned at the board's right edge and
-    // height, so only its width differs.
-    const value = expected.referral.meterValue;
-    const builtValue = actual.referral.meterValue;
-    expected.referral.meterValue = [
-      value[0] + value[2] - builtValue[2],
-      value[1],
-      builtValue[2],
-      value[3],
-    ];
-  }
-  if (expected.status && expected.referral && expected.rewards) {
-    // E11.7-04: the ladder's words are longer than the retired tier's. The
-    // meter value keeps its right edge and takes its own height, moving the
-    // track down; the early-access line sits 24px (--space-3) under the
-    // facts, as wide as they are; each card is then its content's height
-    // plus the canvas's padding, cards side by side share the taller's
-    // height, and every card below moves by what the cards above it grew.
-    const bottom = (item) => item[1] + item[3];
-    const referral = expected.referral;
-    const meterGrow = actual.referral.meterValue[3] - referral.meterValue[3];
-    referral.meterValue[3] += meterGrow;
-    referral.track[1] += meterGrow;
-    referral.well[3] += meterGrow;
-    // E11.8-05 decision 7: the early-access fact's value ("After handover")
-    // keeps the fact type and may take a second line. The canvas draws it on
-    // one line, so its growth is zero (always for "Not yet") or exactly one
-    // more line of the fact type. Every fact in its grid row takes that
-    // row's height, facts in later rows and the facts box move and grow by
-    // it, and the early-access line and cards below follow in the cascade.
-    // Every other fact keeps the canvas's box apart from its row's height.
-    if (earlyAccess !== null) {
-      const oneLine = Math.max(earlyAccess.minimum, earlyAccess.line);
-      const growth = earlyAccess.height - oneLine;
-      const label = `${width} ${state}: the early-access fact`;
-      if (earlyAccess.text === memberStatusCopy.authenticated.earlyAccessNotYet)
-        assert.ok(Math.abs(growth) <= tolerance, `${label} "Not yet" grew`);
-      assert.ok(
-        Math.abs(growth) <= tolerance ||
-          Math.abs(earlyAccess.height - 2 * earlyAccess.line) <= tolerance,
-        `${label} is ${earlyAccess.height}px, neither one line nor two lines of the fact type`,
-      );
-      if (Math.abs(growth) > tolerance) {
-        const rowTop = expected.status.fact[earlyAccess.index][1];
-        for (const fact of expected.status.fact) {
-          if (fact[1] === rowTop) fact[3] += growth;
-          else if (fact[1] > rowTop) fact[1] += growth;
+      if (member && container.querySelector('[data-member-dashboard]')) {
+        const card = (name) =>
+          container.querySelector('[data-member-card="' + name + '"]');
+        const status = card('status');
+        const referral = card('referral');
+        const rewards = card('rewards');
+        const preferences = card('preferences');
+        const data = card('data-rights');
+        const leave = card('leave');
+        horizontal(status, 0, width, 'status');
+        close(box(status).top, root.top + topGap, 'status top');
+        stack(status, referral, 24, 'status to referral');
+        pair(referral, rewards, 'referral and coupons');
+        pair(preferences, data, 'preferences and data rights');
+        if (split) stack(referral, preferences, 24, 'dashboard rows');
+        else stack(rewards, preferences, 24, 'coupons to preferences');
+        horizontal(leave, 0, width, 'leaving');
+        check(box(leave).top >= box(data).bottom, 'leaving follows the cards');
+        for (const element of [status, referral, rewards, preferences, data]) {
+          softCard(element, element.dataset.memberCard);
+          const rect = box(element);
+          for (const part of element.querySelectorAll(
+            'h1, h2, .member-fact, [data-early-access], .member-linkbox, .button, .member-meter, .member-reward, .member-pref, summary, .member-data-links a',
+          )) {
+            if (!part.getClientRects().length) continue;
+            check(
+              box(part).left >= rect.left - 1 &&
+                box(part).right <= rect.right + 1,
+              element.dataset.memberCard + ' contains ' + part.className,
+            );
+          }
         }
-        expected.status.facts[3] += growth;
+        const facts = status.querySelector('.member-facts');
+        const sentence = status.querySelector('[data-early-access]');
+        stack(facts, sentence, 24, 'facts to early-access sentence');
+        const chart = rewards.querySelector('.member-coupon-steps');
+        const chartStyle = getComputedStyle(chart);
+        const bars = [...chart.querySelectorAll('.member-coupon-step')];
+        check(bars.length === steps.length, 'first coupon chart steps');
+        close(Number.parseFloat(chartStyle.columnGap), 4, 'chart gutter');
+        const chartHeight =
+          box(chart).height -
+          2 *
+            (Number.parseFloat(chartStyle.paddingTop) +
+              Number.parseFloat(chartStyle.borderTopWidth));
+        bars.forEach((bar, index) => {
+          const step = steps[index];
+          if (!step) return;
+          close(
+            box(bar).height,
+            chartHeight * step.fraction,
+            'coupon bar height ' + index,
+          );
+          close(
+            box(bar).bottom,
+            box(bars[0]).bottom,
+            'coupon bar baseline ' + index,
+          );
+          check(
+            bar.classList.contains('is-earned') === step.count <= earned,
+            'coupon bar earned ' + index,
+          );
+          const barStyle = getComputedStyle(bar);
+          const colour = barStyle.getPropertyValue(
+            step.count <= earned ? '--coral' : '--wash-strong',
+          );
+          const paint = document.createElement('span');
+          paint.style.backgroundColor = colour;
+          chart.append(paint);
+          check(
+            barStyle.backgroundColor ===
+              getComputedStyle(paint).backgroundColor,
+            'coupon bar colour ' + index,
+          );
+          paint.remove();
+        });
+      } else if (member) {
+        const task = container.querySelector('.member-task__card');
+        const tile = task.querySelector('.member-task__head .member-tile');
+        horizontal(task, 0, split ? half : Math.min(width, 640), 'task card');
+        close(box(task).top, root.top + topGap, 'task top');
+        close(
+          box(tile).left,
+          box(heading).left,
+          'task tile and heading alignment',
+        );
+        stack(tile, heading, 16, 'task tile to heading');
+        softCard(task, 'task card');
+      } else {
+        const intro = container.querySelector('.leaderboard-intro');
+        const board = container.querySelector('.leaderboard-board');
+        const aside = container.querySelector('.leaderboard-aside');
+        horizontal(intro, 0, Math.min(split ? half : width, 640), 'intro');
+        close(box(intro).top, root.top + topGap, 'leaderboard intro top');
+        horizontal(board, split ? half + 24 : 0, split ? half : width, 'board');
+        if (split) close(box(board).top, box(intro).top, 'board top alignment');
+        else stack(intro, board, 24, 'intro to board');
+        softCard(board, 'leaderboard');
+        if (state !== 'paused') {
+          horizontal(aside, 0, split ? half : width, 'side panels');
+          stack(split ? intro : board, aside, 24, 'side panel position');
+          const panels = [...aside.children];
+          for (const panel of panels) softCard(panel, 'side panel');
+          stack(panels[0], panels[1], 24, 'side panels');
+        }
+        for (const row of board.querySelectorAll('.leaderboard-row')) {
+          if (!row.getClientRects().length) continue;
+          close(box(row).left, box(board).left, 'row left edge');
+          close(box(row).right, box(board).right, 'row right edge');
+          check(box(row).height >= 64, 'row height');
+        }
       }
-    }
-    const facts = expected.status.facts;
-    expected.status.access = [
-      facts[0],
-      bottom(facts) + 24,
-      facts[2],
-      actual.status.access[3],
-    ];
-    const sections = [
-      expected.status.card,
-      referral.card,
-      expected.rewards.card,
-      expected.preferences.card,
-      expected.data.card,
-      expected.leave.box,
-    ];
-    // A changed card's natural height is its last box's bottom plus the
-    // card's padding, which is its head's inset.
-    const naturalOf = new Map([
-      [
-        expected.status.card,
-        bottom(expected.status.access) + expected.status.head[0],
-      ],
-      [referral.card, bottom(referral.well) + referral.head[0]],
-      [
-        expected.rewards.card,
-        bottom(expected.rewards.held) + expected.rewards.head[0],
-      ],
-    ]);
-    const old = sections.map((item) => [...item]);
-    const natural = sections.map(
-      (item, index) => naturalOf.get(item) ?? old[index][3],
-    );
-    // Cards in one row (the referral and rewards cards from 64rem) are
-    // stretched to the taller; otherwise each is its own height.
-    sections.forEach((item, index) => {
-      const row = sections
-        .map((other, otherIndex) => otherIndex)
-        .filter((otherIndex) => old[otherIndex][1] === old[index][1]);
-      item[3] =
-        row.length > 1 && item !== expected.leave.box
-          ? Math.max(...row.map((otherIndex) => natural[otherIndex]))
-          : natural[index];
-    });
-    // A card keeps the canvas's gap to the row directly above it.
-    sections.forEach((item, index) => {
-      const above = old
-        .map((before, otherIndex) => [before, sections[otherIndex]])
-        .filter(([before]) => bottom(before) <= old[index][1]);
-      if (above.length === 0) return;
-      const nearest = Math.max(...above.map(([before]) => bottom(before)));
-      item[1] += Math.max(
-        ...above
-          .filter(([before]) => bottom(before) === nearest)
-          .map(([before, after]) => bottom(after) - bottom(before)),
-      );
-    });
-    expected.grid[3] +=
-      Math.max(...sections.map(bottom)) - Math.max(...old.map(bottom));
-  }
-  return expected;
+      return problems;
+    },
+    { member, earned, state, steps: landingRewardLadder().coupon.firstSteps },
+  );
 }
-
-// The states that need a flag off: /me's unavailable card and the paused
-// leaderboard.
-const flagStates = { Me: 'unavailable', Leaderboard: 'paused' };
 
 async function measureStates(boardStates, issues) {
   for (const [board, state] of boardStates)
-    for (const width of Object.keys(canvas.boards[board]).map(Number))
+    for (const width of [1440, 1024, 820, 768, 390])
       for (const theme of designThemes) {
-        const options = stateOptions(board, state, width);
         const { context, page } = await openPage({
-          ...options,
+          ...stateOptions(board, state, width),
           width,
           theme,
           html: state === 'recovery-sent' ? await recoverySentHtml() : null,
         });
         try {
-          const actual = await measure(page);
-          const earlyAccess = await measureEarlyAccessFact(page);
-          issues.push(
-            ...canvasIssues(
-              actual,
-              canvasFor(board, width, state, actual, earlyAccess),
-              `${board} ${state} ${width} ${theme}`,
-            ),
-          );
+          for (const problem of await measureRedesign(page, {
+            member: board === 'Me',
+            earned: state === 'zero' ? 0 : 4,
+            state,
+          }))
+            issues.push(
+              board + ' ' + state + ' ' + width + ' ' + theme + ': ' + problem,
+            );
         } finally {
           await context.close();
         }
       }
 }
 
-test('every /me and /leaderboard state matches the canvas at its widths, in both themes, at rest', async () => {
+test('every /me and /leaderboard state uses the redesign geometry and styles in both themes, at rest', async () => {
   const issues = [];
-  const switchedOn = Object.entries(canvas.boards).flatMap(([board, widths]) =>
-    Object.keys(widths[Object.keys(widths)[0]])
-      .filter((state) => state !== flagStates[board])
-      .map((state) => [board, state]),
+  await measureStates(
+    [
+      ...[
+        'dashboard',
+        'zero',
+        'prefs-saved',
+        'recovery',
+        'recovery-sent',
+        'left',
+      ].map((state) => ['Me', state]),
+      ...['full', 'short', 'empty', 'loading', 'unavailable'].map((state) => [
+        'Leaderboard',
+        state,
+      ]),
+    ],
+    issues,
   );
-  await measureStates(switchedOn, issues);
   await fixture.setFlag('member.dashboard', false);
   await fixture.setFlag('leaderboard.public', false);
   try {
-    await measureStates(Object.entries(flagStates), issues);
+    await measureStates(
+      [
+        ['Me', 'unavailable'],
+        ['Leaderboard', 'paused'],
+      ],
+      issues,
+    );
   } finally {
     await fixture.setFlag('member.dashboard', true);
     await fixture.setFlag('leaderboard.public', true);
@@ -1350,13 +1244,38 @@ test('Copy referral link behaves as on /verify: it cross-fades to the copied lin
   }
 });
 
-test('the leaderboard is never padded, its counts are exact in every frame of the entrance, rows step by --stagger-row and end by 600ms, and a refresh does not animate', async () => {
+test('the leaderboard never pads the list and its exact counts are at rest from the first frame and after a poll', async () => {
   for (const count of [10, 3]) {
     let served = 0;
     const { context, page } = await openPage({
       path: '/leaderboard',
       motion: true,
       frozen: true,
+      init: () => {
+        globalThis.rowFrames = [];
+        const measure = (list) =>
+          [...list.children].map((row) => {
+            const style = globalThis.getComputedStyle(row);
+            return {
+              count: row.querySelector('.leaderboard-count').textContent,
+              opacity: style.opacity,
+              translate: style.translate,
+              transform: style.transform,
+              animation: style.animationName,
+              running: row.getAnimations().length,
+              entrance: row.hasAttribute('data-row-enter'),
+              index: row.style.getPropertyValue('--row-index'),
+            };
+          });
+        new globalThis.MutationObserver((changes) => {
+          for (const { target } of changes) {
+            if (!target.matches?.('[data-leaderboard-entries]')) continue;
+            globalThis.requestAnimationFrame(() => {
+              globalThis.rowFrames.push(measure(target));
+            });
+          }
+        }).observe(globalThis.document, { childList: true, subtree: true });
+      },
       leaderboard: () => {
         served += 1;
         return { status: 200, body: snapshotBody(count) };
@@ -1365,69 +1284,26 @@ test('the leaderboard is never padded, its counts are exact in every frame of th
       now: sampleNow,
     });
     try {
-      const expected = snapshotBody(count).entries.map((entry) =>
-        leaderboardCopy.confirmedReferrals(entry.confirmed_referrals),
+      const expected = snapshotBody(count).entries.map((entry) => ({
+        count: leaderboardCopy.confirmedReferrals(entry.confirmed_referrals),
+        opacity: '1',
+        translate: 'none',
+        transform: 'none',
+        animation: 'none',
+        running: 0,
+        entrance: false,
+        index: '',
+      }));
+      await page.waitForFunction(() => globalThis.rowFrames.length >= 1);
+      assert.deepEqual(
+        await page.evaluate(() => globalThis.rowFrames[0]),
+        expected,
       );
-      const frames = await page.evaluate(async () => {
-        const { document, getComputedStyle } = globalThis;
-        const rows = [...document.querySelectorAll('.leaderboard-entry')];
-        const animations = rows.map((row) => row.getAnimations()[0]);
-        const timing = animations.map((animation) => ({
-          name: animation.animationName,
-          delay: Math.round(animation.effect.getComputedTiming().delay),
-          end: Math.round(animation.effect.getComputedTiming().endTime),
-        }));
-        const samples = [];
-        for (const time of [0, 50, 150, 300, 450, 580, 600]) {
-          for (const animation of animations) {
-            animation.pause();
-            animation.currentTime = time;
-          }
-          samples.push({
-            time,
-            counts: rows.map(
-              (row) => row.querySelector('.leaderboard-count').textContent,
-            ),
-            opacity: rows.map((row) => Number(getComputedStyle(row).opacity)),
-          });
-        }
-        const step = getComputedStyle(document.documentElement)
-          .getPropertyValue('--stagger-row')
-          .trim();
-        return { timing, samples, step };
-      });
-      assert.equal(frames.step, '20ms');
-      assert.equal(frames.timing.length, count, 'never padded');
-      frames.timing.forEach(({ name, delay, end }, index) => {
-        assert.equal(name, 'leaderboard-row-enter');
-        assert.equal(delay, index * 20);
-        assert.ok(end <= 600, `row ${index + 1} ends at ${end}`);
-      });
-      if (count === 10)
-        assert.equal(Math.max(...frames.timing.map(({ end }) => end)), 580);
-      for (const sample of frames.samples)
-        assert.deepEqual(sample.counts, expected, `at ${sample.time}ms`);
-      assert.ok(frames.samples[0].opacity.every((value) => value === 0));
-      assert.ok(frames.samples.at(-1).opacity.every((value) => value === 1));
-      // The next poll renders the snapshot again, without the entrance.
-      await page.waitForFunction(() => true);
       const before = served;
-      await page.waitForTimeout(6_000);
+      await page.waitForFunction(() => globalThis.rowFrames.length >= 2);
       assert.ok(served > before, 'the island polled again');
       assert.deepEqual(
-        await page
-          .locator('.leaderboard-entry')
-          .evaluateAll((rows) =>
-            rows.map(
-              (row) =>
-                row.hasAttribute('data-row-enter') ||
-                row.getAnimations().length > 0,
-            ),
-          ),
-        Array(count).fill(false),
-      );
-      assert.deepEqual(
-        await page.locator('.leaderboard-count').allTextContents(),
+        await page.evaluate(() => globalThis.rowFrames[1]),
         expected,
       );
     } finally {
@@ -1479,7 +1355,7 @@ test('the leaderboard is still the third island, and a paused poll swaps the who
   }
 });
 
-test('the status card enters (heading, facts, wave badge) within 600ms, the cards below reveal in order, and the meter fills on its view timeline with exact text', async () => {
+test('the status card enters within 600ms and the meter shows its exact value from first paint', async () => {
   for (const width of [1440, 390]) {
     const { context, page } = await openPage({
       path: mePath(fixture.tokens.main),
@@ -1500,7 +1376,7 @@ test('the status card enters (heading, facts, wave badge) within 600ms, the card
                 : element.matches('.member-facts')
                   ? 'facts'
                   : element.matches('[data-access-wave]')
-                    ? 'badge'
+                    ? 'wave words'
                     : element.tagName,
               element.getAttribute('data-enter'),
               getComputedStyle(element)
@@ -1511,26 +1387,16 @@ test('the status card enters (heading, facts, wave badge) within 600ms, the card
             ];
           },
         );
-        const revealing = [...document.querySelectorAll('[data-reveal]')].map(
-          (element) => [
-            element.getAttribute('data-member-card'),
-            getComputedStyle(element).getPropertyValue('--reveal-index').trim(),
-          ],
-        );
-        const fill = document.querySelector('.member-meter__fill');
-        const [fillAnimation] = fill.getAnimations();
+        const fills = [...document.querySelectorAll('.member-meter__fill')];
         return {
           entering,
-          revealing,
-          fill: {
-            name: fillAnimation?.animationName,
-            scroll: !(
-              fillAnimation?.timeline instanceof globalThis.DocumentTimeline
-            ),
-            keyframes: fillAnimation?.effect
-              .getKeyframes()
-              .map((keyframe) => keyframe.transform ?? null),
-          },
+          reveals: document.querySelectorAll('[data-reveal]').length,
+          fill: fills.map((fill) => ({
+            animation: getComputedStyle(fill).animationName,
+            transform: getComputedStyle(fill).transform,
+            width: fill.getBoundingClientRect().width,
+            segmentWidth: fill.parentElement.getBoundingClientRect().width,
+          })),
           meterText: document
             .querySelector('[data-meter-text]')
             .textContent.trim(),
@@ -1544,19 +1410,18 @@ test('the status card enters (heading, facts, wave badge) within 600ms, the card
         [
           ['heading', 'shift', '0', 'motion-enter-shift'],
           ['facts', 'shift', '1', 'motion-enter-shift'],
-          ['badge', 'shift', '2', 'motion-enter-shift'],
+          ['wave words', 'shift', '2', 'motion-enter-shift'],
         ],
       );
       assert.ok(motion.entering.every((entry) => entry[4] <= 600));
-      assert.deepEqual(motion.revealing, [
-        ['referral', '0'],
-        ['rewards', '1'],
-        ['preferences', '0'],
-        ['data-rights', '1'],
-      ]);
-      assert.equal(motion.fill.name, 'member-meter-fill');
-      assert.equal(motion.fill.scroll, true);
-      assert.equal(motion.fill.keyframes[0], 'scaleX(0)');
+      assert.equal(motion.reveals, 0);
+      assert.equal(motion.fill.length, 1);
+      for (const fill of motion.fill) {
+        assert.equal(fill.animation, 'none');
+        assert.equal(fill.transform, 'none');
+        assert.ok(fill.width > 0);
+        assert.equal(fill.width, fill.segmentWidth);
+      }
       assert.equal(
         motion.meterText,
         'Coupon 1: 5% · 2 more confirmed referrals to 10%.',
@@ -1568,7 +1433,7 @@ test('the status card enters (heading, facts, wave badge) within 600ms, the card
   }
 });
 
-test('the cards reveal and are at rest by 70% of the viewport height and at the page end, at every design width', async () => {
+test('the cards and meter are at rest at 70% of the viewport height and at the page end at every design width', async () => {
   for (const width of designWidths) {
     const { context, page } = await openPage({
       path: mePath(fixture.tokens.main),
@@ -1586,12 +1451,25 @@ test('the cards reveal and are at rest by 70% of the viewport height and at the 
           const style = getComputedStyle(element);
           if (
             style.opacity !== '1' ||
-            !['none', '0px', '0px 0px'].includes(style.translate)
+            !['none', '0px', '0px 0px'].includes(style.translate) ||
+            style.transform !== 'none' ||
+            style.animationName !== 'none' ||
+            element.hasAttribute('data-reveal')
           )
             problems.push(`${element.className} ${where}`);
         };
-        const fills = [...document.querySelectorAll('.member-meter__fill')];
-        for (const element of document.querySelectorAll('[data-reveal]')) {
+        const cards = ['referral', 'rewards', 'preferences', 'data-rights'].map(
+          (name) => {
+            const card = document.querySelector(
+              '[data-member-card="' + name + '"]',
+            );
+            if (card === null) throw new Error('Missing member card: ' + name);
+            return card;
+          },
+        );
+        const fill = document.querySelector('.member-meter__fill');
+        if (fill === null) throw new Error('Missing member meter fill');
+        for (const element of cards) {
           const top = element.getBoundingClientRect().top + globalThis.scrollY;
           globalThis.scrollTo({
             top: Math.max(0, top - globalThis.innerHeight * 0.7),
@@ -1600,6 +1478,7 @@ test('the cards reveal and are at rest by 70% of the viewport height and at the 
           await frame();
           await frame();
           atRest(element, 'at 70%');
+          atRest(fill, 'at 70%');
         }
         globalThis.scrollTo({
           top: document.documentElement.scrollHeight,
@@ -1607,15 +1486,8 @@ test('the cards reveal and are at rest by 70% of the viewport height and at the 
         });
         await frame();
         await frame();
-        for (const element of document.querySelectorAll('[data-reveal]'))
-          atRest(element, 'at the end');
-        for (const fill of fills)
-          if (
-            !['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(
-              getComputedStyle(fill).transform,
-            )
-          )
-            problems.push('meter fill at the end');
+        for (const element of cards) atRest(element, 'at the end');
+        atRest(fill, 'at the end');
         return problems;
       });
       assert.deepEqual(issues, [], `${width}`);
@@ -1625,7 +1497,7 @@ test('the cards reveal and are at rest by 70% of the viewport height and at the 
   }
 });
 
-test('focus is never mid-motion: a keyboard walk through /me during its entrance and reveals', async () => {
+test('focus is never mid-motion: a keyboard walk through /me during its entrance', async () => {
   for (const width of [1440, 390]) {
     const { context, page } = await openPage({
       path: mePath(fixture.tokens.main),

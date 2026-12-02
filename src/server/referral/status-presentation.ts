@@ -31,6 +31,9 @@ export function presentReferralStatus(
   const earlyAccessValue = access.inWaveOne
     ? referralLadderCopy.afterHandover
     : memberStatusCopy.authenticated.earlyAccessNotYet;
+  const accessWaveText = access.inWaveOne
+    ? referralLadderCopy.earlyAccessPill
+    : memberStatusCopy.authenticated.earlyAccessNotYet;
   return {
     values,
     // Each field keeps its key so /me can place it on its own card; the email
@@ -74,6 +77,7 @@ export function presentReferralStatus(
       },
     ],
     referralLink: status.referralLink,
+    accessWaveText,
     earlyAccess: access,
     ladder,
     // Every coupon the count earns. Each is held: the main platform makes it

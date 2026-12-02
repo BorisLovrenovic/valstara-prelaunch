@@ -12,11 +12,11 @@ const skeletonRows = 5;
 ---
 
 <section class="leaderboard-section" data-leaderboard-section>
-  <div class="leaderboard-intro">
-    <h1 class="leaderboard-heading">{leaderboardCopy.heading}</h1>
-    <p class="leaderboard-introduction">{leaderboardCopy.introduction}</p>
-  </div>
   <div class="leaderboard-grid">
+    <div class="leaderboard-intro">
+      <h1 class="leaderboard-heading">{leaderboardCopy.heading}</h1>
+      <p class="leaderboard-introduction">{leaderboardCopy.introduction}</p>
+    </div>
     <valstara-leaderboard
       class="leaderboard-board"
       data-endpoint="/api/leaderboard"
@@ -126,7 +126,6 @@ const skeletonRows = 5;
     #observer: IntersectionObserver | null = null;
     #refreshing = false;
     #snapshot: PublicLeaderboardSnapshot | null = null;
-    #entered = false;
 
     connectedCallback(): void {
       if ('IntersectionObserver' in globalThis) {
@@ -231,26 +230,10 @@ const skeletonRows = 5;
         return;
       }
 
-      // Rows enter in rank order the first time a snapshot renders, each
-      // --stagger-row after the one above; a refresh does not animate them.
-      // Every figure is its exact value from the first frame.
-      const entering = !this.#entered;
-      this.#entered = true;
       list.replaceChildren(
-        ...snapshot.entries.map((entry, index) => {
+        ...snapshot.entries.map((entry) => {
           const item = document.createElement('li');
           item.className = 'leaderboard-row leaderboard-entry';
-          if (entering) {
-            item.dataset.rowEnter = '';
-            item.style.setProperty('--row-index', String(index));
-            // The entrance runs once: when it ends, or is cancelled (reduced
-            // motion requested meanwhile), the row is at rest for good.
-            const settle = () => {
-              delete item.dataset.rowEnter;
-            };
-            item.addEventListener('animationend', settle, { once: true });
-            item.addEventListener('animationcancel', settle, { once: true });
-          }
 
           // Each figure is its own mono tabular span; the text node between
           // label and figure keeps the read-out "Rank 1" and
@@ -545,7 +528,7 @@ const skeletonRows = 5;
   .leaderboard-aside {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-3);
   }
 
   .leaderboard-aside > .card.leaderboard-panel {
@@ -580,9 +563,9 @@ const skeletonRows = 5;
   .leaderboard-panel h2 {
     min-inline-size: 0;
     color: var(--ink);
-    font-size: var(--step-3);
+    font-size: var(--step-4);
     font-weight: var(--weight-semibold);
-    line-height: var(--leading-3);
+    line-height: var(--leading-4);
     letter-spacing: var(--tracking-tight);
   }
 
@@ -623,34 +606,12 @@ const skeletonRows = 5;
     text-wrap: pretty;
   }
 
-  /* Motion (E11.5-11r): the rows' first entrance, and the spinner, the one
-     looping animation design rule 12 allows. Neither runs under reduced
-     motion. */
-  :where(.leaderboard-entry) {
-    --row-index: 0;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
-    .leaderboard-entry[data-row-enter] {
-      animation-name: leaderboard-row-enter;
-      animation-duration: var(--duration-enter);
-      animation-timing-function: var(--ease-enter);
-      animation-delay: calc(var(--row-index) * var(--stagger-row));
-      animation-fill-mode: backwards;
-    }
-
     .leaderboard-spinner {
       animation-name: leaderboard-spin;
       animation-duration: var(--duration-spin);
       animation-timing-function: linear;
       animation-iteration-count: infinite;
-    }
-
-    @keyframes leaderboard-row-enter {
-      from {
-        opacity: 0;
-        translate: 0 var(--enter-distance);
-      }
     }
 
     @keyframes leaderboard-spin {
@@ -681,22 +642,8 @@ const skeletonRows = 5;
       padding: var(--space-2) var(--space-3);
     }
 
-    .leaderboard-aside {
-      gap: var(--space-3);
-    }
-
     .leaderboard-aside > .card.leaderboard-panel {
       padding: var(--space-4);
-    }
-  }
-
-  @media (48rem <= width < 64rem) {
-    .leaderboard-aside {
-      flex-direction: row;
-    }
-
-    .leaderboard-aside > * {
-      flex: 1 1 0;
     }
   }
 </style>

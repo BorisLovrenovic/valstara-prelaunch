@@ -66,10 +66,11 @@ confirmation step. Every figure still comes from the one
 `presentReferralStatus` result; the field keys only decide which card shows a
 field. The recovery, left and disabled states are single cards.
 
-E11.5-11r restyles `/me` to the final-design canvas (`Me.dc.html`), and the
-behaviour above stands except where the founder decided otherwise on
-2026-11-11. **Giveaway entries are a fact on the status card**, not a card of
-their own. The status card's facts are, in order: status, access wave, own
+E11.5-11r restyled `/me` to the final-design canvas (`Me.dc.html`).
+The founder's 2026-11-11 changes follow. E11.9-13 supersedes the canvas
+presentation and motion as described under Redesign.
+
+**Giveaway entries are a fact on the status card.** The facts are, in order: status, access wave, own
 rank, confirmed referrals, early access (the referral tier until E11.7-04),
 and giveaway entries when there is at least one. The referral card holds the link, Copy and Share, and the meter.
 **The referral link is the wrapping read-only box used on `/verify`**, a
@@ -99,6 +100,12 @@ cards, with no confirmation step and no plea.
 2. **View** — `/me?t=…` renders the bearer's own row, own rank and referral link, with a copy control.
 3. **Act** — re-answer the survey, switch marketing email on or off (ADR-027; switching off never affects the waitlist place or giveaway entries), or unsubscribe.
 4. **Refresh** — an expired link offers a Turnstile-protected, one-click re-send to the address it was issued for. E6-04 verifies the challenge server-side before recovery work and queues the `status_link` send request; E8-01/E8-03 own provider dispatch and the status-link template.
+
+## Redesign (E11.9-13, D-133)
+
+The Access wave fact shows “Wave 1” when the shared early-access computation qualifies the member and “Not yet” otherwise. A member without a stored wave sees “Not assigned yet”. The stored wave remains the `<data>` value when assigned, and the field and value used by welcome and milestone emails retain the stored form. The early-access reason and timing appear once below the facts.
+
+Confirmed referrals and giveaway entries are settled facts. Every coupon is held and carries the held word, clock, outline and first-order condition. Early access has its own timing. The first coupon's chart uses the same configured steps as landing Rewards, with earned steps in coral. The referral meter renders its exact earned segments from first paint. The lower cards remain at rest while scrolling. The status card keeps its first-paint entrance, and the controls keep their state transitions.
 
 ## Giveaway entry and marketing after the age policy change (E11.8-06)
 

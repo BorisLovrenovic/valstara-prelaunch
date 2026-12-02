@@ -95,12 +95,29 @@ test('E11.5-08 the shared presentation keys every field and coupon without chang
     assert.match(coupon.condition, /first order/u);
 });
 
-test('E11.5-08 the wave badge reads the stored wave', () => {
-  assert.equal(memberStatusCopy.authenticated.waveBadge('wave-2'), 'Wave 2');
-  // The badge reads the whole wave number and never invents one for a value
-  // in another format.
-  assert.equal(memberStatusCopy.authenticated.waveBadge('wave-12'), 'Wave 12');
-  assert.equal(memberStatusCopy.authenticated.waveBadge('early-3'), 'early-3');
+test('E11.9-13 Access wave wording follows wave one eligibility and preserves the stored value', () => {
+  for (const [accessWindow, count, expected] of [
+    ['wave-1', 0, 'Wave 1'],
+    ['wave-2', 0, 'Not yet'],
+    ['wave-3', 0, 'Not yet'],
+    ['wave-4', 0, 'Not yet'],
+    ['wave-2', 3, 'Wave 1'],
+  ] as const) {
+    const view = presentReferralStatus(
+      computeReferralStatus(count, 'KEYS23456789', {
+        accessWindow,
+        verificationOrderWindow: accessWindow,
+        giveawayEntries: 0,
+        ownRank: null,
+      }),
+    );
+    assert.equal(view.accessWaveText, expected);
+    assert.equal(view.values.accessWindow, accessWindow);
+    assert.equal(
+      view.fields.find(({ key }) => key === 'accessWindow')?.value,
+      accessWindow,
+    );
+  }
 });
 
 test('E11.5-08 leave and marketing copy carries no never-build pattern', () => {
@@ -165,7 +182,6 @@ test('E11.5-08 member and leaderboard copy stays within the E11.5 copy budget', 
     leaderboardPanelCopy.cta.heading,
   ];
   const cardText = [
-    memberStatusCopy.authenticated.waveBadge('wave-1'),
     memberStatusCopy.referral.copy,
     memberStatusCopy.referral.share,
     memberStatusCopy.referral.copied,

@@ -19,7 +19,8 @@ import {
   type GiveawayMemberEntryView,
 } from '../server/giveaway/member-entry.ts';
 import { currentRules } from '../server/giveaway/rules-catalog.ts';
-import { accessWindows, couponLadder } from '../server/referral/config.ts';
+import { couponLadder } from '../server/referral/config.ts';
+import { landingRewardLadder } from '../server/referral/ladder-presentation.ts';
 import { createReferralService } from '../server/referral/service.ts';
 import { presentReferralStatus } from '../server/referral/status-presentation.ts';
 import { verificationReferralFigures } from '../server/referral/verification-presentation.ts';
@@ -166,13 +167,6 @@ const ladderFigures =
     ? null
     : verificationReferralFigures(dashboardStatus).ladder;
 const accessWindow = dashboardStatus?.accessWindow ?? null;
-// The wave badge's four bars, filled up to the member's wave.
-const waveBars = accessWindows.map(
-  (wave) =>
-    accessWindow !== null &&
-    accessWindows.indexOf(wave) <=
-      accessWindows.indexOf(accessWindow as (typeof accessWindows)[number]),
-);
 // A figure is mono; a word in its place ("Not currently ranked") is muted.
 const mutedValue = (field: DashboardField) =>
   (field.key === 'ownRank' && dashboardStatus?.ownRank === null) ||
@@ -207,6 +201,7 @@ const referralParts =
       : { base: referralUrl.toString(), query: '', code: '' };
 const meter = ladderFigures?.meter ?? null;
 const firstCouponUnlock = couponLadder.unlocks[0]!;
+const couponSteps = landingRewardLadder().coupon.firstSteps;
 const meterSegments =
   meter === null
     ? []
@@ -218,7 +213,7 @@ const meterSegments =
   description={memberStatusCopy.meta.description}
 >
   <div class="member-page">
-    <Container class="member-container">
+    <Container class="wrap member-container">
       {
         authentication.kind === 'authenticated' && leftWaitlist ? (
           <div class="member-task">
@@ -270,23 +265,18 @@ const meterSegments =
                     ) : field.key === 'accessWindow' &&
                       accessWindow !== null ? (
                       <dd>
-                        <span
-                          class="member-wave"
+                        <data
                           data-access-wave
                           data-enter="shift"
                           style="--enter-index: 2"
+                          value={field.value}
+                          class:list={[
+                            !dashboardView.earlyAccess.inWaveOne &&
+                              'member-fact__muted',
+                          ]}
                         >
-                          <span class="member-wave__bars" aria-hidden="true">
-                            {waveBars.map((on) => (
-                              <i class:list={[on && 'is-on']} />
-                            ))}
-                          </span>
-                          <data value={field.value}>
-                            {memberStatusCopy.authenticated.waveBadge(
-                              accessWindow,
-                            )}
-                          </data>
-                        </span>
+                          {dashboardView.accessWaveText}
+                        </data>
                       </dd>
                     ) : (
                       <dd
@@ -317,7 +307,6 @@ const meterSegments =
               class="member-card member-main member-referral"
               data-member-card="referral"
               aria-labelledby="member-referral-title"
-              data-reveal
             >
               <div class="member-card-head">
                 <span class="member-tile">
@@ -432,8 +421,6 @@ const meterSegments =
               class="member-card member-side"
               data-member-card="rewards"
               aria-labelledby="member-rewards-title"
-              data-reveal
-              style="--reveal-index: 1"
             >
               <div class="member-card-head">
                 <span class="member-tile">
@@ -442,6 +429,18 @@ const meterSegments =
                 <h2 class="member-card-title" id="member-rewards-title">
                   {memberStatusCopy.rewards.heading}
                 </h2>
+              </div>
+              <div class="member-coupon-steps" aria-hidden="true">
+                {couponSteps.map(({ count, fraction }) => (
+                  <span
+                    class:list={[
+                      'member-coupon-step',
+                      count <= dashboardView.ladder.confirmedReferrals &&
+                        'is-earned',
+                    ]}
+                    style={`--coupon-fraction: ${fraction}`}
+                  />
+                ))}
               </div>
               {dashboardView.coupons.length === 0 ? (
                 <div class="member-well member-rewards-empty">
@@ -480,7 +479,6 @@ const meterSegments =
               class="member-card member-main"
               data-member-card="preferences"
               aria-labelledby="member-preferences-title"
-              data-reveal
             >
               <h2 class="member-card-title" id="member-preferences-title">
                 {memberStatusCopy.preferences.heading}
@@ -796,8 +794,6 @@ const meterSegments =
               class="member-card member-side"
               data-member-card="data-rights"
               aria-labelledby="member-data-title"
-              data-reveal
-              style="--reveal-index: 1"
             >
               <h2 class="member-card-title" id="member-data-title">
                 {memberStatusCopy.dataRights.heading}
@@ -1263,17 +1259,12 @@ const meterSegments =
 </script>
 
 <style>
-  /*
-    /me on the final design (E11.5-11r, Me.dc.html as Me1440, Me768 and
-    Me390 place it). The dashboard is the canvas's .vgrid: the status card
-    across the grid, then the referral and preferences cards in columns 1–7
-    beside the rewards and data cards in columns 8–12 from 64rem, then
-    "Leave the waitlist" set apart below. The recovery, left and unavailable
-    states are the task card: columns 1–7 from 64rem, at most 40rem from
-    48rem. The page takes back the shell's main padding, as /verify does, so
-    the content sits on the canvas's gutters 32, 48 or 64px below the header.
-  */
+  /* Share the shell's container and split on column 7 from 64rem. */
   .member-page {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+
     margin-inline: calc(-1 * var(--space-3));
     margin-block-start: calc(-1 * var(--space-4));
   }
@@ -1298,18 +1289,19 @@ const meterSegments =
   }
 
   h1 {
-    font-size: var(--step-5);
-    font-weight: var(--weight-bold);
-    line-height: var(--leading-5);
-    letter-spacing: var(--tracking-tight);
+    padding-block-end: var(--space-0-5);
+    font-size: var(--text-display-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
     text-wrap: balance;
   }
 
   .member-card-title,
   .member-leave h2 {
-    font-size: var(--step-3);
+    font-size: var(--step-4);
     font-weight: var(--weight-semibold);
-    line-height: var(--leading-3);
+    line-height: var(--leading-4);
     letter-spacing: var(--tracking-tight);
     text-wrap: balance;
   }
@@ -1452,13 +1444,12 @@ const meterSegments =
   }
 
   .member-task__head {
-    display: flex;
+    display: grid;
     gap: var(--space-2);
-    align-items: flex-start;
+    justify-items: start;
   }
 
   .member-task__head h1 {
-    padding-block-start: var(--space-0-5);
     overflow-wrap: anywhere;
   }
 
@@ -1499,7 +1490,7 @@ const meterSegments =
   .member-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
+    gap: var(--space-3);
     align-items: start;
   }
 
@@ -1538,7 +1529,7 @@ const meterSegments =
     margin-block-start: var(--space-3);
   }
 
-  /* Below 22.5rem a fact takes the row, so the wave badge fits. */
+  /* Give fact labels and their values a full row on the narrowest screens. */
   @media (width < 22.5rem) {
     .member-facts {
       grid-template-columns: minmax(0, 1fr);
@@ -1564,6 +1555,7 @@ const meterSegments =
 
   .member-fact dd {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-1);
     align-items: center;
     min-block-size: var(--space-4);
@@ -1581,59 +1573,6 @@ const meterSegments =
     font-size: var(--step-1);
     font-weight: var(--weight-medium);
     line-height: var(--leading-1);
-  }
-
-  /* The access-wave badge: four bars rising left to right, filled in coral
-     up to the member's wave, then the wave in mono. */
-  .member-wave {
-    display: inline-flex;
-    gap: var(--space-1);
-    align-items: center;
-    block-size: var(--space-4);
-    padding-inline: var(--space-1) var(--space-1-5);
-    color: var(--ink);
-    font-family: var(--font-mono);
-    font-size: var(--step-1);
-    font-weight: var(--weight-semibold);
-    font-variant-numeric: tabular-nums;
-    line-height: var(--leading-0);
-    white-space: nowrap;
-    background-color: var(--coral-tint);
-    border-radius: var(--radius-pill);
-  }
-
-  .member-wave__bars {
-    display: inline-flex;
-    gap: var(--wave-bar-gap);
-    align-items: flex-end;
-    block-size: var(--space-1-75);
-  }
-
-  .member-wave__bars i {
-    display: block;
-    inline-size: var(--wave-bar-width);
-    background-color: var(--ink-300);
-    border-radius: var(--wave-bar-radius);
-  }
-
-  .member-wave__bars i:nth-child(1) {
-    block-size: var(--space-0-75);
-  }
-
-  .member-wave__bars i:nth-child(2) {
-    block-size: calc(var(--space-0-75) * 1.5);
-  }
-
-  .member-wave__bars i:nth-child(3) {
-    block-size: var(--space-1-5);
-  }
-
-  .member-wave__bars i:nth-child(4) {
-    block-size: var(--space-1-75);
-  }
-
-  .member-wave__bars i.is-on {
-    background-color: var(--coral);
   }
 
   .member-card-head {
@@ -1787,8 +1726,36 @@ const meterSegments =
   .member-meter__fill {
     display: block;
     block-size: 100%;
-    background-color: var(--ink);
-    transform-origin: left;
+    background-color: var(--coral);
+  }
+
+  /* The first coupon's rising bars use the same scale as landing Rewards.
+     Only steps earned by this member take the coral fill. */
+  .member-coupon-steps {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-0-5);
+    align-items: end;
+    block-size: calc(var(--space-5) + var(--space-4));
+    margin-block-start: var(--space-2);
+    padding: var(--space-2);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--well);
+  }
+
+  .member-coupon-step {
+    justify-self: center;
+    inline-size: 65%;
+    block-size: calc(100% * var(--coupon-fraction));
+    border-radius: var(--radius-control) var(--radius-control) var(--space-0)
+      var(--space-0);
+    background: var(--wash-strong);
+  }
+
+  .member-coupon-step.is-earned {
+    background: var(--coral);
   }
 
   /* ---- the rewards card ---- */
@@ -2357,35 +2324,9 @@ const meterSegments =
     align-self: stretch;
   }
 
-  /* ---- motion and finish (E11.5-11r) ----
-     The status card enters on data-enter: the heading and line (0), the
-     facts (1) and the wave badge (2). All three only rise, as on /verify,
-     so every word is at full opacity from first paint. The cards below reveal on scroll in order. The meter's earned
-     segments fill from nothing on the meter's own view timeline, as its
-     card reveals; its text is the exact figure throughout. The switch's
-     knob and track move over --duration-base (the canvas's motion table)
-     and its word cross-fades over --duration-fast. The data links' arrows
-     move --arrow-shift on hover. */
   @media (prefers-reduced-motion: no-preference) {
     .member-data-links a:hover :global(.member-arrow) {
       transform: translateX(var(--arrow-shift));
-    }
-
-    @supports (animation-timeline: view()) {
-      .member-meter__fill {
-        animation-name: member-meter-fill;
-        animation-duration: auto;
-        animation-timing-function: var(--ease-enter);
-        animation-fill-mode: backwards;
-        animation-timeline: view(block 0);
-        animation-range: var(--reveal-range);
-      }
-    }
-
-    @keyframes member-meter-fill {
-      from {
-        transform: scaleX(0);
-      }
     }
   }
 
@@ -2419,10 +2360,6 @@ const meterSegments =
     .member-task__actions :global(.button) {
       inline-size: auto;
       white-space: nowrap;
-    }
-
-    .member-grid {
-      gap: var(--space-3);
     }
 
     .member-grid :global(.member-card) {
@@ -2482,7 +2419,7 @@ const meterSegments =
     }
 
     .member-task :global(.member-task__card) {
-      grid-column: 1 / span 7;
+      grid-column: 1 / span 6;
       max-inline-size: none;
     }
 
@@ -2498,19 +2435,18 @@ const meterSegments =
     }
 
     .member-grid > :global(.member-main) {
-      grid-column: 1 / span 7;
+      grid-column: 1 / span 6;
     }
 
     .member-grid > :global(.member-side) {
-      grid-column: 8 / span 5;
+      grid-column: 7 / span 6;
     }
 
     .member-facts {
       grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 
-    /* Six facts share a row only from 80rem; at 64rem (which the canvas
-       does not draw) a six-column fact is too narrow for the wave badge. */
+    /* Keep room for the labels when all six facts are present. */
     .member-facts--6 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
