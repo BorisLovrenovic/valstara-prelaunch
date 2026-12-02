@@ -54,6 +54,10 @@ A reproducible presentation defect belongs in this ticket, with its fixing commi
 | D-136 local check on Node 22.23.5 | `npm run taste-skill -- check` and `npm run check` passed, including the security and privacy gates. |
 | D-136 combined audit on isolated Compose | 179 of 180 passed, with zero skipped. The main accessibility suite passed all 17 tests on its only attempt. The complete price, partner and Ledger browser files, the claims and privacy suites, the route guard and the contact-sheet manifest passed. The closing CTA failed its viewport assertion at 1440px. |
 | D-136 complete closing file retry | `npm test -- test/landing-closing-rendered.test.mjs` passed 17 of 17 with zero skipped. The independent Chromium trace reproduced the early focus race described below. |
+| D-137 regression on the original handler | The new closing-action test failed its first focus assertion. After five animation frames with scrolling held, the email field was focused and off screen. |
+| D-137 first focused run after the edit | Both CTA tests timed out waiting for focus. The built stylesheet minified the 400ms token to `.4s`, so the first implementation armed a fraction-of-a-millisecond timer. Converting both CSS time units to milliseconds fixed the timeout. The complete two-test retry passed. |
+| D-137 local check on Node 22.23.5 | `npm run check` passed, including the build and literal-value, security and privacy gates. |
+| D-137 combined audit on isolated Compose | `npm run test:changed` passed 223 of 223 with zero skipped on its only attempt. The complete main accessibility suite passed 17 of 17, price browser file seven of seven and partner browser file six of six. The price lab measured 48ms INP on Netflix Netherlands against the under-200ms budget. The claims and rendered privacy suites, the contact-sheet manifest, the motion and route guards across 183 rendered paths, and the closing, hero and sticky-bar files all passed. |
 | Original full contact-sheet attempt | The log contains 32 successful states and 57 failure lines. State 9 failed after 36s. States 10 to 33 captured successfully. The runner received SIGTERM just before its last write. Its cleanup shut down the shared browser while the capture loop was still active. State 34 was interrupted and states 35 to 89 immediately failed against the closed endpoint. Stopping the superseded host run reproduced a capture interrupted in flight followed by immediate WebSocket refusals through the rest of that manifest. A separate disconnected-endpoint probe reproduced failures before state preparation in 53, 10 and 7ms. |
 | Targeted contact-sheet retry | All 208 views from 13 selected states passed, including the two earlier nonzero-duration failures. |
 | Second container-backed full contact-sheet attempt | The landed age-13 variant at state 12 timed out after 30s in `page.goto`. Later states captured again. The attempt was stopped after recording the reproduction. |
@@ -62,19 +66,23 @@ A reproducible presentation defect belongs in this ticket, with its fixing commi
 | Member retake after the presentation fix | 224 views, covering all 14 member states at all eight widths in both themes, with zero failures and zero layout findings. The final assembled sheet uses those views and the earlier full run's unaffected views. Its index and PNG headers were checked against all 4,960 expected views. |
 | Additional comparison and partner views | 64 indexed views in both themes across eight widths. The signed-in dashboard, flyer and recovery form recorded zero layout findings. The 16 comparison-on views have a layout false positive on the intentionally clipped, accessibility-only `.hero-card__hidden` price prefix. The price and its accessible label are present. E11.9-04 and D-111 preserve the published price and accessible reading. The six comparison-on phone views were included in D-136's retake. |
 
-The integrated re-audit used the isolated Compose project's PostgreSQL connection as `TEST_DATABASE_URL`.
+The integrated re-audit used the isolated Compose project's PostgreSQL connection as `TEST_DATABASE_URL`. The D-137 run used this selection on the fixed build.
 
 ```sh
 npm run check
 npm run test:changed -- \
   test/accessibility.test.mjs test/e11-04-claims-audit.test.mjs \
-  test/e11-05-page-inventory.test.mjs test/e1-11-rendered-page.test.mjs \
-  test/signup-form-rendered-page.test.mjs test/e11-6-16-price-routes.test.mjs \
-  test/e11-6-16-price-browser.test.mjs test/e11-7-15-partner-browser.test.mjs \
+  test/e11-05-page-inventory.test.mjs test/e11-05-route-shapes.test.mjs \
+  test/e1-11-rendered-page.test.mjs test/signup-form-rendered-page.test.mjs \
+  test/storage-inventory.test.mjs \
+  test/e11-6-16-price-routes.test.mjs test/e11-6-16-price-browser.test.mjs \
+  test/e11-7-15-partner-audit.test.ts test/e11-7-15-partner-browser.test.mjs \
   test/trust-ledger-browser.test.mjs test/hero-price-cards-rendered.test.mjs \
   test/motion-system.test.mjs test/redesigned-routes.test.mjs \
   test/e11-5-12-contact-sheet-manifest.test.mjs \
-  test/member-leaderboard-final-design-rendered.test.mjs
+  test/member-leaderboard-final-design-rendered.test.mjs \
+  test/landing-closing-rendered.test.mjs test/landing-hero-rendered.test.mjs \
+  test/signup-sticky-bar-rendered.test.mjs
 ```
 
 The repository capture command is `node --import tsx scripts/design/full-contact-sheet.mjs` against an isolated Compose database. The manifest expects 4,656 page views and 304 email views, covering 296 page states and 19 email previews. The capture summary applies the existing email exception for `missing design container` to all 304 email views because email previews use the email layout. The local review files are the [page contact sheet](../../../.design-contact-sheets/e11-9-18/pages/index.html), [email previews](../../../.design-contact-sheets/e11-9-18/emails/index.html) and [64 supplemental comparison and partner views](../../../.design-contact-sheets/e11-9-18-supplement/index.html). Each image index has a searchable JSON index beside it.
@@ -89,11 +97,17 @@ The retake used host Chromium against an app backed by an isolated Compose datab
 
 Every retake has the same dimensions as its original. Of the 348 original and new pairs, 134 are pixel-identical. The other 214 differ only inside the restored Products logos, including the 208 main-sheet pictures (116 landing and 92 signup) and six supplemental pictures. The replacement preserves 4,960 pictures in the main sheet and 64 in the supplemental sheet. Local comparison records are under `.taste-skill/e11-9-18/phone-retake-evidence/`.
 
-### Footer CTA timing in the D-136 re-audit
+### Footer CTA focus timing under D-137
 
 The combined audit reproduced the closing CTA's field-in-view assertion failure at 1440px. The field had received focus when the assertion ran. A separate Chromium trace exercised the existing click handler 48 times at 1440px and 390px, with normal speed and 4× and 8× CPU throttling. On one 390px attempt at 4×, focus moved to the field 33ms after the click while the viewport was still at scrollY 7751 and the field's top was y=−7351. The first scroll movement towards the form was recorded 52ms after focus. The field finished in view, remained focused, and did so in all 48 attempts after scrolling settled. The other 47 attempts also had the field in view on the immediate check.
 
-E11.5-11i calls for the island to focus the email field after the smooth scroll ends. Correcting this timing would require an edit to the signup island. D-136 authorizes the capture-script fix only. The timing correction is pending a scope decision. The local trace is in `.taste-skill/e11-9-18/cta-timing-d136.json`.
+E11.5-11i calls for the island to focus the email field after the smooth scroll ends. The original handler treated two frames without a scroll event as proof that the anchor needed no scroll. D-137 authorizes the signup click handler fix in `3827b5b`. With `scrollend` support, it focuses with `preventScroll` when the scroll finishes and the field is in view, or when the field is already in view and no scroll starts. If the field stays off screen and no scroll starts within `--duration-enter`, the handler removes both listeners and leaves focus alone. The test holds the native anchor scroll for five frames, releases it, and also exercises the in-view case. The contact sheet still applies because the fix changes focus timing and leaves the drawing intact.
+
+The fixed Chromium trace ran eight attempts at each combination of 1440 and 390px and normal speed, 4× and 8× CPU slowdown. All 48 email focus events followed the final `scrollend` and occurred with the full field in the viewport. The field was still focused and in view after settling in all 48 cases. The original and fixed traces are in `.taste-skill/e11-9-18/cta-timing-d136.json` and `.taste-skill/e11-9-18/cta-timing-d137.json`.
+
+A separate 390px browser probe let the no-scroll deadline expire and then scrolled to `#join`. The field came into view and focus stayed where it was.
+
+The browser receives the updated same-origin signup island script and the updated same-origin `/me` stylesheet. The changes introduce no additional request, cookie or storage access.
 
 ## Member survey overflow fixed
 
