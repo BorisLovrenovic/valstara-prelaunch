@@ -650,11 +650,15 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
     const configPath = join(root, 'src/server/referral/config.ts');
     const config = await readFile(configPath, 'utf8');
     const original = `waveOneReferralThreshold = ${waveOneReferralThreshold};`;
-    assert.notEqual(waveOneReferralThreshold, 7);
+    const fixtureThreshold = waveOneReferralThreshold === 7 ? 8 : 7;
+    const fixtureCount = fixtureThreshold - 1;
     assert.equal(config.split(original).length, 2);
     await writeFile(
       configPath,
-      config.replace(original, 'waveOneReferralThreshold = 7;'),
+      config.replace(
+        original,
+        `waveOneReferralThreshold = ${fixtureThreshold};`,
+      ),
     );
     await execFileAsync(
       join(projectRoot, 'node_modules/.bin/astro'),
@@ -685,11 +689,13 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
             .exec(changedSteps)?.[1]
             ?.trim(),
         maximum: /<meter\b[^>]*\smax="([^"]*)"/u.exec(changedSteps)?.[1],
+        value: /<meter\b[^>]*\svalue="([^"]*)"/u.exec(changedSteps)?.[1],
       },
       {
-        qualification: '7 confirmed referrals qualify you for wave 1.',
-        label: '6 of 7 confirmed referrals',
-        maximum: '7',
+        qualification: `${fixtureThreshold} confirmed referrals qualify you for wave 1.`,
+        label: `${fixtureCount} of ${fixtureThreshold} confirmed referrals`,
+        maximum: String(fixtureThreshold),
+        value: String(fixtureCount),
       },
     );
   } finally {
