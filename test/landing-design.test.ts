@@ -90,9 +90,10 @@ function landingCardsOverBudget(exceptions: readonly string[]): string[] {
     .map(([key]) => key);
 }
 
-// D-116 allows only this named supporting line to pass 20 words.
+// D-116 and D-127 name the only two supporting lines over 20 words.
 const sellerLineKey = 'landingCopy.seller.supportingLine';
-const landingLineBudgetExceptions = [sellerLineKey];
+const promiseThreeKey = 'landingCopy.trust.promises[2].line';
+const landingLineBudgetExceptions = [sellerLineKey, promiseThreeKey];
 
 function landingLinesOverBudget(exceptions: readonly string[]): string[] {
   const lines = {
@@ -178,16 +179,27 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
   }
 });
 
-test('only the named 27-word seller supporting line exceeds the line budget', () => {
+test('only the named seller and Promise III supporting lines exceed the line budget', () => {
   assert.deepEqual(landingLineBudgetExceptions, [
     'landingCopy.seller.supportingLine',
+    'landingCopy.trust.promises[2].line',
   ]);
   assert.equal(
     landingCopy.seller.supportingLine,
     'On a marketplace, the site steps back and you chase a stranger. Valstara is the seller, so a problem with your order is ours to put right.',
   );
   assert.equal(words(landingCopy.seller.supportingLine), 27);
-  assert.deepEqual(landingLinesOverBudget([]), [sellerLineKey]);
+  assert.deepEqual(landingLinesOverBudget([promiseThreeKey]), [sellerLineKey]);
+  assert.equal(
+    landingCopy.trust.promises[2].line,
+    'If anything goes wrong at any point during your subscription period, we resolve it. If it cannot be resolved, we replace it. If it cannot be replaced, we refund you. In that order, without argument.',
+  );
+  assert.equal(words(landingCopy.trust.promises[2].line), 35);
+  assert.deepEqual(landingLinesOverBudget([sellerLineKey]), [promiseThreeKey]);
+  assert.deepEqual(landingLinesOverBudget([]).sort(), [
+    sellerLineKey,
+    promiseThreeKey,
+  ]);
 });
 
 test('the fixed seed gives the seller letters bounded, staggered offsets in reading order', () => {

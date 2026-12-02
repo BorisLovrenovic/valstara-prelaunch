@@ -8,7 +8,6 @@ import test, { after, before } from 'node:test';
 
 import { chromium } from 'playwright';
 import axe from 'axe-core';
-import sharp from 'sharp';
 
 import { landingCopy } from '../src/copy/landing.ts';
 import { layoutCopy } from '../src/copy/layout.ts';
@@ -19,6 +18,7 @@ import {
 } from '../src/server/referral/ladder-presentation.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded, scrollSettled } from './helpers/motion.mjs';
+import { momentIssues } from './helpers/redesign-motion.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import {
   checkRegionLayout,
@@ -29,22 +29,8 @@ import {
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
 
-// E11.5-11f built the guarantee band, "Get to know Valstara", the FAQ and the
-// final call to action from the wireframes; E11.5-11p restyles them to the
-// final-design canvas (Main.dc.html, as every landing board places it) and
-// adds their motion. Every box is compared with the canvas's own, measured
-// from the pinned snapshot by
-// test/fixtures/final-ui/measure-closing-geometry.mjs on the self-hosted
-// fonts, at rest (a reduced-motion context, design rule 12), with a 1px
-// tolerance, in both themes.
-//
-// E11.9-11 named rewrite (founder-authorised 2026-12-01): the trust row is
-// retired, and #faq is this epic's split-line section: the heading, its line,
-// the support action, the support card and two trust links from the
-// container's left line, and the questions, every one collapsed, from the
-// start of column 7. Its boxes are checked against the container's grid
-// rather than the canvas; the band and the footer close keep theirs.
-
+// The Guarantee follows the redesign prototype and D-127. #faq still uses
+// the E11.9-11 split and the final call to action sits in the footer.
 const execFileAsync = promisify(execFile);
 const browserContainer = `valstara-landing-closing-playwright-${process.pid}`;
 const playwrightImage =
@@ -58,7 +44,6 @@ const canvas = JSON.parse(
   ),
 );
 const canvasWidths = [1440, 1024, 768, 390, 320];
-// E11.9-02 replaces the canvas close. The other three sections still use it.
 const memberLimit = accessWindowBands.find(
   ({ window }) => window === 'wave-1',
 ).maximumVerificationOrder;
@@ -69,7 +54,7 @@ const closeCopy = {
 };
 
 const frameCopy = {
-  bandHeading: 'The Triple Guarantee',
+  bandHeading: 'The Triple Guarantee.',
   bandIntro: 'Every order at launch is covered by three promises.',
   promises: [
     [
@@ -85,10 +70,15 @@ const frameCopy = {
     [
       'III',
       'Resolved, replaced, or refunded.',
-      'If it cannot be resolved, we replace it. If it cannot be replaced, we refund you.',
+      'If anything goes wrong at any point during your subscription period, we resolve it. If it cannot be resolved, we replace it. If it cannot be replaced, we refund you. In that order, without argument.',
     ],
   ],
   bandLink: 'Read the guarantee',
+  interfaces: [
+    ['Order paid', 'Fulfilled by hand', 'Delivered within 24 hours'],
+    ['256-bit encryption', 'PCI-compliant payments', 'Your data is never sold'],
+    ['Resolved', 'Replaced', 'Refunded'],
+  ],
   // E11.9-11: the questions section, from the copy layer.
   faqHeading: 'Questions',
   faqLine: 'Something else on your mind? We read every message.',
@@ -271,99 +261,87 @@ async function openLanding({
   return { context, page };
 }
 
-// Every box, in the canvas fixture's shape: each section relative to the
-// band, and each element relative to its own section.
-function measure(page) {
-  return page.evaluate(() => {
-    const { document } = globalThis;
-    const relative = (element, from) => {
-      if (!element || element.getClientRects().length === 0) return null;
-      const rect = element.getBoundingClientRect();
-      return [
-        rect.left - from.left,
-        rect.top - from.top,
-        rect.width,
-        rect.height,
-      ];
+// Measure the relationships in the redesign at rest. Box heights that grow
+// with wrapping copy are measured rather than fixed to one font render.
+function measureGuarantee(page) {
+  return page.locator('#guarantee').evaluate((band) => {
+    const box = (element) => {
+      const { left, top, right, bottom, width, height } =
+        element.getBoundingClientRect();
+      return { left, top, right, bottom, width, height };
     };
-    const all = (selector, scope, from) =>
-      [...scope.querySelectorAll(selector)]
-        .filter((element) => element.getClientRects().length > 0)
-        .map((element) => relative(element, from));
-    const band = document.querySelector('#guarantee');
-    const origin = band.getBoundingClientRect();
-    const bandBox = band.getBoundingClientRect();
+    const one = (selector) => box(band.querySelector(selector));
+    const all = (selector) => [...band.querySelectorAll(selector)].map(box);
     return {
-      sections: {
-        band: relative(band, origin),
-      },
-      band: {
-        head: relative(band.querySelector('.section__heading'), bandBox),
-        heading: relative(band.querySelector('h2'), bandBox),
-        intro: relative(band.querySelector('.section__heading p'), bandBox),
-        list: relative(band.querySelector('.landing-guarantee'), bandBox),
-        promises: all('.landing-promise', band, bandBox),
-        numerals: all('.landing-promise__numeral', band, bandBox),
-        titles: all('.landing-promise__title', band, bandBox),
-        lines: all('.landing-promise__line', band, bandBox),
-        link: relative(band.querySelector('.landing-guarantee__link'), bandBox),
-        linkIcon: relative(
-          band.querySelector('.landing-guarantee__link .text-link__arrow'),
-          bandBox,
-        ),
-        star: relative(band.querySelector('.landing-band__star'), bandBox),
-      },
+      band: box(band),
+      viewport: globalThis.innerHeight,
+      container: one('[data-design-container]'),
+      heading: one('h2'),
+      list: one('.landing-guarantee'),
+      promises: all('.landing-promise'),
+      numerals: all('.landing-promise__numeral'),
+      titles: all('.landing-promise__title'),
+      lines: all('.landing-promise__line'),
+      panels: all('.guarantee__panel'),
+      link: one('.landing-guarantee__link'),
     };
   });
 }
 
-// Compares a measured structure with the canvas's, box by box: a box within
-// 1px on every side, a list item by item, and an element the canvas does not
-// draw absent from the build too. Every difference is collected, so one run
-// reports them all.
-function canvasIssues(actual, expected, label, issues = []) {
-  if (expected === null || actual === null || actual === undefined) {
-    if ((actual ?? null) !== expected)
-      issues.push(`${label} presence: ${JSON.stringify(actual)}`);
-    return issues;
-  }
-  if (typeof expected === 'number') {
-    if (Math.abs(actual - expected) > tolerance)
-      issues.push(`${label}: ${actual} is not ${expected}`);
-    return issues;
-  }
-  if (Array.isArray(expected) && typeof expected[0] === 'number') {
-    if (actual.length !== expected.length)
-      issues.push(`${label} box: ${JSON.stringify(actual)}`);
-    else
-      ['x', 'y', 'w', 'h'].forEach((axis, index) => {
-        if (Math.abs(actual[index] - expected[index]) > tolerance)
-          issues.push(
-            `${label} ${axis}: ${Math.round(actual[index] * 100) / 100} is not ${expected[index]}`,
-          );
-      });
-    return issues;
-  }
-  if (Array.isArray(expected)) {
-    if (actual.length !== expected.length)
-      issues.push(`${label} count: ${actual.length} is not ${expected.length}`);
-    else
-      expected.forEach((item, index) =>
-        canvasIssues(actual[index], item, `${label} ${index + 1}`, issues),
+function assertGuaranteeGeometry(g, width, where) {
+  const {
+    maximumContentWidth,
+    minimumGutter,
+    desktopStart,
+    desktopPadding,
+    stackPadding,
+    gap,
+  } = canvas.guarantee;
+  const gutter = Math.max(minimumGutter, (width - maximumContentWidth) / 2);
+  const desktop = width >= desktopStart;
+  const padding = desktop ? desktopPadding : stackPadding;
+  const columns = desktop ? 3 : 1;
+  near(g.band.left, 0, where);
+  near(g.band.width, width, where);
+  near(g.container.left, gutter, where);
+  near(g.container.right, width - gutter, where);
+  near(g.heading.top - g.band.top, padding, where);
+  near(g.heading.left, gutter, where);
+  near(g.list.left, gutter, where);
+  near(g.list.right, width - gutter, where);
+  near(g.list.top - g.heading.bottom, 32, where);
+  if (columns === 3) assert.ok(g.band.height >= g.viewport, where);
+  assert.equal(g.promises.length, 3, where);
+  g.promises.forEach((promise, index) => {
+    const column = index % columns;
+    const cardWidth = (g.container.width - gap * (columns - 1)) / columns;
+    near(promise.left, gutter + column * (cardWidth + gap), where);
+    near(promise.width, cardWidth, where);
+    const expectedTop =
+      column === index ? g.list.top : g.promises[index - columns].bottom + gap;
+    near(promise.top, expectedTop, where);
+    for (const item of [
+      g.numerals[index],
+      g.titles[index],
+      g.lines[index],
+      g.panels[index],
+    ]) {
+      near(item.left, promise.left, where);
+      assert.ok(
+        item.top >= promise.top && item.bottom <= promise.bottom,
+        where,
       );
-    return issues;
-  }
-  for (const [key, value] of Object.entries(expected))
-    canvasIssues(actual[key], value, `${label} ${key}`, issues);
-  return issues;
-}
-
-function canvasFor(width) {
-  const { band, sections } = canvas.widths[width];
-  return {
-    band,
-    sections: { band: sections.band },
-  };
+    }
+    assert.ok(g.numerals[index].bottom < g.titles[index].top, where);
+    assert.ok(g.titles[index].bottom < g.lines[index].top, where);
+    assert.ok(g.lines[index].bottom < g.panels[index].top, where);
+    near(g.panels[index].width, promise.width, where);
+    near(g.panels[index].bottom, promise.bottom, where);
+    if (columns === 3) near(promise.bottom, g.promises[0].bottom, where);
+  });
+  near(g.link.left, gutter, where);
+  assert.ok(g.link.top >= g.list.bottom && g.link.height >= 44, where);
+  assert.ok(g.band.bottom - g.link.bottom >= 64, where);
 }
 
 // E11.9-11: #faq on the container's grid. Every box is in page pixels.
@@ -524,16 +502,13 @@ function resolveTokens(page) {
       midnightDeep: colour('midnight-deep'),
       onMidnight: colour('on-midnight'),
       onMidnight600: colour('on-midnight-600'),
-      onMidnightLine: colour('on-midnight-line'),
       coral: colour('coral'),
       coralLift: colour('coral-lift'),
       ink: colour('ink'),
       ink600: colour('ink-600'),
       surface: colour('surface'),
-      shadowBand: shadow('var(--shadow-band)'),
       card: shadow('var(--shadow-1)'),
       cardRaised: shadow('var(--shadow-2)'),
-      ringNumeral: shadow('var(--ring-numeral)'),
       panelEdge: shadow('var(--inset-on-midnight-line)'),
       shadowMock: shadow('var(--shadow-mock)'),
     };
@@ -569,13 +544,13 @@ function styles(page) {
     };
     return {
       band: read('#guarantee'),
-      intro: read('#guarantee .section__heading p'),
-      promise: read('.landing-promise'),
+      bandHeading: read('#guarantee h2'),
+      intro: read('.guarantee__intro'),
+      panel: read('.guarantee__panel'),
       numeral: read('.landing-promise__numeral'),
       title: read('.landing-promise__title'),
       line: read('.landing-promise__line'),
       link: read('.landing-guarantee__link'),
-      star: read('.landing-band__star'),
       faqHeading: read('#faq h2'),
       faqLine: read('#faq .faq__line'),
       faqPanel: read('#faq .faq__panel'),
@@ -593,68 +568,96 @@ function styles(page) {
   });
 }
 
+// Check every live text run, including the secondary heading, decorative
+// numerals and the labels on both kinds of drawn interface.
+function guaranteeContrast(page) {
+  return page.locator('#guarantee').evaluate((band) => {
+    const { getComputedStyle, NodeFilter } = globalThis;
+    const rgba = (color) => {
+      const [r, g, b, alpha = 1] = color.match(/[\d.]+/gu).map(Number);
+      return [r, g, b, alpha];
+    };
+    const blend = ([r, g, b, a], background) =>
+      [r, g, b].map(
+        (channel, index) => channel * a + background[index] * (1 - a),
+      );
+    const lightness = (rgb) =>
+      rgb
+        .map((channel) => {
+          const s = channel / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        })
+        .reduce(
+          (sum, channel, index) =>
+            sum + channel * [0.2126, 0.7152, 0.0722][index],
+          0,
+        );
+    const walker = band.ownerDocument.createTreeWalker(
+      band,
+      NodeFilter.SHOW_TEXT,
+    );
+    const runs = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent.trim();
+      const element = node.parentElement;
+      if (!text || element.matches('.landing-promise__prefix')) continue;
+      const layers = [];
+      for (
+        let ancestor = element;
+        ancestor;
+        ancestor = ancestor.parentElement
+      ) {
+        const layer = rgba(getComputedStyle(ancestor).backgroundColor);
+        layers.unshift(layer);
+        if (layer[3] === 1) break;
+      }
+      const background = layers.reduce(
+        (behind, layer) => blend(layer, behind),
+        [255, 255, 255],
+      );
+      const foreground = blend(
+        rgba(getComputedStyle(element).color),
+        background,
+      );
+      const levels = [lightness(background), lightness(foreground)];
+      runs.push({
+        text,
+        ratio: (Math.max(...levels) + 0.05) / (Math.min(...levels) + 0.05),
+      });
+    }
+    return runs;
+  });
+}
+
 test('the closing sections and footer close match their designs at 1440, 1024, 768, 390 and 320, in both themes, at rest', async () => {
   for (const colorScheme of themes) {
     for (const width of canvasWidths) {
       const { context, page } = await openLanding({ width, colorScheme });
       const where = `${width} ${colorScheme}`;
-      assert.deepEqual(
-        canvasIssues(await measure(page), canvasFor(width), where),
-        [],
-      );
 
       const tokens = await resolveTokens(page);
       const css = await styles(page);
-      // The band: midnight ground, on-midnight text, the band shadow (none in
-      // light, the 24px 64px band shadow plus edge in dark: its depth).
       assert.equal(css.band.background, tokens.midnight, where);
       assert.equal(css.band.color, tokens.onMidnight, where);
-      assert.equal(css.band.shadow, tokens.shadowBand, where);
-      if (colorScheme === 'dark') {
-        assert.match(css.band.shadow, /0px 24px 64px/u, where);
-        assert.match(css.band.shadow, /0px 0px 0px 1px/u, where);
-      } else assert.equal(css.band.shadow, 'none', where);
-      // Rule-7 rewrite (change log, token delta --on-midnight-600): the
-      // supporting line and the promise text are secondary on midnight.
+      assert.equal(css.bandHeading.fontSize, tokens.display2, where);
       assert.equal(css.intro.color, tokens.onMidnight600, where);
-      assert.equal(css.intro.font, '16px/24px 400', where);
-      // The promise panel: midnight-deep, radius 12, the 1px alpha edge,
-      // padded 24 (32 from 64rem; 24 32 between 48rem and 64rem).
-      assert.equal(css.promise.background, tokens.midnightDeep, where);
-      assert.equal(css.promise.radius, '12px', where);
-      assert.equal(css.promise.shadow, tokens.panelEdge, where);
-      assert.equal(
-        css.promise.shadow,
-        `${tokens.onMidnightLine} 0px 0px 0px 1px inset`,
-        where,
-      );
-      const panelPad =
-        width >= 1024 ? [32, 32] : width >= 768 ? [24, 32] : [24, 24];
-      assert.deepEqual(
-        css.promise.padding,
-        [panelPad[0], panelPad[1], panelPad[0], panelPad[1]],
-        where,
-      );
-      // The numeral ring: --ring-numeral, an inset 1.5px coral ring, coral
-      // 32/40 700, round.
-      assert.equal(css.numeral.shadow, tokens.ringNumeral, where);
-      assert.equal(
-        css.numeral.shadow,
-        `${tokens.coral} 0px 0px 0px 1.5px inset`,
-        where,
-      );
+      assert.equal(css.panel.background, tokens.midnightDeep, where);
+      assert.equal(css.panel.radius, '12px', where);
+      assert.equal(css.panel.shadow, tokens.panelEdge, where);
       assert.equal(css.numeral.color, tokens.coral, where);
-      assert.equal(css.numeral.font, '32px/40px 700', where);
-      assert.equal(css.numeral.radius, '999px', where);
+      assert.equal(css.numeral.font, '32px/40px 600', where);
+      assert.equal(css.numeral.shadow, 'none', where);
       assert.equal(css.title.font, '20px/28px 600', where);
       assert.equal(css.title.letterSpacing, '-0.2px', where);
       assert.equal(css.line.font, '16px/24px 400', where);
       assert.equal(css.line.color, tokens.onMidnight600, where);
-      // The on-midnight link: on-midnight text, coral-lift underline.
       assert.equal(css.link.color, tokens.onMidnight, where);
       assert.equal(css.link.decorationColor, tokens.coralLift, where);
       assert.equal(css.link.font, '16px/24px 500', where);
-      assert.equal(css.star.color, tokens.coralLift, where);
+      const contrast = await guaranteeContrast(page);
+      assert.equal(contrast.length, 21, where);
+      for (const { text, ratio } of contrast)
+        assert.ok(ratio >= 4.5, `${where}, ${text}: ${ratio.toFixed(2)}:1`);
       // E11.9-11 named rewrite: no trust row, and #faq on the split line.
       assert.equal(
         await page.locator('#trust-links-title, .landing-trust-card').count(),
@@ -722,7 +725,7 @@ test('the landing has one footer close and the old card and decorative banners a
   }
 });
 
-test('the numerals, and the rings drawing elements, are hidden from assistive technology, and each promise heading carries its numeral prefix', async () => {
+test('the decorative numerals are hidden from assistive technology, and each promise heading carries its numeral prefix', async () => {
   for (const colorScheme of themes) {
     for (const motion of [false, true]) {
       const { context, page } = await openLanding({
@@ -749,26 +752,20 @@ test('the numerals, and the rings drawing elements, are hidden from assistive te
           tree.includes(`heading "${numeral}. ${title}" [level=3]`),
           where,
         );
-      // No numeral is read on its own, and nothing of a ring's drawing is in
-      // the tree: each ring, its drawing and its digits are aria-hidden.
-      const numerals = await page.$$eval('.landing-promise__numeral', (rings) =>
-        rings.map((ring) => {
-          const draw = ring.querySelector('.landing-promise__draw');
-          return [
-            ring.getAttribute('aria-hidden'),
-            ring.textContent.trim(),
-            draw.getAttribute('aria-hidden'),
-            draw.getAttribute('focusable'),
-            draw.parentElement.closest('[aria-hidden="true"]') === ring,
-          ];
-        }),
-      );
+      const numerals = await list
+        .locator('.landing-promise__numeral')
+        .evaluateAll((spans) =>
+          spans.map((span) => [
+            span.getAttribute('aria-hidden'),
+            span.textContent.trim(),
+          ]),
+        );
       assert.deepEqual(
         numerals,
         [
-          ['true', 'I', 'true', 'false', true],
-          ['true', 'II', 'true', 'false', true],
-          ['true', 'III', 'true', 'false', true],
+          ['true', 'I'],
+          ['true', 'II'],
+          ['true', 'III'],
         ],
         where,
       );
@@ -789,10 +786,6 @@ test('the numerals, and the rings drawing elements, are hidden from assistive te
         }),
       );
       assert.deepEqual(prefixes, [true, true, true], where);
-      assert.equal(
-        await page.getAttribute('.landing-band__star', 'aria-hidden'),
-        'true',
-      );
       assert.doesNotMatch(
         await page.locator('.site-footer__close').ariaSnapshot(),
         /img|graphics/u,
@@ -803,134 +796,6 @@ test('the numerals, and the rings drawing elements, are hidden from assistive te
   }
 });
 
-// What the numeral's ring paints: the share of each half (left and right)
-// of the 64px ring box that shows the ring's coral, read from the screen.
-async function ringPainted(page, index) {
-  const target = await page.evaluate((at) => {
-    const { document, getComputedStyle } = globalThis;
-    const ring = document.querySelectorAll('.landing-promise__numeral')[at];
-    const box = ring.getBoundingClientRect();
-    return {
-      clip: { x: box.left, y: box.top, width: box.width, height: box.height },
-      coral: getComputedStyle(ring).color,
-      panel: getComputedStyle(ring.closest('.landing-promise')).backgroundColor,
-    };
-  }, index);
-  const shot = await page.screenshot({
-    clip: target.clip,
-    scale: 'css',
-    style: '.signup-dock { visibility: hidden !important; }',
-  });
-  const { data, info } = await sharp(shot)
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const rgb = (value) => value.match(/\d+/gu).slice(0, 3).map(Number);
-  const coral = rgb(target.coral);
-  const panel = rgb(target.panel);
-  const full = coral.reduce(
-    (sum, channel, at) => sum + Math.abs(channel - panel[at]),
-    0,
-  );
-  const halves = [0, 0];
-  // The ring's coverage in 24 equal sectors, clockwise from the top.
-  const sectors = Array(24).fill(0);
-  // Only the ring's own band of pixels, 4px in from the edge, is read.
-  const centre = info.width / 2;
-  for (let y = 0; y < info.height; y += 1)
-    for (let x = 0; x < info.width; x += 1) {
-      const dx = x + 0.5 - centre;
-      const dy = y + 0.5 - centre;
-      const radius = Math.hypot(dx, dy);
-      if (radius < centre - 4 || radius > centre) continue;
-      const at = (y * info.width + x) * info.channels;
-      const distance = coral.reduce(
-        (sum, channel, k) => sum + Math.abs(data[at + k] - channel),
-        0,
-      );
-      if (distance > full / 3) continue;
-      halves[x < centre ? 0 : 1] += 1;
-      const turn = (Math.atan2(dx, -dy) / (2 * Math.PI) + 1) % 1;
-      sectors[Math.floor(turn * 24)] += 1;
-    }
-  return { halves, sectors };
-}
-
-test('the rings at rest are the E11.5-11f ring exactly, at every width in both themes, and the drawn stroke ends in it', async () => {
-  for (const colorScheme of themes) {
-    for (const width of canvasWidths) {
-      const where = `${width} ${colorScheme}`;
-      // Reduced motion, then motion allowed once the ring has drawn (the
-      // panel's top at 70% of the viewport height).
-      const still = await openLanding({ width, colorScheme });
-      const moving = await openLanding({ width, colorScheme, motion: true });
-      for (const { page } of [still, moving]) {
-        const tokens = await resolveTokens(page);
-        for (let index = 0; index < 3; index += 1) {
-          await scrollToTop(page, `.landing-promise >> nth=${index}`, 0.7);
-          const rest = await page.evaluate((at) => {
-            const { document, getComputedStyle } = globalThis;
-            const ring = document.querySelectorAll('.landing-promise__numeral')[
-              at
-            ];
-            const circle = ring.querySelector('circle');
-            return {
-              shadow: getComputedStyle(ring).boxShadow,
-              offset: Number.parseFloat(
-                getComputedStyle(circle).strokeDashoffset,
-              ),
-              array: getComputedStyle(circle).strokeDasharray,
-              animating: circle
-                .getAnimations()
-                .some(
-                  (animation) =>
-                    animation.effect.getComputedTiming().progress !== null,
-                ),
-            };
-          }, index);
-          assert.equal(
-            rest.shadow,
-            `${tokens.coral} 0px 0px 0px 1.5px inset`,
-            `${where} ring ${index + 1}`,
-          );
-          // The drawing element covers nothing at rest.
-          assert.equal(rest.offset, -1, `${where} ring ${index + 1}`);
-          assert.match(rest.array, /^1(px)?$/u, where);
-          assert.equal(rest.animating, false, `${where} ring ${index + 1}`);
-        }
-      }
-      // What is on screen is the same whole ring with and without motion:
-      // coral in every 15° sector of the ring's band, and the same amount of
-      // it within 5%. (The moving page composites animated elements on their
-      // own layers, which can shift antialiasing by a fraction of a pixel.)
-      for (let index = 0; index < 3; index += 1) {
-        await scrollToTop(still.page, `.landing-promise >> nth=${index}`, 0.5);
-        await scrollToTop(moving.page, `.landing-promise >> nth=${index}`, 0.5);
-        const a = await ringPainted(still.page, index);
-        const b = await ringPainted(moving.page, index);
-        const label = `${where} ring ${index + 1}`;
-        for (const [name, ring] of [
-          ['still', a],
-          ['moving', b],
-        ])
-          assert.ok(
-            ring.sectors.every((count) => count > 0),
-            `${label} ${name}: whole ${ring.sectors}`,
-          );
-        const total = (ring) => ring.halves[0] + ring.halves[1];
-        assert.ok(
-          Math.abs(total(a) - total(b)) <= total(a) * 0.05,
-          `${label}: ${total(a)} and ${total(b)} coral pixels`,
-        );
-      }
-      await still.context.close();
-      await moving.context.close();
-    }
-  }
-});
-
-// E11.9-11 named rewrite (founder-authorised 2026-12-01): the trust row is
-// absent, and its three destinations are #faq's left-column links.
 test('the trust row is absent, and each #faq left-column link is one link with a visible focus state', async () => {
   const expected = [frameCopy.faqEmail, ...frameCopy.faqLinks];
   for (const colorScheme of themes) {
@@ -1168,6 +1033,7 @@ test('every closing string matches the approved designs and comes from the copy 
     frameCopy.promises,
   );
   assert.equal(landingCopy.trust.link, frameCopy.bandLink);
+  assert.deepEqual(landingCopy.trust.interfaces, frameCopy.interfaces);
   // E11.9-11 named rewrite: no trust strings; "Questions", the left
   // column's copy, and the questions and answers from the copy layer.
   assert.equal('trustLinks' in landingCopy, false);
@@ -1211,8 +1077,12 @@ test('every closing string matches the approved designs and comes from the copy 
     const all = (selector) =>
       [...document.querySelectorAll(selector)].map(text);
     return {
-      bandHeading: text(document.querySelector('#guarantee h2')),
-      bandIntro: text(document.querySelector('#guarantee .section__heading p')),
+      bandTitle: text(document.querySelector('#guarantee h2')),
+      bandHeading: text(document.querySelector('#guarantee .guarantee__name')),
+      bandIntro: text(document.querySelector('#guarantee .guarantee__intro')),
+      interfaces: [
+        ...document.querySelectorAll('#guarantee .guarantee__panel'),
+      ].map((panel) => [...panel.querySelectorAll('li')].map(text)),
       numerals: all('.landing-promise__numeral'),
       titles: [...document.querySelectorAll('.landing-promise__title')].map(
         (title) =>
@@ -1244,8 +1114,10 @@ test('every closing string matches the approved designs and comes from the copy 
     };
   });
   assert.deepEqual(rendered, {
+    bandTitle: `${frameCopy.bandHeading} ${frameCopy.bandIntro}`,
     bandHeading: frameCopy.bandHeading,
     bandIntro: frameCopy.bandIntro,
+    interfaces: frameCopy.interfaces,
     numerals: frameCopy.promises.map(([numeral]) => numeral),
     titles: frameCopy.promises.map(([, title]) => title),
     // A space after the full stop, so the heading reads "I. Delivered…".
@@ -1305,7 +1177,8 @@ function frames(page) {
   );
 }
 
-// The motion state of everything in the four sections that may move.
+// Scope motion probes to the Guarantee, FAQ and footer close. Steps has
+// its own loop and its own motion suite.
 function readMotion(page) {
   return page.evaluate(() => {
     const { document, getComputedStyle } = globalThis;
@@ -1313,26 +1186,28 @@ function readMotion(page) {
       const css = getComputedStyle(element);
       return {
         opacity: Number(css.opacity),
+        transform: css.transform,
         translate: css.translate,
         rotate: css.rotate,
       };
     };
     const all = (selector) =>
       [...document.querySelectorAll(selector)].map(state);
+    const band = document.querySelector('#guarantee');
+    const painted = (selector) =>
+      [...band.querySelectorAll(selector)].filter((element) => {
+        const { width, height } = element.getBoundingClientRect();
+        return (
+          width > 0 && height > 0 && getComputedStyle(element).opacity === '1'
+        );
+      }).length;
     return {
-      offsets: [
-        ...document.querySelectorAll('.landing-promise__draw circle'),
-      ].map((circle) =>
-        Number.parseFloat(getComputedStyle(circle).strokeDashoffset),
+      blocks: all('#guarantee .guarantee__block'),
+      copy: all(
+        '#guarantee h2, #guarantee .landing-promise__numeral, #guarantee h3, #guarantee p, #guarantee .guarantee__panel li, #guarantee a',
       ),
-      digits: all('.landing-promise__digits'),
-      titles: all('.landing-promise__title'),
-      lines: all('.landing-promise__line'),
-      panels: all('.landing-promise'),
-      band: state(document.querySelector('#guarantee')),
-      star: state(document.querySelector('.landing-band__star')),
-      bandHead: all('#guarantee .section__heading > *'),
-      bandLink: state(document.querySelector('.landing-guarantee__link')),
+      covers: painted('.guarantee-sweep__cover'),
+      lines: painted('.guarantee-sweep__travel'),
       faq: all('#faq h2, #faq .faq__panel, #faq .faq__list'),
       close: all('.site-footer__close, .site-footer__close > *'),
     };
@@ -1341,28 +1216,56 @@ function readMotion(page) {
 
 const still = (element) =>
   element.opacity === 1 &&
+  element.transform === 'none' &&
   ['none', '0px', '0px 0px'].includes(element.translate) &&
   ['none', '0deg'].includes(element.rotate);
 
 function assertAtRest(m, label) {
-  assert.deepEqual(m.offsets, [-1, -1, -1], `${label}: rings whole`);
-  for (const key of ['digits', 'titles', 'lines', 'panels', 'bandHead'])
-    m[key].forEach((element, index) =>
-      assert.ok(still(element), `${label}: ${key} ${index + 1} at rest`),
-    );
-  for (const key of ['band', 'star', 'bandLink'])
-    assert.ok(still(m[key]), `${label}: ${key} at rest`);
-  for (const key of ['faq', 'close'])
+  assert.equal(m.blocks.length, 5, label);
+  assert.equal(m.copy.length, 20, label);
+  assert.equal(m.covers, 0, `${label}: cover inactive`);
+  assert.equal(m.lines, 0, `${label}: line inactive`);
+  for (const key of ['blocks', 'copy', 'faq', 'close'])
     m[key].forEach((element, index) =>
       assert.ok(still(element), `${label}: ${key} ${index + 1} at rest`),
     );
 }
 
+async function assertGuaranteeVisible(page, where) {
+  const groups = [
+    ['heading text', '.guarantee__name, .guarantee__intro', 2],
+    ['numerals', '.landing-promise__numeral', 3],
+    ['promise titles', '.landing-promise__title', 3],
+    ['promise lines', '.landing-promise__line', 3],
+    ['status labels', '.guarantee__statuses li', 6],
+    ['resolution labels', '.guarantee__flow li > span', 3],
+    ['link', '.landing-guarantee__link', 1],
+  ];
+  const visibility = await page.locator('#guarantee').evaluate(
+    (band, selectors) =>
+      selectors.map((selector) =>
+        [...band.querySelectorAll(selector)].map((element) =>
+          element.checkVisibility({
+            checkOpacity: true,
+            checkVisibilityCSS: true,
+          }),
+        ),
+      ),
+    groups.map(([, selector]) => selector),
+  );
+  for (const [index, [label, , count]] of groups.entries()) {
+    assert.deepEqual(
+      visibility[index],
+      Array(count).fill(true),
+      `${where}: ${label} visible`,
+    );
+  }
+}
+
 // E11.9-11 named rewrite (founder-authorised 2026-12-01): the trust row is
 // gone, and #faq carries no data-reveal (design rule 5).
-test('the guarantee reveals keep their order, #faq has no data-reveal, and the footer close stays still', async () => {
+test('the Guarantee and FAQ have no legacy reveal and the footer close stays still', async () => {
   const { context, page } = await openLanding({ width: 1440, motion: true });
-  // Each reveals through data-reveal, in reading order where it shares a row.
   const reveals = await page.evaluate(() => {
     const { document } = globalThis;
     const read = (selector) =>
@@ -1375,9 +1278,9 @@ test('the guarantee reveals keep their order, #faq has no data-reveal, and the f
           .join(),
       ]);
     return {
-      bandHead: read('#guarantee .section__heading > *'),
-      bandLink: read('.landing-guarantee__link'),
-      panels: read('.landing-promise'),
+      band: document.querySelectorAll(
+        '#guarantee[data-reveal], #guarantee [data-reveal], #guarantee [style*="--reveal-index"]',
+      ).length,
       faq: document.querySelectorAll('#faq[data-reveal], #faq [data-reveal]')
         .length,
       faqAnimations: document
@@ -1388,17 +1291,7 @@ test('the guarantee reveals keep their order, #faq has no data-reveal, and the f
     };
   });
   assert.deepEqual(reveals, {
-    bandHead: [
-      [true, '', 'motion-reveal'],
-      [true, '', 'motion-reveal'],
-    ],
-    bandLink: [[true, '', 'motion-reveal']],
-    // The band and its panels do not move.
-    panels: [
-      [false, '', ''],
-      [false, '', ''],
-      [false, '', ''],
-    ],
+    band: 0,
     faq: 0,
     faqAnimations: [],
     close: Array(4).fill([false, '', '']),
@@ -1433,212 +1326,7 @@ test('the guarantee reveals keep their order, #faq has no data-reveal, and the f
   await context.close();
 });
 
-// Sweeps the band's promises through their sequence a pixel at a time and
-// returns, for each promise, the scroll steps at which its ring starts and
-// finishes drawing and at which its numeral, title and line start and finish
-// appearing. The step is the panel's top in pixels above the viewport's
-// bottom edge.
-async function sweepPromises(page, panel, from, to) {
-  const height = await page.evaluate(() => globalThis.innerHeight);
-  const marks = Array.from({ length: 3 }, () => ({}));
-  for (let up = Math.round(height * from); up <= height * to; up += 1) {
-    await scrollToTop(page, panel, 1 - up / height);
-    const m = await readMotion(page);
-    m.offsets.forEach((offset, index) => {
-      const mark = marks[index];
-      if (offset !== 0 && mark.ringStart === undefined) mark.ringStart = up;
-      if (offset === -1 && mark.ringEnd === undefined) mark.ringEnd = up;
-      const shown = [m.digits[index], m.titles[index], m.lines[index]];
-      if (shown.some((s) => s.opacity > 0) && mark.textStart === undefined)
-        mark.textStart = up;
-      if (shown.every(still) && mark.textEnd === undefined) mark.textEnd = up;
-      if (mark.ringEnd === undefined && shown.some((s) => s.opacity > 0))
-        mark.early = up;
-    });
-  }
-  return { height, marks };
-}
-
-test('each ring draws from the top, clockwise, then its numeral, title and line follow, in order I, II, III, at rest by 70%', async () => {
-  for (const colorScheme of themes) {
-    // From 64rem the panels share a row and the sequence runs across them.
-    {
-      const { context, page } = await openLanding({
-        width: 1440,
-        colorScheme,
-        motion: true,
-      });
-      const where = `1440 ${colorScheme}`;
-      await scrollToTop(page, '.landing-guarantee', 0.95);
-      const before = await readMotion(page);
-      assert.deepEqual(before.offsets, [0, 0, 0], `${where}: covered`);
-      assert.deepEqual(
-        before.digits.map((d) => d.opacity),
-        [0, 0, 0],
-        where,
-      );
-      const { height, marks } = await sweepPromises(
-        page,
-        '.landing-guarantee',
-        0.08,
-        0.3,
-      );
-      for (const [index, mark] of marks.entries()) {
-        const label = `${where} promise ${index + 1}`;
-        for (const key of ['ringStart', 'ringEnd', 'textStart', 'textEnd'])
-          assert.notEqual(mark[key], undefined, `${label} ${key}`);
-        assert.equal(mark.early, undefined, `${label}: text before its ring`);
-        assert.ok(mark.ringEnd <= mark.textStart + 1, label);
-        if (index > 0)
-          assert.ok(
-            marks[index - 1].textEnd <= mark.ringStart + 1,
-            `${label} follows ${index}`,
-          );
-        // At rest by 70% of the viewport height.
-        assert.ok(mark.textEnd < height * 0.3, `${label} at rest by 70%`);
-      }
-      // Mid-draw, the ring shows from the top along the right side only:
-      // clockwise from the top. Found by scrolling a pixel at a time into
-      // the first ring's step until it is between a fifth and four fifths
-      // drawn.
-      let found = null;
-      for (
-        let up = marks[0].ringStart;
-        up < marks[0].ringEnd && found === null;
-        up += 1
-      ) {
-        await scrollToTop(page, '.landing-guarantee', 1 - up / height);
-        const offset = (await readMotion(page)).offsets[0];
-        if (offset < -0.2 && offset > -0.8) found = offset;
-      }
-      assert.notEqual(found, null, `${where}: a mid-draw frame`);
-      const { halves, sectors } = await ringPainted(page, 0);
-      assert.ok(halves[1] > 20, `${where}: drawn on the right ${halves}`);
-      assert.equal(halves[0], 0, `${where}: not yet on the left ${halves}`);
-      // The drawn share is the cover's offset; the coral is one run of
-      // sectors that begins at 12 o'clock (sector 0, the sectors count
-      // clockwise from the top) and ends where that share does, within a
-      // sector either way for the cover's antialiased edge. The sectors
-      // just before 12 o'clock stay empty.
-      const edge = -found * sectors.length;
-      const ring = `${where}: ${sectors} at ${-found}`;
-      sectors.forEach((count, sector) => {
-        if (sector + 1 <= edge - 1)
-          assert.ok(count > 0, `${ring}: sector ${sector} drawn`);
-        if (sector >= edge + 1)
-          assert.equal(count, 0, `${ring}: sector ${sector} not yet`);
-      });
-      const run = sectors.findIndex((count) => count === 0);
-      assert.ok(Math.abs(run - edge) <= 1, `${ring}: one run from the top`);
-      assert.equal(sectors.at(-1), 0, `${ring}: empty before 12 o'clock`);
-      await context.close();
-    }
-    // Below 64rem each panel has its own two steps on its own timeline.
-    for (const width of [768, 390]) {
-      const { context, page } = await openLanding({
-        width,
-        colorScheme,
-        motion: true,
-      });
-      for (let index = 0; index < 3; index += 1) {
-        const where = `${width} ${colorScheme} promise ${index + 1}`;
-        const panel = `.landing-promise >> nth=${index}`;
-        const height = await page.evaluate(() => globalThis.innerHeight);
-        let ringStart;
-        let ringEnd;
-        let textStart;
-        let textEnd;
-        for (let up = Math.round(height * 0.08); up <= height * 0.3; up += 1) {
-          await scrollToTop(page, panel, 1 - up / height);
-          const m = await readMotion(page);
-          const offset = m.offsets[index];
-          const shown = [m.digits[index], m.titles[index], m.lines[index]];
-          if (offset !== 0 && ringStart === undefined) ringStart = up;
-          if (offset === -1 && ringEnd === undefined) ringEnd = up;
-          if (shown.some((s) => s.opacity > 0) && textStart === undefined)
-            textStart = up;
-          if (shown.every(still) && textEnd === undefined) textEnd = up;
-        }
-        for (const [key, value] of Object.entries({
-          ringStart,
-          ringEnd,
-          textStart,
-          textEnd,
-        }))
-          assert.notEqual(value, undefined, `${where} ${key}`);
-        assert.ok(ringEnd <= textStart + 1, `${where}: ring, then text`);
-        assert.ok(textEnd < height * 0.3, `${where}: at rest by 70%`);
-      }
-      await context.close();
-    }
-  }
-});
-
-test('the star turns from -45 degrees to rest once, on the band view timeline, at large widths only', async () => {
-  const { context, page } = await openLanding({ width: 1440, motion: true });
-  const angle = async () => {
-    const rotate = (await readMotion(page)).star.rotate;
-    return rotate === 'none' ? 0 : Number.parseFloat(rotate);
-  };
-  await scrollToTop(page, '#guarantee', 1);
-  near(await angle(), -45, 'as the band enters');
-  await scrollToTop(page, '#guarantee', 0.9);
-  const mid = await angle();
-  assert.ok(mid > -45 && mid < 0, `turning: ${mid}`);
-  await scrollToTop(page, '#guarantee', 0.75);
-  assert.equal(await angle(), 0, 'at rest');
-  // It turns once: one animation, which runs on the band's view timeline and
-  // does not repeat.
-  const animation = await page.evaluate(() =>
-    globalThis.document
-      .querySelector('.landing-band__star')
-      .getAnimations()
-      .map((running) => [
-        running.animationName,
-        running.effect.getComputedTiming().iterations,
-        running.timeline?.constructor.name,
-      ]),
-  );
-  assert.deepEqual(animation, [['landing-star-turn', 1, 'ViewTimeline']]);
-  // Nothing in the four sections loops.
-  const loops = await page.evaluate(
-    () =>
-      globalThis.document
-        .getAnimations()
-        .filter(
-          (running) =>
-            running.effect.target.closest(
-              '#guarantee, #guarantee + section, #faq, .site-footer__close',
-            ) && running.effect.getComputedTiming().iterations !== 1,
-        ).length,
-  );
-  assert.equal(loops, 0);
-  await context.close();
-  // Below 64rem there is no star to turn.
-  const small = await openLanding({ width: 768, motion: true });
-  assert.equal(
-    await small.page
-      .locator('.landing-band__star')
-      .evaluate((star) => star.checkVisibility()),
-    false,
-  );
-  await small.context.close();
-});
-
-test('every moving element is at rest by 70% of the viewport height, and at the page end, at every design width in both themes', async () => {
-  const owners = [
-    '#guarantee h2',
-    '#guarantee .section__heading p',
-    '.landing-promise >> nth=0',
-    '.landing-promise >> nth=1',
-    '.landing-promise >> nth=2',
-    '.landing-guarantee__link',
-    '.landing-band__star',
-    '#faq h2',
-    '#faq .faq__panel',
-    '#faq .faq__list',
-    '.site-footer__close',
-  ];
+test('the cover and coral line travel together and reveal whole blocks at every design width in both themes', async () => {
   for (const colorScheme of themes) {
     for (const width of designWidths) {
       const { context, page } = await openLanding({
@@ -1647,32 +1335,188 @@ test('every moving element is at rest by 70% of the viewport height, and at the 
         motion: true,
       });
       const where = `${width} ${colorScheme}`;
-      for (const owner of owners) {
-        const shown = await page
-          .locator(owner)
-          .evaluate((element) => element.checkVisibility());
-        if (!shown) continue;
-        await scrollToTop(page, owner, 0.7);
-        const m = await readMotion(page);
-        const pick = {
-          '#guarantee h2': [m.bandHead[0]],
-          '#guarantee .section__heading p': [m.bandHead[1]],
-          '.landing-guarantee__link': [m.bandLink],
-          '.landing-band__star': [m.star],
-          '#faq h2': [m.faq[0]],
-          '#faq .faq__panel': [m.faq[1]],
-          '#faq .faq__list': [m.faq[2]],
-          '.site-footer__close': m.close,
-        };
-        const index = Number(/nth=(\d)/u.exec(owner)?.[1]);
-        const elements = owner.startsWith('.landing-promise')
-          ? [m.digits[index], m.titles[index], m.lines[index]]
-          : pick[owner];
-        for (const element of elements)
-          assert.ok(still(element), `${owner} at 70%, ${where}`);
-        if (owner.startsWith('.landing-promise'))
-          assert.equal(m.offsets[index], -1, `${owner} ring at 70%, ${where}`);
+      assert.deepEqual(await momentIssues(page), [], where);
+      const samples = await page
+        .locator('#guarantee')
+        .evaluate(async (band) => {
+          const { getComputedStyle, innerHeight } = globalThis;
+          const start =
+            band.getBoundingClientRect().top + globalThis.scrollY - innerHeight;
+          const blocks = [...band.querySelectorAll('.guarantee__block')];
+          const tracks = [...band.querySelectorAll('.guarantee-sweep__travel')];
+          const style = (element) => getComputedStyle(element);
+          const bounds = (element) => element.getBoundingClientRect();
+          const samples = [];
+          for (let step = 1; step < 38; step += 1) {
+            globalThis.scrollTo({
+              top: start + (innerHeight * step) / 50,
+              behavior: 'instant',
+            });
+            await new Promise((resolve) =>
+              globalThis.requestAnimationFrame(() =>
+                globalThis.requestAnimationFrame(resolve),
+              ),
+            );
+            const active = tracks.filter(
+              (track) =>
+                style(track).opacity === '1' && bounds(track).width > 0,
+            );
+            const line = active[0];
+            const cover = line?.previousElementSibling;
+            samples.push({
+              count: active.length,
+              line: line && {
+                y: bounds(line).top - bounds(band).top,
+                height: bounds(line.firstElementChild).height,
+                width: bounds(line).width,
+                left: bounds(line).left - bounds(band).left,
+                coverWidth: bounds(cover).width,
+                color: style(line.firstElementChild).backgroundColor,
+                transform: style(line).transform,
+                coverBottom: bounds(cover).bottom - bounds(band).top,
+                coverColor: style(cover).backgroundColor,
+                coverTransform: style(cover).transform,
+              },
+              blocks: blocks.map((block) => ({
+                top: bounds(block).top - bounds(band).top,
+                opacity: style(block).opacity,
+                transform: style(block).transform,
+              })),
+              sellerGround: style(globalThis.document.body).backgroundColor,
+              coral: style(band.querySelector('.landing-promise__numeral'))
+                .color,
+            });
+          }
+          return samples;
+        });
+      let lastLine = Infinity;
+      let lastVisible = 0;
+      for (const { count, line, blocks, sellerGround, coral } of samples) {
+        // A phase boundary can land between two device pixels. Every
+        // sampled active line must still coincide with the cover's edge.
+        assert.ok(count <= 1, where);
+        if (!line) continue;
+        assert.equal(line.height, 1, where);
+        near(line.left, 16, where);
+        near(line.width, width - 32, where);
+        near(line.coverWidth, line.width, where);
+        assert.equal(line.color, coral, where);
+        assert.equal(line.coverColor, sellerGround, where);
+        assert.match(line.transform, /^matrix\(1, 0, 0, 1, 0, /u, where);
+        assert.match(line.coverTransform, /^matrix\(1, 0, 0, /u, where);
+        near(line.y, line.coverBottom, where);
+        assert.ok(line.y < lastLine, where);
+        lastLine = line.y;
+        const visible = blocks.filter(({ opacity }) => opacity === '1');
+        for (const block of blocks) {
+          assert.ok(['0', '1'].includes(block.opacity), where);
+          assert.equal(block.transform, 'none', where);
+        }
+        for (const block of visible) assert.ok(line.y <= block.top, where);
+        assert.ok(visible.length >= lastVisible, where);
+        lastVisible = visible.length;
       }
+      assert.ok(samples.filter(({ line }) => line).length >= 30, where);
+      const cardStates = new Set(
+        samples.map(({ blocks }) =>
+          blocks
+            .slice(1, 4)
+            .map(({ opacity }) => opacity)
+            .join(''),
+        ),
+      );
+      assert.deepEqual(
+        [...cardStates],
+        width >= 1024 ? ['000', '111'] : ['000', '001', '011', '111'],
+        where,
+      );
+      await context.close();
+    }
+  }
+});
+
+test('the Guarantee link stays keyboard-visible and navigates without JavaScript', async () => {
+  const { context, page } = await openLanding({
+    width: 1440,
+    motion: true,
+    javaScriptEnabled: false,
+  });
+  const headerLink = page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Guarantee' });
+  await headerLink.focus();
+  await page.keyboard.press('Enter');
+  await scrollSettled(page);
+  assert.equal(new URL(page.url()).hash, '#guarantee');
+  const targetTop = await page.locator('#guarantee').evaluate((band) => {
+    const top = band.getBoundingClientRect().top;
+    const header = band.ownerDocument.querySelector('body > header');
+    return top - header.getBoundingClientRect().bottom;
+  });
+  near(targetTop, 0, 'Guarantee anchor below the fixed header');
+  await page.locator('#guarantee').evaluate((band) => {
+    const top = band.getBoundingClientRect().top + globalThis.scrollY;
+    globalThis.scrollTo({
+      top: top - globalThis.innerHeight * 0.9,
+      behavior: 'instant',
+    });
+  });
+  await scrollSettled(page);
+  assert.ok(
+    (await readMotion(page)).covers > 0,
+    'the sweep is active before focus',
+  );
+  const read = page.getByRole('link', {
+    name: frameCopy.bandLink,
+    exact: true,
+  });
+  assert.equal(await read.getAttribute('href'), '/guarantee');
+  await read.evaluate((link) => link.focus({ preventScroll: true }));
+  assertAtRest(await readMotion(page), 'Guarantee keyboard focus');
+  const css = await read.evaluate((element) => {
+    const { outlineColor, outlineStyle, outlineWidth } =
+      globalThis.getComputedStyle(element);
+    return [outlineColor, outlineStyle, outlineWidth];
+  });
+  assert.deepEqual(css, [
+    (await resolveTokens(page)).coralLift,
+    'solid',
+    '2px',
+  ]);
+  await Promise.all([
+    page.waitForURL('**/guarantee'),
+    page.keyboard.press('Enter'),
+  ]);
+  await context.close();
+});
+
+test('the Guarantee finishes before 20%, and the Guarantee, FAQ and footer close are at rest at the page end at every design width in both themes', async () => {
+  for (const colorScheme of themes) {
+    for (const width of designWidths) {
+      const { context, page } = await openLanding({
+        width,
+        colorScheme,
+        motion: true,
+      });
+      const where = `${width} ${colorScheme}`;
+      await scrollToTop(page, '#guarantee', 0.22);
+      assertAtRest(await readMotion(page), `22%, ${where}`);
+      for (const [index, owner] of [
+        '#faq h2',
+        '#faq .faq__panel',
+        '#faq .faq__list',
+      ].entries()) {
+        await scrollToTop(page, owner, 0.7);
+        assert.ok(
+          still((await readMotion(page)).faq[index]),
+          `${owner} at 70%, ${where}`,
+        );
+      }
+      await scrollToTop(page, '.site-footer__close', 0.7);
+      assert.ok(
+        (await readMotion(page)).close.every(still),
+        `close at 70%, ${where}`,
+      );
       await scrollToEnd(page);
       assertAtRest(await readMotion(page), `page end, ${where}`);
       await context.close();
@@ -1731,14 +1575,15 @@ test('the sticky bar still hides when the footer comes into view, and shows over
   await context.close();
 });
 
-test('under reduced motion nothing in the four sections moves: every ring whole, every numeral and line shown', async () => {
+test('with reduced motion the Guarantee, FAQ and footer close are still, with all band content shown', async () => {
   for (const colorScheme of themes) {
     for (const width of [1440, 390]) {
       const { context, page } = await openLanding({ width, colorScheme });
       const where = `${width} ${colorScheme}`;
       for (const at of [0.95, 0.85, 0.7]) {
-        await scrollToTop(page, '.landing-guarantee', at);
+        await scrollToTop(page, '#guarantee', at);
         assertAtRest(await readMotion(page), `${where} at ${at}`);
+        await assertGuaranteeVisible(page, `${where} at ${at}`);
         await scrollToTop(page, '.site-footer__close', at);
         assertAtRest(await readMotion(page), `${where} at ${at}`);
       }
@@ -1748,7 +1593,7 @@ test('under reduced motion nothing in the four sections moves: every ring whole,
             .getAnimations()
             .filter((animation) =>
               animation.effect.target.closest(
-                '#guarantee, #guarantee + section, #faq, .site-footer__close',
+                '#guarantee, #faq, .site-footer__close',
               ),
             ).length,
       );
@@ -1758,40 +1603,44 @@ test('under reduced motion nothing in the four sections moves: every ring whole,
   }
 });
 
-test('with scroll-driven animations unsupported, the four sections are at rest: every ring whole, every numeral and line shown', async () => {
-  for (const width of [1440, 390]) {
-    const { context, page } = await openLanding({
-      width,
-      motion: true,
-      supported: false,
-    });
-    // No live feature query is left for scroll-driven animations.
-    const live = await page.evaluate(() =>
-      [...globalThis.document.styleSheets].some((sheet) =>
-        [...sheet.cssRules].some((rule) =>
-          /animation-timeline:\s*view\(\)/u.test(rule.conditionText ?? ''),
-        ),
-      ),
-    );
-    assert.equal(live, false, `${width}`);
-    for (const at of [0.95, 0.85, 0.7]) {
-      await scrollToTop(page, '.landing-guarantee', at);
-      assertAtRest(await readMotion(page), `${width} at ${at}`);
-      await scrollToTop(page, '.site-footer__close', at);
-      assertAtRest(await readMotion(page), `${width} at ${at}`);
-    }
-    const animated = await page.evaluate(() =>
-      globalThis.document
-        .getAnimations()
-        .filter((animation) =>
-          animation.effect.target.closest(
-            '#guarantee, #guarantee + section, #faq, .site-footer__close',
+test('without scroll-driven animation support the Guarantee, FAQ and footer close are still, with all band content shown', async () => {
+  for (const colorScheme of themes) {
+    for (const width of [1440, 390]) {
+      const { context, page } = await openLanding({
+        width,
+        colorScheme,
+        motion: true,
+        supported: false,
+      });
+      // No live feature query is left for scroll-driven animations.
+      const live = await page.evaluate(() =>
+        [...globalThis.document.styleSheets].some((sheet) =>
+          [...sheet.cssRules].some((rule) =>
+            /animation-timeline:\s*view\(\)/u.test(rule.conditionText ?? ''),
           ),
-        )
-        .map((animation) => animation.animationName),
-    );
-    assert.deepEqual(animated, [], `${width}`);
-    await context.close();
+        ),
+      );
+      assert.equal(live, false, `${width}`);
+      for (const at of [0.95, 0.85, 0.7]) {
+        await scrollToTop(page, '#guarantee', at);
+        assertAtRest(await readMotion(page), `${width} at ${at}`);
+        await assertGuaranteeVisible(page, `${width} ${colorScheme} at ${at}`);
+        await scrollToTop(page, '.site-footer__close', at);
+        assertAtRest(await readMotion(page), `${width} at ${at}`);
+      }
+      const animated = await page.evaluate(() =>
+        globalThis.document
+          .getAnimations()
+          .filter((animation) =>
+            animation.effect.target.closest(
+              '#guarantee, #faq, .site-footer__close',
+            ),
+          )
+          .map((animation) => animation.animationName),
+      );
+      assert.deepEqual(animated, [], `${width}`);
+      await context.close();
+    }
   }
 });
 
@@ -1799,6 +1648,11 @@ test('the four closing sections pass the layout checks at every design width, in
   for (const colorScheme of themes) {
     for (const width of designWidths) {
       const { context, page } = await openLanding({ width, colorScheme });
+      assertGuaranteeGeometry(
+        await measureGuarantee(page),
+        width,
+        `geometry, ${colorScheme}, ${width}px`,
+      );
       assert.deepEqual(
         await checkRegionLayout(page, ['#guarantee', '#faq', 'body > footer']),
         [],

@@ -111,12 +111,24 @@ test('with signup.enabled on, the landing page renders the signup form and every
 
 test('sections and header targets follow the landing brief in DOM order', async () => {
   const { body } = await renderLanding();
-  const anchors = ['join', 'products', 'how', 'rewards', 'guarantee', 'faq'];
+  const anchors = [
+    'join',
+    'products',
+    'seller',
+    'guarantee',
+    'how',
+    'rewards',
+    'faq',
+  ];
   const positions = anchors.map((id) => body.indexOf(`id="${id}"`));
   assert.ok(positions.every((position) => position >= 0));
   assert.deepEqual(
     positions,
     [...positions].sort((a, b) => a - b),
+  );
+  assert.match(
+    body.slice(positions[2], positions[3]),
+    /^id="seller"[^>]*>(?:(?!<section\b)[\s\S])*?<\/section>\s*<section\b[^>]*$/u,
   );
   for (const anchor of [
     '#join',
@@ -133,7 +145,7 @@ test('sections and header targets follow the landing brief in DOM order', async 
   assert.ok(!rendersCopy(body, 'Get to know Valstara'));
   assert.doesNotMatch(body, /trust-links-title|landing-trust-/u);
   const footer = body.indexOf('<footer class="site-footer"');
-  assert.ok(footer > positions[5]);
+  assert.ok(footer > positions.at(-1));
   assert.ok(body.indexOf(landingCopy.final.heading) > footer);
 });
 

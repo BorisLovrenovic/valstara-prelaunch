@@ -1824,7 +1824,7 @@ async function paintedTextContrast(page, scopes) {
 
 test('E11.5-12: text on midnight bands and provider banners clears AA contrast at rendered sizes in both themes', async () => {
   const scopes = [
-    '.section--midnight',
+    '#guarantee',
     'body > footer',
     '[data-hero-banner]',
     '#products',

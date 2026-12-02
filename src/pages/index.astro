@@ -7,6 +7,7 @@ import Pill from '../components/pill.astro';
 import FaqSection from '../components/landing/faq-section.astro';
 import HeroPriceCards from '../components/landing/hero-price-cards.astro';
 import ProductsSection from '../components/landing/products-section.astro';
+import GuaranteeSection from '../components/landing/guarantee-section.astro';
 import SellerSection from '../components/landing/seller-section.astro';
 import StepsSection from '../components/landing/steps-section.astro';
 import Section from '../components/section.astro';
@@ -210,6 +211,8 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     <ProductsSection providers={providers} />
 
     <SellerSection />
+
+    <GuaranteeSection />
 
     <StepsSection {referralProgress} />
 
@@ -466,63 +469,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
       }
     </Section>
 
-    <Section
-      id="guarantee"
-      class="landing-band"
-      variant="midnight"
-      aria-labelledby="guarantee-title"
-    >
-      <h2 id="guarantee-title" slot="heading" data-reveal>
-        {landingCopy.trust.heading}
-      </h2>
-      <p slot="heading" data-reveal>{landingCopy.trust.intro}</p>
-      <ol class="landing-guarantee">
-        {
-          landingCopy.trust.promises.map((promise, index) => (
-            <li class="landing-promise" style={`--promise-index: ${index}`}>
-              <span class="landing-promise__numeral" aria-hidden="true">
-                {/* Draws the ring while it enters; at rest it shows nothing
-                    and the numeral's own --ring-numeral is the ring. */}
-                <svg
-                  class="landing-promise__draw"
-                  viewBox="0 0 64 64"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <circle
-                    cx="32"
-                    cy="32"
-                    r="31.25"
-                    pathLength="1"
-                    transform="rotate(-90 32 32)"
-                  />
-                </svg>
-                <span class="landing-promise__digits">{promise.numeral}</span>
-              </span>
-              <h3 class="landing-promise__title">
-                <span class="landing-promise__prefix landing-hidden">
-                  {landingCopy.trust.prefix(promise.numeral)}
-                </span>
-                {promise.title}
-              </h3>
-              <p class="landing-promise__line">{promise.line}</p>
-            </li>
-          ))
-        }
-      </ol>
-      <TextLink
-        href="/guarantee"
-        variant="on-midnight"
-        class="landing-guarantee__link"
-        arrow
-        data-reveal
-      >
-        {landingCopy.trust.link}
-      </TextLink>
-      {/* Decorative, at large widths only. */}
-      <Icon name="star" size="md" class="landing-band__star" />
-    </Section>
-
     <FaqSection items={faqItems} photo={supportPhoto} />
   </div>
 </BaseLayout>
@@ -744,11 +690,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     text-wrap: pretty;
     font-size: var(--step-2);
     line-height: var(--leading-2);
-  }
-  .landing-guarantee {
-    margin: var(--space-0);
-    padding: var(--space-0);
-    list-style: none;
   }
   /*
     "What you get" (E11.5-11e, final design E11.5-11o, Rewards.dc.html).
@@ -1170,266 +1111,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     }
   }
   @keyframes landing-reward-rise {
-    from {
-      opacity: 0;
-      translate: 0 var(--enter-distance);
-    }
-  }
-  /*
-    The closing sections (E11.5-11f, final design E11.5-11p, Main.dc.html).
-
-    The guarantee band: full-bleed midnight, padded by the section gap, with
-    the dark band shadow in dark. Its header block sits 32px above the
-    promises at every width; the supporting line is --on-midnight-600. The
-    promises are an ordered list of midnight-deep panels (radius 12, the 1px
-    --on-midnight-line edge): one column 16px apart below 64rem, three equal
-    columns 24px apart from 64rem. A panel is padded 24px (32px from 64rem)
-    and stacks the 64px numeral ring (--ring-numeral, a 1.5px inset coral
-    ring, coral numeral 32/40 700, aria-hidden), the H3 24px below it with a
-    visually hidden "I. " prefix, and the --on-midnight-600 body 8px below
-    that. From 48rem to 64rem a panel is a row, padded 24px 32px: the ring
-    in a 4rem column, centred on the title and line, 24px before them, 4px
-    apart. "Read the guarantee" sits 40px below the list from 48rem; below
-    48rem it is a 44px tap target directly under it, as the canvas draws
-    link--tap. From 64rem the coral-lift star sits 4px below the top of the
-    content, at its right edge.
-  */
-  .landing :global(.landing-band) {
-    position: relative;
-    box-shadow: var(--shadow-band);
-  }
-  .landing :global(.landing-band .container__content) {
-    position: relative;
-  }
-  .landing :global(.landing-band .section__heading) {
-    margin-block-end: var(--space-4);
-  }
-  .landing :global(.landing-band .section__heading p) {
-    color: var(--on-midnight-600);
-  }
-  .landing-guarantee {
-    display: grid;
-    gap: var(--space-2);
-  }
-  .landing-promise {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    min-width: 0;
-    padding: var(--space-3);
-    background-color: var(--midnight-deep);
-    border-radius: var(--radius-card);
-    box-shadow: var(--inset-on-midnight-line);
-  }
-  .landing-promise__numeral {
-    position: relative;
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    inline-size: var(--space-8);
-    block-size: var(--space-8);
-    color: var(--coral);
-    font-size: var(--step-5);
-    font-weight: var(--weight-bold);
-    line-height: var(--leading-5);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--ring-numeral);
-  }
-  /*
-    The ring's drawing element: a panel-coloured cover over the resting
-    ring, 4px wide on the ring's own circle. At rest it is drawn nowhere
-    (its single dash is offset past the circle's end), so the ring shows
-    whole. While the ring draws, the cover starts whole and withdraws from
-    the top, clockwise, uncovering the resting ring itself: the drawn stroke
-    is the resting ring.
-  */
-  .landing-promise__draw {
-    position: absolute;
-    inset: var(--space-0);
-    inline-size: 100%;
-    block-size: 100%;
-    overflow: visible;
-    pointer-events: none;
-  }
-  .landing-promise__draw circle {
-    fill: none;
-    stroke: var(--midnight-deep);
-    stroke-width: var(--space-0-5);
-    stroke-dasharray: 1;
-    stroke-dashoffset: -1;
-  }
-  .landing-promise__digits {
-    position: relative;
-  }
-  .landing .landing-promise__title {
-    position: relative;
-    margin-block: var(--space-0);
-    font-size: var(--step-3);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-3);
-    letter-spacing: var(--tracking-tight);
-  }
-  .landing .landing-promise__title {
-    margin-block-start: var(--space-3);
-    text-wrap: balance;
-  }
-  .landing .landing-promise__line {
-    margin-block: var(--space-1) var(--space-0);
-    color: var(--on-midnight-600);
-    font-size: var(--step-2);
-    line-height: var(--leading-2);
-    text-wrap: pretty;
-  }
-  .landing :global(.text-link.landing-guarantee__link) {
-    min-block-size: var(--tap-min);
-    padding-block: var(--space-0);
-    font-size: var(--step-2);
-    line-height: var(--leading-2);
-  }
-  .landing :global(.landing-band__star) {
-    display: none;
-    color: var(--coral-lift);
-  }
-  @media (min-width: 48rem) {
-    .landing :global(.text-link.landing-guarantee__link) {
-      min-block-size: auto;
-      margin-block-start: var(--space-5);
-    }
-  }
-  @media (min-width: 48rem) and (width < 64rem) {
-    .landing-promise {
-      display: grid;
-      grid-template-columns: var(--space-8) minmax(0, 1fr);
-      gap: var(--space-0-5) var(--space-3);
-      align-items: center;
-      padding: var(--space-3) var(--space-4);
-    }
-    .landing-promise__numeral {
-      grid-row: span 2;
-    }
-    .landing .landing-promise__title {
-      align-self: end;
-      margin-block-start: var(--space-0);
-    }
-    .landing .landing-promise__line {
-      align-self: start;
-      margin-block-start: var(--space-0);
-    }
-  }
-  @media (min-width: 64rem) {
-    .landing-guarantee {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--space-3);
-    }
-    .landing-promise {
-      padding: var(--space-4);
-    }
-    .landing :global(.landing-band__star) {
-      position: absolute;
-      top: var(--space-0-5);
-      right: var(--space-0);
-      display: block;
-    }
-  }
-  /*
-    The closing motion (E11.5-11p), only with motion allowed and
-    scroll-driven animations supported; otherwise everything is at rest and
-    every ring is whole. The band's header block and its link reveal through
-    data-reveal. The band itself and its panels do not move.
-
-    The rings run on each panel's own view timeline (--landing-promise,
-    inset 0), from --sequence-start to --sequence-end into its cover range:
-    from the panel's top at 90% of the viewport height to its top at 75%,
-    split into equal steps. In its step the ring draws from the top,
-    clockwise; in the next its numeral fades in and its title and line rise
-    in by --enter-distance. Below 64rem each panel has its own two steps.
-    From 64rem the panels share a row, so the steps run across them, six in
-    all, in order I, II, III. The star turns from --star-turn to rest on
-    the band's view timeline (--landing-band) over --reveal-range, once.
-    Nothing loops.
-  */
-  @media (prefers-reduced-motion: no-preference) {
-    @supports (animation-timeline: view()) {
-      .landing :global(.landing-band) {
-        view-timeline-name: --landing-band;
-        view-timeline-inset: 0;
-      }
-      .landing :global(.landing-band__star) {
-        animation-name: landing-star-turn;
-        animation-duration: auto;
-        animation-timing-function: var(--ease-enter);
-        animation-fill-mode: backwards;
-        animation-timeline: --landing-band;
-        animation-range: var(--reveal-range);
-      }
-      .landing-promise {
-        --sequence-steps: 2;
-        --promise-step: 0;
-
-        view-timeline-name: --landing-promise;
-        view-timeline-inset: 0;
-      }
-      .landing-promise__draw circle,
-      .landing-promise__digits,
-      .landing .landing-promise__title,
-      .landing .landing-promise__line {
-        --sequence-index: calc(var(--promise-step) + 1);
-
-        animation-duration: auto;
-        animation-timing-function: var(--ease-enter);
-        animation-fill-mode: backwards;
-        animation-timeline: --landing-promise;
-        animation-range-start: cover
-          calc(
-            var(--sequence-start) +
-              (var(--sequence-end) - var(--sequence-start)) *
-              var(--sequence-index) / var(--sequence-steps)
-          );
-        animation-range-end: cover
-          calc(
-            var(--sequence-start) +
-              (var(--sequence-end) - var(--sequence-start)) *
-              (var(--sequence-index) + 1) / var(--sequence-steps)
-          );
-      }
-      .landing-promise__draw circle {
-        --sequence-index: var(--promise-step);
-
-        animation-name: landing-ring-draw;
-        animation-timing-function: var(--ease-out);
-      }
-      .landing-promise__digits {
-        animation-name: landing-numeral-appear;
-      }
-      .landing .landing-promise__title,
-      .landing .landing-promise__line {
-        animation-name: landing-promise-rise;
-      }
-      @media (min-width: 64rem) {
-        .landing-promise {
-          --sequence-steps: 6;
-          --promise-step: calc(var(--promise-index) * 2);
-        }
-      }
-    }
-  }
-  @keyframes landing-star-turn {
-    from {
-      rotate: var(--star-turn);
-    }
-  }
-  @keyframes landing-ring-draw {
-    from {
-      stroke-dashoffset: 0;
-    }
-  }
-  @keyframes landing-numeral-appear {
-    from {
-      opacity: 0;
-    }
-  }
-  @keyframes landing-promise-rise {
     from {
       opacity: 0;
       translate: 0 var(--enter-distance);

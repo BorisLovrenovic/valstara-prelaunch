@@ -365,6 +365,9 @@
      over 40% of the viewport. Each travels for another 30%. */
   --seller-stagger-range: 40svh;
   --seller-travel-range: 30svh;
+  /* E11.9-08: the guarantee sweep ends with its top at 25% of the viewport. */
+  --guarantee-travel-range: 75svh;
+  --guarantee-reveal-ease: step-end;
   /* E11.5-11q (founder decision 2026-11-10): how long Copy link shows
      "Link copied." before its label returns, the canvas's 2s. */
   --copy-confirm-hold: 2s;
