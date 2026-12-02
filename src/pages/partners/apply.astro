@@ -146,6 +146,8 @@ const outcome = Astro.request.method === 'POST';
     line={recoveryView?.line ?? view.line}
     notice={recoveryView === null ? view.notice : null}
     outcome={outcome}
+    redesign
+    pinnedPicture={recoveryView === null && view.form === 'application'}
   >
     {
       recoveryView !== null ? (

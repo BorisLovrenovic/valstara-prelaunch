@@ -101,6 +101,8 @@ Astro.response.status =
     icon="link"
     state={view.kind}
     line={content === null ? notice : null}
+    redesign
+    pinnedPicture={content !== null}
   >
     {
       view.kind === 'authenticated' && row !== null && content !== null && (
@@ -409,8 +411,10 @@ Astro.response.status =
     gap: var(--space-2);
   }
 
+  /* The dashboard starts 24px below the heading, as a task form does. */
   .dashboard {
     gap: var(--space-4);
+    margin-block-start: var(--space-3);
   }
 
   .dashboard__section h2,

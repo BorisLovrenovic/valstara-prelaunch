@@ -1,7 +1,8 @@
 ---
 // E11.7-11: the partner's print flyer, behind the same private dashboard
-// link as `/partners/dashboard`. On screen it is a task card with the print
-// instructions and the flyer; in print only the flyer remains, sized to fit
+// link as `/partners/dashboard`. On screen it is the redesign's task card
+// (E11.9-15) with the print instructions and the flyer, its picture beside
+// it; in print only the flyer remains, sized to fit
 // one page of A4 or US Letter. Zero JavaScript: printing is the browser's own.
 import PartnerKitDownloads from '../../../components/partner-kit-downloads.astro';
 import TextLink from '../../../components/text-link.astro';
@@ -56,6 +57,7 @@ Astro.response.status =
     icon="link"
     state={view.kind}
     line={line}
+    redesign
   >
     {
       kit !== null && (
@@ -103,6 +105,8 @@ Astro.response.status =
     display: grid;
     justify-items: start;
     gap: var(--space-1);
+    /* On screen the sheet starts 24px below the line, as a task form does. */
+    margin-block-start: var(--space-3);
     padding: var(--space-3);
     border: var(--border-thin) solid var(--line);
     border-radius: var(--radius-card);
@@ -174,6 +178,7 @@ Astro.response.status =
     :global(.skip-link),
     :global(#main .task-card__head),
     :global(#main .task-card__line),
+    :global(#main .task-picture),
     .flyer-screen {
       display: none;
     }
@@ -194,6 +199,7 @@ Astro.response.status =
 
     .flyer {
       justify-items: center;
+      margin-block-start: 0;
       padding: 0;
       border: 0;
       text-align: center;

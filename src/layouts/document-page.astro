@@ -30,10 +30,8 @@ const hasAside = kind === 'trust' || kind === 'partners' || contents.length > 0;
 // never written into a page's own content.
 const trustLedgerLine =
   bundledTrustLedger().published && (onGuarantee || kind === 'partners');
-// E11.9-14: the trust, legal and rules pages, and /trust-ledger, take the
-// redesign's document layout. /partners keeps the E11.5-11s layout until its
-// own redesign (E11.9-15) opts it in.
-const redesign = kind !== 'partners';
+// E11.9-14 and E11.9-15: every document page, /trust-ledger and /partners
+// take the redesign's document layout.
 ---
 
 {
@@ -50,8 +48,8 @@ const redesign = kind !== 'partners';
 */
 }
 <div
-  class:list={['document-page', redesign && 'document-page--redesign']}
-  data-document-design={redesign ? 'redesign' : undefined}
+  class="document-page document-page--redesign"
+  data-document-design="redesign"
 >
   <Container class="document-container">
     <slot name="notice" />
