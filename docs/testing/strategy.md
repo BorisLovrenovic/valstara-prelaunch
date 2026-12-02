@@ -75,9 +75,20 @@ and the Trust Ledger fixture to re-audit the integrated redesign.
 `test/redesigned-routes.test.mjs` checks the route list used by the rendered
 motion and keyboard audit. `test/e11-5-12-contact-sheet-manifest.test.mjs`
 checks that the full visual manifest covers the same inventory, including
-the built error pages. The [integrated redesign report](../design/redesign-2026-11/e11-9-18-audit.md)
-records the local results, the governing rules for the Taste findings and
-the founder review status.
+the built error pages. The verification and member clipboard-failure
+captures inject a rejected write so they also reach the failure state on a
+secure loopback origin. Run the full accessibility, claims and privacy
+suites on the isolated Compose database. Record each attempt and its
+result, including any complete rerun after an environmental failure.
+
+The [integrated redesign report](../design/redesign-2026-11/e11-9-18-audit.md)
+records those runs, the contact sheet and the founder review status. D-135
+requires each Taste template to have its own gate build and single-finding
+waivers, up to five per build. Preserve the actual final gate line and
+record every raw FAIL with its target, width and disposition. Check
+keyboard and layout readings against the rendered state. Carry the earlier
+tickets' findings into the integrated result. The report and public review
+materials omit bearer links and tokens.
 
 ## Coverage bars
 
