@@ -35,6 +35,23 @@ export const ladderPresentationConfiguration: LadderPresentationConfiguration =
     bands: accessWindowBands,
   });
 
+/** Illustrative progress, one confirmed referral short of wave 1. */
+export function landingReferralProgress(
+  configuration: Pick<
+    LadderPresentationConfiguration,
+    'waveOneReferrals'
+  > = ladderPresentationConfiguration,
+) {
+  const target = configuration.waveOneReferrals;
+  const count = target - 1;
+  return {
+    count,
+    target,
+    line: landingCopy.how.shareLine(target),
+    label: landingCopy.how.illustration.progress(count, target),
+  };
+}
+
 export function landingFooterLine(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): string {
