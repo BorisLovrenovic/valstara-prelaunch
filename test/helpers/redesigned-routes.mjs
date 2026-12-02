@@ -12,11 +12,15 @@
 // E11.9-14: the trust, legal and rules pages render none. /trust-ledger
 // answers 404 here, with no entry committed, so the Trust Ledger browser
 // suite checks it.
+// E11.9-13: /me is checked here without a bearer and in its own suite
+// with an authenticated dashboard.
 // E11.9-15: the partner pages render none. Without a dashboard link the
 // dashboard and the flyer render their invalid-link card;
 // test/partner-pages-rendered.test.mjs checks the signed-in states.
 export const redesignedRoutes = [
   '/verify',
+  '/me',
+  '/leaderboard',
   '/unsubscribe',
   '/dsr',
   '/giveaway/award',

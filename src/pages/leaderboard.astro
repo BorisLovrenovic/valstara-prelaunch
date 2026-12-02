@@ -26,7 +26,7 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
   description={leaderboardCopy.meta.description}
 >
   <div class="leaderboard-page">
-    <Container class="leaderboard-container">
+    <Container class="wrap leaderboard-container">
       {
         // With the switch off, the heading, the intro and the paused card
         // only, outside the flagged section (E11.5-11r decision 3).
@@ -37,9 +37,12 @@ Astro.response.headers.set('Cache-Control', 'private, no-store');
 </BaseLayout>
 
 <style>
-  /* The page takes back the shell's main padding, as /verify and /me do, so
-     the intro sits on the canvas's gutters 32, 48 or 64px below the header. */
+  /* Share the shell's container, with the same vertical rhythm as /me. */
   .leaderboard-page {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+
     margin-inline: calc(-1 * var(--space-3));
     margin-block-start: calc(-1 * var(--space-4));
   }

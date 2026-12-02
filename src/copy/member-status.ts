@@ -20,12 +20,6 @@ export const memberStatusCopy = {
     wave: 'Access wave',
     earlyAccess: 'Early access',
     earlyAccessNotYet: 'Not yet',
-    // Only the wave-N format names a wave number; any other value is shown
-    // as stored rather than as a wrong number.
-    waveBadge: (window: string) => {
-      const wave = /^wave-(\d+)$/u.exec(window)?.[1];
-      return wave === undefined ? window : `Wave ${wave}`;
-    },
     wavePending: 'Not assigned yet',
   },
   referral: {

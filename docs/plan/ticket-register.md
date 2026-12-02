@@ -203,7 +203,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 181 | E11.9-10 | Rewards, each with its own picture | Epic E11.9 — The redesign | done | auto |
 | 182 | E11.9-11 | Questions: ten answers, the support photo and the trust links | Epic E11.9 — The redesign | done | auto |
 | 183 | E11.9-12 | Verification and the success page | Epic E11.9 — The redesign | done | auto |
-| 184 | E11.9-13 | The member page and the leaderboard | Epic E11.9 — The redesign | todo | auto |
+| 184 | E11.9-13 | The member page and the leaderboard | Epic E11.9 — The redesign | done | auto |
 | 185 | E11.9-14 | Trust, legal, rules and Trust Ledger pages | Epic E11.9 — The redesign | done | auto |
 | 186 | E11.9-15 | Partner pages | Epic E11.9 — The redesign | done | auto |
 | 187 | E11.9-16 | Price pages and the price index | Epic E11.9 — The redesign | done | auto |

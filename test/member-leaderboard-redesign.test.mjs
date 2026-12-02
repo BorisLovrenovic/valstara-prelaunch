@@ -15,6 +15,7 @@ import {
   leaderboardPanelCopy,
 } from '../src/copy/leaderboard.ts';
 import { memberStatusCopy } from '../src/copy/member-status.ts';
+import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
 import { createPool } from '../src/server/db/pool.ts';
 import { flagCacheTtlMilliseconds } from '../src/server/flags/service.ts';
 import { createSharedLeaderboardSnapshotStore } from '../src/server/leaderboard/persisted.ts';
@@ -448,8 +449,15 @@ test('the member page and the leaderboard render every state from their sources,
     );
     assert.equal(
       (await page.locator('[data-access-wave]').textContent()).trim(),
-      memberStatusCopy.authenticated.waveBadge(memberStatus.accessWindow),
+      memberView.earlyAccess.inWaveOne
+        ? referralLadderCopy.earlyAccessPill
+        : memberStatusCopy.authenticated.earlyAccessNotYet,
     );
+    assert.doesNotMatch(
+      await page.locator('[data-member-dashboard]').innerText(),
+      /\bwave\s+[234]\b/iu,
+    );
+    assert.equal(await page.locator('.member-wave__bars').count(), 0);
     const ladder = verificationReferralFigures(memberStatus).ladder;
     assert.equal(
       await page.locator('[data-referral-progress]').getAttribute('value'),
