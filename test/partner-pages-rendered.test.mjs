@@ -1200,6 +1200,18 @@ test('every partner page renders on the redesign grid at rest at 390, 768, 1024 
               `${label} tile stays inside its panel`,
             );
           }
+          if (entry.slot === '.flyer') {
+            await page.emulateMedia({ media: 'print' });
+            assert.equal(
+              await page
+                .locator('.task-picture')
+                .evaluate(
+                  (picture) => globalThis.getComputedStyle(picture).display,
+                ),
+              'none',
+              `${label} task picture is hidden in print`,
+            );
+          }
         } finally {
           await context.close();
         }
