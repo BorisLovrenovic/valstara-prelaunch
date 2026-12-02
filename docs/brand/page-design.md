@@ -264,7 +264,7 @@ For interactive states, a manifest entry may add ordered `actions`: `click`, `fo
 
 A programmatic caller may also give an entry an expected `status` (the 404 and 500 pages), `javaScriptEnabled: false`, `widths` (a subset of the design widths, for a state that exists only there, such as the mobile sticky bar), `fullPage: false` (a viewport capture, for a state drawn over the viewport), and the hooks `prepare`, `setup(context)` and `run(page)`. Routes open through `openRoute`, so `/500` is the prerendered 500 page. A capture that fails is thrown again, naming its state, width, theme, full-page flag and page scroll height, with Chromium's error as its `cause`; it is never retried or skipped (E11.6-11a). `writeContactSheetIndex` writes one index over captures taken in parts.
 
-Run the full sheet with `node --import tsx scripts/design/full-contact-sheet.mjs`. It builds the app, seeds its own fixture database and starts the app and the pinned Playwright container. The E11.9-18 sheet writes the page states, email previews and `summary.json` into `.design-contact-sheets/e11-9-18/`. `--record` writes motion-review recordings into `.design-contact-sheets/e11-5-12-recordings/`. `--only <pattern>` captures the matching labels. `test/e11-5-12-contact-sheet-manifest.test.mjs` checks that the manifest covers the file-derived inventory, the committed price routes and the published Trust Ledger fixture.
+Run the full sheet with `node --import tsx scripts/design/full-contact-sheet.mjs`. It builds the app, seeds its own fixture database and starts the app and the pinned Playwright container. Before each page or email screenshot, the capture script eagerly loads and decodes every image in the settled view, including lazy images below the fold. A failed decode or a load timeout fails the capture. The E11.9-18 sheet writes the page states, email previews and `summary.json` into `.design-contact-sheets/e11-9-18/`. `--record` writes motion-review recordings into `.design-contact-sheets/e11-5-12-recordings/`. `--only <pattern>` captures the matching labels. `test/e11-5-12-contact-sheet-manifest.test.mjs` checks that the manifest covers the file-derived inventory, the committed price routes and the published Trust Ledger fixture.
 
 ## Provider showcase (E11.5-04)
 
@@ -699,9 +699,11 @@ target, width and disposition. Cite the fixing commit for a presentation
 defect, the measured or observed result for a checker misreading, or the
 specific repository rule for a conflict. Changes to approved copy,
 behaviour, composition or an existing assertion need a founder decision.
-Remove bearer links and tokens from public evidence. The founder reviews
-the report and complete contact sheet and records the visual decision on
-E11.9-18.
+Remove bearer links and tokens from public evidence. Under D-136, the
+E11.9-18 report records that founder sign-off is pending under P-001.
+The founder must review the report, contact sheet and extra views, then
+approve the design or list changes before the redesign can be called
+complete or go live.
 
 The component sheet exists to compare real variants and states side by side (E11.9-01 item 6). Build and serve it from the repository root.
 

@@ -1776,6 +1776,40 @@ function requestContext(local, database, seeded) {
   };
 }
 
+// A full-page screenshot can include images far below Chromium's lazy-load
+// threshold. Decode the images in the final state without scrolling it.
+export async function loadCaptureImages(page) {
+  let timeout;
+  try {
+    await Promise.race([
+      page.evaluate(async () => {
+        const images = [...globalThis.document.images];
+        for (const image of images) image.loading = 'eager';
+        await Promise.all(
+          images.map(async (image, index) => {
+            try {
+              await image.decode();
+            } catch {
+              throw new Error(
+                `Contact-sheet image ${index + 1} failed to load.`,
+              );
+            }
+          }),
+        );
+      }),
+      new Promise((_resolve, reject) => {
+        timeout = globalThis.setTimeout(() => {
+          reject(
+            new Error('Contact-sheet images did not load within 30 seconds.'),
+          );
+        }, 30_000);
+      }),
+    ]);
+  } finally {
+    globalThis.clearTimeout(timeout);
+  }
+}
+
 async function capturePages(manifest, run, endpoint, directory) {
   const captures = [];
   const failures = [];
@@ -1800,7 +1834,10 @@ async function capturePages(manifest, run, endpoint, directory) {
               prepared = await prepareEntry(entry, run);
             },
             setup: (context) => setUpContext(context, entry, origin, prepared),
-            run: entry.run,
+            run: async (page) => {
+              await entry.run?.(page);
+              await loadCaptureImages(page);
+            },
           },
         ],
       });
@@ -1867,7 +1904,13 @@ async function captureEmails(endpoint, directory, selected) {
           origin,
           output: directory,
           browserEndpoint: endpoint,
-          entries: [{ state: entry.label, route: entry.path }],
+          entries: [
+            {
+              state: entry.label,
+              route: entry.path,
+              run: loadCaptureImages,
+            },
+          ],
         });
         captures.push(
           ...result.map((capture) => ({ ...capture, kind: 'email' })),
