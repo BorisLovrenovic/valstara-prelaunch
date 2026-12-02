@@ -60,12 +60,31 @@ export const landingCopy = {
       'On a marketplace, the site steps back and you chase a stranger. Valstara is the seller, so a problem with your order is ours to put right.',
   },
   how: {
-    heading: 'How it works',
+    heading: 'Join in 3 steps.',
+    headingLine: 'Free, with a one-click unsubscribe in every email.',
     steps: [
-      'Join with your email',
-      'Confirm the link we send',
-      'Share your link, if you like',
+      'Join with your email address',
+      'Confirm the email link',
+      'Share your referral link',
     ],
+    joinLine: 'One field, nothing else. No card and no password.',
+    confirmLine: 'Your waitlist place counts once you confirm',
+    shareLine: (target: number) =>
+      target === 1
+        ? '1 confirmed referral qualifies you for wave 1.'
+        : `${target} confirmed referrals qualify you for wave 1.`,
+    inboxHeading: 'Watch your inbox',
+    inboxLine: 'We email you when early access opens.',
+    pause: 'Pause animation',
+    illustration: {
+      join: 'Join',
+      confirmSubject: 'Confirm your place',
+      confirmSender: 'Valstara waitlist',
+      confirm: 'Confirm',
+      progress: (count: number, target: number) =>
+        `${count} of ${target} confirmed referrals`,
+      earlyAccessSubject: 'Early access is open',
+    },
   },
   rewards: {
     heading: 'What you get',
