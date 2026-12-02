@@ -127,7 +127,7 @@ A session that crashes, hits a usage limit or returns no valid result block: che
 
 ## The founder prerequisites
 
-Items no agent can complete are listed in `docs/plan/development-plan.md#2-founder-prerequisites--not-agent-tickets`. **A ticket blocked on one of them reports `BLOCKED:` and stops.** If an agent invents a placeholder colour or placeholder rules text, that is a defect. ADR-029 waived the representative prerequisite and permits visibly marked draft text on `/terms` and `/privacy` only.
+Items no agent can complete are listed in `docs/plan/development-plan.md#2-founder-prerequisites--not-agent-tickets`. **A ticket blocked on one of them reports `BLOCKED:` and stops.** If an agent invents a placeholder colour or placeholder rules text, that is a defect. The one exception is a registered stand-in (`AGENTS.md`, "Stop and ask"). ADR-029 waived the representative prerequisite and permits visibly marked draft text on `/terms` and `/privacy` only.
 
 ## What the agent must never do
 

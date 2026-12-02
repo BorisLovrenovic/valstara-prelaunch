@@ -98,7 +98,7 @@ Read the diff completely. Where it lacks context, read the full file.
 
 **E. Correctness.** Bugs, unhandled edge cases named in the ticket or its Docs line, race conditions. Failure paths match the `docs/architecture/fallbacks.md` row the ticket points at, where it points at one.
 
-**F. Docs.** Behaviour, contract or env changes reflected in the matching `docs/**` file **in this same change**; new env vars in `infra/ENV.md`; no placeholder where a founder input belongs.
+**F. Docs.** Behaviour, contract or env changes reflected in the matching `docs/**` file **in this same change**; new env vars in `infra/ENV.md`; no placeholder where a founder input belongs, except a registered stand-in recorded on the ticket (`AGENTS.md`, "Stop and ask"). Check that it follows its instruction, and that nothing of it shows to a visitor.
 
 ## Step 4 — Output exactly this
 
