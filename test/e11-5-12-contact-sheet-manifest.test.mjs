@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 
 import { campaignFlagRegistry } from '../src/server/flags/registry.ts';
 import { designWidths } from '../scripts/design/layout-checks.mjs';
@@ -37,6 +38,25 @@ const manifest = buildManifest({
 });
 const labelsOf = (kind) =>
   manifest.filter((entry) => entry.kind === kind).map((entry) => entry.label);
+
+test('clipboard failure captures deny a write even where the browser permits it', async () => {
+  for (const label of [
+    'verify-success-copy-failed-survey-skipped',
+    'me-copy-failed',
+  ]) {
+    const entry = manifest.find((candidate) => candidate.label === label);
+    assert.ok(entry, label);
+    const navigator = { clipboard: { writeText: async () => undefined } };
+    for (const script of entry.init ?? [])
+      runInNewContext(`(${script.toString()})()`, {
+        navigator,
+        DOMException: globalThis.DOMException,
+      });
+    await assert.rejects(() => navigator.clipboard.writeText('fixture link'), {
+      name: 'NotAllowedError',
+    });
+  }
+});
 
 test('the manifest covers the file-derived and data-driven route inventory', () => {
   assert.deepEqual(coverageGaps(manifest, routes), {

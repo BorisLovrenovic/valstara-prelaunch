@@ -211,6 +211,21 @@ function acceptingClipboard() {
   });
 }
 
+function rejectingClipboard() {
+  // The capture can run in a secure context, where a click can write to the
+  // real clipboard. Exercise the application's rejected-write path directly.
+  Object.defineProperty(globalThis.navigator, 'clipboard', {
+    value: {
+      writeText: async () => {
+        throw new globalThis.DOMException(
+          'Clipboard write denied',
+          'NotAllowedError',
+        );
+      },
+    },
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Route answers (the suites' in-browser answers).
 
@@ -636,6 +651,7 @@ function verifyEntries() {
       },
     }),
     success('verify-success-copy-failed-survey-skipped', {
+      init: [rejectingClipboard],
       answers: { '/api/survey': surveyAnswer.skipped },
       run: async (page) => {
         await page.locator('[data-copy-referral]').click();
@@ -776,6 +792,7 @@ function memberEntries() {
       },
     }),
     me('me-copy-failed', 'main', {
+      init: [rejectingClipboard],
       run: async (page) => {
         await waitFor('[data-member-dashboard]')(page);
         await page.locator('[data-copy-referral]').click();
