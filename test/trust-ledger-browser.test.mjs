@@ -23,6 +23,7 @@ import {
 } from './helpers/container-owner.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded } from './helpers/motion.mjs';
+import { scrollRevealCount } from './helpers/redesigned-routes.mjs';
 import { trustLedgerFixtureSite } from './helpers/trust-ledger-fixture-site.mjs';
 
 // E11.8-01: the third-party and storage gates and the accessibility and
@@ -402,4 +403,107 @@ test('layout: the final-design checks pass on the Ledger and its linking pages, 
   } finally {
     await context.close();
   }
+});
+
+// E11.9-14: /trust-ledger takes the redesign's document layout, as the
+// trust, legal and rules pages do (test/document-pages-final-design-rendered
+// .test.mjs). The repository's own build commits no entry, so the layout is
+// read here, on the fixture entries: the 1280px container with 24px gutters,
+// the content's H1 as the left-aligned Display 2 heading, the reading column
+// in columns 1-6 from 64rem and the side card on the split line at column 7,
+// and no scroll reveal or scroll moment.
+test('layout: /trust-ledger renders to the redesign at 390, 768, 1024 and 1440, in both themes, with no scroll reveal', async () => {
+  const issues = [];
+  for (const colorScheme of designThemes)
+    for (const width of [390, 768, 1024, 1440]) {
+      const context = await browser.newContext({
+        ...atRestContext,
+        colorScheme,
+        viewport: { width, height: 900 },
+      });
+      try {
+        const page = await context.newPage();
+        const response = await page.goto(`${origin}/trust-ledger`, {
+          waitUntil: 'load',
+        });
+        assert.equal(response?.status(), 200, '/trust-ledger answers');
+        const m = await page.evaluate(() => {
+          const { document, getComputedStyle } = globalThis;
+          const box = (element) => {
+            const { top, left, right, width } = element.getBoundingClientRect();
+            return { top, left, right, width };
+          };
+          const main = document.querySelector('.document__main');
+          const article = main.querySelector('article.document__prose');
+          const title = article.querySelector(':scope > h1');
+          const aside = document.querySelector('.document__aside');
+          const probe = document.createElement('div');
+          probe.style.fontSize = 'var(--text-display-2)';
+          probe.style.lineHeight = 'var(--leading-display-2)';
+          probe.style.letterSpacing = 'var(--tracking-display)';
+          probe.style.fontWeight = 'var(--weight-semibold)';
+          document.body.append(probe);
+          const font = (style) =>
+            `${style.fontSize}/${style.lineHeight} ${style.fontWeight} ${style.letterSpacing}`;
+          const result = {
+            design: document
+              .querySelector('[data-document-design]')
+              ?.getAttribute('data-document-design'),
+            container: box(main.closest('[data-design-container]')),
+            main: box(main),
+            title: box(title),
+            titleFont: font(getComputedStyle(title)),
+            display2: font(getComputedStyle(probe)),
+            body: box(article.children[1]),
+            bodyRight: Math.max(
+              ...[...article.children]
+                .slice(1)
+                .map((child) => child.getBoundingClientRect().right),
+            ),
+            columns:
+              getComputedStyle(main).gridTemplateColumns.split(' ').length,
+            aside: aside ? box(aside) : null,
+            moments: document.querySelectorAll('[data-moment]').length,
+            cards: document.querySelectorAll('[data-document-guarantee]')
+              .length,
+          };
+          probe.remove();
+          return result;
+        });
+        const label = `/trust-ledger ${width}px ${colorScheme}`;
+        const near = (actual, expected, what) => {
+          if (Math.abs(actual - expected) > 1)
+            issues.push(`${label} ${what}: ${actual} ≠ ${expected}`);
+        };
+        const equal = (actual, expected, what) => {
+          if (actual !== expected)
+            issues.push(`${label} ${what}: ${actual} ≠ ${expected}`);
+        };
+        const content = Math.min(1280, width - 48);
+        const edge = (width - content) / 2;
+        const split = edge + 6 * ((content - 11 * 24) / 12 + 24);
+        equal(m.design, 'redesign', 'document design');
+        near(m.container.left, edge, 'container left edge');
+        near(m.container.right, width - edge, 'container right edge');
+        near(m.main.left, edge, 'document on the left line');
+        near(m.title.left, edge, 'title on the left line');
+        near(m.body.left, edge, 'body on the left line');
+        equal(m.titleFont, m.display2, 'title in Display 2');
+        if (m.bodyRight > (width >= 1024 ? split - 24 : width - edge) + 1)
+          issues.push(`${label} reading column right edge ${m.bodyRight}`);
+        if (m.aside === null) issues.push(`${label} no side card`);
+        else if (width >= 1024) {
+          equal(m.columns, 12, 'twelve columns');
+          near(m.aside.left, split, 'side card on the split line');
+          near(m.aside.right, width - edge, 'side card on the right line');
+          near(m.aside.top, m.body.top, 'side card level with the body');
+        } else near(m.aside.width, m.main.width, 'side card width');
+        equal(m.moments, 0, 'scroll moments');
+        equal(m.cards, 0, 'promise cards off /guarantee');
+        equal(await scrollRevealCount(page), 0, 'scroll reveals');
+      } finally {
+        await context.close();
+      }
+    }
+  assert.deepEqual(issues, []);
 });

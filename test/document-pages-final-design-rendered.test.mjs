@@ -6,6 +6,14 @@
 // test/document-pages-rendered.test.mjs. Geometry is read at rest (a
 // reduced-motion context, design rule 12) with a 1px tolerance (rule 7), in
 // both themes, at each width the canvas draws.
+//
+// E11.9-14 (named rewrite: geometry and style assertions only): the layout
+// reads the redesign (E11.9 design rules 2 to 4): the 1280px container with
+// 24px gutters on the shell's edges, the content's H1 as a left-aligned
+// Display 2 heading, and from 64rem the 12-column grid with the reading
+// column in columns 1-6 and the side card on the split line at column 7,
+// sticky 24px below the fixed header. The motion, table and anchor tests
+// keep their assertions.
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -14,6 +22,8 @@ import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
 import { chromium } from 'playwright';
+
+import { landingCopy } from '../src/copy/landing.ts';
 
 import { designThemes } from '../scripts/design/layout-checks.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
@@ -35,10 +45,9 @@ const trustRoutes = ['/legit', '/guarantee', '/about'];
 const legalRoutes = ['/privacy', '/terms', '/privacy/storage'];
 const rulesRoutes = ['/giveaway/rules', archivedRoute];
 const routes = [...trustRoutes, ...legalRoutes, ...rulesRoutes];
-// The widths each page is drawn at: the trust pages at 390, 768 and 1440;
-// the legal and rules pages at 390 and 1440.
-const drawnWidths = (route) =>
-  trustRoutes.includes(route) ? [390, 768, 1440] : [390, 1440];
+// The redesign's measured widths (E11.9-14), as /verify's (E11.9-12): every
+// page at 390, 768, 1024 and 1440.
+const drawnWidths = () => [390, 768, 1024, 1440];
 
 let app;
 let browserServer;
@@ -215,6 +224,13 @@ function measureDocument(page) {
         color: rule.backgroundColor,
       },
       titleFont: font(getComputedStyle(title)),
+      titleTracking: getComputedStyle(title).letterSpacing,
+      container: box(main.closest('[data-design-container]')),
+      bodyRight: Math.max(
+        ...[...article.children]
+          .slice(1)
+          .map((child) => child.getBoundingClientRect().right),
+      ),
       titleColor: getComputedStyle(title).color,
       summaryFont: font(getComputedStyle(summary)),
       summaryColor: getComputedStyle(summary).color,
@@ -260,13 +276,65 @@ function measureDocument(page) {
             link: box(bar.querySelector('a')),
           }
         : null,
+      // /guarantee's band (D-130 Q1 A): E11.9-08's three promise cards
+      // after the summary, inside the midnight paint, as one picture.
+      bandHeight: Number.parseFloat(band.height),
+      bandRows: `${band.gridRowStart} / ${band.gridRowEnd}`,
+      guarantee: (() => {
+        const group = document.querySelector('[data-document-guarantee]');
+        if (!group) return null;
+        const text = (element) => element?.textContent.trim() ?? null;
+        return {
+          ...box(group),
+          ariaHidden: group.getAttribute('aria-hidden'),
+          focusable: group.querySelectorAll(
+            'a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable]',
+          ).length,
+          headings: group.querySelectorAll(
+            'h1, h2, h3, h4, h5, h6, [role="heading"]',
+          ).length,
+          prefixes: group.querySelectorAll('.landing-promise__prefix').length,
+          moving: group
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation.playState === 'running').length,
+          cards: [...group.children].map((card) => ({
+            ...box(card),
+            numeral: text(card.querySelector('.landing-promise__numeral')),
+            title: text(card.querySelector('.landing-promise__title')),
+            line: text(card.querySelector('.landing-promise__line')),
+            panel: [...card.querySelectorAll('.guarantee__panel li')].map(text),
+            numeralColor: getComputedStyle(
+              card.querySelector('.landing-promise__numeral'),
+            ).color,
+            titleColor: getComputedStyle(
+              card.querySelector('.landing-promise__title'),
+            ).color,
+            lineColor: getComputedStyle(
+              card.querySelector('.landing-promise__line'),
+            ).color,
+          })),
+        };
+      })(),
+      moments: document.querySelectorAll('[data-moment]').length,
       // IMG-01 is not built (final-design rule 3): no image, slot or box.
       media: document.querySelectorAll(
         '.document img, .document picture, .document [class*="media"]',
       ).length,
+      display2: (() => {
+        probe.style.fontSize = 'var(--text-display-2)';
+        probe.style.lineHeight = 'var(--leading-display-2)';
+        probe.style.letterSpacing = 'var(--tracking-display)';
+        probe.style.fontWeight = 'var(--weight-semibold)';
+        const style = getComputedStyle(probe);
+        return {
+          font: font(style),
+          tracking: style.letterSpacing,
+        };
+      })(),
       tokens: {
         surface: resolve('backgroundColor', 'var(--surface)'),
         midnight: resolve('backgroundColor', 'var(--midnight)'),
+        coralText: resolve('color', 'var(--coral)'),
         coral: resolve('backgroundColor', 'var(--coral)'),
         coralLift: resolve('backgroundColor', 'var(--coral-lift)'),
         coralTint: resolve('backgroundColor', 'var(--coral-tint)'),
@@ -294,6 +362,22 @@ function documentIssues(route, width, m) {
   const midnight = route === '/guarantee';
   const small = width < 768;
 
+  // The redesign's container: at most 1280px wide, 24px from each viewport
+  // edge at least, centred, so 80px edges at 1440 and 24px at 390.
+  const content = Math.min(1280, width - 48);
+  const edge = (width - content) / 2;
+  gap(m.container.left, edge, 'container left edge');
+  gap(m.container.right, width - edge, 'container right edge');
+  gap(m.main.left, edge, 'document on the left line');
+  gap(m.main.width, content, 'document width');
+  gap(m.eyebrow.left, edge, 'eyebrow on the left line');
+  gap(m.title.left, edge, 'title on the left line');
+  gap(m.body.left, edge, 'body on the left line');
+  // From 64rem, twelve columns 24px apart; the reading column is columns
+  // 1-6 and the split line is the start of column 7.
+  const column = (content - 11 * 24) / 12;
+  const split = edge + 6 * (column + 24);
+
   // The band: 40px over the eyebrow (64 from 48rem), 12px between eyebrow,
   // title and summary, and the body 80px below the summary (40 + 40), 96
   // from 48rem (48 + 48) and 112 from 64rem (48 + 64).
@@ -301,13 +385,81 @@ function documentIssues(route, width, m) {
   gap(m.eyebrowText - above, small ? 40 : 64, 'band top padding');
   gap(m.title.top - m.eyebrow.bottom, 12, 'eyebrow to title');
   gap(m.summary.top - m.title.bottom, 12, 'title to summary');
-  gap(
-    m.body.top - m.summaryText,
-    small ? 80 : width < 1024 ? 96 : 112,
-    'summary to body',
-  );
+  // On /guarantee the band carries on into the promise cards (D-130 Q1 A):
+  // the cards start 40px below the summary (48 from 48rem), the band ends
+  // the same distance below them, and the body keeps its distance from the
+  // band's foot.
+  const bandFoot = small ? 40 : 48;
+  const bodyGap = small ? 80 : width < 1024 ? 96 : 112;
+  if (midnight) {
+    const g = m.guarantee;
+    check(g !== null, 'promise cards present');
+    if (g) {
+      // The group's own box holds the band's foot as padding, so the cards'
+      // extent is read from the cards.
+      const cardsBottom = Math.max(...g.cards.map((card) => card.bottom));
+      gap(g.top - m.summaryText, bandFoot, 'summary to cards');
+      gap(m.body.top - cardsBottom, bodyGap, 'cards to body');
+      equal(m.bandRows, '1 / 5', 'band rows');
+      gap(m.main.top + m.bandHeight - cardsBottom, bandFoot, 'band foot');
+      check(
+        g.top >= m.summary.bottom - tolerance &&
+          cardsBottom <= m.main.top + m.bandHeight + tolerance,
+        'cards inside the band, below the summary',
+      );
+      check(cardsBottom < m.body.top, 'cards above the first prose block');
+      gap(g.left, edge, 'cards on the left line');
+      gap(g.right, width - edge, 'cards on the right line');
+      equal(g.cards.length, 3, 'three promise cards');
+      const row = width >= 1024;
+      g.cards.forEach((card, index) => {
+        const promise = landingCopy.trust.promises[index];
+        equal(card.numeral, promise.numeral, `card ${index + 1} numeral`);
+        equal(card.title, promise.title, `card ${index + 1} title`);
+        equal(card.line, promise.line, `card ${index + 1} line`);
+        equal(
+          JSON.stringify(card.panel),
+          JSON.stringify(landingCopy.trust.interfaces[index]),
+          `card ${index + 1} interface`,
+        );
+        equal(card.numeralColor, t.coralText, `card ${index + 1} numeral ink`);
+        equal(card.titleColor, t.onMidnight, `card ${index + 1} title ink`);
+        equal(card.lineColor, t.onMidnight600, `card ${index + 1} line ink`);
+        if (row) {
+          gap(card.top, g.top, `card ${index + 1} on the row`);
+          gap(card.width, (content - 48) / 3, `card ${index + 1} width`);
+          if (index > 0)
+            gap(
+              card.left - g.cards[index - 1].right,
+              24,
+              `card ${index + 1} gutter`,
+            );
+        } else {
+          gap(card.left, edge, `card ${index + 1} left line`);
+          gap(card.width, content, `card ${index + 1} width`);
+          if (index > 0)
+            gap(
+              card.top - g.cards[index - 1].bottom,
+              24,
+              `card ${index + 1} stacked`,
+            );
+        }
+      });
+      equal(g.ariaHidden, 'true', 'cards aria-hidden');
+      equal(g.focusable, 0, 'focusable elements in the cards');
+      equal(g.headings, 0, 'headings in the cards');
+      equal(g.prefixes, 0, 'numeral prefixes in the cards');
+      equal(g.moving, 0, 'moving card animations');
+    }
+  } else {
+    gap(m.body.top - m.summaryText, bodyGap, 'summary to body');
+    equal(m.guarantee, null, 'promise cards only on /guarantee');
+  }
+  equal(m.moments, 0, 'scroll moments');
   equal(m.eyebrowFont, '14px/20px 600', 'eyebrow type');
-  equal(m.titleFont, '32px/40px 700', 'title type');
+  // The left-aligned display heading: Display 2, semibold, display tracking.
+  equal(m.titleFont, m.display2.font, 'title type');
+  equal(m.titleTracking, m.display2.tracking, 'title tracking');
   equal(m.summaryFont, '16px/24px 400', 'summary type');
   equal(m.rule.width, '16px', 'eyebrow rule width');
   equal(m.rule.height, '2px', 'eyebrow rule height');
@@ -335,19 +487,31 @@ function documentIssues(route, width, m) {
     equal(m.h2.border, midnight ? '2px' : '0px', 'H2 rule');
   }
 
+  // The reading column: from 64rem it ends before the split line; below it,
+  // it never passes the container's right line.
+  check(
+    m.bodyRight <= (width >= 1024 ? split - 24 : width - edge) + tolerance,
+    `reading column right edge ${m.bodyRight}`,
+  );
+  if (width >= 1024) {
+    equal(m.columns.split(' ').length, 12, 'twelve columns');
+    equal(m.columnGap, '24px', 'column gap');
+  }
+
   // The side card: below the prose under 64rem, at the column's width; from
-  // 64rem, a sticky column of at least 320px, 80px beside the prose and
-  // level with its first line.
+  // 64rem, columns 7-12 from the split line to the right line, level with
+  // the body's first line and sticky 24px below the fixed header.
   if (m.aside) {
     if (width >= 1024) {
-      const [prose, side] = m.columns.split(' ').map(Number.parseFloat);
-      equal(m.columnGap, '80px', 'column gap');
-      check(side >= 320 - tolerance, `side column ${side}`);
-      gap(m.aside.left - m.main.left, prose + 80, 'side card offset');
-      gap(m.aside.width, side, 'side card width');
+      gap(m.aside.left, split, 'side card on the split line');
+      gap(m.aside.right, width - edge, 'side card on the right line');
       gap(m.aside.top, m.body.top, 'side card level with the body');
       equal(m.asidePosition, 'sticky', 'side card position');
-      equal(m.asideTop, '24px', 'side card sticky top');
+      equal(
+        m.asideTop,
+        `${m.header.height + 24}px`,
+        'side card sticky below the header',
+      );
     } else {
       gap(m.aside.width, m.main.width, 'side card width');
       gap(m.aside.top - m.articleEnd, 40, 'side card below the prose');
@@ -379,7 +543,7 @@ function documentIssues(route, width, m) {
   }
 
   // The trust pages' join bar: below 48rem only, docked at the viewport's
-  // foot across its width, padded 12px and the 16px gutter, the link a full
+  // foot across its width, padded 12px and the 24px gutter, the link a full
   // width 48px control.
   if (m.bar) {
     equal(m.bar.visible, small, 'join bar shown');
@@ -387,15 +551,15 @@ function documentIssues(route, width, m) {
       gap(m.bar.bottom, m.viewport.height, 'join bar docked');
       gap(m.bar.left, 0, 'join bar left');
       gap(m.bar.right, m.viewport.width, 'join bar right');
-      equal(m.bar.padding, '12px 16px', 'join bar padding');
-      gap(m.bar.link.width, m.viewport.width - 32, 'join link width');
+      equal(m.bar.padding, '12px 24px', 'join bar padding');
+      gap(m.bar.link.width, m.viewport.width - 48, 'join link width');
       gap(m.bar.link.height, 48, 'join link height');
     }
   }
   return issues;
 }
 
-test('every page renders as drawn at each canvas width, in both themes, at rest', async () => {
+test('every page renders to the redesign at 390, 768, 1024 and 1440, in both themes, at rest', async () => {
   const issues = [];
   for (const route of routes) {
     for (const width of drawnWidths(route)) {
@@ -413,6 +577,47 @@ test('every page renders as drawn at each canvas width, in both themes, at rest'
           await context.close();
         }
       }
+    }
+  }
+  assert.deepEqual(issues, []);
+});
+
+test('/guarantee: the promise cards are at rest from first paint, with motion allowed, at every width', async () => {
+  const issues = [];
+  for (const width of drawnWidths('/guarantee')) {
+    const { context, page } = await openPage('/guarantee', {
+      width,
+      motion: true,
+    });
+    try {
+      const reading = await page.evaluate(() => {
+        const { document, getComputedStyle } = globalThis;
+        const group = document.querySelector('[data-document-guarantee]');
+        const parts = [group, ...group.querySelectorAll('*')];
+        return {
+          animations: group.getAnimations({ subtree: true }).length,
+          names: parts
+            .map((part) => getComputedStyle(part).animationName)
+            .filter((name) => name !== 'none'),
+          transitions: parts
+            .map((part) => getComputedStyle(part).transitionProperty)
+            .filter((property) => !['all', 'none'].includes(property)),
+          moved: parts.filter((part) => {
+            const style = getComputedStyle(part);
+            return style.transform !== 'none' || style.opacity !== '1';
+          }).length,
+          enter: group.querySelectorAll('[data-enter], [data-reveal]').length,
+        };
+      });
+      const label = `/guarantee ${width}px`;
+      if (reading.animations > 0)
+        issues.push(`${label} ${reading.animations} card animations`);
+      if (reading.names.length > 0)
+        issues.push(`${label} animation names ${reading.names.join(', ')}`);
+      if (reading.moved > 0) issues.push(`${label} ${reading.moved} moved`);
+      if (reading.enter > 0) issues.push(`${label} entrance or reveal`);
+    } finally {
+      await context.close();
     }
   }
   assert.deepEqual(issues, []);
