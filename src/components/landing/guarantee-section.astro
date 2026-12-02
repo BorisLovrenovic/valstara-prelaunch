@@ -1,0 +1,384 @@
+---
+import Container from '../container.astro';
+import Icon from '../icon.astro';
+import TextLink from '../text-link.astro';
+import GuaranteeSweep from './guarantee-sweep.astro';
+import { landingCopy } from '../../copy/landing.ts';
+
+const { heading, intro, promises, interfaces, prefix, link } =
+  landingCopy.trust;
+const protectionIcons = [
+  'M6 10V7a6 6 0 0 1 12 0v3M5 10h14v11H5z',
+  'M3 5h18v14H3zM3 10h18',
+  'M12 3l7 3v5.5c0 4.5-3 7.8-7 9.5-4.1-1.7-7-4.9-7-9.5V6z',
+];
+---
+
+<section
+  id="guarantee"
+  data-moment="line-carries-colour"
+  aria-labelledby="guarantee-title"
+>
+  <Container class="wrap guarantee__layout">
+    <div class="guarantee__heading guarantee__track">
+      <h2 class="guarantee__block" id="guarantee-title">
+        <span class="guarantee__name">{heading}</span>{' '}
+        <span class="guarantee__intro">{intro}</span>
+      </h2>
+      <GuaranteeSweep />
+    </div>
+    <div class="guarantee__cards guarantee__track">
+      <ol class="landing-guarantee" role="list">
+        {
+          promises.map((promise, index) => (
+            <li
+              class="guarantee__card-track guarantee__track"
+              style={`--card-stage: ${4 - index}`}
+            >
+              <div class="landing-promise guarantee__block">
+                <span class="landing-promise__numeral" aria-hidden="true">
+                  {promise.numeral}
+                </span>
+                <h3 class="landing-promise__title">
+                  <span class="landing-promise__prefix">
+                    {prefix(promise.numeral)}
+                  </span>
+                  {promise.title}
+                </h3>
+                <p class="landing-promise__line">{promise.line}</p>
+                <div class="guarantee__panel" data-ui>
+                  {index === 2 ? (
+                    <ol class="guarantee__flow" role="list">
+                      {interfaces[index].map((label, step) => (
+                        <li>
+                          {step > 0 && <Icon name="arrow-right" size="sm" />}
+                          <span>{label}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <ul class="guarantee__statuses" role="list">
+                      {interfaces[index].map((label, step) => (
+                        <li>
+                          {index === 0 ? (
+                            <Icon name="check" size="sm" />
+                          ) : (
+                            <svg
+                              viewBox="0 0 24 24"
+                              class="guarantee__protection-icon"
+                              aria-hidden="true"
+                              focusable="false"
+                            >
+                              <path
+                                d={protectionIcons[step]}
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.75"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                              />
+                            </svg>
+                          )}
+                          {label}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+              <div class="guarantee__stack-sweep">
+                <GuaranteeSweep />
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="guarantee__row-sweep"><GuaranteeSweep /></div>
+    </div>
+    <div class="guarantee__action guarantee__track">
+      <div class="guarantee__block">
+        <TextLink
+          href="/guarantee"
+          variant="on-midnight"
+          class="landing-guarantee__link"
+          arrow
+        >
+          {link}
+        </TextLink>
+      </div>
+      <GuaranteeSweep />
+    </div>
+  </Container>
+</section>
+
+<style>
+  #guarantee {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+    --sweep-gutter: var(--space-2);
+
+    display: grid;
+    overflow: clip;
+    container-type: inline-size;
+    min-block-size: var(--section-min);
+    color: var(--on-midnight);
+    background: var(--midnight);
+  }
+
+  .guarantee__layout {
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+  }
+
+  .guarantee__track {
+    --sweep-inset-start: var(--space-0);
+    --sweep-inset-end: var(--space-0);
+    --sweep-radius-start: var(--space-0);
+    --sweep-radius-end: var(--space-0);
+
+    position: relative;
+  }
+
+  .guarantee__heading {
+    --sweep-inset-start: var(--sweep-gutter);
+    --sweep-radius-start: var(--radius-card);
+
+    padding-block: var(--section-gap) var(--space-4);
+  }
+
+  .guarantee__heading h2 {
+    max-inline-size: calc(var(--space-10) * 10);
+    margin: var(--space-0);
+    padding-block-end: var(--space-0-5);
+    font-size: var(--text-display-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+
+  .guarantee__intro,
+  .landing-promise__line {
+    color: var(--on-midnight-600);
+  }
+
+  .landing-guarantee,
+  .guarantee__statuses,
+  .guarantee__flow {
+    display: grid;
+    margin: var(--space-0);
+    padding: var(--space-0);
+    list-style: none;
+  }
+
+  .guarantee__card-track {
+    min-inline-size: 0;
+    padding-block-end: var(--space-3);
+  }
+
+  .landing-promise {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+  }
+
+  .landing-promise__numeral {
+    color: var(--coral);
+    font-size: var(--step-5);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-5);
+  }
+
+  #guarantee .landing-promise__title {
+    position: relative;
+    margin: var(--space-1) var(--space-0) var(--space-0);
+    font-size: var(--step-3);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-3);
+    letter-spacing: var(--tracking-tight);
+    text-wrap: balance;
+  }
+
+  .landing-promise__prefix {
+    position: absolute;
+    inset: var(--space-0);
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  #guarantee .landing-promise__line {
+    margin: var(--space-1) var(--space-0) var(--space-2);
+    font-size: var(--step-2);
+    line-height: var(--leading-2);
+    text-wrap: pretty;
+  }
+
+  .guarantee__panel {
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    min-block-size: calc(var(--space-10) * 3 - var(--space-1));
+    margin-block-start: auto;
+    padding: var(--space-2);
+    background: var(--midnight-deep);
+    border-radius: var(--radius-card);
+    box-shadow: var(--inset-on-midnight-line);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+  }
+
+  .guarantee__statuses {
+    gap: var(--space-1);
+  }
+
+  .guarantee__statuses li,
+  .guarantee__flow li span {
+    background: var(--midnight);
+    border-radius: var(--radius-control);
+  }
+
+  .guarantee__statuses li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-1-5);
+  }
+
+  .guarantee__panel :global(svg) {
+    flex: none;
+    inline-size: var(--icon-sm);
+    block-size: var(--icon-sm);
+    color: var(--coral);
+  }
+
+  .guarantee__flow,
+  .guarantee__flow li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-0-5);
+  }
+
+  .guarantee__flow {
+    flex-wrap: wrap;
+  }
+
+  .guarantee__flow li span {
+    padding: var(--space-1-5) var(--space-0-5);
+  }
+
+  .guarantee__action {
+    --sweep-inset-end: var(--sweep-gutter);
+    --sweep-radius-end: var(--radius-card);
+
+    padding-block: var(--space-1) var(--section-gap);
+  }
+
+  .guarantee__action :global(.landing-guarantee__link) {
+    min-block-size: var(--tap-min);
+    font-size: var(--step-2);
+    line-height: var(--leading-2);
+  }
+
+  @media (width < 22.5rem) {
+    .guarantee__flow {
+      font-size: var(--step-0);
+      line-height: var(--leading-0);
+    }
+  }
+
+  .guarantee__row-sweep {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .guarantee__heading {
+      padding-block-start: var(--section-gap-wide);
+    }
+
+    .landing-guarantee {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--space-3);
+    }
+
+    .guarantee__panel {
+      min-block-size: clamp(
+        calc(var(--space-10) * 3),
+        35svh,
+        calc(var(--space-10) * 4 + var(--space-3))
+      );
+    }
+
+    .guarantee__stack-sweep {
+      display: none;
+    }
+
+    .guarantee__row-sweep {
+      display: block;
+    }
+  }
+
+  @supports (animation-timeline: view()) and
+    (view-timeline-name: --guarantee-view) and
+    (animation-range: cover 0px cover 100px) and (width: 1cqi) {
+    @media (prefers-reduced-motion: no-preference) {
+      #guarantee {
+        --stages: 5;
+        view-timeline-name: --guarantee-view;
+        view-timeline-inset: 0;
+      }
+
+      /* A continuous cover uses the actual height of each track. This lets
+         each block switch on at the exact boundary, even when copy reflows.
+         The link is first to clear, then the cards, then the heading. */
+      .guarantee__track {
+        --sweep-start: calc(
+          var(--guarantee-travel-range) * (var(--stage) - 1) / var(--stages)
+        );
+        --sweep-end: calc(
+          var(--guarantee-travel-range) * var(--stage) / var(--stages)
+        );
+      }
+
+      .guarantee__heading {
+        --stage: var(--stages);
+      }
+      .guarantee__action {
+        --stage: 1;
+      }
+      .guarantee__card-track {
+        --stage: var(--card-stage);
+      }
+
+      #guarantee:not(:focus-within) .guarantee__block {
+        animation-name: guarantee-show-block;
+        animation-duration: auto;
+        animation-timing-function: var(--guarantee-reveal-ease);
+        animation-fill-mode: both;
+        animation-timeline: --guarantee-view;
+        animation-range: cover var(--sweep-start) cover var(--sweep-end);
+      }
+
+      @media (min-width: 64rem) {
+        #guarantee {
+          --stages: 3;
+        }
+        .guarantee__cards,
+        .guarantee__card-track {
+          --stage: 2;
+        }
+      }
+    }
+  }
+
+  @keyframes guarantee-show-block {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+</style>

@@ -1,15 +1,6 @@
-// E11.5-11p: measures the final-design canvas's four closing landing
-// sections — the guarantee band (#guarantee), "Get to know Valstara", the FAQ
-// (#faq) and the final call to action — so the rendered-page suite can
-// compare the built page with the canvas box by box.
-//
-// E11.9-11 named rewrite (founder-authorised 2026-12-01): the trust row is
-// retired and #faq is this epic's split-line section, so neither is measured
-// from the canvas any more; the suite checks #faq against the container's
-// grid instead. The band and the canvas's call to action are measured as
-// before, with the canvas's own trust row and FAQ still above the call to
-// action, so the sections' offsets are unchanged.
-//
+// E11.5-11p measured the closing sections. E11.9-08 replaces the
+// Guarantee boxes with grid expectations from the redesign. The former
+// call-to-action boxes still come from the pinned final-design canvas.
 // The canvas runtime (support.js) is not in the snapshot, so this renders
 // Main.dc.html's own markup for the four sections — as committed, with its
 // {{uid}} and {{faqFocus}} values resolved the way its renderVals() resolves
@@ -48,7 +39,7 @@ const playwrightImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 export const canvasWidths = [1440, 1024, 768, 390, 320];
 
-// Main.dc.html's four closing sections, resolved as its renderVals()
+// Main.dc.html's closing sections, resolved as its renderVals()
 // resolves them by default (uid "m", no focus demonstration).
 async function canvasMarkup(dark) {
   const board = await readFile(`${project}/Main.dc.html`, 'utf8');
@@ -90,30 +81,14 @@ function measureCanvas() {
   const band = document.querySelector('#guarantee');
   const cta = document.querySelector('[aria-labelledby="cta-title-m"]');
   const origin = band.getBoundingClientRect();
-  const own = (section) => section.getBoundingClientRect();
-  const bandBox = own(band);
-  const ctaBox = own(cta);
+  const ctaBox = cta.getBoundingClientRect();
   const ctaCard = cta.querySelector('.cta');
   return {
     sections: {
-      band: relative(band, origin),
       cta: relative(cta, origin),
       footerGap:
         document.querySelector('.footer-slot footer').getBoundingClientRect()
           .top - ctaCard.getBoundingClientRect().bottom,
-    },
-    band: {
-      head: relative(band.querySelector('.band__head'), bandBox),
-      heading: relative(band.querySelector('h2'), bandBox),
-      intro: relative(band.querySelector('.band__head p'), bandBox),
-      list: relative(band.querySelector('.promises'), bandBox),
-      promises: all('.promise', band, bandBox),
-      numerals: all('.promise__numeral', band, bandBox),
-      titles: all('.promise__title', band, bandBox),
-      lines: all('.promise__text', band, bandBox),
-      link: relative(band.querySelector('.band__link'), bandBox),
-      linkIcon: relative(band.querySelector('.band__link .icon'), bandBox),
-      star: relative(band.querySelector('.band__star'), bandBox),
     },
     cta: {
       card: relative(ctaCard, ctaBox),
@@ -160,7 +135,17 @@ async function main() {
   server.stderr.on('data', (chunk) => (output += chunk));
   const result = {
     source:
-      'docs/design/final-ui/project/Main.dc.html (pin 1793367843-fe69): #guarantee and the final call to action (E11.9-11 retired the trust row and replaced #faq), on valstara.css, measured by test/fixtures/final-ui/measure-closing-geometry.mjs',
+      'docs/design/final-ui/project/Main.dc.html (pin 1793367843-fe69): the former final call to action, on valstara.css, measured by test/fixtures/final-ui/measure-closing-geometry.mjs',
+    guarantee: {
+      source:
+        'docs/design/redesign-2026-11/index.html#guarantee and E11.9 design rule 2, with D-127 section order and copy.',
+      maximumContentWidth: 1280,
+      minimumGutter: 24,
+      desktopStart: 1024,
+      desktopPadding: 80,
+      stackPadding: 64,
+      gap: 24,
+    },
     widths: {},
   };
   // The container is removed however the run ends, and the browser is only

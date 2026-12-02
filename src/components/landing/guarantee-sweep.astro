@@ -1,0 +1,79 @@
+<span class="guarantee-sweep__cover" aria-hidden="true"></span>
+<span class="guarantee-sweep__travel" aria-hidden="true">
+  <span class="guarantee-sweep__line"></span>
+</span>
+
+<style>
+  .guarantee-sweep__cover,
+  .guarantee-sweep__travel {
+    position: absolute;
+    inset-block: var(--sweep-inset-start) var(--sweep-inset-end);
+    inset-inline-start: calc((100% - 100cqi) / 2 + var(--sweep-gutter));
+    display: none;
+    inline-size: calc(100cqi - 2 * var(--sweep-gutter));
+    pointer-events: none;
+  }
+
+  .guarantee-sweep__cover {
+    background: var(--paper);
+    border-start-start-radius: var(--sweep-radius-start);
+    border-start-end-radius: var(--sweep-radius-start);
+    border-end-start-radius: var(--sweep-radius-end);
+    border-end-end-radius: var(--sweep-radius-end);
+    transform-origin: top;
+  }
+
+  .guarantee-sweep__travel {
+    opacity: 0;
+  }
+
+  .guarantee-sweep__line {
+    display: block;
+    block-size: var(--border-thin);
+    background: var(--coral);
+  }
+
+  @supports (animation-timeline: view()) and
+    (view-timeline-name: --guarantee-view) and
+    (animation-range: cover 0px cover 100px) and (width: 1cqi) {
+    @media (prefers-reduced-motion: no-preference) {
+      :global(#guarantee:not(:focus-within)) .guarantee-sweep__cover,
+      :global(#guarantee:not(:focus-within)) .guarantee-sweep__travel {
+        display: block;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-timeline: --guarantee-view;
+        animation-range: cover var(--sweep-start) cover var(--sweep-end);
+      }
+
+      .guarantee-sweep__cover {
+        animation-name: guarantee-uncover;
+        animation-fill-mode: both;
+      }
+
+      .guarantee-sweep__travel {
+        animation-name: guarantee-line;
+      }
+    }
+  }
+
+  @keyframes guarantee-uncover {
+    from {
+      transform: scaleY(1);
+    }
+    to {
+      transform: scaleY(0);
+    }
+  }
+
+  @keyframes guarantee-line {
+    from {
+      opacity: 1;
+      transform: translateY(calc(100% - var(--border-thin)));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+</style>

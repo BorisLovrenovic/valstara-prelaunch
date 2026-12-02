@@ -294,6 +294,9 @@ const motionTokens = {
   // E11.9-07: the seller letters finish during their section's entry.
   '--seller-stagger-range': '40svh',
   '--seller-travel-range': '30svh',
+  // E11.9-08: the Guarantee cover clears before its top reaches 20%.
+  '--guarantee-travel-range': '75svh',
+  '--guarantee-reveal-ease': 'step-end',
   // E11.5-11q (founder decision 2026-11-10): Copy link's confirmation hold.
   '--copy-confirm-hold': '2s',
   // E11.5-11r (founder decision 2026-11-11): the leaderboard rows' step.
@@ -879,6 +882,8 @@ function colourLiterals(value) {
     'right',
     'sans-serif',
     'srgb',
+    // E11.9-08: a whole block appears at the end of its cover's travel.
+    'step-end',
     'system-ui',
     'to',
     'transparent',
@@ -915,6 +920,8 @@ test('no new hue: every colour token is a locked palette value, an alpha variant
   );
   assert.deepEqual(colourLiterals('none'), []);
   assert.throws(() => colourLiterals('none red'), /unsupported colour/u);
+  assert.deepEqual(colourLiterals('step-end'), []);
+  assert.throws(() => colourLiterals('step-end red'), /unsupported colour/u);
   const [source, guidelines] = await Promise.all([
     readFile(tokenPath, 'utf8'),
     readFile(brandGuidelinesPath, 'utf8'),

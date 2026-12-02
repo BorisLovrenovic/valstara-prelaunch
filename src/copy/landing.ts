@@ -114,7 +114,7 @@ export const landingCopy = {
     leaderboardLink: 'See the leaderboard',
   },
   trust: {
-    heading: 'The Triple Guarantee',
+    heading: 'The Triple Guarantee.',
     intro: 'Every order at launch is covered by three promises.',
     promises: [
       {
@@ -130,8 +130,17 @@ export const landingCopy = {
       {
         numeral: 'III',
         title: 'Resolved, replaced, or refunded.',
-        line: 'If it cannot be resolved, we replace it. If it cannot be replaced, we refund you.',
+        line: 'If anything goes wrong at any point during your subscription period, we resolve it. If it cannot be resolved, we replace it. If it cannot be replaced, we refund you. In that order, without argument.',
       },
+    ],
+    interfaces: [
+      ['Order paid', 'Fulfilled by hand', 'Delivered within 24 hours'],
+      [
+        '256-bit encryption',
+        'PCI-compliant payments',
+        'Your data is never sold',
+      ],
+      ['Resolved', 'Replaced', 'Refunded'],
     ],
     // Read before each title by assistive technology; the drawn numeral is
     // aria-hidden.
