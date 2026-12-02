@@ -20,7 +20,8 @@ import {
   openRoute,
 } from '../scripts/design/layout-checks.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
-import { entranceEnded } from './helpers/motion.mjs';
+import { entranceEnded, motionUnderReducedMotion } from './helpers/motion.mjs';
+import { sourcePagePaths } from './helpers/page-inventory.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { seedPartnerDashboard } from './helpers/partner-dashboard-fixture.mjs';
 import {
@@ -360,10 +361,10 @@ test('every built page has zero WCAG 2.2 AA violations in both themes', async ()
     '/verify',
   ]);
 
-  for (const route of [
+  for (const route of new Set([
     ...routes,
-    '/giveaway/rules/VAL-GW-LAUNCH-20260925-r1',
-  ]) {
+    ...(await sourcePagePaths()).routes,
+  ])) {
     for (const colorScheme of themes) {
       const context = await browser.newContext({ colorScheme });
       const page = await context.newPage();
@@ -689,37 +690,6 @@ test('every animation is disabled under prefers-reduced-motion', async () => {
 // zero, so three more things must hold on every rendered route: no element
 // carries a scroll-driven animation, no animation exists once the page has
 // loaded, and a same-origin navigation starts no view transition.
-async function motionUnderReducedMotion(page) {
-  return page.evaluate(async () => {
-    const { document, getComputedStyle } = globalThis;
-    // Anything started by the load (a style change, a hydrated island) has
-    // begun within two frames.
-    await new Promise((resolve) =>
-      globalThis.requestAnimationFrame(() =>
-        globalThis.requestAnimationFrame(resolve),
-      ),
-    );
-    const describe = (element) =>
-      `${element.tagName.toLowerCase()}.${element.className || '(no class)'}`;
-    const issues = [];
-    for (const element of document.querySelectorAll('*')) {
-      if (
-        getComputedStyle(element)
-          .animationTimeline.split(',')
-          .some((timeline) => timeline.trim() !== 'auto')
-      ) {
-        issues.push(`scroll-driven animation on ${describe(element)}`);
-      }
-    }
-    for (const animation of document.getAnimations()) {
-      const target = animation.effect?.target;
-      issues.push(
-        `${animation.constructor.name} ${animation.animationName ?? animation.transitionProperty ?? ''} on ${target ? describe(target) : 'the document'}`,
-      );
-    }
-    return issues;
-  });
-}
 
 test('under reduced motion no route has a scroll-driven animation, a live animation or a view transition', async () => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
@@ -736,10 +706,11 @@ test('under reduced motion no route has a scroll-driven animation, a live animat
       globalThis.__viewTransition = event.viewTransition !== null;
     });
   });
-  for (const route of [
+  const routes = new Set([
     ...(await renderedRoutes()),
-    '/giveaway/rules/VAL-GW-LAUNCH-20260925-r1',
-  ]) {
+    ...(await sourcePagePaths()).routes,
+  ]);
+  for (const route of routes) {
     const page = await context.newPage();
     try {
       if (route === '/me') {

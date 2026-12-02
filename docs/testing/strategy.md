@@ -70,6 +70,15 @@ through the dispatch path under the copy rules
 Its evidence, the findings and the founder's sign-off are recorded in
 [`e11-7-partner-programme-audit.md`](e11-7-partner-programme-audit.md).
 
+E11.9-18 uses the file-derived route inventory, the committed price paths
+and the Trust Ledger fixture to re-audit the integrated redesign.
+`test/redesigned-routes.test.mjs` checks the route list used by the rendered
+motion and keyboard audit. `test/e11-5-12-contact-sheet-manifest.test.mjs`
+checks that the full visual manifest covers the same inventory, including
+the built error pages. The [integrated redesign report](../design/redesign-2026-11/e11-9-18-audit.md)
+records the local results, the governing rules for the Taste findings and
+the founder review status.
+
 ## Coverage bars
 
 ≥80% changed code. **≥90% in `subscriber`, `verification`, `referral`, `giveaway`, `email`** — the five modules where a defect is either unrecoverable or discredits the campaign.

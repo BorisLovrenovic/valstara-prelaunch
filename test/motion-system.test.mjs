@@ -7,22 +7,30 @@ import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
+import { Pool } from 'pg';
 import { chromium } from 'playwright';
 import {
   checkRegionLayout,
   designThemes,
   designWidths,
+  openRoute,
 } from '../scripts/design/layout-checks.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { landingCopy } from '../src/copy/landing.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
-import { focusMotionIssues } from './helpers/motion.mjs';
+import {
+  focusMotionIssues,
+  motionUnderReducedMotion,
+} from './helpers/motion.mjs';
 import { loopIssues, momentIssues } from './helpers/redesign-motion.mjs';
 import {
+  redesignPriceRoutes,
   redesignedRoutes,
   scrollRevealCount,
+  trustLedgerRoute,
 } from './helpers/redesigned-routes.mjs';
-import { sourcePagePaths } from './helpers/page-inventory.mjs';
+import { startPriceAuditServer } from './helpers/price-audit.mjs';
+import { trustLedgerFixtureSite } from './helpers/trust-ledger-fixture-site.mjs';
 import {
   containerOwnerArguments,
   removeOrphanedContainers,
@@ -1342,25 +1350,113 @@ test('the moment guard detects escaped letters, clipping, cut words and unapprov
   }
 });
 
-test('rendered routes respect the loop and moment guards; redesigned routes carry no scroll reveal', async () => {
-  const { routes } = await sourcePagePaths();
-  const context = await browser.newContext({ reducedMotion: 'no-preference' });
+async function keyboardWalkIssues(page) {
+  const targetCount = await page
+    .locator('a[href],button,input,select,textarea,summary,[tabindex]')
+    .count();
+  const visited = new Set();
+  let reachedFooter = false;
+  for (let index = 0; index <= targetCount; index += 1) {
+    await page.keyboard.press('Tab');
+    const focus = await page.evaluate(() => {
+      const { document, getComputedStyle } = globalThis;
+      const element = document.activeElement;
+      if (element === document.body || element === null) return null;
+      const box = element.getBoundingClientRect();
+      return {
+        index: [...document.querySelectorAll('*')].indexOf(element),
+        skip: element.matches('.skip-link'),
+        footer: element.closest('footer') !== null,
+        visible:
+          box.width > 0 &&
+          box.height > 0 &&
+          getComputedStyle(element).visibility === 'visible' &&
+          element.closest('[aria-hidden="true"]') === null,
+      };
+    });
+    if (index === 0 && !focus?.skip)
+      return ['Tab does not start on the skip link'];
+    if (focus === null || (focus.skip && index > 0))
+      return reachedFooter ? [] : ['Tab exits before reaching the footer'];
+    if (!focus.visible) return ['Tab reaches a hidden control'];
+    if (visited.has(focus.index)) return ['Tab cycles before leaving the page'];
+    visited.add(focus.index);
+    reachedFooter ||= focus.footer;
+  }
+  return ['Tab never leaves the page'];
+}
+
+test('the keyboard walk detects a focus trap on a rendered page', async () => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
   try {
+    const page = await context.newPage();
+    await page.setContent(
+      '<a class="skip-link" href="#main">Skip</a><main id="main"><button>Action</button></main><footer><a href="/privacy">Privacy</a></footer>',
+    );
+    await page.locator('main button').evaluate((button) => {
+      button.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab') event.preventDefault();
+      });
+    });
+    assert.deepEqual(await keyboardWalkIssues(page), [
+      'Tab cycles before leaving the page',
+    ]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('every rendered route passes the loop, moment, reveal, reduced-motion and keyboard walk guards', async () => {
+  const { root } = await trustLedgerFixtureSite();
+  const ledger = await startPriceAuditServer({
+    label: 'Data routes reveal guard',
+    root,
+    host: '0.0.0.0',
+  });
+  const context = await browser.newContext({ reducedMotion: 'no-preference' });
+  const reduced = await browser.newContext({
+    reducedMotion: 'reduce',
+    viewport: { width: 1440, height: 900 },
+  });
+  try {
+    const owner = new Pool({ connectionString: ledger.ownerDatabaseUrl });
+    try {
+      await owner.query(
+        "INSERT INTO campaign_flag (key,enabled,updated_by) VALUES ('trust_ledger.page',true,'e11-9-18-reveal-guard')",
+      );
+    } finally {
+      await owner.end();
+    }
     await context.route('https://challenges.cloudflare.com/**', (route) =>
       route.abort(),
     );
+    await reduced.route('https://challenges.cloudflare.com/**', (route) =>
+      route.abort(),
+    );
     const page = await context.newPage();
-    assert.equal(new Set(redesignedRoutes).size, redesignedRoutes.length);
-    for (const route of new Set([...routes, ...redesignedRoutes])) {
-      await page.goto(`${browserOrigin}${route}`, {
-        waitUntil: 'domcontentloaded',
-      });
+    const restingPage = await reduced.newPage();
+    // The motion suite's default server has no database. Data pages must
+    // render their real content against a migrated fixture, not a pause card.
+    const dataRoutes = new Set([...redesignPriceRoutes, trustLedgerRoute]);
+    const dataOrigin = `http://host.docker.internal:${ledger.port}`;
+    for (const route of redesignedRoutes) {
+      const origin = dataRoutes.has(route) ? dataOrigin : browserOrigin;
+      const response = await openRoute(page, route, origin);
+      const status = ['/404', '/500'].includes(route)
+        ? Number(route.slice(1))
+        : 200;
+      assert.equal(response.status(), status, route);
       await frames(page);
       assert.deepEqual(await loopIssues(page), [], route);
       assert.deepEqual(await momentIssues(page), [], route);
-      if (redesignedRoutes.includes(route)) {
-        assert.equal(await scrollRevealCount(page), 0, route);
-      }
+      assert.equal(await scrollRevealCount(page), 0, route);
+      assert.equal(
+        (await openRoute(restingPage, route, origin)).status(),
+        status,
+        route,
+      );
+      assert.deepEqual(await motionUnderReducedMotion(restingPage), [], route);
+      assert.deepEqual(await keyboardWalkIssues(restingPage), [], route);
     }
     await page.setContent('<section data-reveal></section>');
     assert.equal(await scrollRevealCount(page), 1);
@@ -1368,6 +1464,8 @@ test('rendered routes respect the loop and moment guards; redesigned routes carr
     assert.equal(await scrollRevealCount(page), 0);
   } finally {
     await context.close();
+    await reduced.close();
+    await ledger.dispose();
   }
 });
 

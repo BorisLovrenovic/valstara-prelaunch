@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
@@ -37,13 +36,7 @@ const playwrightImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 const themes = ['light', 'dark'];
 const tolerance = 1;
-const canvas = JSON.parse(
-  await readFile(
-    new URL('./fixtures/final-ui/closing-geometry.json', import.meta.url),
-    'utf8',
-  ),
-);
-const canvasWidths = [1440, 1024, 768, 390, 320];
+const closingWidths = [1440, 1024, 768, 390, 320];
 const memberLimit = accessWindowBands.find(
   ({ window }) => window === 'wave-1',
 ).maximumVerificationOrder;
@@ -289,17 +282,11 @@ function measureGuarantee(page) {
 }
 
 function assertGuaranteeGeometry(g, width, where) {
-  const {
-    maximumContentWidth,
-    minimumGutter,
-    desktopStart,
-    desktopPadding,
-    stackPadding,
-    gap,
-  } = canvas.guarantee;
-  const gutter = Math.max(minimumGutter, (width - maximumContentWidth) / 2);
-  const desktop = width >= desktopStart;
-  const padding = desktop ? desktopPadding : stackPadding;
+  // E11.9 design rule 2 and D-127 define the live Guarantee geometry.
+  const gap = 24;
+  const gutter = Math.max(24, (width - 1280) / 2);
+  const desktop = width >= 1024;
+  const padding = desktop ? 80 : 64;
   const columns = desktop ? 3 : 1;
   near(g.band.left, 0, where);
   near(g.band.width, width, where);
@@ -631,7 +618,7 @@ function guaranteeContrast(page) {
 
 test('the closing sections and footer close match their designs at 1440, 1024, 768, 390 and 320, in both themes, at rest', async () => {
   for (const colorScheme of themes) {
-    for (const width of canvasWidths) {
+    for (const width of closingWidths) {
       const { context, page } = await openLanding({ width, colorScheme });
       const where = `${width} ${colorScheme}`;
 
