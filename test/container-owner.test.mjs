@@ -183,7 +183,7 @@ test('a container another process removes first is not an error; any other remov
       calls.push(args);
       if (args[0] === 'ps') return `${listing}\n`;
       throw removeFailure(
-        args[2] === 'gone'
+        args[3] === 'gone'
           ? 'Error response from daemon: No such container: gone'
           : 'Error response from daemon: removal of container raced is already in progress',
       );
@@ -191,8 +191,8 @@ test('a container another process removes first is not an error; any other remov
   });
   assert.deepEqual(removed, ['gone', 'raced']);
   assert.deepEqual(calls.slice(1), [
-    ['rm', '--force', 'gone'],
-    ['rm', '--force', 'raced'],
+    ['rm', '--force', '--volumes', 'gone'],
+    ['rm', '--force', '--volumes', 'raced'],
   ]);
 
   await assert.rejects(

@@ -591,7 +591,7 @@ test(
         ],
         { env: environment },
       );
-      await run('docker', ['rm', '--force', registry]);
+      await run('docker', ['rm', '--force', '--volumes', registry]);
       await run('docker', [
         'image',
         'rm',
