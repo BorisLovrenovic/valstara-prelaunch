@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
+import {
+  cp,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
@@ -614,6 +624,77 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
   );
   assert.equal([...section.matchAll(/<svg class="steps__arrow"/gu)].length, 1);
   assert.match(section, /id="pause-steps"/u);
+
+  // Build an isolated copy so the route imports the changed configuration.
+  const projectRoot = fileURLToPath(new URL('..', import.meta.url));
+  const root = await mkdtemp(join(tmpdir(), 'valstara-steps-'));
+  try {
+    for (const path of [
+      'src',
+      'public',
+      'config',
+      'data/price-index',
+      'packages/price-index/src/publish',
+      'packages/price-index/src/schema',
+      'astro.config.mjs',
+      'package.json',
+      'tsconfig.json',
+    ]) {
+      await cp(join(projectRoot, path), join(root, path), { recursive: true });
+    }
+    await symlink(
+      join(projectRoot, 'node_modules'),
+      join(root, 'node_modules'),
+    );
+
+    const configPath = join(root, 'src/server/referral/config.ts');
+    const config = await readFile(configPath, 'utf8');
+    const original = `waveOneReferralThreshold = ${waveOneReferralThreshold};`;
+    assert.notEqual(waveOneReferralThreshold, 7);
+    assert.equal(config.split(original).length, 2);
+    await writeFile(
+      configPath,
+      config.replace(original, 'waveOneReferralThreshold = 7;'),
+    );
+    await execFileAsync(
+      join(projectRoot, 'node_modules/.bin/astro'),
+      ['build'],
+      {
+        cwd: root,
+        env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' },
+        timeout: 120_000,
+      },
+    );
+
+    const changed = await renderLanding({
+      flags: [{ key: 'referral.enabled', enabled: true }],
+      root,
+    });
+    const changedSteps =
+      /<section\b[^>]*\bid="how"[^>]*>[\s\S]*?<\/section>/u.exec(
+        changed.body,
+      )?.[0];
+    assert.ok(changedSteps, 'Steps renders with the changed configuration');
+    assert.deepEqual(
+      {
+        qualification: /<p\b[^>]*>([^<]*qualif[^<]*)<\/p>/u
+          .exec(changedSteps)?.[1]
+          ?.trim(),
+        label:
+          /<span class="steps__subject"[^>]*>([^<]*confirmed referrals[^<]*)<\/span>/u
+            .exec(changedSteps)?.[1]
+            ?.trim(),
+        maximum: /<meter\b[^>]*\smax="([^"]*)"/u.exec(changedSteps)?.[1],
+      },
+      {
+        qualification: '7 confirmed referrals qualify you for wave 1.',
+        label: '6 of 7 confirmed referrals',
+        maximum: '7',
+      },
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
 
 test('illustrative progress follows a changed wave 1 threshold in both places', () => {
@@ -891,11 +972,25 @@ test('the native 44px pause control pauses and resumes via keyboard and pointer 
     await pause.evaluate((input) => input.matches(':focus-visible')),
     true,
   );
-  assert.notEqual(
-    await label
-      .locator('.checkbox__box')
-      .evaluate((box) => globalThis.getComputedStyle(box).outlineStyle),
-    'none',
+  const { shadow, focusRing } = await label
+    .locator('.checkbox__box')
+    .evaluate(async (box) => {
+      const { document, getComputedStyle } = globalThis;
+      await Promise.all(
+        box.getAnimations().map((animation) => animation.finished),
+      );
+      const probe = document.createElement('span');
+      probe.style.boxShadow = 'var(--ring-focus)';
+      box.after(probe);
+      const focusRing = getComputedStyle(probe).boxShadow;
+      probe.remove();
+      return { shadow: getComputedStyle(box).boxShadow, focusRing };
+    });
+  assert.notEqual(focusRing, 'none', 'shared focus shadow is visible');
+  assert.equal(
+    shadow,
+    focusRing,
+    'focused checkbox box uses the shared focus shadow',
   );
   await page.keyboard.press('Space');
   const pausedByKeyboard = await verifyPaused();
