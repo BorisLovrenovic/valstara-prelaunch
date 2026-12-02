@@ -23,6 +23,8 @@ import test, { after, before } from 'node:test';
 
 import { chromium } from 'playwright';
 
+import { landingCopy } from '../src/copy/landing.ts';
+
 import { designThemes } from '../scripts/design/layout-checks.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { scrollSettled } from './helpers/motion.mjs';
@@ -274,6 +276,46 @@ function measureDocument(page) {
             link: box(bar.querySelector('a')),
           }
         : null,
+      // /guarantee's band (D-130 Q1 A): E11.9-08's three promise cards
+      // after the summary, inside the midnight paint, as one picture.
+      bandHeight: Number.parseFloat(band.height),
+      bandRows: `${band.gridRowStart} / ${band.gridRowEnd}`,
+      guarantee: (() => {
+        const group = document.querySelector('[data-document-guarantee]');
+        if (!group) return null;
+        const text = (element) => element?.textContent.trim() ?? null;
+        return {
+          ...box(group),
+          ariaHidden: group.getAttribute('aria-hidden'),
+          focusable: group.querySelectorAll(
+            'a, button, input, select, textarea, summary, iframe, [tabindex], [contenteditable]',
+          ).length,
+          headings: group.querySelectorAll(
+            'h1, h2, h3, h4, h5, h6, [role="heading"]',
+          ).length,
+          prefixes: group.querySelectorAll('.landing-promise__prefix').length,
+          moving: group
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation.playState === 'running').length,
+          cards: [...group.children].map((card) => ({
+            ...box(card),
+            numeral: text(card.querySelector('.landing-promise__numeral')),
+            title: text(card.querySelector('.landing-promise__title')),
+            line: text(card.querySelector('.landing-promise__line')),
+            panel: [...card.querySelectorAll('.guarantee__panel li')].map(text),
+            numeralColor: getComputedStyle(
+              card.querySelector('.landing-promise__numeral'),
+            ).color,
+            titleColor: getComputedStyle(
+              card.querySelector('.landing-promise__title'),
+            ).color,
+            lineColor: getComputedStyle(
+              card.querySelector('.landing-promise__line'),
+            ).color,
+          })),
+        };
+      })(),
+      moments: document.querySelectorAll('[data-moment]').length,
       // IMG-01 is not built (final-design rule 3): no image, slot or box.
       media: document.querySelectorAll(
         '.document img, .document picture, .document [class*="media"]',
@@ -292,6 +334,7 @@ function measureDocument(page) {
       tokens: {
         surface: resolve('backgroundColor', 'var(--surface)'),
         midnight: resolve('backgroundColor', 'var(--midnight)'),
+        coralText: resolve('color', 'var(--coral)'),
         coral: resolve('backgroundColor', 'var(--coral)'),
         coralLift: resolve('backgroundColor', 'var(--coral-lift)'),
         coralTint: resolve('backgroundColor', 'var(--coral-tint)'),
@@ -342,11 +385,77 @@ function documentIssues(route, width, m) {
   gap(m.eyebrowText - above, small ? 40 : 64, 'band top padding');
   gap(m.title.top - m.eyebrow.bottom, 12, 'eyebrow to title');
   gap(m.summary.top - m.title.bottom, 12, 'title to summary');
-  gap(
-    m.body.top - m.summaryText,
-    small ? 80 : width < 1024 ? 96 : 112,
-    'summary to body',
-  );
+  // On /guarantee the band carries on into the promise cards (D-130 Q1 A):
+  // the cards start 40px below the summary (48 from 48rem), the band ends
+  // the same distance below them, and the body keeps its distance from the
+  // band's foot.
+  const bandFoot = small ? 40 : 48;
+  const bodyGap = small ? 80 : width < 1024 ? 96 : 112;
+  if (midnight) {
+    const g = m.guarantee;
+    check(g !== null, 'promise cards present');
+    if (g) {
+      // The group's own box holds the band's foot as padding, so the cards'
+      // extent is read from the cards.
+      const cardsBottom = Math.max(...g.cards.map((card) => card.bottom));
+      gap(g.top - m.summaryText, bandFoot, 'summary to cards');
+      gap(m.body.top - cardsBottom, bodyGap, 'cards to body');
+      equal(m.bandRows, '1 / 5', 'band rows');
+      gap(m.main.top + m.bandHeight - cardsBottom, bandFoot, 'band foot');
+      check(
+        g.top >= m.summary.bottom - tolerance &&
+          cardsBottom <= m.main.top + m.bandHeight + tolerance,
+        'cards inside the band, below the summary',
+      );
+      check(cardsBottom < m.body.top, 'cards above the first prose block');
+      gap(g.left, edge, 'cards on the left line');
+      gap(g.right, width - edge, 'cards on the right line');
+      equal(g.cards.length, 3, 'three promise cards');
+      const row = width >= 1024;
+      g.cards.forEach((card, index) => {
+        const promise = landingCopy.trust.promises[index];
+        equal(card.numeral, promise.numeral, `card ${index + 1} numeral`);
+        equal(card.title, promise.title, `card ${index + 1} title`);
+        equal(card.line, promise.line, `card ${index + 1} line`);
+        equal(
+          JSON.stringify(card.panel),
+          JSON.stringify(landingCopy.trust.interfaces[index]),
+          `card ${index + 1} interface`,
+        );
+        equal(card.numeralColor, t.coralText, `card ${index + 1} numeral ink`);
+        equal(card.titleColor, t.onMidnight, `card ${index + 1} title ink`);
+        equal(card.lineColor, t.onMidnight600, `card ${index + 1} line ink`);
+        if (row) {
+          gap(card.top, g.top, `card ${index + 1} on the row`);
+          gap(card.width, (content - 48) / 3, `card ${index + 1} width`);
+          if (index > 0)
+            gap(
+              card.left - g.cards[index - 1].right,
+              24,
+              `card ${index + 1} gutter`,
+            );
+        } else {
+          gap(card.left, edge, `card ${index + 1} left line`);
+          gap(card.width, content, `card ${index + 1} width`);
+          if (index > 0)
+            gap(
+              card.top - g.cards[index - 1].bottom,
+              24,
+              `card ${index + 1} stacked`,
+            );
+        }
+      });
+      equal(g.ariaHidden, 'true', 'cards aria-hidden');
+      equal(g.focusable, 0, 'focusable elements in the cards');
+      equal(g.headings, 0, 'headings in the cards');
+      equal(g.prefixes, 0, 'numeral prefixes in the cards');
+      equal(g.moving, 0, 'moving card animations');
+    }
+  } else {
+    gap(m.body.top - m.summaryText, bodyGap, 'summary to body');
+    equal(m.guarantee, null, 'promise cards only on /guarantee');
+  }
+  equal(m.moments, 0, 'scroll moments');
   equal(m.eyebrowFont, '14px/20px 600', 'eyebrow type');
   // The left-aligned display heading: Display 2, semibold, display tracking.
   equal(m.titleFont, m.display2.font, 'title type');
@@ -468,6 +577,47 @@ test('every page renders to the redesign at 390, 768, 1024 and 1440, in both the
           await context.close();
         }
       }
+    }
+  }
+  assert.deepEqual(issues, []);
+});
+
+test('/guarantee: the promise cards are at rest from first paint, with motion allowed, at every width', async () => {
+  const issues = [];
+  for (const width of drawnWidths('/guarantee')) {
+    const { context, page } = await openPage('/guarantee', {
+      width,
+      motion: true,
+    });
+    try {
+      const reading = await page.evaluate(() => {
+        const { document, getComputedStyle } = globalThis;
+        const group = document.querySelector('[data-document-guarantee]');
+        const parts = [group, ...group.querySelectorAll('*')];
+        return {
+          animations: group.getAnimations({ subtree: true }).length,
+          names: parts
+            .map((part) => getComputedStyle(part).animationName)
+            .filter((name) => name !== 'none'),
+          transitions: parts
+            .map((part) => getComputedStyle(part).transitionProperty)
+            .filter((property) => !['all', 'none'].includes(property)),
+          moved: parts.filter((part) => {
+            const style = getComputedStyle(part);
+            return style.transform !== 'none' || style.opacity !== '1';
+          }).length,
+          enter: group.querySelectorAll('[data-enter], [data-reveal]').length,
+        };
+      });
+      const label = `/guarantee ${width}px`;
+      if (reading.animations > 0)
+        issues.push(`${label} ${reading.animations} card animations`);
+      if (reading.names.length > 0)
+        issues.push(`${label} animation names ${reading.names.join(', ')}`);
+      if (reading.moved > 0) issues.push(`${label} ${reading.moved} moved`);
+      if (reading.enter > 0) issues.push(`${label} entrance or reveal`);
+    } finally {
+      await context.close();
     }
   }
   assert.deepEqual(issues, []);

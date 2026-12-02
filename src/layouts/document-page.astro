@@ -2,6 +2,7 @@
 import Button from '../components/button.astro';
 import Container from '../components/container.astro';
 import TextLink from '../components/text-link.astro';
+import GuaranteePromise from '../components/landing/guarantee-promise.astro';
 import { documentPagesCopy } from '../copy/document-pages.ts';
 import { landingCopy } from '../copy/landing.ts';
 import { layoutCopy } from '../copy/layout.ts';
@@ -66,6 +67,24 @@ const redesign = kind !== 'partners';
         <p class="document__eyebrow" data-document-eyebrow>{eyebrow}</p>
         <slot />
         <p class="document__summary" data-document-summary>{summary}</p>
+        {
+          /* E11.9-14 (D-130 Q1 A): on /guarantee the midnight band carries
+             on into E11.9-08's three promise cards, from the same component
+             and copy as the landing band. They are one aria-hidden picture:
+             the article below carries the same words, so the titles are not
+             headings and carry no numeral prefix. Nothing moves. */
+          onGuarantee && (
+            <div
+              class="document__guarantee"
+              aria-hidden="true"
+              data-document-guarantee
+            >
+              {landingCopy.trust.promises.map((_promise, index) => (
+                <GuaranteePromise index={index} heading={false} />
+              ))}
+            </div>
+          )
+        }
         {
           kind === 'trust' ? (
             <aside
@@ -575,6 +594,25 @@ const redesign = kind !== 'partners';
     margin-block-start: var(--space-8);
   }
 
+  /* /guarantee's band (E11.9-14, D-130 Q1 A): the midnight paint runs on
+     through a fourth row, E11.9-08's three promise cards, stacked 24px apart
+     below 64rem and on one row from it, on the container's lines. The band
+     ends 40px below them (48 from 48rem), as it ends below the summary on
+     every other page. */
+  .document[data-document-variant='guarantee'] .document__main::before {
+    grid-row: 1 / 5;
+  }
+
+  .document__guarantee {
+    position: relative;
+    display: grid;
+    grid-row: 4;
+    grid-column: 1 / -1;
+    gap: var(--space-3);
+    padding-block-end: var(--space-5);
+    color: var(--on-midnight);
+  }
+
   /* The side card: E1 on surface, padded 24 (32 from 48rem). */
   .document__aside {
     grid-column: 1;
@@ -872,6 +910,10 @@ const redesign = kind !== 'partners';
       padding: var(--space-4);
     }
 
+    .document__guarantee {
+      padding-block-end: var(--space-6);
+    }
+
     .document-join-bar {
       display: none;
     }
@@ -1019,6 +1061,17 @@ const redesign = kind !== 'partners';
     .document-page--redesign .document__aside {
       grid-column: 7 / span 6;
       inset-block-start: calc(var(--site-navigation-offset) + var(--space-3));
+    }
+
+    .document-page--redesign
+      .document[data-document-variant='guarantee']
+      .document__aside {
+      grid-row: 5 / span 999;
+    }
+
+    .document__guarantee {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--grid-gap-wide);
     }
   }
 </style>
