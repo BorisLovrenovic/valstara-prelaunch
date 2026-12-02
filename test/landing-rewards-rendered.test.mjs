@@ -147,7 +147,12 @@ async function buildChangedFixture(rulesArticle) {
   }
   await symlink(join(projectRoot, 'node_modules'), join(root, 'node_modules'));
 
-  const revisedArticle = rulesArticle
+  const drawLead = 'The draw uses eligible entries.\n';
+  const revisedArticle = replaceOnce(
+    rulesArticle,
+    '<p>Winners are drawn on',
+    `<p>${drawLead}Winners are drawn on`,
+  )
     .replace('5 prizes', '4 prizes')
     .replace('€300', '€350')
     .replace('€1,500', '€1,400')
@@ -162,6 +167,11 @@ async function buildChangedFixture(rulesArticle) {
     rules,
     'prizeApproxRetailValueEur: 300',
     'prizeApproxRetailValueEur: 350',
+  );
+  rules = replaceOnce(
+    rules,
+    '\nWinners are drawn on',
+    `\n${drawLead}Winners are drawn on`,
   );
   rules = rules
     .replace('5 prizes', '4 prizes')
@@ -460,21 +470,26 @@ test('all flag variants show their ordered rows, supporting line and leaderboard
 });
 
 test('visible giveaway variants present the active entry policy and the common disclosures', async () => {
+  const retainedOwn =
+    'Members who joined under the 13+ policy also need a giveaway opt-in.';
+  const retainedFriend =
+    'Friends who joined under the 13+ policy need a giveaway opt-in by confirmation.';
   const required =
     'Get 1 more per friend who verifies and has opted in by confirmation.';
   const optional =
     "Get 1 more per friend who verifies. Your friend's opt-in is optional.";
   const ownBox = 'Verify and tick the separate giveaway box to get 1 entry.';
-  for (const [name, entry, bonus] of [
+  for (const [name, entry, ownCondition, bonus] of [
     [
       'A',
       '1 entry when you verify, 1 more for each friend who verifies.',
-      null,
+      retainedOwn,
+      retainedFriend,
     ],
-    ['C', '1 entry when you verify.', null],
-    ['F', ownBox, optional],
-    ['H', ownBox, required],
-    ['I', ownBox, null],
+    ['C', '1 entry when you verify.', retainedOwn, null],
+    ['F', ownBox, null, optional],
+    ['H', ownBox, null, required],
+    ['I', ownBox, null, null],
   ]) {
     const { context, page } = await openVariant(name, { width: 390 });
     try {
@@ -482,6 +497,12 @@ test('visible giveaway variants present the active entry policy and the common d
       assert.equal(
         await row.locator('[data-giveaway-entry]').innerText(),
         entry,
+      );
+      assert.deepEqual(
+        await row
+          .locator('[data-giveaway-own-entry-condition]')
+          .allInnerTexts(),
+        ownCondition ? [ownCondition] : [],
       );
       assert.deepEqual(
         await row.locator('[data-giveaway-referral-entry]').allInnerTexts(),

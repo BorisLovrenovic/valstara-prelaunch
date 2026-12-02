@@ -52,6 +52,8 @@ const giveawayRules = {
 const rewardEntryLines = [
   rewards.legacyEntries,
   rewards.legacyOwnEntry,
+  rewards.legacyOwnEntryCondition,
+  rewards.legacyFriendEntryCondition,
   rewards.optInEntry,
   rewards.friendOptInRequired,
   rewards.friendOptInOptional,

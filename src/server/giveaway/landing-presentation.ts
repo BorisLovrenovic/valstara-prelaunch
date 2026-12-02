@@ -14,7 +14,7 @@ export function landingGiveaway(
   // The published article supplies the date, including when a newer revision
   // supersedes it. Match the draw sentence in the validated, hashed article.
   const date =
-    /<p>Winners are drawn on <strong>(\d{1,2} [A-Za-z]+ \d{4})<\/strong> by /u.exec(
+    /\bWinners are drawn on <strong>(\d{1,2} [A-Za-z]+ \d{4})<\/strong>/u.exec(
       rules.html,
     )?.[1];
   if (date === undefined) {
@@ -28,18 +28,26 @@ export function landingGiveaway(
     : referralEnabled
       ? copy.legacyEntries
       : copy.legacyOwnEntry;
-  const referralEntry =
-    policy.boxRequiredForEveryone && referralEnabled
-      ? policy.referralEntryWithoutGiveawayBox
+  const ownEntryCondition = policy.boxRequiredForEveryone
+    ? null
+    : copy.legacyOwnEntryCondition;
+  let referralEntry = null;
+  if (referralEnabled) {
+    if (policy.boxRequiredForEveryone) {
+      referralEntry = policy.referralEntryWithoutGiveawayBox
         ? copy.friendOptInOptional
-        : copy.friendOptInRequired
-      : null;
+        : copy.friendOptInRequired;
+    } else if (!policy.referralEntryWithoutGiveawayBox) {
+      referralEntry = copy.legacyFriendEntryCondition;
+    }
+  }
 
   return {
     heading: copy.prize(rules),
     prizeCount: rules.prizeCount,
     drawDate: copy.draw(date),
     entry,
+    ownEntryCondition,
     referralEntry,
   };
 }

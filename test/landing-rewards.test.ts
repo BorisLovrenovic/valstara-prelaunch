@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { giveawayBoxPolicy } from '../src/server/giveaway/age-policy.ts';
+import {
+  agePolicyFor,
+  giveawayBoxPolicy,
+  holdsOwnEntries,
+  referralEarnsEntry,
+} from '../src/server/giveaway/age-policy.ts';
 import { landingGiveaway } from '../src/server/giveaway/landing-presentation.ts';
 import {
   ladderPresentationConfiguration,
@@ -84,7 +89,9 @@ test('the giveaway heading, tiles and draw date follow the active rules', () => 
   const changed = landingGiveaway(
     {
       ...rules,
-      html: rules.html.replace('1 September 2027', '2 October 2027'),
+      html: rules.html
+        .replace('<p>', '<p>The draw uses eligible entries.\n')
+        .replace('1 September 2027', '2 October 2027'),
       prizeCount: 1,
       prizeApproxRetailValueEur: 349.5,
     },
@@ -107,6 +114,15 @@ test('the giveaway row explains legacy entry, separate opt-in and rollback', asy
       ruleBox: false,
       referral: true,
       setting: false,
+      entry: '1 entry when you verify, 1 more for each friend who verifies.',
+      bonus:
+        'Friends who joined under the 13+ policy need a giveaway opt-in by confirmation.',
+    },
+    {
+      age13: false,
+      ruleBox: false,
+      referral: true,
+      setting: true,
       entry: '1 entry when you verify, 1 more for each friend who verifies.',
       bonus: null,
     },
@@ -165,6 +181,37 @@ test('the giveaway row explains legacy entry, separate opt-in and rollback', asy
     );
     const row = landingGiveaway(rules, referral, policy);
     assert.equal(row.entry, entry);
+    assert.equal(
+      row.ownEntryCondition,
+      age13 || ruleBox
+        ? null
+        : 'Members who joined under the 13+ policy also need a giveaway opt-in.',
+    );
     assert.equal(row.referralEntry, bonus);
   }
+});
+
+test('legacy rollback explains the opt-in retained by a previously admitted 13+ friend', async () => {
+  const friend = {
+    admissionAgePolicy: agePolicyFor(true),
+    giveawayOptInAt: null,
+    giveawayOptInSource: null,
+  };
+  const policy = await giveawayBoxPolicy({ isEnabled: async () => false }, {});
+  const confirmedAt = new Date('2027-01-01T00:00:00Z');
+
+  assert.equal(policy.boxRequiredForEveryone, false);
+  assert.equal(policy.referralEntryWithoutGiveawayBox, false);
+  assert.equal(holdsOwnEntries(friend, policy), false);
+  assert.equal(referralEarnsEntry(friend, confirmedAt, policy), false);
+
+  const row = landingGiveaway(rules, true, policy);
+  assert.equal(
+    row.referralEntry,
+    'Friends who joined under the 13+ policy need a giveaway opt-in by confirmation.',
+  );
+  assert.equal(
+    row.ownEntryCondition,
+    'Members who joined under the 13+ policy also need a giveaway opt-in.',
+  );
 });
