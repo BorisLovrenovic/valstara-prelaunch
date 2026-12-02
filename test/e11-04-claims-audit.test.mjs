@@ -456,6 +456,82 @@ test('every showcase entry matches a current P8 confirmation and the landing pag
     );
 });
 
+// E11.9-04: the hero's price cards publish prices and savings claims. Each
+// card's list price is the plan's published list price for its market, in
+// that market's currency; a Valstara price and its saving appear only with
+// `prices.valstara_comparison` on and equal the price page's own comparison;
+// and with the flag off no Valstara price, saving or "up to" line renders.
+test('E11.9-04: every hero price card figure matches the published price data, in its market and currency, with no saving while the flag is off', async () => {
+  const { readPriceSiteInputs } = await import('../src/server/prices/files.ts');
+  const { createPriceSite } = await import('../src/server/prices/site.ts');
+  const inputs = await readPriceSiteInputs(root);
+  const site = createPriceSite(inputs);
+  const attribute = (tag, name) =>
+    new RegExp(`\\b${name}="([^"]*)"`, 'u').exec(tag)?.[1] ?? null;
+  for (const comparisonOn of [false, true]) {
+    const { body } = await renderLanding({
+      flags: comparisonOn
+        ? [{ key: 'prices.valstara_comparison', enabled: true }]
+        : [],
+    });
+    const cards = [
+      ...body.matchAll(/(<li\b[^>]*\bhero-card\b[^>]*>)([\s\S]*?)<\/li>/gu),
+    ];
+    assert.equal(cards.length, 3, 'three hero price cards');
+    let savings = 0;
+    for (const [, tag, html] of cards) {
+      const service = attribute(tag, 'data-hero-service');
+      const plan = attribute(tag, 'data-hero-plan');
+      const term = Number(attribute(tag, 'data-hero-term'));
+      const market = inputs.markets.markets.find(
+        (item) => item.code === attribute(tag, 'data-hero-market'),
+      );
+      assert.ok(market, `${service} names a configured market`);
+      const route = site.route(`/prices/${service}/${market.slug}`);
+      assert.ok(route?.kind === 'generated', `${service} is published`);
+      const row = route.rows.find((item) => item.planId === plan);
+      assert.ok(row, `${service} ${plan} has a published list price`);
+      assert.equal(row.currency, market.currency);
+      assert.match(
+        html,
+        new RegExp(`>${market.name} list price<`, 'u'),
+        `${service} names its market`,
+      );
+      assert.ok(
+        html.includes(`data-list-amount="${row.amount}"`) &&
+          html.includes(`${row.priceText}<`),
+        `${service} shows its published list price, ${row.priceText}`,
+      );
+      const valstara = /data-valstara-amount="([^"]+)"/u.exec(html);
+      if (valstara === null) {
+        assert.doesNotMatch(html, /data-below-percent=/u);
+        assert.ok(html.includes(landingCopy.hero.cards.delivered));
+        assert.ok(html.includes(landingCopy.hero.cards.guarantee));
+        continue;
+      }
+      savings += 1;
+      assert.ok(comparisonOn, 'a saving shows only with the flag on');
+      const comparison = route.valstara?.rows.find(
+        (item) => item.planId === plan && item.termMonths === term,
+      );
+      assert.ok(comparison, `${service}'s saving is the page's comparison`);
+      assert.equal(valstara[1], comparison.valstaraAmount);
+      assert.ok(
+        html.includes(`data-below-percent="${comparison.belowPercent}"`),
+      );
+    }
+    if (!comparisonOn) {
+      assert.equal(savings, 0);
+      assert.doesNotMatch(
+        body,
+        /data-valstara-amount=|data-below-percent=|data-hero-up-to=/u,
+        'no Valstara price, saving or "up to" line with the flag off',
+      );
+    }
+    if (savings < 2) assert.doesNotMatch(body, /data-hero-up-to=/u);
+  }
+});
+
 test('E11.5-12: every rendered reward figure matches the referral configuration and its documented source', async () => {
   const { couponLadder, waveOneReferralThreshold } =
     await import('../src/server/referral/config.ts');

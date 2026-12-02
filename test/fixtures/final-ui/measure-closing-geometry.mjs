@@ -3,6 +3,13 @@
 // (#faq) and the final call to action — so the rendered-page suite can
 // compare the built page with the canvas box by box.
 //
+// E11.9-11 named rewrite (founder-authorised 2026-12-01): the trust row is
+// retired and #faq is this epic's split-line section, so neither is measured
+// from the canvas any more; the suite checks #faq against the container's
+// grid instead. The band and the canvas's call to action are measured as
+// before, with the canvas's own trust row and FAQ still above the call to
+// action, so the sections' offsets are unchanged.
+//
 // The canvas runtime (support.js) is not in the snapshot, so this renders
 // Main.dc.html's own markup for the four sections — as committed, with its
 // {{uid}} and {{faqFocus}} values resolved the way its renderVals() resolves
@@ -81,21 +88,15 @@ function measureCanvas() {
       .filter((element) => element.getClientRects().length > 0)
       .map((element) => relative(element, from));
   const band = document.querySelector('#guarantee');
-  const trust = document.querySelector('[aria-labelledby="trust-title-m"]');
-  const faq = document.querySelector('#faq');
   const cta = document.querySelector('[aria-labelledby="cta-title-m"]');
   const origin = band.getBoundingClientRect();
   const own = (section) => section.getBoundingClientRect();
   const bandBox = own(band);
-  const trustBox = own(trust);
-  const faqBox = own(faq);
   const ctaBox = own(cta);
   const ctaCard = cta.querySelector('.cta');
   return {
     sections: {
       band: relative(band, origin),
-      trust: relative(trust, origin),
-      faq: relative(faq, origin),
       cta: relative(cta, origin),
       footerGap:
         document.querySelector('.footer-slot footer').getBoundingClientRect()
@@ -113,23 +114,6 @@ function measureCanvas() {
       link: relative(band.querySelector('.band__link'), bandBox),
       linkIcon: relative(band.querySelector('.band__link .icon'), bandBox),
       star: relative(band.querySelector('.band__star'), bandBox),
-    },
-    trust: {
-      heading: relative(trust.querySelector('h2'), trustBox),
-      grid: relative(trust.querySelector('.trust-cards'), trustBox),
-      cards: all('.trust-card', trust, trustBox),
-      tiles: all('.trust-card .tile', trust, trustBox),
-      titles: all('.trust-card__title', trust, trustBox),
-      arrows: all('.trust-card__title .icon', trust, trustBox),
-      lines: all('.trust-card p', trust, trustBox),
-    },
-    faq: {
-      heading: relative(faq.querySelector('h2'), faqBox),
-      card: relative(faq.querySelector('.faq__list'), faqBox),
-      items: all('details', faq, faqBox),
-      summaries: all('summary', faq, faqBox),
-      discs: all('.qa__chev', faq, faqBox),
-      answers: all('details[open] .qa__answer', faq, faqBox),
     },
     cta: {
       card: relative(ctaCard, ctaBox),
@@ -176,7 +160,7 @@ async function main() {
   server.stderr.on('data', (chunk) => (output += chunk));
   const result = {
     source:
-      'docs/design/final-ui/project/Main.dc.html (pin 1793367843-fe69): #guarantee, the trust row, #faq and the final call to action, on valstara.css, measured by test/fixtures/final-ui/measure-closing-geometry.mjs',
+      'docs/design/final-ui/project/Main.dc.html (pin 1793367843-fe69): #guarantee and the final call to action (E11.9-11 retired the trust row and replaced #faq), on valstara.css, measured by test/fixtures/final-ui/measure-closing-geometry.mjs',
     widths: {},
   };
   // The container is removed however the run ends, and the browser is only

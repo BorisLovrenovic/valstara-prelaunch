@@ -20,87 +20,101 @@ const columns = pricesCopy.hubs.columns;
 
 <article class="price-hub" data-price-hub={view.kind}>
   <Container class="price-hub__body">
-    <nav class="price-breadcrumbs" aria-label={pricesCopy.breadcrumbLabel}>
-      <ol>
+    <div class="price-head">
+      <nav class="price-breadcrumbs" aria-label={pricesCopy.breadcrumbLabel}>
+        <ol>
+          {
+            view.breadcrumbs.map((crumb, index) =>
+              index === lastCrumb ? (
+                <li>
+                  <span aria-current="page">{crumb.name}</span>
+                </li>
+              ) : (
+                <li>
+                  <TextLink
+                    href={new URL(crumb.url).pathname}
+                    class="price-link"
+                  >
+                    {crumb.name}
+                  </TextLink>
+                </li>
+              ),
+            )
+          }
+        </ol>
+      </nav>
+      <div class="price-head__text">
+        <h1>{view.heading}</h1>
+        {view.kind === 'index' && <p class="price-hub__note">{view.intro}</p>}
         {
-          view.breadcrumbs.map((crumb, index) =>
-            index === lastCrumb ? (
-              <li>
-                <span aria-current="page">{crumb.name}</span>
-              </li>
-            ) : (
-              <li>
-                <TextLink href={new URL(crumb.url).pathname} class="price-link">
-                  {crumb.name}
-                </TextLink>
-              </li>
-            ),
-          )
-        }
-      </ol>
-    </nav>
-    <h1>{view.heading}</h1>
-    {
-      view.kind === 'index' && (
-        <>
-          <p class="price-hub__note">{view.intro}</p>
-          {view.empty !== null ? (
+          view.kind === 'index' && view.empty !== null && (
             <p class="price-hub__empty" role="status" data-hub-empty>
               {view.empty}
             </p>
-          ) : (
-            <>
-              <section
-                class="price-hub__block"
-                aria-labelledby="price-index-services"
-                data-hub-services
-              >
-                <h2 id="price-index-services">
-                  {pricesCopy.hubs.index.servicesHeading}
-                </h2>
-                {view.services.map((group) => (
-                  <div class="price-hub__group">
-                    <h3>{group.heading}</h3>
-                    <ul class="price-hub__links">
-                      {group.links.map((link) => (
-                        <li>
-                          <TextLink
-                            href={link.path}
-                            class="price-link"
-                            data-hub-link={link.path}
-                          >
-                            {link.label}
-                          </TextLink>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+          )
+        }
+      </div>
+    </div>
+    {
+      view.kind === 'index' && view.empty === null && (
+        <>
+          <section
+            class="price-block"
+            aria-labelledby="price-index-services"
+            data-hub-services
+          >
+            <div class="price-block__text">
+              <h2 id="price-index-services">
+                {pricesCopy.hubs.index.servicesHeading}
+              </h2>
+            </div>
+            <div class="price-card price-card--stack">
+              {view.services.map((group) => (
+                <div class="price-hub__group">
+                  <h3>{group.heading}</h3>
+                  <ul class="price-hub__links">
+                    {group.links.map((link) => (
+                      <li>
+                        <TextLink
+                          href={link.path}
+                          class="price-link"
+                          data-hub-link={link.path}
+                        >
+                          {link.label}
+                        </TextLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section
+            class="price-block"
+            aria-labelledby="price-index-markets"
+            data-hub-markets
+          >
+            <div class="price-block__text">
+              <h2 id="price-index-markets">
+                {pricesCopy.hubs.index.marketsHeading}
+              </h2>
+            </div>
+            <div class="price-card">
+              <ul class="price-hub__links price-hub__links--columns">
+                {view.markets.map((link) => (
+                  <li>
+                    <TextLink
+                      href={link.path}
+                      class="price-link"
+                      data-hub-link={link.path}
+                    >
+                      {link.label}
+                    </TextLink>
+                  </li>
                 ))}
-              </section>
-              <section
-                class="price-hub__block"
-                aria-labelledby="price-index-markets"
-                data-hub-markets
-              >
-                <h2 id="price-index-markets">
-                  {pricesCopy.hubs.index.marketsHeading}
-                </h2>
-                <ul class="price-hub__links">
-                  {view.markets.map((link) => (
-                    <li>
-                      <TextLink
-                        href={link.path}
-                        class="price-link"
-                        data-hub-link={link.path}
-                      >
-                        {link.label}
-                      </TextLink>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </>
-          )}
+              </ul>
+            </div>
+          </section>
         </>
       )
     }
@@ -108,57 +122,65 @@ const columns = pricesCopy.hubs.columns;
       view.kind === 'service-hub' &&
         view.plans.map((plan) => (
           <section
-            class="price-hub__block"
+            class="price-block"
             aria-labelledby={`price-hub-plan-${plan.planId}-${plan.billingPeriod}`}
             data-hub-plan={plan.planId}
             data-hub-billing-period={plan.billingPeriod}
           >
-            <h2 id={`price-hub-plan-${plan.planId}-${plan.billingPeriod}`}>
-              {pricesCopy.planLabel(view.serviceName, plan.planName)}
-            </h2>
-            <table class="price-table">
-              <caption>{plan.tableCaption}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{columns.market}</th>
-                  <th scope="col">{columns.price}</th>
-                  <th scope="col">{columns.verified}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {plan.rows.map((row) => (
-                  <tr
-                    data-hub-row
-                    data-hub-market={row.market}
-                    data-hub-rank={row.rank === null ? 'unranked' : row.rank}
-                  >
-                    <th scope="row">
-                      <TextLink href={row.path} class="price-table__link">
-                        {row.marketName}
-                      </TextLink>
-                    </th>
-                    <td>
-                      <span
-                        class="price-table__amount"
-                        data-price-amount={row.amount}
-                        data-price-currency={row.currency}
-                      >
-                        {row.priceText}
-                      </span>
-                      <span class="price-table__period">{row.periodText}</span>
-                    </td>
-                    <td>
-                      <time datetime={row.verifiedOn}>{row.verifiedText}</time>
-                    </td>
+            <div class="price-block__text">
+              <h2 id={`price-hub-plan-${plan.planId}-${plan.billingPeriod}`}>
+                {pricesCopy.planLabel(view.serviceName, plan.planName)}
+              </h2>
+              {plan.orderNote !== null && (
+                <p class="price-hub__note" data-hub-order>
+                  {plan.orderNote}
+                </p>
+              )}
+            </div>
+            <div class="price-card">
+              <table class="price-table">
+                <caption>{plan.tableCaption}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{columns.market}</th>
+                    <th scope="col">{columns.price}</th>
+                    <th scope="col">{columns.verified}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            {plan.orderNote !== null && (
-              <p class="price-hub__note" data-hub-order>
-                {plan.orderNote}
-              </p>
-            )}
+                </thead>
+                <tbody>
+                  {plan.rows.map((row) => (
+                    <tr
+                      data-hub-row
+                      data-hub-market={row.market}
+                      data-hub-rank={row.rank === null ? 'unranked' : row.rank}
+                    >
+                      <th scope="row">
+                        <TextLink href={row.path} class="price-table__link">
+                          {row.marketName}
+                        </TextLink>
+                      </th>
+                      <td>
+                        <span
+                          class="price-table__amount"
+                          data-price-amount={row.amount}
+                          data-price-currency={row.currency}
+                        >
+                          {row.priceText}
+                        </span>
+                        <span class="price-table__period">
+                          {row.periodText}
+                        </span>
+                      </td>
+                      <td>
+                        <time datetime={row.verifiedOn}>
+                          {row.verifiedText}
+                        </time>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         ))
     }
@@ -166,67 +188,135 @@ const columns = pricesCopy.hubs.columns;
       view.kind === 'market-hub' &&
         view.categories.map((category) => (
           <section
-            class="price-hub__block"
+            class="price-block"
             aria-labelledby={`price-hub-category-${category.category}`}
             data-hub-category={category.category}
           >
-            <h2 id={`price-hub-category-${category.category}`}>
-              {category.heading}
-            </h2>
-            <table class="price-table">
-              <caption>{category.tableCaption}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{columns.plan}</th>
-                  <th scope="col">{columns.price}</th>
-                  <th scope="col">{columns.verified}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {category.rows.map((row) => (
-                  <tr
-                    data-hub-row
-                    data-hub-service={row.serviceId}
-                    data-hub-plan={row.planId}
-                  >
-                    <th scope="row">
-                      <TextLink href={row.path} class="price-table__link">
-                        {row.planLabel}
-                      </TextLink>
-                    </th>
-                    <td>
-                      <span
-                        class="price-table__amount"
-                        data-price-amount={row.amount}
-                        data-price-currency={row.currency}
-                      >
-                        {row.priceText}
-                      </span>
-                      <span class="price-table__period">{row.periodText}</span>
-                    </td>
-                    <td>
-                      <time datetime={row.verifiedOn}>{row.verifiedText}</time>
-                    </td>
+            <div class="price-block__text">
+              <h2 id={`price-hub-category-${category.category}`}>
+                {category.heading}
+              </h2>
+            </div>
+            <div class="price-card">
+              <table class="price-table">
+                <caption>{category.tableCaption}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{columns.plan}</th>
+                    <th scope="col">{columns.price}</th>
+                    <th scope="col">{columns.verified}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {category.rows.map((row) => (
+                    <tr
+                      data-hub-row
+                      data-hub-service={row.serviceId}
+                      data-hub-plan={row.planId}
+                    >
+                      <th scope="row">
+                        <TextLink href={row.path} class="price-table__link">
+                          {row.planLabel}
+                        </TextLink>
+                      </th>
+                      <td>
+                        <span
+                          class="price-table__amount"
+                          data-price-amount={row.amount}
+                          data-price-currency={row.currency}
+                        >
+                          {row.priceText}
+                        </span>
+                        <span class="price-table__period">
+                          {row.periodText}
+                        </span>
+                      </td>
+                      <td>
+                        <time datetime={row.verifiedOn}>
+                          {row.verifiedText}
+                        </time>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         ))
     }
-    {
-      view.verifiedLine !== null && (
-        <p class="price-hub__note" data-verified-line>
-          {view.verifiedLine}
-        </p>
-      )
-    }
-    <p class="price-hub__note">{view.notAffiliated}</p>
+    <div class="price-hub__close">
+      {
+        view.verifiedLine !== null && (
+          <p class="price-hub__note" data-verified-line>
+            {view.verifiedLine}
+          </p>
+        )
+      }
+      <p class="price-hub__note">{view.notAffiliated}</p>
+    </div>
   </Container>
 </article>
 
 <style>
+  /*
+    The redesign (E11.9-16, design rules 2 to 4), as the service × market
+    page draws it: the shell's 1280px container with 24px gutters, taking
+    back the shell's main padding; the breadcrumb and a Display 2 H1; then
+    each block's H2 beside its data in E11.9-04's card (surface, radius 12,
+    padded 16px, --shadow-2). From 64rem a block is the 12-column split,
+    text in columns 1–6 and the card from column 7, top-aligned; below
+    64rem they stack, text first.
+  */
+  .price-hub {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+
+    margin-inline: calc(-1 * var(--space-3));
+    margin-block-start: calc(-1 * var(--space-4));
+  }
+
   :global(.price-hub__body) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    padding-block-start: var(--space-4);
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  ul {
+    margin: 0;
+  }
+
+  .price-head,
+  .price-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    align-items: start;
+  }
+
+  .price-head__text,
+  .price-block__text,
+  .price-hub__close {
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: var(--measure);
+  }
+
+  /* E11.9-04's card style, for every block's data. */
+  .price-card {
+    min-inline-size: var(--space-0);
+    padding: var(--space-2);
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-2);
+  }
+
+  .price-card--stack {
     display: grid;
     gap: var(--space-3);
   }
@@ -234,6 +324,7 @@ const columns = pricesCopy.hubs.columns;
   .price-breadcrumbs ol {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-1);
     margin: 0;
     padding: 0;
@@ -248,44 +339,45 @@ const columns = pricesCopy.hubs.columns;
     color: var(--ink-300);
   }
 
+  /* Display 2, left-aligned, as every redesigned page heading, with a 4px
+     foot for its tallest glyphs. */
   .price-hub h1 {
-    margin: 0;
-    max-inline-size: var(--measure);
+    padding-block-end: var(--space-0-5);
+    font-size: var(--text-display-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  /* A block heading is §6.1's H2; a group heading its H3. */
+  .price-block h2 {
     font-size: var(--step-4);
+    font-weight: var(--weight-semibold);
     line-height: var(--leading-4);
     letter-spacing: var(--tracking-tight);
   }
 
-  .price-hub__block,
   .price-hub__group {
     display: grid;
-    gap: var(--space-2);
-    max-inline-size: var(--measure);
-  }
-
-  .price-hub__block h2 {
-    margin: 0;
-    font-size: var(--step-3);
-    line-height: var(--leading-3);
+    gap: var(--space-1);
   }
 
   .price-hub__group h3 {
-    margin: 0;
-    font-size: var(--step-1);
+    font-size: var(--step-3);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-3);
   }
 
   .price-hub__note {
-    margin: 0;
-    max-inline-size: var(--measure);
     color: var(--ink-600);
   }
 
   .price-hub__empty {
-    margin: 0;
     padding: var(--space-2);
     border-radius: var(--radius-card);
     background: var(--well);
-    max-inline-size: var(--measure);
   }
 
   .price-hub__links {
@@ -346,6 +438,10 @@ const columns = pricesCopy.hubs.columns;
     vertical-align: top;
   }
 
+  .price-table tbody tr:last-child > * {
+    border-block-end: none;
+  }
+
   .price-table :is(th, td):first-child {
     padding-inline-start: var(--space-0);
   }
@@ -363,10 +459,12 @@ const columns = pricesCopy.hubs.columns;
     font-weight: var(--weight-semibold);
   }
 
-  /* Every published number is set in the monospace token. */
+  /* Identity §6.2: every published number is set in the monospace token
+     with tabular figures. */
   .price-table__amount,
   .price-table time {
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
   }
 
   /* D-040 item 5 (finding V2): a price never leaves its currency, and a
@@ -382,6 +480,16 @@ const columns = pricesCopy.hubs.columns;
   }
 
   @media (min-width: 48rem) {
+    :global(.price-hub__body) {
+      gap: var(--section-gap);
+      padding-block-start: var(--space-6);
+    }
+
+    .price-head,
+    .price-block {
+      gap: var(--space-3);
+    }
+
     .price-table th,
     .price-table td,
     .price-table :is(th, td):is(:first-child, :last-child) {
@@ -399,9 +507,38 @@ const columns = pricesCopy.hubs.columns;
       min-block-size: auto;
     }
 
-    .price-hub h1 {
-      font-size: var(--step-5);
-      line-height: var(--leading-5);
+    /* The market list runs in columns inside its card. */
+    .price-hub__links--columns {
+      grid-template-columns: repeat(
+        auto-fill,
+        minmax(calc(var(--space-6) * 4), 1fr)
+      );
+      column-gap: var(--space-3);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    :global(.price-hub__body) {
+      padding-block-start: var(--space-8);
+    }
+
+    .price-head,
+    .price-block {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--space-3);
+    }
+
+    .price-breadcrumbs {
+      grid-column: 1 / -1;
+    }
+
+    .price-head__text,
+    .price-block__text {
+      grid-column: 1 / span 6;
+    }
+
+    .price-block > .price-card {
+      grid-column: 7 / span 6;
     }
   }
 </style>

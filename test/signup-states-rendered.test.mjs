@@ -22,6 +22,7 @@ import {
   transitionsEnded,
 } from './helpers/motion.mjs';
 import { renderLanding } from './helpers/landing-render.mjs';
+import { checkRegionLayout } from '../scripts/design/layout-checks.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import {
   containerOwnerArguments,
@@ -59,6 +60,16 @@ import {
 // again after D-108 gave it exact-size rendering. How the suite measures is
 // unchanged, and E11.9-05 rewrites these tables again for its restyled
 // states.
+//
+// E11.9-05 named rewrite: the states are restyled to the E11.9-03 form, so
+// the success and paused panels are centred, as the hero's form is, and the
+// field error is centred under its field. The rows of states 03-05, 13-15
+// and 17 that moved were measured again in this file's pinned browser, in
+// both themes, which agree; every other box is unchanged, and so is how the
+// suite measures, its 1px tolerance and every behaviour, focus, motion,
+// settle and axe assertion. The drawn-style checks gain the centring. The
+// suite also runs the layout checks on the hero in each kind of state at the
+// widths between, 1024, 768 and 320.
 
 const execFileAsync = promisify(execFile);
 const browserContainer = `valstara-signup-states-playwright-${process.pid}`;
@@ -148,7 +159,7 @@ const frames = {
       input: [[258.52, 225.19, 385, 48]],
       button: [[651.52, 225.19, 167, 48]],
       error: [[258.52, 281.19, 385, 20]],
-      errorIcon: [[258.52, 281.19, 20, 20]],
+      errorIcon: [[352.52, 281.19, 20, 20]],
       micro: [[258.52, 313.19, 560, 20]],
       consent: [[258.52, 349.19, 560, 40]],
     },
@@ -161,7 +172,7 @@ const frames = {
       input: [[258.52, 225.19, 385, 48]],
       button: [[651.52, 225.19, 167, 48]],
       error: [[258.52, 281.19, 385, 20]],
-      errorIcon: [[258.52, 281.19, 20, 20]],
+      errorIcon: [[345.02, 281.19, 20, 20]],
       micro: [[258.52, 313.19, 560, 20]],
       consent: [[258.52, 349.19, 560, 40]],
     },
@@ -174,7 +185,7 @@ const frames = {
       input: [[258.52, 225.19, 385, 48]],
       button: [[651.52, 225.19, 167, 48]],
       error: [[258.52, 281.19, 385, 20]],
-      errorIcon: [[258.52, 281.19, 20, 20]],
+      errorIcon: [[268.02, 281.19, 20, 20]],
       micro: [[258.52, 313.19, 560, 20]],
       consent: [[258.52, 349.19, 560, 40]],
     },
@@ -276,50 +287,50 @@ const frames = {
       lead: [[178.52, 93.19, 720, 56]],
       heroNote: [[342.09, 514.19, 392.84, 20]],
       panel: [[258.52, 173.19, 560, 329]],
-      tile: [[290.52, 205.19, 48, 48]],
-      tileIcon: [[302.52, 217.19, 24, 24]],
-      heading: [[354.52, 213.19, 193.17, 32]],
-      address: [[290.52, 277.19, 232, 36]],
-      addressIcon: [[302.52, 287.19, 16, 16]],
+      tile: [[409.92, 205.19, 48, 48]],
+      tileIcon: [[421.92, 217.19, 24, 24]],
+      heading: [[473.92, 213.19, 193.17, 32]],
+      address: [[422.52, 277.19, 232, 36]],
+      addressIcon: [[434.52, 287.19, 16, 16]],
       body: [[290.52, 325.19, 496, 48]],
       actionsRow: [[290.52, 397.19, 496, 73]],
-      actions: [[290.52, 422.19, 213, 48]],
+      actions: [[432.02, 422.19, 213, 48]],
     },
     14: {
       pill: [[345.02, -48, 387, 32]],
       lead: [[178.52, 93.19, 720, 56]],
       heroNote: [[342.09, 514.19, 392.84, 20]],
       panel: [[258.52, 173.19, 560, 329]],
-      tile: [[290.52, 205.19, 48, 48]],
-      tileIcon: [[302.52, 217.19, 24, 24]],
-      heading: [[354.52, 213.19, 193.17, 32]],
-      address: [[290.52, 277.19, 232, 36]],
-      addressIcon: [[302.52, 287.19, 16, 16]],
+      tile: [[409.92, 205.19, 48, 48]],
+      tileIcon: [[421.92, 217.19, 24, 24]],
+      heading: [[473.92, 213.19, 193.17, 32]],
+      address: [[422.52, 277.19, 232, 36]],
+      addressIcon: [[434.52, 287.19, 16, 16]],
       body: [[290.52, 325.19, 496, 48]],
       actionsRow: [[290.52, 397.19, 496, 73]],
       actions: [
-        [290.52, 422.19, 213, 48],
-        [511.52, 422.19, 207, 48],
+        [324.52, 422.19, 213, 48],
+        [545.52, 422.19, 207, 48],
       ],
-      actionIcon: [[531.52, 438.19, 16, 16]],
+      actionIcon: [[565.52, 438.19, 16, 16]],
     },
     15: {
       pill: [[345.02, -48, 387, 32]],
       lead: [[178.52, 93.19, 720, 56]],
       heroNote: [[342.09, 570.19, 392.84, 20]],
       panel: [[258.52, 173.19, 560, 385]],
-      tile: [[290.52, 205.19, 48, 48]],
-      tileIcon: [[302.52, 217.19, 24, 24]],
-      heading: [[354.52, 213.19, 193.17, 32]],
-      address: [[290.52, 277.19, 232, 36]],
-      addressIcon: [[302.52, 287.19, 16, 16]],
+      tile: [[409.92, 205.19, 48, 48]],
+      tileIcon: [[421.92, 217.19, 24, 24]],
+      heading: [[473.92, 213.19, 193.17, 32]],
+      address: [[422.52, 277.19, 232, 36]],
+      addressIcon: [[434.52, 287.19, 16, 16]],
       body: [[290.52, 325.19, 496, 48]],
       actionsRow: [[290.52, 453.19, 496, 73]],
       actions: [
-        [290.52, 478.19, 213, 48],
-        [511.52, 478.19, 207, 48],
+        [324.52, 478.19, 213, 48],
+        [545.52, 478.19, 207, 48],
       ],
-      actionIcon: [[531.52, 494.19, 16, 16]],
+      actionIcon: [[565.52, 494.19, 16, 16]],
       resent: [[290.52, 389.19, 496, 40]],
       resentIcon: [[290.52, 391.19, 16, 16]],
     },
@@ -341,9 +352,9 @@ const frames = {
       pill: [[345.02, -48, 387, 32]],
       lead: [[178.52, 93.19, 720, 56]],
       panel: [[258.52, 173.19, 560, 172]],
-      tile: [[290.52, 205.19, 48, 48]],
-      tileIcon: [[302.52, 217.19, 24, 24]],
-      heading: [[354.52, 213.19, 218.69, 32]],
+      tile: [[397.17, 205.19, 48, 48]],
+      tileIcon: [[409.17, 217.19, 24, 24]],
+      heading: [[461.17, 213.19, 218.69, 32]],
       body: [[290.52, 265.19, 496, 48]],
     },
   },
@@ -379,7 +390,7 @@ const frames = {
       input: [[0, 243.8, 342, 48]],
       button: [[0, 331.8, 342, 48]],
       error: [[0, 299.8, 342, 20]],
-      errorIcon: [[0, 299.8, 20, 20]],
+      errorIcon: [[72.5, 299.8, 20, 20]],
       micro: [[0, 391.8, 342, 52]],
       consent: [[0, 447.8, 342, 60]],
     },
@@ -392,7 +403,7 @@ const frames = {
       input: [[0, 243.8, 342, 48]],
       button: [[0, 331.8, 342, 48]],
       error: [[0, 299.8, 342, 20]],
-      errorIcon: [[0, 299.8, 20, 20]],
+      errorIcon: [[65, 299.8, 20, 20]],
       micro: [[0, 391.8, 342, 52]],
       consent: [[0, 447.8, 342, 60]],
     },
@@ -507,11 +518,11 @@ const frames = {
       lead: [[0, 95.8, 342, 72]],
       heroNote: [[0, 536.8, 342, 40]],
       panel: [[0, 191.8, 342, 333]],
-      tile: [[24, 215.8, 48, 48]],
-      tileIcon: [[36, 227.8, 24, 24]],
-      heading: [[88, 223.8, 193.17, 32]],
-      address: [[24, 287.8, 232, 36]],
-      addressIcon: [[36, 297.8, 16, 16]],
+      tile: [[42.41, 215.8, 48, 48]],
+      tileIcon: [[54.41, 227.8, 24, 24]],
+      heading: [[106.41, 223.8, 193.17, 32]],
+      address: [[55, 287.8, 232, 36]],
+      addressIcon: [[67, 297.8, 16, 16]],
       body: [[24, 335.8, 294, 72]],
       actionsRow: [[24, 431.8, 294, 69]],
       actions: [[24, 456.8, 294, 44]],
@@ -521,11 +532,11 @@ const frames = {
       lead: [[0, 95.8, 342, 72]],
       heroNote: [[0, 588.8, 342, 40]],
       panel: [[0, 191.8, 342, 385]],
-      tile: [[24, 215.8, 48, 48]],
-      tileIcon: [[36, 227.8, 24, 24]],
-      heading: [[88, 223.8, 193.17, 32]],
-      address: [[24, 287.8, 232, 36]],
-      addressIcon: [[36, 297.8, 16, 16]],
+      tile: [[42.41, 215.8, 48, 48]],
+      tileIcon: [[54.41, 227.8, 24, 24]],
+      heading: [[106.41, 223.8, 193.17, 32]],
+      address: [[55, 287.8, 232, 36]],
+      addressIcon: [[67, 297.8, 16, 16]],
       body: [[24, 335.8, 294, 72]],
       actionsRow: [[24, 431.8, 294, 121]],
       actions: [
@@ -539,11 +550,11 @@ const frames = {
       lead: [[0, 95.8, 342, 72]],
       heroNote: [[0, 644.8, 342, 40]],
       panel: [[0, 191.8, 342, 441]],
-      tile: [[24, 215.8, 48, 48]],
-      tileIcon: [[36, 227.8, 24, 24]],
-      heading: [[88, 223.8, 193.17, 32]],
-      address: [[24, 287.8, 232, 36]],
-      addressIcon: [[36, 297.8, 16, 16]],
+      tile: [[42.41, 215.8, 48, 48]],
+      tileIcon: [[54.41, 227.8, 24, 24]],
+      heading: [[106.41, 223.8, 193.17, 32]],
+      address: [[55, 287.8, 232, 36]],
+      addressIcon: [[67, 297.8, 16, 16]],
       body: [[24, 335.8, 294, 72]],
       actionsRow: [[24, 487.8, 294, 121]],
       actions: [
@@ -572,9 +583,9 @@ const frames = {
       pill: [[60, -60, 222, 44]],
       lead: [[0, 95.8, 342, 72]],
       panel: [[0, 191.8, 342, 180]],
-      tile: [[24, 215.8, 48, 48]],
-      tileIcon: [[36, 227.8, 24, 24]],
-      heading: [[88, 223.8, 218.69, 32]],
+      tile: [[29.66, 215.8, 48, 48]],
+      tileIcon: [[41.66, 227.8, 24, 24]],
+      heading: [[93.66, 223.8, 218.69, 32]],
       body: [[24, 275.8, 294, 72]],
     },
   },
@@ -1111,6 +1122,9 @@ function styles(page) {
           css.borderLeftWidth,
         ],
         padding: css.paddingLeft,
+        textAlign: css.textAlign,
+        alignItems: css.alignItems,
+        justifyContent: css.justifyContent,
         role: element.getAttribute('role'),
       };
     };
@@ -1176,6 +1190,10 @@ async function assertDrawn(page, number, state, where, width) {
     assert.deepEqual(await text(page, selectors.error), [state.message], where);
     assert.equal(css.error.font, '14px/20px 600', where);
     assert.equal(css.error.color, tokens.errorText, where);
+    // E11.9-05 named rewrite: centred under the field, as the hero form's
+    // label, hint and microline are.
+    assert.equal(css.error.justifyContent, 'center', where);
+    assert.equal(css.error.textAlign, 'center', where);
     assert.equal(css.errorIcon.color, tokens.error, where);
     assert.equal(css.input.border, `2px solid ${tokens.error}`, where);
     const input = page.locator('#signup-email');
@@ -1226,6 +1244,10 @@ async function assertDrawn(page, number, state, where, width) {
     assert.equal(css.panel.background, tokens.surface, where);
     assert.equal(css.panel.shadow, tokens.panel, where);
     assert.equal(css.panel.radius, '12px', where);
+    // E11.9-05 named rewrite: the panel is centred, as the hero's form is:
+    // every row centred on the panel and every line of its text centred.
+    assert.equal(css.panel.alignItems, 'center', where);
+    assert.equal(css.panel.textAlign, 'center', where);
     // E11.5-11j, rule-7 rewrite: the paused tile is the library's neutral tile.
     assert.equal(
       css.tile.background,
@@ -1381,6 +1403,104 @@ for (const [number, state] of Object.entries(states)) {
     }
   });
 }
+
+// E11.9-05: every kind of state renders to the epic's rules at the widths
+// between the drawn ones too. The field error, the in-flight label, the open
+// widget, the form notice, both success panels, the no-JavaScript notice and
+// the paused panel each pass the layout checks within the hero, and the
+// panel's rows and the field error stay centred, in both themes.
+const betweenViewports = [
+  { width: 1024, height: 768 },
+  { width: 768, height: 1024 },
+  { width: 320, height: 568 },
+];
+
+function centring(page) {
+  return page.evaluate(() => {
+    const { document } = globalThis;
+    const shown = (selector) =>
+      [...document.querySelectorAll(selector)].filter(
+        (element) => element.getClientRects().length > 0,
+      );
+    const middle = (rect) => rect.left + rect.width / 2;
+    const offsets = [];
+    const [panel] = shown('[data-success], .landing-paused');
+    if (panel !== undefined) {
+      const style = globalThis.getComputedStyle(panel);
+      const left =
+        panel.getBoundingClientRect().left +
+        Number.parseFloat(style.paddingLeft);
+      const right =
+        panel.getBoundingClientRect().right -
+        Number.parseFloat(style.paddingRight);
+      const centre = (left + right) / 2;
+      for (const row of [...panel.children].filter(
+        (element) => element.getClientRects().length > 0,
+      )) {
+        // A row's own content, not its box: a full-width row centres its
+        // text, so its children (or its text) must sit on the centre.
+        const range = document.createRange();
+        range.selectNodeContents(row);
+        offsets.push([
+          row.className || row.tagName,
+          middle(range.getBoundingClientRect()) - centre,
+        ]);
+      }
+    }
+    const [error] = shown('#signup-email-error');
+    if (error !== undefined) {
+      const range = document.createRange();
+      range.selectNodeContents(error);
+      offsets.push([
+        'field error',
+        middle(range.getBoundingClientRect()) -
+          middle(
+            document.querySelector('#signup-email').getBoundingClientRect(),
+          ),
+      ]);
+    }
+    return offsets;
+  });
+}
+
+test('every kind of state passes the layout checks within the hero at 1024, 768 and 320, centred, in both themes', async () => {
+  for (const number of ['03', '07', '08', '09', '13', '15', '16', '17']) {
+    const state = states[number];
+    for (const colorScheme of themes) {
+      for (const viewport of betweenViewports) {
+        const where = `state ${number} at ${viewport.width}, ${colorScheme}`;
+        const { context, page } = await openPage({
+          html: state.paused ? signupsPausedPage : giveawayOpenPage,
+          viewport,
+          colorScheme,
+          javaScriptEnabled: state.javaScriptEnabled ?? true,
+          turnstile: state.turnstile ?? 'success',
+          resendSoon: state.resend === true,
+        });
+        try {
+          await reach(page, state);
+          if (state.resent) await page.mouse.move(0, 0);
+          await settle(page);
+          assert.deepEqual(
+            await checkRegionLayout(page, ['#join']),
+            [],
+            `${where}: layout checks`,
+          );
+          const offsets = await centring(page);
+          if (state.success || state.paused || state.field)
+            assert.ok(offsets.length > 0, `${where}: centred rows measured`);
+          for (const [row, offset] of offsets)
+            assert.ok(
+              Math.abs(offset) <= tolerance,
+              `${where}: ${row} is ${offset}px off centre`,
+            );
+        } finally {
+          await context.close();
+        }
+      }
+    }
+  }
+});
 
 // E11.5-11l: the hero entrance runs once per page load. A form shown again
 // by "Use a different address" stays at rest instead of entering again.

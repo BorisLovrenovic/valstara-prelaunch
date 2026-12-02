@@ -223,11 +223,12 @@ test('the landing page renders every section, in light and dark, at both extreme
         landingCopy.trust.promises.length,
       );
 
-      // The FAQ is a native disclosure: the first item is open on load and
-      // the second closed, and the second opens on the page (E11.5-11f,
-      // founder-authorised 2026-10-29).
+      // The FAQ is a native disclosure: the second item opens on the page
+      // (E11.5-11f, founder-authorised 2026-10-29). E11.9-11 named rewrite
+      // (founder-authorised 2026-12-01): the first item is closed on load
+      // like the others.
       const faqItems = page.locator('#faq details');
-      assert.equal(await faqItems.nth(0).getAttribute('open'), '');
+      assert.equal(await faqItems.nth(0).getAttribute('open'), null);
       const secondFaq = faqItems.nth(1);
       assert.equal(await secondFaq.getAttribute('open'), null);
       await secondFaq.locator('summary').click();
