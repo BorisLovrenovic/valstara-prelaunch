@@ -1,17 +1,11 @@
 ---
 import Container from '../container.astro';
-import Icon from '../icon.astro';
 import TextLink from '../text-link.astro';
+import GuaranteePromise from './guarantee-promise.astro';
 import GuaranteeSweep from './guarantee-sweep.astro';
 import { landingCopy } from '../../copy/landing.ts';
 
-const { heading, intro, promises, interfaces, prefix, link } =
-  landingCopy.trust;
-const protectionIcons = [
-  'M6 10V7a6 6 0 0 1 12 0v3M5 10h14v11H5z',
-  'M3 5h18v14H3zM3 10h18',
-  'M12 3l7 3v5.5c0 4.5-3 7.8-7 9.5-4.1-1.7-7-4.9-7-9.5V6z',
-];
+const { heading, intro, promises, link } = landingCopy.trust;
 ---
 
 <section
@@ -30,62 +24,16 @@ const protectionIcons = [
     <div class="guarantee__cards guarantee__track">
       <ol class="landing-guarantee" role="list">
         {
-          promises.map((promise, index) => (
+          promises.map((_promise, index) => (
             <li
               class="guarantee__card-track guarantee__track"
               style={`--card-stage: ${4 - index}`}
             >
-              <div class="landing-promise guarantee__block">
-                <span class="landing-promise__numeral" aria-hidden="true">
-                  {promise.numeral}
-                </span>
-                <h3 class="landing-promise__title">
-                  <span class="landing-promise__prefix">
-                    {prefix(promise.numeral)}
-                  </span>
-                  {promise.title}
-                </h3>
-                <p class="landing-promise__line">{promise.line}</p>
-                <div class="guarantee__panel" data-ui>
-                  {index === 2 ? (
-                    <ol class="guarantee__flow" role="list">
-                      {interfaces[index].map((label, step) => (
-                        <li>
-                          {step > 0 && <Icon name="arrow-right" size="sm" />}
-                          <span>{label}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <ul class="guarantee__statuses" role="list">
-                      {interfaces[index].map((label, step) => (
-                        <li>
-                          {index === 0 ? (
-                            <Icon name="check" size="sm" />
-                          ) : (
-                            <svg
-                              viewBox="0 0 24 24"
-                              class="guarantee__protection-icon"
-                              aria-hidden="true"
-                              focusable="false"
-                            >
-                              <path
-                                d={protectionIcons[step]}
-                                fill="none"
-                                stroke="currentColor"
-                                stroke-width="1.75"
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                              />
-                            </svg>
-                          )}
-                          {label}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
+              <GuaranteePromise
+                class="guarantee__block"
+                index={index}
+                heading
+              />
               <div class="guarantee__stack-sweep">
                 <GuaranteeSweep />
               </div>
@@ -158,14 +106,11 @@ const protectionIcons = [
     text-wrap: balance;
   }
 
-  .guarantee__intro,
-  .landing-promise__line {
+  .guarantee__intro {
     color: var(--on-midnight-600);
   }
 
-  .landing-guarantee,
-  .guarantee__statuses,
-  .guarantee__flow {
+  .landing-guarantee {
     display: grid;
     margin: var(--space-0);
     padding: var(--space-0);
@@ -175,98 +120,6 @@ const protectionIcons = [
   .guarantee__card-track {
     min-inline-size: 0;
     padding-block-end: var(--space-3);
-  }
-
-  .landing-promise {
-    display: flex;
-    flex-direction: column;
-    block-size: 100%;
-  }
-
-  .landing-promise__numeral {
-    color: var(--coral);
-    font-size: var(--step-5);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-5);
-  }
-
-  #guarantee .landing-promise__title {
-    position: relative;
-    margin: var(--space-1) var(--space-0) var(--space-0);
-    font-size: var(--step-3);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-3);
-    letter-spacing: var(--tracking-tight);
-    text-wrap: balance;
-  }
-
-  .landing-promise__prefix {
-    position: absolute;
-    inset: var(--space-0);
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  #guarantee .landing-promise__line {
-    margin: var(--space-1) var(--space-0) var(--space-2);
-    font-size: var(--step-2);
-    line-height: var(--leading-2);
-    text-wrap: pretty;
-  }
-
-  .guarantee__panel {
-    box-sizing: border-box;
-    display: grid;
-    align-content: center;
-    min-block-size: calc(var(--space-10) * 3 - var(--space-1));
-    margin-block-start: auto;
-    padding: var(--space-2);
-    background: var(--midnight-deep);
-    border-radius: var(--radius-card);
-    box-shadow: var(--inset-on-midnight-line);
-    font-size: var(--step-1);
-    line-height: var(--leading-1);
-  }
-
-  .guarantee__statuses {
-    gap: var(--space-1);
-  }
-
-  .guarantee__statuses li,
-  .guarantee__flow li span {
-    background: var(--midnight);
-    border-radius: var(--radius-control);
-  }
-
-  .guarantee__statuses li {
-    display: flex;
-    align-items: center;
-    gap: var(--space-1);
-    padding: var(--space-1-5);
-  }
-
-  .guarantee__panel :global(svg) {
-    flex: none;
-    inline-size: var(--icon-sm);
-    block-size: var(--icon-sm);
-    color: var(--coral);
-  }
-
-  .guarantee__flow,
-  .guarantee__flow li {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-0-5);
-  }
-
-  .guarantee__flow {
-    flex-wrap: wrap;
-  }
-
-  .guarantee__flow li span {
-    padding: var(--space-1-5) var(--space-0-5);
   }
 
   .guarantee__action {
@@ -282,13 +135,6 @@ const protectionIcons = [
     line-height: var(--leading-2);
   }
 
-  @media (width < 22.5rem) {
-    .guarantee__flow {
-      font-size: var(--step-0);
-      line-height: var(--leading-0);
-    }
-  }
-
   .guarantee__row-sweep {
     display: none;
   }
@@ -301,14 +147,6 @@ const protectionIcons = [
     .landing-guarantee {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       column-gap: var(--space-3);
-    }
-
-    .guarantee__panel {
-      min-block-size: clamp(
-        calc(var(--space-10) * 3),
-        35svh,
-        calc(var(--space-10) * 4 + var(--space-3))
-      );
     }
 
     .guarantee__stack-sweep {
