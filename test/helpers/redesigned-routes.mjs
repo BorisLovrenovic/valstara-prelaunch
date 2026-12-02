@@ -5,12 +5,18 @@
 // has no URL of its own (docs/brand/page-design.md, Task pages), so its
 // card is covered by test/task-pages-final-design-rendered.test.mjs, which
 // serves the built 500.html.
+// E11.9-16: /prices and /price-index render whatever the price data holds.
+// Every other price page kind comes from the data, so
+// test/price-pages-redesign-rendered.test.mjs checks one of each for scroll
+// reveals.
 export const redesignedRoutes = [
   '/verify',
   '/unsubscribe',
   '/dsr',
   '/giveaway/award',
   '/404',
+  '/prices',
+  '/price-index',
 ];
 
 export async function scrollRevealCount(page) {

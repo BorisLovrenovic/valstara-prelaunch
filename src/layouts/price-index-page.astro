@@ -27,62 +27,83 @@ const monthly = pricesCopy.monthly;
 
 <article class="price-report" data-price-report={view.kind}>
   <Container class="price-report__body">
-    <nav class="price-breadcrumbs" aria-label={pricesCopy.breadcrumbLabel}>
-      <ol>
-        {
-          view.breadcrumbs.map((crumb, index) =>
-            index === lastCrumb ? (
-              <li>
-                <span aria-current="page">{crumb.name}</span>
-              </li>
-            ) : (
-              <li>
-                <TextLink href={new URL(crumb.url).pathname} class="price-link">
-                  {crumb.name}
-                </TextLink>
-              </li>
-            ),
-          )
-        }
-      </ol>
-    </nav>
+    <div class="price-head">
+      <nav class="price-breadcrumbs" aria-label={pricesCopy.breadcrumbLabel}>
+        <ol>
+          {
+            view.breadcrumbs.map((crumb, index) =>
+              index === lastCrumb ? (
+                <li>
+                  <span aria-current="page">{crumb.name}</span>
+                </li>
+              ) : (
+                <li>
+                  <TextLink
+                    href={new URL(crumb.url).pathname}
+                    class="price-link"
+                  >
+                    {crumb.name}
+                  </TextLink>
+                </li>
+              ),
+            )
+          }
+        </ol>
+      </nav>
+      {
+        view.kind === 'price-index' ? (
+          <div class="price-head__text">
+            <div class="price-report__prose" data-price-methodology>
+              <slot />
+            </div>
+            {view.verifiedLine !== null && (
+              <p class="price-report__note" data-verified-line>
+                {view.verifiedLine}
+              </p>
+            )}
+          </div>
+        ) : (
+          <div class="price-head__text">
+            <h1>{view.heading}</h1>
+            <p class="price-report__note">{view.intro}</p>
+          </div>
+        )
+      }
+    </div>
     {
       view.kind === 'price-index' ? (
         <>
-          <div class="price-report__prose" data-price-methodology>
-            <slot />
-          </div>
-          {view.verifiedLine !== null && (
-            <p class="price-report__note" data-verified-line>
-              {view.verifiedLine}
-            </p>
-          )}
           <section
-            class="price-report__block"
+            class="price-block"
             aria-labelledby="price-index-reports"
             data-price-index-reports
           >
-            <h2 id="price-index-reports">
-              {pricesCopy.priceIndex.reportsHeading}
-            </h2>
-            {view.reports.length === 0 ? (
-              <p class="price-report__note" data-no-reports>
-                {pricesCopy.priceIndex.noReports}
-              </p>
-            ) : (
-              <ul class="price-report__links">
-                {view.reports.map((link) => (
-                  <li>
-                    <TextLink
-                      href={link.path}
-                      class="price-link"
-                      data-report-link={link.path}
-                    >
-                      {link.label}
-                    </TextLink>
-                  </li>
-                ))}
-              </ul>
+            <div class="price-block__text">
+              <h2 id="price-index-reports">
+                {pricesCopy.priceIndex.reportsHeading}
+              </h2>
+              {view.reports.length === 0 && (
+                <p class="price-report__note" data-no-reports>
+                  {pricesCopy.priceIndex.noReports}
+                </p>
+              )}
+            </div>
+            {view.reports.length > 0 && (
+              <div class="price-card">
+                <ul class="price-report__links">
+                  {view.reports.map((link) => (
+                    <li>
+                      <TextLink
+                        href={link.path}
+                        class="price-link"
+                        data-report-link={link.path}
+                      >
+                        {link.label}
+                      </TextLink>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </section>
           <p class="price-report__note">
@@ -93,124 +114,137 @@ const monthly = pricesCopy.monthly;
         </>
       ) : (
         <>
-          <h1>{view.heading}</h1>
-          <p class="price-report__note">{view.intro}</p>
           <section
-            class="price-report__block"
+            class="price-block"
             aria-labelledby="price-report-changes"
             data-report-changes
           >
-            <h2 id="price-report-changes">{monthly.changesHeading}</h2>
-            {view.noChanges !== null ? (
-              <p data-no-changes>{view.noChanges}</p>
-            ) : (
-              <table class="price-table">
-                <caption>{view.changesCaption}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{monthly.columns.plan}</th>
-                    <th scope="col">{monthly.columns.market}</th>
-                    <th scope="col">{monthly.columns.was}</th>
-                    <th scope="col">{monthly.columns.now}</th>
-                    <th scope="col">{monthly.columns.change}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {view.changes.map((row) => (
-                    <tr
-                      data-change-service={row.serviceId}
-                      data-change-plan={row.planId}
-                      data-change-market={row.market}
-                    >
-                      <th scope="row">{row.planLabel}</th>
-                      <td class="price-table__link-cell">
-                        {row.marketPart.href === null ? (
-                          <span data-mention-unlinked>
-                            {row.marketPart.text}
-                          </span>
-                        ) : (
-                          <TextLink
-                            href={row.marketPart.href}
-                            class="price-table__link"
-                            data-mention-link
-                          >
-                            {row.marketPart.text}
-                          </TextLink>
-                        )}
-                      </td>
-                      <td>
-                        <span
-                          class="price-table__amount"
-                          data-price-amount={row.oldAmount}
-                          data-price-currency={row.currency}
-                        >
-                          {row.oldText}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          class="price-table__amount"
-                          data-price-amount={row.newAmount}
-                          data-price-currency={row.currency}
-                        >
-                          {row.newText}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          class="price-table__amount"
-                          data-change-percent={row.changePercent}
-                        >
-                          {row.percentText}
-                        </span>
-                      </td>
+            <div class="price-block__text">
+              <h2 id="price-report-changes">{monthly.changesHeading}</h2>
+              {view.noChanges !== null && (
+                <p data-no-changes>{view.noChanges}</p>
+              )}
+            </div>
+            {view.noChanges === null && (
+              <div class="price-card">
+                <table class="price-table">
+                  <caption>{view.changesCaption}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{monthly.columns.plan}</th>
+                      <th scope="col">{monthly.columns.market}</th>
+                      <th scope="col">{monthly.columns.was}</th>
+                      <th scope="col">{monthly.columns.now}</th>
+                      <th scope="col">{monthly.columns.change}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {view.changes.map((row) => (
+                      <tr
+                        data-change-service={row.serviceId}
+                        data-change-plan={row.planId}
+                        data-change-market={row.market}
+                      >
+                        <th scope="row">{row.planLabel}</th>
+                        <td class="price-table__link-cell">
+                          {row.marketPart.href === null ? (
+                            <span data-mention-unlinked>
+                              {row.marketPart.text}
+                            </span>
+                          ) : (
+                            <TextLink
+                              href={row.marketPart.href}
+                              class="price-table__link"
+                              data-mention-link
+                            >
+                              {row.marketPart.text}
+                            </TextLink>
+                          )}
+                        </td>
+                        <td>
+                          <span
+                            class="price-table__amount"
+                            data-price-amount={row.oldAmount}
+                            data-price-currency={row.currency}
+                          >
+                            {row.oldText}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            class="price-table__amount"
+                            data-price-amount={row.newAmount}
+                            data-price-currency={row.currency}
+                          >
+                            {row.newText}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            class="price-table__amount"
+                            data-change-percent={row.changePercent}
+                          >
+                            {row.percentText}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
           <section
-            class="price-report__block"
+            class="price-block"
             aria-labelledby="price-report-direction"
             data-report-direction
           >
-            <h2 id="price-report-direction">{monthly.directionHeading}</h2>
-            {view.direction.length === 0 ? (
-              <p>{monthly.noDirection}</p>
-            ) : (
-              <ul class="price-report__sentences">
-                {view.direction.map((parts) => (
-                  <li>
-                    {parts.map((part) =>
-                      part.href === null ? (
-                        part.text
-                      ) : (
-                        <TextLink
-                          href={part.href}
-                          class="price-link"
-                          data-mention-link
-                        >
-                          {part.text}
-                        </TextLink>
-                      ),
-                    )}
-                  </li>
-                ))}
-              </ul>
+            <div class="price-block__text">
+              <h2 id="price-report-direction">{monthly.directionHeading}</h2>
+              {view.direction.length === 0 && <p>{monthly.noDirection}</p>}
+            </div>
+            {view.direction.length > 0 && (
+              <div class="price-card">
+                <ul class="price-report__sentences">
+                  {view.direction.map((parts) => (
+                    <li>
+                      {parts.map((part) =>
+                        part.href === null ? (
+                          part.text
+                        ) : (
+                          <TextLink
+                            href={part.href}
+                            class="price-link"
+                            data-mention-link
+                          >
+                            {part.text}
+                          </TextLink>
+                        ),
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </section>
           <section
-            class="price-report__block"
+            class="price-block"
             aria-labelledby="price-report-extremes"
             data-report-extremes
           >
-            <h2 id="price-report-extremes">{monthly.extremesHeading}</h2>
-            {view.extremes.length === 0 ? (
-              <p>{monthly.noExtremes}</p>
-            ) : (
-              <>
+            <div class="price-block__text">
+              <h2 id="price-report-extremes">{monthly.extremesHeading}</h2>
+              {view.extremes.length === 0 ? (
+                <p>{monthly.noExtremes}</p>
+              ) : (
                 <p class="price-report__note">{monthly.extremesBasis}</p>
+              )}
+              {view.unranked !== null && (
+                <p class="price-report__note">{view.unranked}</p>
+              )}
+            </div>
+            {view.extremes.length > 0 && (
+              <div class="price-card">
                 <ul class="price-report__sentences">
                   {view.extremes.map((parts) => (
                     <li>
@@ -230,10 +264,7 @@ const monthly = pricesCopy.monthly;
                     </li>
                   ))}
                 </ul>
-              </>
-            )}
-            {view.unranked !== null && (
-              <p class="price-report__note">{view.unranked}</p>
+              </div>
             )}
           </section>
           <p class="price-report__note">
@@ -253,14 +284,66 @@ const monthly = pricesCopy.monthly;
 </article>
 
 <style>
+  /*
+    The redesign (E11.9-16, design rules 2 to 4), as the price pages draw
+    it: the shell's 1280px container with 24px gutters, taking back the
+    shell's main padding; the breadcrumb and a Display 2 H1 (the
+    methodology's own, on /price-index); then each block's H2 and notes
+    beside its data in E11.9-04's card (surface, radius 12, padded 16px,
+    --shadow-2). From 64rem a block is the 12-column split, text in columns
+    1–6 and the card from column 7, top-aligned; below 64rem they stack,
+    text first.
+  */
+  .price-report {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+
+    margin-inline: calc(-1 * var(--space-3));
+    margin-block-start: calc(-1 * var(--space-4));
+  }
+
   :global(.price-report__body) {
     display: grid;
-    gap: var(--space-3);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+    padding-block-start: var(--space-4);
+  }
+
+  h1,
+  h2,
+  p {
+    margin: 0;
+  }
+
+  .price-head,
+  .price-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    align-items: start;
+  }
+
+  .price-head__text,
+  .price-block__text {
+    display: grid;
+    gap: var(--space-2);
+    max-inline-size: var(--measure);
+  }
+
+  /* E11.9-04's card style, for every block's data. */
+  .price-card {
+    min-inline-size: var(--space-0);
+    padding: var(--space-2);
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-2);
   }
 
   .price-breadcrumbs ol {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: var(--space-1);
     margin: 0;
     padding: 0;
@@ -275,26 +358,33 @@ const monthly = pricesCopy.monthly;
     color: var(--ink-300);
   }
 
+  /* Display 2, left-aligned, as every redesigned page heading, with a 4px
+     foot for its tallest glyphs. */
   .price-report h1,
   .price-report__prose :global(h1) {
     margin: 0;
-    max-inline-size: var(--measure);
-    font-size: var(--step-4);
-    line-height: var(--leading-4);
-    letter-spacing: var(--tracking-tight);
+    padding-block-end: var(--space-0-5);
+    font-size: var(--text-display-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   .price-report__prose {
     display: grid;
     gap: var(--space-2);
-    max-inline-size: var(--measure);
   }
 
+  /* A block heading is §6.1's H2, in the methodology too. */
   .price-report__prose :global(h2),
-  .price-report__block h2 {
+  .price-block h2 {
     margin: 0;
-    font-size: var(--step-3);
-    line-height: var(--leading-3);
+    font-size: var(--step-4);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-4);
+    letter-spacing: var(--tracking-tight);
   }
 
   .price-report__prose :global(h2) {
@@ -305,18 +395,7 @@ const monthly = pricesCopy.monthly;
     margin: 0;
   }
 
-  .price-report__block {
-    display: grid;
-    gap: var(--space-2);
-    max-inline-size: var(--measure);
-  }
-
-  .price-report__block p {
-    margin: 0;
-  }
-
   .price-report__note {
-    margin: 0;
     max-inline-size: var(--measure);
     color: var(--ink-600);
   }
@@ -380,6 +459,10 @@ const monthly = pricesCopy.monthly;
     vertical-align: top;
   }
 
+  .price-table tbody tr:last-child > * {
+    border-block-end: none;
+  }
+
   .price-table :is(th, td):first-child {
     padding-inline-start: var(--space-0);
   }
@@ -397,17 +480,28 @@ const monthly = pricesCopy.monthly;
     font-weight: var(--weight-semibold);
   }
 
-  /* Every published number is set in the monospace token. */
-  /* D-040 item 5 (finding V2): a price never leaves its currency, and a
-     name wraps only between words. */
+  /* Identity §6.2: every published number is set in the monospace token
+     with tabular figures. D-040 item 5 (finding V2): a price never leaves
+     its currency, and a name wraps only between words. */
   .price-table__amount {
     display: block;
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-weight: var(--weight-semibold);
     white-space: nowrap;
   }
 
   @media (min-width: 48rem) {
+    :global(.price-report__body) {
+      gap: var(--section-gap);
+      padding-block-start: var(--space-6);
+    }
+
+    .price-head,
+    .price-block {
+      gap: var(--space-3);
+    }
+
     .price-table th,
     .price-table td,
     .price-table :is(th, td):is(:first-child, :last-child) {
@@ -424,11 +518,30 @@ const monthly = pricesCopy.monthly;
       margin-block: var(--space-0);
       min-block-size: auto;
     }
+  }
 
-    .price-report h1,
-    .price-report__prose :global(h1) {
-      font-size: var(--step-5);
-      line-height: var(--leading-5);
+  @media (min-width: 64rem) {
+    :global(.price-report__body) {
+      padding-block-start: var(--space-8);
+    }
+
+    .price-head,
+    .price-block {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--space-3);
+    }
+
+    .price-breadcrumbs {
+      grid-column: 1 / -1;
+    }
+
+    .price-head__text,
+    .price-block__text {
+      grid-column: 1 / span 6;
+    }
+
+    .price-block > .price-card {
+      grid-column: 7 / span 6;
     }
   }
 </style>
