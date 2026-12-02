@@ -149,31 +149,59 @@ test('sections and header targets follow the landing brief in DOM order', async 
   assert.ok(body.indexOf(landingCopy.final.heading) > footer);
 });
 
+function rewardRow(body, kind) {
+  const row = new RegExp(
+    `<article\\b[^>]*data-reward-row="${kind}"[^>]*>([\\s\\S]*?)</article>`,
+    'u',
+  ).exec(body)?.[1];
+  assert.ok(row, `rendered ${kind} row`);
+  return row;
+}
+
 test('the four read-only flags remove only their own landing surfaces', async () => {
-  const allOn = await renderLanding({
-    flags: [{ key: 'giveaway.open', enabled: true }],
-  });
-  assert.match(allOn.body, /data-referral-card/u);
-  assert.match(allOn.body, /data-giveaway-card/u);
+  const giveawayOn = { key: 'giveaway.open', enabled: true };
+  const allOn = await renderLanding({ flags: [giveawayOn] });
+  assert.match(rewardRow(allOn.body, 'access'), /data-pass-referrals/u);
+  assert.match(rewardRow(allOn.body, 'referral'), /data-coupon-step/u);
+  assert.match(
+    rewardRow(allOn.body, 'giveaway'),
+    /5 bundles worth about €300 each/u,
+  );
+  assert.match(
+    giveawayCard(allOn.body),
+    /No purchase necessary · 18 and over/u,
+  );
   assert.match(allOn.body, /href="\/leaderboard"/u);
-  assert.ok(allOn.body.includes(landingCopy.rewards.freeEntry));
-  assert.match(giveawayCard(allOn.body), /5 prizes, approximately €300 each/u);
+  assert.match(allOn.body, /Early access, coupons and a giveaway\./u);
 
   const referralOff = await renderLanding({
-    flags: [{ key: 'referral.enabled', enabled: false }],
+    flags: [giveawayOn, { key: 'referral.enabled', enabled: false }],
   });
-  assert.doesNotMatch(referralOff.body, /data-referral-card/u);
+  assert.doesNotMatch(referralOff.body, /data-reward-row="referral"/u);
+  assert.doesNotMatch(
+    rewardRow(referralOff.body, 'access'),
+    /data-pass-referrals|confirmed referrals/u,
+  );
+  assert.match(giveawayCard(referralOff.body), /1 entry when you verify\./u);
+  assert.doesNotMatch(giveawayCard(referralOff.body), /each friend/u);
+  assert.ok(rendersCopy(referralOff.body, 'Early access and a giveaway.'));
+  assert.match(referralOff.body, /href="\/leaderboard"/u);
+
   const giveawayOff = await renderLanding();
-  assert.doesNotMatch(giveawayOff.body, /data-giveaway-card/u);
+  assert.doesNotMatch(giveawayOff.body, /data-reward-row="giveaway"/u);
   assert.ok(!giveawayOff.body.includes(landingCopy.rewards.freeEntry));
+  assert.match(rewardRow(giveawayOff.body, 'referral'), /data-coupon-step/u);
+
   const leaderboardOff = await renderLanding({
-    flags: [{ key: 'leaderboard.public', enabled: false }],
+    flags: [giveawayOn, { key: 'leaderboard.public', enabled: false }],
   });
   assert.doesNotMatch(leaderboardOff.body, /href="\/leaderboard"/u);
+  assert.match(rewardRow(leaderboardOff.body, 'referral'), /data-coupon-step/u);
+  assert.match(giveawayCard(leaderboardOff.body), /Read the giveaway rules/u);
 });
 
 test(
-  'the rendered reward cards follow changed ladder and current-rules fixtures',
+  'the rendered reward rows follow changed ladder and current-rules fixtures',
   { timeout: 150_000 },
   async () => {
     const flags = [{ key: 'giveaway.open', enabled: true }];
@@ -183,14 +211,18 @@ test(
     });
     assert.match(
       giveawayCard(baseline.body),
-      /5 prizes, approximately €300 each/u,
+      /5 bundles worth about €300 each/u,
     );
-    // E11.7-04: the referral card states the coupon ladder, not the retired
-    // wave-upgrade and 15% reward.
+    assert.match(rewardRow(baseline.body, 'access'), /3 confirmed referrals/u);
     assert.match(
-      baseline.body,
-      /3 confirmed referrals → wave 1 for early access and a 5% coupon/u,
+      rewardRow(baseline.body, 'referral'),
+      /5% at 3 confirmed referrals/u,
     );
+    assert.equal(
+      [...giveawayCard(baseline.body).matchAll(/data-prize-tile/gu)].length,
+      5,
+    );
+    assert.match(giveawayCard(baseline.body), /Draw on 1 September 2027/u);
     assert.ok(
       baseline.body.includes(
         'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
@@ -266,7 +298,11 @@ test(
           'unlocks: Object.freeze([4, 21, 39])',
         ],
         ['stepPercent: 5,', 'stepPercent: 6,'],
-        ['waveOneReferralThreshold = 3;', 'waveOneReferralThreshold = 4;'],
+        ['waveOneReferralThreshold = 3;', 'waveOneReferralThreshold = 7;'],
+        [
+          'maximumVerificationOrder: 1_000,',
+          'maximumVerificationOrder: 1_250,',
+        ],
       ]) {
         assert.equal(
           changedConfig.split(from).length,
@@ -288,15 +324,25 @@ test(
       const changed = await renderLanding({ flags, root });
       assert.match(
         giveawayCard(changed.body),
-        /4 prizes, approximately €350 each/u,
+        /4 bundles worth about €350 each/u,
       );
       assert.doesNotMatch(
         giveawayCard(changed.body),
-        /5 prizes, approximately €300 each/u,
+        /5 bundles worth about €300 each/u,
+      );
+      assert.equal(
+        [...giveawayCard(changed.body).matchAll(/data-prize-tile/gu)].length,
+        4,
       );
       assert.match(
-        changed.body,
-        /4 confirmed referrals → wave 1 for early access and a 6% coupon/u,
+        giveawayCard(changed.body),
+        /No purchase necessary · 18 and over/u,
+      );
+      assert.match(rewardRow(changed.body, 'access'), /First 1,250 verified/u);
+      assert.match(rewardRow(changed.body, 'access'), /7 confirmed referrals/u);
+      assert.match(
+        rewardRow(changed.body, 'referral'),
+        /6% at 4 confirmed referrals/u,
       );
       assert.ok(
         changed.body.includes(
@@ -304,8 +350,8 @@ test(
         ),
       );
       assert.doesNotMatch(
-        changed.body,
-        /3 confirmed referrals → wave 1 for early access and a 5% coupon/u,
+        rewardRow(changed.body, 'referral'),
+        /5% at 3 confirmed referrals|move up an access wave|15% off/u,
       );
     } finally {
       await rm(root, { recursive: true, force: true });

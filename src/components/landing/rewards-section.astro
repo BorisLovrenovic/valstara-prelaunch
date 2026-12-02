@@ -1,0 +1,368 @@
+---
+import Container from '../container.astro';
+import Icon from '../icon.astro';
+import TextLink from '../text-link.astro';
+
+import { landingCopy } from '../../copy/landing.ts';
+import { referralLadderCopy } from '../../copy/referral-ladder.ts';
+import type { landingGiveaway } from '../../server/giveaway/landing-presentation.ts';
+import type { landingRewardLadder } from '../../server/referral/ladder-presentation.ts';
+
+interface Props {
+  rewards: ReturnType<typeof landingRewardLadder>;
+  giveaway: ReturnType<typeof landingGiveaway> | null;
+  referralEnabled: boolean;
+  leaderboardEnabled: boolean;
+}
+
+const {
+  rewards: { access, coupon },
+  giveaway,
+  referralEnabled,
+  leaderboardEnabled,
+} = Astro.props;
+const copy = landingCopy.rewards;
+const supporting = referralEnabled
+  ? giveaway
+    ? copy.supporting.all
+    : copy.supporting.coupons
+  : giveaway
+    ? copy.supporting.giveaway
+    : copy.supporting.access;
+---
+
+<section id="rewards" class="rewards" aria-labelledby="rewards-title">
+  <Container class="wrap">
+    <header class="rewards__heading">
+      <h2 id="rewards-title">{copy.heading}</h2>
+      <p data-rewards-supporting>{supporting}</p>
+    </header>
+
+    <div class="rewards__rows">
+      <article class="rewards__row" data-reward-row="access">
+        <div class="rewards__copy">
+          <h3>{copy.accessHeading}</h3>
+          <p>{access.members} {referralEnabled && access.referrals}</p>
+          <p data-reward-timing>{access.timing}</p>
+        </div>
+        <div class="rewards__picture rewards__pass" aria-hidden="true">
+          <div class="rewards__pass-ways">
+            <span>{access.passMembers}</span>
+            {
+              referralEnabled && (
+                <span data-pass-referrals>{access.passReferrals}</span>
+              )
+            }
+          </div>
+          <Icon name="arrow-right" size="base" />
+          <div class="rewards__ticket">
+            <strong>{copy.pass}</strong>
+            <span>{referralLadderCopy.afterHandover}</span>
+          </div>
+        </div>
+      </article>
+
+      {
+        referralEnabled && (
+          <article
+            class="rewards__row"
+            data-reward-row="referral"
+            data-referral-card
+          >
+            <div class="rewards__copy">
+              <h3>{coupon.heading}</h3>
+              <p>{coupon.steps}</p>
+              {coupon.moreCoupons && <p>{coupon.moreCoupons}</p>}
+              <p>{coupon.held}</p>
+            </div>
+            <div class="rewards__picture rewards__coupon">
+              <strong>{coupon.firstName}</strong>
+              <ul class="rewards__ladder" role="list">
+                {coupon.firstSteps.map(({ count, percent, fraction }) => (
+                  <li
+                    data-coupon-step
+                    aria-label={copy.couponStep(count, percent)}
+                    style={`--coupon-fraction: ${fraction}`}
+                  >
+                    <span aria-hidden="true">{percent}</span>
+                    <span class="rewards__bar" aria-hidden="true" />
+                    <span aria-hidden="true">{count}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="rewards__scale" aria-hidden="true">
+                {copy.couponScale}
+              </p>
+              {coupon.laterCoupons.length > 0 && (
+                <ul class="rewards__coupon-unlocks" role="list">
+                  {coupon.laterCoupons.map(({ name, count }) => (
+                    <li data-coupon-unlock>
+                      <strong>{name}</strong> {count}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </article>
+        )
+      }
+
+      {
+        giveaway && (
+          <article
+            class="rewards__row"
+            data-reward-row="giveaway"
+            data-giveaway-card
+          >
+            <div class="rewards__copy">
+              <h3>{giveaway.heading}</h3>
+              <p data-giveaway-entry>{giveaway.entry}</p>
+              {giveaway.ownEntryCondition && (
+                <p data-giveaway-own-entry-condition>
+                  {giveaway.ownEntryCondition}
+                </p>
+              )}
+              {giveaway.referralEntry && (
+                <p data-giveaway-referral-entry>{giveaway.referralEntry}</p>
+              )}
+              <p>
+                {copy.freeEntry} · {copy.age}
+              </p>
+              <TextLink href="/giveaway/rules" arrow class="rewards__link">
+                {copy.rulesLink}
+              </TextLink>
+            </div>
+            <div class="rewards__picture rewards__prize">
+              <div class="rewards__prize-tiles" aria-hidden="true">
+                {Array.from({ length: giveaway.prizeCount }, () => (
+                  <span data-prize-tile>
+                    <Icon name="gift" size="base" />
+                  </span>
+                ))}
+              </div>
+              <strong data-draw-date>{giveaway.drawDate}</strong>
+            </div>
+          </article>
+        )
+      }
+    </div>
+
+    {
+      (referralEnabled || leaderboardEnabled) && (
+        <div class="rewards__footer">
+          <p>
+            <Icon name="shield-check" size="base" />
+            {copy.verifiedOnly}
+          </p>
+          {leaderboardEnabled && (
+            <TextLink href="/leaderboard" arrow class="rewards__link">
+              {copy.leaderboardLink}
+            </TextLink>
+          )}
+        </div>
+      )
+    }
+  </Container>
+</section>
+
+<style>
+  .rewards {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+
+    padding-block: var(--section-gap);
+    color: var(--ink);
+    font-family: var(--font-sans);
+  }
+
+  .rewards__heading {
+    display: grid;
+    gap: var(--space-1);
+    margin-block-end: var(--space-4);
+  }
+
+  .rewards__heading h2 {
+    margin: var(--space-0);
+    padding-block-end: calc(var(--text-display-2) / 10);
+    font-size: var(--text-display-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .rewards p {
+    margin: var(--space-0);
+    color: var(--ink-600);
+    text-wrap: pretty;
+  }
+
+  .rewards__heading p {
+    font-size: var(--step-3);
+    line-height: var(--leading-3);
+  }
+
+  .rewards__row {
+    display: grid;
+    gap: var(--space-2);
+    align-items: start;
+    padding-block: var(--space-3);
+    border-block-start: var(--border-thin) solid var(--line);
+  }
+
+  .rewards__copy {
+    display: grid;
+    gap: var(--space-1);
+    justify-items: start;
+    max-inline-size: var(--measure);
+  }
+
+  .rewards__row h3 {
+    margin: var(--space-0);
+    font-size: var(--step-4);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-4);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .rewards__picture {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: var(--space-0);
+    padding: var(--space-2);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--well);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+  }
+
+  .rewards__pass {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .rewards__pass-ways,
+  .rewards__ticket {
+    display: grid;
+    gap: var(--space-0-5);
+  }
+
+  .rewards__pass-ways span,
+  .rewards__ticket,
+  .rewards__coupon-unlocks li,
+  .rewards__prize-tiles span {
+    padding: var(--space-1);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+  }
+
+  .rewards__ticket {
+    border-inline-start: var(--space-0-5) solid var(--coral);
+  }
+
+  .rewards__ladder,
+  .rewards__coupon-unlocks {
+    display: grid;
+    margin: var(--space-0);
+    padding: var(--space-0);
+    list-style: none;
+  }
+
+  .rewards__ladder {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--space-4)), 1fr)
+    );
+    gap: var(--space-0-5);
+  }
+
+  .rewards__ladder li {
+    display: grid;
+    grid-template-rows: auto var(--space-5) auto;
+    gap: var(--space-0-5);
+    justify-items: center;
+    min-inline-size: var(--space-0);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rewards__bar {
+    align-self: end;
+    inline-size: 65%;
+    block-size: calc(100% * var(--coupon-fraction));
+    border-radius: var(--radius-control) var(--radius-control) var(--space-0)
+      var(--space-0);
+    background: var(--coral);
+  }
+
+  .rewards__scale {
+    text-align: center;
+  }
+
+  .rewards__coupon-unlocks {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, calc(var(--space-10) * 1.5)), 1fr)
+    );
+    gap: var(--space-1);
+  }
+
+  .rewards__coupon-unlocks strong {
+    display: block;
+  }
+
+  .rewards__prize {
+    justify-items: start;
+    align-content: center;
+    min-block-size: var(--space-10);
+  }
+
+  .rewards__prize-tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-0-5);
+  }
+
+  .rewards__prize-tiles span {
+    display: grid;
+    place-items: center;
+    color: var(--ink);
+  }
+
+  .rewards__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-1);
+    padding-block-start: var(--space-1);
+    border-block-start: var(--border-thin) solid var(--line);
+  }
+
+  .rewards__footer p {
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+  }
+
+  .rewards :global(.rewards__link) {
+    min-block-size: var(--tap-min);
+    box-sizing: border-box;
+  }
+
+  @media (min-width: 64rem) {
+    .rewards {
+      box-sizing: border-box;
+      min-block-size: var(--section-min);
+      padding-block: var(--space-3) var(--space-4);
+    }
+
+    .rewards__row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--grid-gap-wide);
+    }
+  }
+</style>

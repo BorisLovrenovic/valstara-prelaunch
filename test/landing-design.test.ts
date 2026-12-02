@@ -7,7 +7,7 @@ import { sellerLetters } from '../src/components/landing/seller-letters.ts';
 import { heroLead } from '../src/content/landing-hero.ts';
 import providerShowcase from '../src/content/provider-showcase.json' with { type: 'json' };
 import { landingCopy } from '../src/copy/landing.ts';
-import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
+import { landingGiveaway } from '../src/server/giveaway/landing-presentation.ts';
 import { resendVerificationCopy } from '../src/copy/resend-verification.ts';
 import { signupCopy, signupFormCopy } from '../src/copy/signup.ts';
 import { couponLadder } from '../src/server/referral/config.ts';
@@ -16,7 +16,7 @@ import {
   landingFaq,
   landingHeroNote,
   landingHeroPill,
-  landingLadder,
+  landingRewardLadder,
   landingFooterLine,
 } from '../src/server/referral/ladder-presentation.ts';
 
@@ -42,38 +42,68 @@ function landingRulesFigures(): {
   return { prizeCount, prizeApproxRetailValueEur };
 }
 
+const rewards = landingCopy.rewards;
+const rewardLadder = landingRewardLadder();
+const giveawayRules = {
+  ...landingRulesFigures(),
+  rulesVersion: 'VAL-GW-LAUNCH-20261126-r1',
+  html: '<p>Winners are drawn on <strong>1 September 2027</strong> by a computer process.</p>',
+};
+const rewardEntryLines = [
+  rewards.legacyEntries,
+  rewards.legacyOwnEntry,
+  rewards.legacyOwnEntryCondition,
+  rewards.legacyFriendEntryCondition,
+  rewards.optInEntry,
+  rewards.friendOptInRequired,
+  rewards.friendOptInOptional,
+];
+const accessLines = {
+  'landingRewardLadder().access.members': rewardLadder.access.members,
+  'landingRewardLadder().access.withReferrals': `${rewardLadder.access.members} ${rewardLadder.access.referrals}`,
+};
+const rewardLines = {
+  ...accessLines,
+  'landingRewardLadder().coupon.steps': rewardLadder.coupon.steps,
+  'landingRewardLadder().coupon.moreCoupons':
+    rewardLadder.coupon.moreCoupons ?? '',
+  'landingRewardLadder().coupon.held': rewardLadder.coupon.held,
+  ...Object.fromEntries(
+    rewardEntryLines.map((line, index) => [`giveaway entry ${index}`, line]),
+  ),
+  'Rewards eligibility': `${rewards.freeEntry} · ${rewards.age}`,
+  'Rewards rules link': rewards.rulesLink,
+  'Rewards leaderboard link': rewards.leaderboardLink,
+  'Rewards verified referrals': rewards.verifiedOnly,
+};
+
 // The landing card, step and badge text, by key, under the 15-word card
 // budget. E11.9-03 named rewrite (founder-authorised 2026-12-01): the hero's
 // trust facts left the hero, and its pill is badge text.
 function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
-  const figures = landingRulesFigures();
   const pill = landingHeroPill();
   return [
     ['landingHeroPill()', `${pill.launch} ${pill.wave}`],
     ...landingCopy.how.steps.map(
       (step, index) => [`landingCopy.how.steps[${index}]`, step] as const,
     ),
-    ['landingCopy.rewards.accessBody', landingCopy.rewards.accessBody],
-    ...[1, 2, 3, 4].map(
-      (wave) =>
+    ...Object.entries(rewardLines),
+    ['landingRewardLadder().access.timing', rewardLadder.access.timing],
+    ['Rewards pass', rewards.pass],
+    ['Rewards pass member threshold', rewardLadder.access.passMembers],
+    ['Rewards pass referral threshold', rewardLadder.access.passReferrals],
+    ['Rewards coupon scale', rewards.couponScale],
+    ...rewardLadder.coupon.firstSteps.map(
+      ({ count, percent }) =>
         [
-          `landingCopy.rewards.waveLabel(${wave})`,
-          landingCopy.rewards.waveLabel(wave),
+          `Rewards coupon step ${count}`,
+          rewards.couponStep(count, percent),
         ] as const,
     ),
-    ['landingLadder().sentence', landingLadder().sentence],
-    ['landingLadder().steps', landingLadder().steps],
-    ['landingLadder().moreCoupons', landingLadder().moreCoupons ?? ''],
-    ['landingLadder().waveOne', landingLadder().waveOne],
-    ['referralLadderCopy.earlyAccessPill', referralLadderCopy.earlyAccessPill],
-    ['landingLadder().held', landingLadder().held],
-    ['landingCopy.rewards.verifiedOnly', landingCopy.rewards.verifiedOnly],
-    ['landingCopy.rewards.prize', landingCopy.rewards.prize(figures)],
-    [
-      'landingCopy.rewards.freeEntry · age',
-      `${landingCopy.rewards.freeEntry} · ${landingCopy.rewards.age}`,
-    ],
-    ['landingCopy.rewards.rulesLink', landingCopy.rewards.rulesLink],
+    ...rewardLadder.coupon.laterCoupons.map(
+      ({ name, count }) => [name, `${name} ${count}`] as const,
+    ),
+    ['Rewards draw date', rewards.draw('1 September 2027')],
     // E11.9-11 named rewrite (founder-authorised 2026-12-01, D-119 Q2 A):
     // the support card's response-time line, with no exception.
     ['landingCopy.faq.card.responseTime', landingCopy.faq.card.responseTime],
@@ -82,7 +112,7 @@ function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
 // Founder-authorised 2026-11-29 (E11.8-05 decision 5, D-091 Q1): the
 // referral card's early-access sentence is 17 words. It is the only
 // exception, and only to the card budget.
-const landingCardBudgetExceptions = ['landingLadder().waveOne'];
+const landingCardBudgetExceptions = ['landingRewardLadder().access.timing'];
 
 function landingCardsOverBudget(exceptions: readonly string[]): string[] {
   return landingCards()
@@ -106,8 +136,13 @@ function landingLinesOverBudget(exceptions: readonly string[]): string[] {
     'landingCopy.paused.body': landingCopy.paused.body,
     'landingCopy.catalogue.body': landingCopy.catalogue.body,
     [sellerLineKey]: landingCopy.seller.supportingLine,
-    'landingCopy.rewards.accessBody': landingCopy.rewards.accessBody,
-    'landingLadder().held': landingLadder().held,
+    ...rewardLines,
+    ...Object.fromEntries(
+      Object.entries(rewards.supporting).map(([key, line]) => [
+        `Rewards supporting line ${key}`,
+        line,
+      ]),
+    ),
     'landingCopy.trust.intro': landingCopy.trust.intro,
     'landingFooterLine()': landingFooterLine(),
     ...Object.fromEntries(
@@ -153,8 +188,8 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
     landingCopy.how.heading,
     landingCopy.rewards.heading,
     landingCopy.rewards.accessHeading,
-    landingCopy.rewards.referralHeading,
-    landingCopy.rewards.giveawayHeading,
+    rewardLadder.coupon.heading,
+    rewards.prize(giveawayRules),
     landingCopy.trust.heading,
     landingCopy.faq.heading,
     landingCopy.final.heading,
@@ -165,7 +200,7 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
   assert.deepEqual(landingLinesOverBudget(landingLineBudgetExceptions), []);
 
   assert.deepEqual(landingCardsOverBudget(landingCardBudgetExceptions), []);
-  assert.equal(words(landingLadder().waveOne), 17);
+  assert.equal(words(rewardLadder.access.timing), 17);
   // All ten questions, with every flag on.
   const faq = landingFaq({
     referralEnabled: true,
@@ -221,9 +256,13 @@ test('the fixed seed gives the seller letters bounded, staggered offsets in read
 });
 
 test('the landing card copy-budget exception is narrow: without it the early-access sentence fails', () => {
-  assert.deepEqual(landingCardBudgetExceptions, ['landingLadder().waveOne']);
-  assert.equal(words(landingLadder().waveOne), 17);
-  assert.deepEqual(landingCardsOverBudget([]), ['landingLadder().waveOne']);
+  assert.deepEqual(landingCardBudgetExceptions, [
+    'landingRewardLadder().access.timing',
+  ]);
+  assert.equal(words(rewardLadder.access.timing), 17);
+  assert.deepEqual(landingCardsOverBudget([]), [
+    'landingRewardLadder().access.timing',
+  ]);
 });
 
 // E11.5-11g: the signup states' copy, by key, under the marketing-surface
@@ -273,35 +312,49 @@ test('the signup copy-budget exception is narrow: without it the success body fa
 });
 
 test('referral and prize copy derives its figures from injected source values', () => {
-  const ladder = landingLadder();
-  assert.match(ladder.sentence, new RegExp(`^${ladder.threshold} `, 'u'));
-  assert.match(ladder.sentence, new RegExp(`${ladder.percent}% coupon`, 'u'));
-  const changed = landingLadder({
+  assert.equal(rewardLadder.coupon.firstSteps[0]?.count, 3);
+  assert.equal(rewardLadder.coupon.firstSteps[0]?.percent, '5%');
+  const changed = landingRewardLadder({
     ...ladderPresentationConfiguration,
     ladder: {
       ...couponLadder,
       unlocks: [4, 25, 46],
       stepPercent: 6,
       stepReferrals: 4,
+      maximumPercent: 24,
+      expiryYears: 6,
     },
-    waveOneReferrals: 4,
+    waveOneReferrals: 7,
   });
-  assert.notEqual(changed.sentence, ladder.sentence);
-  assert.match(changed.sentence, /^4 .* 6% coupon$/u);
-  assert.match(changed.steps, /6% every 4 more/u);
-  assert.match(changed.moreCoupons ?? '', /at 25 and 46/u);
-  const rules = { prizeCount: 5, prizeApproxRetailValueEur: 300 };
-  const renderedPrize = landingCopy.rewards.prize(rules);
-  assert.match(renderedPrize, /5 prizes/u);
-  assert.match(renderedPrize, /€300/u);
-  assert.notEqual(
-    landingCopy.rewards.prize({
-      ...rules,
+  assert.equal(
+    changed.access.referrals,
+    'After that, 7 confirmed referrals get you in.',
+  );
+  assert.equal(changed.access.timing, rewardLadder.access.timing);
+  assert.equal(changed.coupon.firstSteps[0]?.count, 4);
+  assert.equal(changed.coupon.firstSteps[0]?.percent, '6%');
+  assert.match(changed.coupon.steps, /6% every 4 more.*up to 24%/u);
+  assert.match(changed.coupon.moreCoupons ?? '', /at 25 and 46/u);
+  assert.match(changed.coupon.held, /first order, for 6 years/u);
+  const policy = {
+    boxRequiredForEveryone: false,
+    referralEntryWithoutGiveawayBox: false,
+  };
+  const renderedPrize = landingGiveaway(giveawayRules, true, policy);
+  assert.equal(renderedPrize.heading, '5 bundles worth about €300 each');
+  const updatedPrize = landingGiveaway(
+    {
+      ...giveawayRules,
       prizeCount: 7,
       prizeApproxRetailValueEur: 400,
-    }),
-    renderedPrize,
+      html: giveawayRules.html.replace('1 September', '2 September'),
+    },
+    true,
+    policy,
   );
+  assert.equal(updatedPrize.heading, '7 bundles worth about €400 each');
+  assert.equal(updatedPrize.prizeCount, 7);
+  assert.equal(updatedPrize.drawDate, 'Draw on 2 September 2027');
 });
 
 test('landing copy and markup carry no countdown, scarcity, position or exit-intent mechanic', async () => {
