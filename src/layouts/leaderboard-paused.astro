@@ -15,11 +15,11 @@ import Icon from '../components/icon.astro';
 ---
 
 <div class="leaderboard-paused" data-leaderboard-paused>
-  <div class="leaderboard-intro">
-    <h1 class="leaderboard-heading">{leaderboardCopy.heading}</h1>
-    <p class="leaderboard-introduction">{leaderboardCopy.introduction}</p>
-  </div>
   <div class="leaderboard-grid">
+    <div class="leaderboard-intro">
+      <h1 class="leaderboard-heading">{leaderboardCopy.heading}</h1>
+      <p class="leaderboard-introduction">{leaderboardCopy.introduction}</p>
+    </div>
     <div class="leaderboard-board" data-state="paused">
       <div class="leaderboard-state">
         <span class="leaderboard-tile">
@@ -34,14 +34,6 @@ import Icon from '../components/icon.astro';
 </div>
 
 <style is:global>
-  /*
-    /leaderboard on the final design (E11.5-11r, Leaderboard.dc.html as
-    Leaderboard1440 and Leaderboard390 place it). The intro (the 32/40 bold
-    H1 and the 16/24 ink-600 line, at most 40rem, 32px above the grid), then
-    the canvas's .vgrid: one column with 16px gaps (24px from 48rem); from
-    64rem twelve columns with 24px gutters, the board in columns 1–8 and the
-    side panel in columns 9–12.
-  */
   .leaderboard-paused,
   .leaderboard-section {
     display: block;
@@ -52,7 +44,6 @@ import Icon from '../components/icon.astro';
     flex-direction: column;
     gap: var(--space-1);
     max-inline-size: calc(var(--space-10) * 8);
-    margin-block-end: var(--space-4);
   }
 
   .leaderboard-heading,
@@ -63,11 +54,12 @@ import Icon from '../components/icon.astro';
   }
 
   .leaderboard-heading {
+    padding-block-end: var(--space-0-5);
     color: var(--ink);
-    font-size: var(--step-5);
-    font-weight: var(--weight-bold);
-    line-height: var(--leading-5);
-    letter-spacing: var(--tracking-tight);
+    font-size: var(--text-display-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
     text-wrap: balance;
   }
 
@@ -81,7 +73,7 @@ import Icon from '../components/icon.astro';
   .leaderboard-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
+    gap: var(--space-3);
     align-items: start;
   }
 
@@ -93,7 +85,7 @@ import Icon from '../components/icon.astro';
     font-family: var(--font-sans);
     background-color: var(--surface);
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-1), var(--edge);
+    box-shadow: var(--shadow-1);
   }
 
   /* The state block: empty, unavailable or paused. */
@@ -127,10 +119,6 @@ import Icon from '../components/icon.astro';
   }
 
   @media (min-width: 48rem) {
-    .leaderboard-grid {
-      gap: var(--space-3);
-    }
-
     .leaderboard-state {
       padding: var(--space-6) var(--space-3);
     }
@@ -139,17 +127,17 @@ import Icon from '../components/icon.astro';
   @media (min-width: 64rem) {
     .leaderboard-grid {
       grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--grid-gap-wide);
-      row-gap: var(--space-3);
-      align-items: stretch;
+      grid-template-rows: auto 1fr;
     }
 
-    .leaderboard-grid > * {
-      grid-column: 1 / span 8;
-    }
-
+    .leaderboard-grid > .leaderboard-intro,
     .leaderboard-grid > .leaderboard-aside {
-      grid-column: 9 / span 4;
+      grid-column: 1 / span 6;
+    }
+
+    .leaderboard-grid > .leaderboard-board {
+      grid-column: 7 / span 6;
+      grid-row: 1 / span 2;
     }
   }
 </style>
