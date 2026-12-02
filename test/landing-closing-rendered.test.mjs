@@ -1231,6 +1231,37 @@ function assertAtRest(m, label) {
     );
 }
 
+async function assertGuaranteeVisible(page, where) {
+  const groups = [
+    ['heading text', '.guarantee__name, .guarantee__intro', 2],
+    ['numerals', '.landing-promise__numeral', 3],
+    ['promise titles', '.landing-promise__title', 3],
+    ['promise lines', '.landing-promise__line', 3],
+    ['status labels', '.guarantee__statuses li', 6],
+    ['resolution labels', '.guarantee__flow li > span', 3],
+    ['link', '.landing-guarantee__link', 1],
+  ];
+  const visibility = await page.locator('#guarantee').evaluate(
+    (band, selectors) =>
+      selectors.map((selector) =>
+        [...band.querySelectorAll(selector)].map((element) =>
+          element.checkVisibility({
+            checkOpacity: true,
+            checkVisibilityCSS: true,
+          }),
+        ),
+      ),
+    groups.map(([, selector]) => selector),
+  );
+  for (const [index, [label, , count]] of groups.entries()) {
+    assert.deepEqual(
+      visibility[index],
+      Array(count).fill(true),
+      `${where}: ${label} visible`,
+    );
+  }
+}
+
 // E11.9-11 named rewrite (founder-authorised 2026-12-01): the trust row is
 // gone, and #faq carries no data-reveal (design rule 5).
 test('the Guarantee and FAQ have no legacy reveal and the footer close stays still', async () => {
@@ -1552,6 +1583,7 @@ test('with reduced motion the Guarantee, FAQ and footer close are still, with al
       for (const at of [0.95, 0.85, 0.7]) {
         await scrollToTop(page, '#guarantee', at);
         assertAtRest(await readMotion(page), `${where} at ${at}`);
+        await assertGuaranteeVisible(page, `${where} at ${at}`);
         await scrollToTop(page, '.site-footer__close', at);
         assertAtRest(await readMotion(page), `${where} at ${at}`);
       }
@@ -1592,6 +1624,7 @@ test('without scroll-driven animation support the Guarantee, FAQ and footer clos
       for (const at of [0.95, 0.85, 0.7]) {
         await scrollToTop(page, '#guarantee', at);
         assertAtRest(await readMotion(page), `${width} at ${at}`);
+        await assertGuaranteeVisible(page, `${width} ${colorScheme} at ${at}`);
         await scrollToTop(page, '.site-footer__close', at);
         assertAtRest(await readMotion(page), `${width} at ${at}`);
       }
