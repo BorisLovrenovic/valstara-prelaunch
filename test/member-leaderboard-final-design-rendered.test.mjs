@@ -10,6 +10,7 @@ import axe from 'axe-core';
 import { chromium } from 'playwright';
 import { Pool } from 'pg';
 
+import { landingCopy } from '../src/copy/landing.ts';
 import { leaderboardCopy } from '../src/copy/leaderboard.ts';
 import { memberStatusCopy } from '../src/copy/member-status.ts';
 import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
@@ -635,17 +636,17 @@ async function measureRedesign(page, { member, earned, state }) {
         const bars = [...chart.querySelectorAll('.member-coupon-step')];
         check(bars.length === steps.length, 'first coupon chart steps');
         close(Number.parseFloat(chartStyle.columnGap), 4, 'chart gutter');
-        const chartHeight =
-          box(chart).height -
-          2 *
-            (Number.parseFloat(chartStyle.paddingTop) +
-              Number.parseFloat(chartStyle.borderTopWidth));
         bars.forEach((bar, index) => {
           const step = steps[index];
           if (!step) return;
+          const [, track] = getComputedStyle(
+            bar.parentElement,
+          ).gridTemplateRows.split(' ');
+          const trackHeight = Number.parseFloat(track);
+          close(trackHeight, 40, 'coupon bar track height ' + index);
           close(
             box(bar).height,
-            chartHeight * step.fraction,
+            trackHeight * step.fraction,
             'coupon bar height ' + index,
           );
           close(
@@ -899,6 +900,7 @@ test('/me renders only the bearer’s data, every fact from the shared status co
 });
 
 test('a held coupon is readable without colour: word, icon and a real outline, in both themes and in forced colours', async () => {
+  const { firstName, firstSteps, laterCoupons } = landingRewardLadder().coupon;
   for (const theme of designThemes)
     for (const forced of [false, true]) {
       const { context, page } = await openPage({
@@ -908,6 +910,30 @@ test('a held coupon is readable without colour: word, icon and a real outline, i
       });
       try {
         if (forced) await page.emulateMedia({ forcedColors: 'active' });
+        const chart = page.locator('.member-coupon-chart');
+        const steps = chart.locator('[data-coupon-step]');
+        assert.equal(await steps.count(), firstSteps.length, 'labelled steps');
+        for (const label of [firstName, landingCopy.rewards.couponScale]) {
+          assert.ok(await chart.getByText(label, { exact: true }).isVisible());
+        }
+        for (const [index, { count, percent }] of firstSteps.entries()) {
+          const step = steps.nth(index);
+          assert.ok(await step.getByText(percent, { exact: true }).isVisible());
+          assert.ok(
+            await step.getByText(String(count), { exact: true }).isVisible(),
+          );
+          assert.equal(
+            await step.getAttribute('aria-label'),
+            landingCopy.rewards.couponStep(count, percent),
+          );
+        }
+        const unlocks = chart.locator('[data-coupon-unlock]');
+        assert.equal(await unlocks.count(), laterCoupons.length);
+        for (const [index, { name, count }] of laterCoupons.entries()) {
+          const unlock = unlocks.nth(index);
+          assert.ok(await unlock.getByText(name, { exact: true }).isVisible());
+          assert.ok(await unlock.getByText(count, { exact: true }).isVisible());
+        }
         const shapes = await page
           .locator('.member-reward__state')
           .evaluateAll((badges) =>

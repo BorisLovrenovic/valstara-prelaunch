@@ -1,4 +1,5 @@
 ---
+import { landingCopy } from '../copy/landing.ts';
 import { memberStatusCopy } from '../copy/member-status.ts';
 import { surveyCopy } from '../copy/survey.ts';
 import { verificationCopy } from '../copy/verification.ts';
@@ -201,7 +202,7 @@ const referralParts =
       : { base: referralUrl.toString(), query: '', code: '' };
 const meter = ladderFigures?.meter ?? null;
 const firstCouponUnlock = couponLadder.unlocks[0]!;
-const couponSteps = landingRewardLadder().coupon.firstSteps;
+const couponChart = landingRewardLadder().coupon;
 const meterSegments =
   meter === null
     ? []
@@ -430,17 +431,46 @@ const meterSegments =
                   {memberStatusCopy.rewards.heading}
                 </h2>
               </div>
-              <div class="member-coupon-steps" aria-hidden="true">
-                {couponSteps.map(({ count, fraction }) => (
-                  <span
-                    class:list={[
-                      'member-coupon-step',
-                      count <= dashboardView.ladder.confirmedReferrals &&
-                        'is-earned',
-                    ]}
-                    style={`--coupon-fraction: ${fraction}`}
-                  />
-                ))}
+              <div class="member-coupon-chart">
+                <strong>{couponChart.firstName}</strong>
+                <ul class="member-coupon-steps" role="list">
+                  {couponChart.firstSteps.map(
+                    ({ count, percent, fraction }) => (
+                      <li
+                        data-coupon-step
+                        aria-label={landingCopy.rewards.couponStep(
+                          count,
+                          percent,
+                        )}
+                      >
+                        <span aria-hidden="true">{percent}</span>
+                        <span
+                          class:list={[
+                            'member-coupon-step',
+                            count <= dashboardView.ladder.confirmedReferrals &&
+                              'is-earned',
+                          ]}
+                          style={`--coupon-fraction: ${fraction}`}
+                          aria-hidden="true"
+                        />
+                        <span aria-hidden="true">{count}</span>
+                      </li>
+                    ),
+                  )}
+                </ul>
+                <p class="member-coupon-scale" aria-hidden="true">
+                  {landingCopy.rewards.couponScale}
+                </p>
+                {couponChart.laterCoupons.length > 0 && (
+                  <ul class="member-coupon-unlocks" role="list">
+                    {couponChart.laterCoupons.map(({ name, count }) => (
+                      <li data-coupon-unlock>
+                        <strong>{name}</strong>
+                        <span>{count}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               {dashboardView.coupons.length === 0 ? (
                 <div class="member-well member-rewards-empty">
@@ -1731,22 +1761,44 @@ const meterSegments =
 
   /* The first coupon's rising bars use the same scale as landing Rewards.
      Only steps earned by this member take the coral fill. */
-  .member-coupon-steps {
+  .member-coupon-chart {
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    gap: var(--space-0-5);
-    align-items: end;
-    block-size: calc(var(--space-5) + var(--space-4));
+    gap: var(--space-1);
     margin-block-start: var(--space-2);
     padding: var(--space-2);
     border: var(--border-thin) solid var(--line);
     border-radius: var(--radius-card);
     background: var(--well);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+  }
+
+  .member-coupon-steps,
+  .member-coupon-unlocks {
+    display: grid;
+    margin: var(--space-0);
+    padding: var(--space-0);
+    list-style: none;
+  }
+
+  .member-coupon-steps {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, var(--space-3)), 1fr)
+    );
+    gap: var(--space-0-5);
+  }
+
+  .member-coupon-steps li {
+    display: grid;
+    grid-template-rows: auto var(--space-5) auto;
+    justify-items: center;
+    gap: var(--space-0-5);
+    font-variant-numeric: tabular-nums;
   }
 
   .member-coupon-step {
-    justify-self: center;
+    align-self: end;
     inline-size: 65%;
     block-size: calc(100% * var(--coupon-fraction));
     border-radius: var(--radius-control) var(--radius-control) var(--space-0)
@@ -1756,6 +1808,26 @@ const meterSegments =
 
   .member-coupon-step.is-earned {
     background: var(--coral);
+  }
+
+  .member-coupon-scale {
+    margin: var(--space-0);
+    text-align: center;
+  }
+
+  .member-coupon-unlocks {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, calc(var(--space-10) * 1.5)), 1fr)
+    );
+    gap: var(--space-1);
+  }
+
+  .member-coupon-unlocks li {
+    display: grid;
+    padding: var(--space-1);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius-control);
   }
 
   /* ---- the rewards card ---- */

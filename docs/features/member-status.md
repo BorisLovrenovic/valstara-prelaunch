@@ -105,7 +105,7 @@ cards, with no confirmation step and no plea.
 
 The Access wave fact shows “Wave 1” when the shared early-access computation qualifies the member and “Not yet” otherwise. A member without a stored wave sees “Not assigned yet”. The stored wave remains the `<data>` value when assigned, and the field and value used by welcome and milestone emails retain the stored form. The early-access reason and timing appear once below the facts.
 
-Confirmed referrals and giveaway entries are settled facts. Every coupon is held and carries the held word, clock, outline and first-order condition. Early access has its own timing. The first coupon's chart uses the same configured steps as landing Rewards, with earned steps in coral. The referral meter renders its exact earned segments from first paint. The lower cards remain at rest while scrolling. The status card keeps its first-paint entrance, and the controls keep their state transitions.
+Confirmed referrals and giveaway entries are settled facts. Every earned coupon is held and carries the held word, clock, outline and first-order condition. Early access has its own timing. The first coupon's chart labels each step with the configured confirmed-referral count and discount, with earned steps in coral. It marks the later coupons at their configured unlock counts using the same presentation as landing Rewards. The referral meter renders its exact earned segments from first paint. The lower cards remain at rest while scrolling. The status card keeps its first-paint entrance, and the controls keep their state transitions.
 
 ## Giveaway entry and marketing after the age policy change (E11.8-06)
 
