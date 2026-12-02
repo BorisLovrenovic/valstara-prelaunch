@@ -307,6 +307,55 @@ export function landingLadder(
   };
 }
 
+/** The landing Rewards pass and first coupon's picture (E11.9-10). */
+export function landingRewardLadder(
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+) {
+  const firstMembers = waveOneMemberLimit(configuration);
+  if (firstMembers === null) {
+    throw new RangeError('Wave 1 requires a verification-order limit.');
+  }
+  const { ladder, waveOneReferrals } = configuration;
+  const labels = landingCopy.rewards;
+  const members = firstMembers.toLocaleString('en-US');
+  const presentation = landingLadder(configuration);
+  return {
+    access: {
+      members: labels.firstMembers(members),
+      referrals: labels.referralAccess(waveOneReferrals),
+      timing: referralLadderCopy.earlyAccessOpens,
+      passMembers: labels.passMembers(members),
+      passReferrals: labels.passReferrals(waveOneReferrals),
+    },
+    coupon: {
+      heading: labels.couponHeading(ladder.maximumPercent),
+      steps: presentation.steps,
+      moreCoupons: presentation.moreCoupons,
+      held: presentation.held,
+      firstName: referralLadderCopy.couponName(1),
+      firstSteps: Array.from(
+        { length: Math.ceil(ladder.maximumPercent / ladder.stepPercent) },
+        (_, index) => {
+          const count = presentation.threshold + index * ladder.stepReferrals;
+          const percent = Math.min(
+            (index + 1) * ladder.stepPercent,
+            ladder.maximumPercent,
+          );
+          return {
+            count,
+            percent: referralLadderCopy.percent(percent),
+            fraction: percent / ladder.maximumPercent,
+          };
+        },
+      ),
+      laterCoupons: ladder.unlocks.slice(1).map((count, index) => ({
+        name: referralLadderCopy.couponName(index + 2),
+        count: labels.couponAt(count),
+      })),
+    },
+  };
+}
+
 /**
  * The launch date as the copy names it: "1 October 2027". No surface names an
  * early-access date (D-090 Q1 A): early access opens after the giveaway awards

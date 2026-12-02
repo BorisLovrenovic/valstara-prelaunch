@@ -1,6 +1,5 @@
 // E11.5-11o: measures the final-design canvas's "What you get" (#rewards),
-// so the rendered-page suite can compare the built section with the canvas
-// box by box, in every feature-switch variant.
+// for historical comparison with the previous design in every flag variant.
 //
 // The canvas runtime (support.js) is not in the snapshot, so this renders
 // Rewards.dc.html's own template — the section markup as committed, with
@@ -13,11 +12,10 @@
 //
 //   node test/fixtures/final-ui/measure-rewards-geometry.mjs
 //
-// writes test/fixtures/final-ui/rewards-geometry.json. The snapshot is
-// pinned (docs/design/final-ui/SHA256SUMS), so the output only changes when
-// the founder re-pins the canvas.
+// prints the historical measurements to stdout. The E11.9 Rewards
+// geometry fixture records the redesigned grid and breakpoints.
 import { execFile, spawn } from 'node:child_process';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -245,11 +243,8 @@ async function main() {
     await browser?.close();
     await execFileAsync('docker', ['rm', '--force', container]).catch(() => {});
   }
-  // Written in the repository's format, so a re-measure of the same pin
-  // leaves the committed fixture byte-identical.
   const target = `${root}test/fixtures/final-ui/rewards-geometry.json`;
-  await writeFile(
-    target,
+  process.stdout.write(
     await format(JSON.stringify(result), {
       ...(await resolveConfig(target)),
       filepath: target,

@@ -87,30 +87,44 @@ export const landingCopy = {
     },
   },
   rewards: {
-    heading: 'What you get',
-    accessHeading: 'Earlier access',
-    accessBody: 'Earlier confirmed signups get earlier access.',
-    waveLabel: (wave: number) => `Wave ${wave}`,
-    waveAxis: { earlier: 'earlier', later: 'later' },
-    referralHeading: 'Referral rewards',
-    // The ladder's sentences are in referral-ladder.ts, filled from the
-    // configuration; these are the drawn equation's fixed words.
-    tierReferrals: 'confirmed referrals',
-    tierPlus: '+',
-    verifiedOnly: 'Only confirmed, verified referrals count.',
-    giveawayHeading: 'The giveaway',
-    // Read by assistive technology; the prize figures below it are aria-hidden.
+    heading: 'Rewards for joining.',
+    supporting: {
+      all: 'Early access, coupons and a giveaway.',
+      coupons: 'Early access and coupons.',
+      giveaway: 'Early access and a giveaway.',
+      access: 'Early access.',
+    },
+    accessHeading: 'Early access in wave 1',
+    firstMembers: (members: string) =>
+      `The first ${members} verified members are in.`,
+    referralAccess: (count: number) =>
+      `After that, ${count} confirmed referrals get you in.`,
+    pass: 'Wave 1 · Early access',
+    passMembers: (members: string) => `First ${members} verified`,
+    passReferrals: (count: number) => `${count} confirmed referrals`,
+    couponHeading: (maximum: number) => `Coupons up to ${maximum}%`,
+    couponScale: 'Confirmed referrals',
+    couponStep: (count: number, percent: string) =>
+      `${percent} at ${count} confirmed referrals`,
+    couponAt: (count: number) => `${count} referrals`,
     prize: (
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
-      `${rules.prizeCount} prizes, approximately €${rules.prizeApproxRetailValueEur.toLocaleString('en-US')} each`,
-    prizeCountLabel: 'prizes, approximately',
-    prizeValue: (rules: Pick<RulesRevision, 'prizeApproxRetailValueEur'>) =>
-      `€${rules.prizeApproxRetailValueEur.toLocaleString('en-US')}`,
-    prizeEach: 'each',
+      `${rules.prizeCount} ${rules.prizeCount === 1 ? 'bundle' : 'bundles'} worth about €${rules.prizeApproxRetailValueEur.toLocaleString('en-US')} each`,
+    draw: (date: string) => `Draw on ${date}`,
+    legacyEntries:
+      '1 entry when you verify, 1 more for each friend who verifies.',
+    legacyOwnEntry: '1 entry when you verify.',
+    // Draft wording, pending the P12 review assigned to E11.8-07.
+    optInEntry: 'Verify and tick the separate giveaway box to get 1 entry.',
+    friendOptInRequired:
+      'Get 1 more per friend who verifies and has opted in by confirmation.',
+    friendOptInOptional:
+      "Get 1 more per friend who verifies. Your friend's opt-in is optional.",
     freeEntry: 'No purchase necessary',
     age: '18 and over',
     rulesLink: 'Read the giveaway rules',
+    verifiedOnly: 'Only confirmed, verified referrals count.',
     leaderboardLink: 'See the leaderboard',
   },
   trust: {
