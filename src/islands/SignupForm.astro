@@ -534,20 +534,51 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
           // Scroll events still queued from an earlier scroll are dispatched
           // before the next frame's callbacks, so listening starts there.
           requestAnimationFrame(() => {
+            const email = this.querySelector<HTMLInputElement>('#signup-email');
+            if (email === null) return;
+            const emailInView = (): boolean => {
+              const { top, bottom } = email.getBoundingClientRect();
+              return top >= 0 && bottom <= window.innerHeight;
+            };
+            const waiting = new AbortController();
+            const { signal } = waiting;
+            // Give a delayed native scroll the same window to start as an
+            // entrance, then drop the listeners so a later scroll cannot focus.
+            const startWindow = getComputedStyle(document.documentElement)
+              .getPropertyValue('--duration-enter')
+              .trim();
+            const startWindowMs =
+              Number.parseFloat(startWindow) *
+              (/(?<!m)s$/u.test(startWindow) ? 1000 : 1);
+            const deadline = window.setTimeout(
+              () => waiting.abort(),
+              startWindowMs,
+            );
             let scrolled = false;
             const markScrolled = (): void => {
               scrolled = true;
+              window.clearTimeout(deadline);
             };
-            const finish = (): void => {
-              removeEventListener('scroll', markScrolled);
-              removeEventListener('scrollend', finish);
-              focusEmail();
-            };
-            addEventListener('scroll', markScrolled, { passive: true });
-            addEventListener('scrollend', finish);
+            addEventListener('scroll', markScrolled, {
+              passive: true,
+              once: true,
+              signal,
+            });
+            addEventListener(
+              'scrollend',
+              () => {
+                if (!scrolled) return;
+                waiting.abort();
+                if (emailInView()) focusEmail();
+              },
+              { signal },
+            );
             requestAnimationFrame(() => {
               requestAnimationFrame(() => {
-                if (!scrolled) finish();
+                if (signal.aborted || scrolled || !emailInView()) return;
+                waiting.abort();
+                window.clearTimeout(deadline);
+                focusEmail();
               });
             });
           });

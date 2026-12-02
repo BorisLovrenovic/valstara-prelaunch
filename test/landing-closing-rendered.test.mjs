@@ -1007,6 +1007,60 @@ test('the final call to action scrolls to #join and focuses the email field, and
   await context.close();
 });
 
+test('the closing action waits for a delayed anchor scroll and focuses immediately when already at the form', async () => {
+  const { context, page } = await openLanding({ width: 390, motion: true });
+  try {
+    const action = page.locator('.site-footer__join');
+    const email = page.locator('#signup-email');
+    const emailState = () =>
+      email.evaluate((field) => {
+        const { top, bottom } = field.getBoundingClientRect();
+        return {
+          focused: globalThis.document.activeElement === field,
+          inView: top >= 0 && bottom <= globalThis.innerHeight,
+        };
+      });
+
+    await action.scrollIntoViewIfNeeded();
+    await scrollSettled(page);
+    await action.evaluate((link) =>
+      link.addEventListener('click', (event) => event.preventDefault(), {
+        once: true,
+      }),
+    );
+    await action.click();
+    await page.evaluate(async () => {
+      // The former no-scroll fallback fired after three frame callbacks.
+      for (let frame = 0; frame < 5; frame += 1) {
+        await new Promise((resolve) =>
+          globalThis.requestAnimationFrame(resolve),
+        );
+      }
+    });
+    assert.deepEqual(await emailState(), { focused: false, inView: false });
+
+    // Release the native fragment scroll that the test held back.
+    await page.evaluate(() => {
+      globalThis.location.hash = '#join';
+    });
+    await page.waitForFunction(
+      () => globalThis.document.activeElement?.id === 'signup-email',
+    );
+    assert.deepEqual(await emailState(), { focused: true, inView: true });
+
+    await email.evaluate((field) => field.blur());
+    assert.deepEqual(await emailState(), { focused: false, inView: true });
+    // Activate the same link without Playwright scrolling it into view.
+    await action.evaluate((link) => link.click());
+    await page.waitForFunction(
+      () => globalThis.document.activeElement?.id === 'signup-email',
+    );
+    assert.deepEqual(await emailState(), { focused: true, inView: true });
+  } finally {
+    await context.close();
+  }
+});
+
 test('every closing string matches the approved designs and comes from the copy layer', async () => {
   // The copy layer holds the canvas's strings.
   assert.equal(landingCopy.trust.heading, frameCopy.bandHeading);
