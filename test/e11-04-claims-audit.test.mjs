@@ -211,43 +211,19 @@ test('current giveaway claims match the approved rules and prize limits', async 
   assert.match(rules, /5 prizes/u);
   assert.match(rules, /€300/u);
   assert.match(rules, /€1,500/u);
-  const landingPrize = landingCopy.rewards.prize({
-    prizeCount: count,
-    prizeApproxRetailValueEur: value,
-  });
-  assert.ok(landingPrize.includes(`${count} prizes`));
-  assert.ok(landingPrize.includes(`€${value}`));
   const rendered = await renderLanding({
     flags: [{ key: 'giveaway.open', enabled: true }],
   });
   const card = giveawayCard(rendered.body);
-  assert.ok(
-    card.includes(landingPrize),
-    'rendered giveaway card matches current rules figures',
-  );
-  // The figures readers see are drawn apart from that sentence.
-  const drawnLine =
-    /<p\b[^>]*class="landing-prize__line"[^>]*>([\s\S]*?)<\/p>/u.exec(
-      card,
-    )?.[1];
-  assert.ok(drawnLine, 'rendered giveaway card draws the prize line');
-  assert.deepEqual(
-    [
-      ...drawnLine.matchAll(
-        /<span\b[^>]*class="landing-figure\b[^"]*"[^>]*>([^<]*)<\/span>/gu,
-      ),
-    ].map(([, text]) => text.trim()),
-    [String(count), `€${value.toLocaleString('en-US')}`],
-    'drawn prize figures match current rules figures',
-  );
   assert.equal(
-    drawnLine
-      .replace(/<[^>]+>/gu, '')
-      .replace(/\s+/gu, ' ')
-      .trim(),
-    landingPrize,
-    'drawn prize line states the same claim',
+    /<h3[^>]*>([^<]+)<\/h3>/u.exec(card)?.[1],
+    `${count} bundles worth about €${value} each`,
+    'the visible heading matches the current prize figures',
   );
+  assert.equal([...card.matchAll(/data-prize-tile/gu)].length, count);
+  const drawDate = /Winners are drawn on \*\*([^*]+)\*\*/u.exec(rules)?.[1];
+  assert.ok(drawDate, 'the published rules state the draw date');
+  assert.ok(card.includes(`Draw on ${drawDate}`));
   assert.ok(card.includes(landingCopy.rewards.freeEntry));
   assert.ok(card.includes(landingCopy.rewards.age));
   assert.equal(landingCopy.rewards.freeEntry, 'No purchase necessary');
@@ -533,7 +509,7 @@ test('E11.9-04: every hero price card figure matches the published price data, i
 });
 
 test('E11.5-12: every rendered reward figure matches the referral configuration and its documented source', async () => {
-  const { couponLadder, waveOneReferralThreshold } =
+  const { accessWindowBands, couponLadder, waveOneReferralThreshold } =
     await import('../src/server/referral/config.ts');
   const { landingLadder, ladderProgress } =
     await import('../src/server/referral/ladder-presentation.ts');
@@ -592,39 +568,71 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
     visible,
     /early access (?:opens |starts )?(?:in|from|on) [^.!?]*2027/iu,
   );
-  const ladder = landingLadder();
-  assert.equal(
-    ladder.sentence,
-    `${first} confirmed referrals → wave 1 for early access and a ${couponLadder.stepPercent}% coupon`,
-  );
-  for (const sentence of [
-    ladder.sentence,
-    ladder.steps,
-    ladder.moreCoupons,
-    ladder.waveOne,
-    ladder.held,
-  ])
-    assert.ok(visible.includes(sentence), sentence);
+  const row = (name) => {
+    const match = new RegExp(
+      `<article\\b[^>]*data-reward-row="${name}"[^>]*>([\\s\\S]*?)</article>`,
+      'u',
+    ).exec(body)?.[1];
+    assert.ok(match, `rendered ${name} row`);
+    return match;
+  };
+  const access = row('access');
+  const waveOne = accessWindowBands.find(({ window }) => window === 'wave-1');
+  assert.equal(waveOne?.maximumVerificationOrder, 1_000);
   assert.ok(
-    ladder.steps.includes(
+    access.includes(
+      `The first ${waveOne.maximumVerificationOrder.toLocaleString('en-US')} verified members are in.`,
+    ),
+  );
+  assert.ok(
+    access.includes(
+      `After that, ${waveOneReferralThreshold} confirmed referrals get you in.`,
+    ),
+  );
+  assert.ok(
+    access.includes(
+      `First ${waveOne.maximumVerificationOrder.toLocaleString('en-US')} verified`,
+    ),
+  );
+  assert.ok(access.includes('Wave 1 · Early access'));
+  assert.ok(access.includes('After handover'));
+  assert.ok(
+    access.includes(
+      'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    ),
+  );
+
+  const coupon = row('referral');
+  const ladder = landingLadder();
+  for (const sentence of [ladder.steps, ladder.moreCoupons, ladder.held]) {
+    assert.ok(coupon.includes(sentence), sentence);
+  }
+  assert.ok(coupon.includes(`Coupons up to ${couponLadder.maximumPercent}%`));
+  assert.ok(
+    coupon.includes(
       `${couponLadder.stepPercent}% every ${couponLadder.stepReferrals} more confirmed referrals, up to ${couponLadder.maximumPercent}%`,
     ),
   );
-  assert.ok(ladder.moreCoupons.includes(`at ${second} and ${third}`));
-  assert.ok(ladder.held.includes(`${couponLadder.expiryYears} years`));
-  assert.equal(
-    [...body.matchAll(/class="landing-tier" data-tier="(\d+)"/gu)].length,
-    1,
-    'one drawn equation: the first unlock',
-  );
-  assert.match(
-    body,
-    new RegExp(
-      `data-tier="1"[\\s\\S]*?<span class="landing-figure tabular-figure"[^>]*>\\s*${first}\\s*</span>[\\s\\S]*?<span class="tabular-figure"[^>]*>\\s*${couponLadder.stepPercent}%\\s*</span>`,
-      'u',
+  assert.ok(coupon.includes(`at ${second} and ${third}`));
+  assert.ok(
+    coupon.includes(
+      `first order, for ${couponLadder.expiryYears} years after launch`,
     ),
-    'the drawn figures',
   );
+  const levels = Math.ceil(
+    couponLadder.maximumPercent / couponLadder.stepPercent,
+  );
+  assert.equal([...coupon.matchAll(/data-coupon-step/gu)].length, levels);
+  for (let level = 0; level < levels; level += 1) {
+    const count = first + level * couponLadder.stepReferrals;
+    const percent = Math.min(
+      (level + 1) * couponLadder.stepPercent,
+      couponLadder.maximumPercent,
+    );
+    assert.ok(coupon.includes(`${percent}% at ${count} confirmed referrals`));
+  }
+  for (const count of [second, third])
+    assert.ok(coupon.includes(`${count} referrals`));
   // The retired reward is stated nowhere a reader can see.
   assert.doesNotMatch(
     visible,
