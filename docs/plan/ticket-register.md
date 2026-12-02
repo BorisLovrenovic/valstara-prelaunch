@@ -199,7 +199,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 177 | E11.9-05 | Signup form states and the mobile sticky bar | Epic E11.9 — The redesign | done | auto |
 | 178 | E11.9-07 | The seller statement and its letters moment | Epic E11.9 — The redesign | done | auto |
 | 179 | E11.9-08 | The Triple Guarantee band and its line reveal | Epic E11.9 — The redesign | todo | auto |
-| 180 | E11.9-09 | "How it works" with the arrow fill | Epic E11.9 — The redesign | todo | auto |
+| 180 | E11.9-09 | "How it works" with the arrow fill | Epic E11.9 — The redesign | done | auto |
 | 181 | E11.9-10 | Rewards, each with its own picture | Epic E11.9 — The redesign | todo | auto |
 | 182 | E11.9-11 | Questions: ten answers, the support photo and the trust links | Epic E11.9 — The redesign | done | auto |
 | 183 | E11.9-12 | Verification and the success page | Epic E11.9 — The redesign | done | auto |
