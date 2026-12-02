@@ -6,6 +6,14 @@
 // test/document-pages-rendered.test.mjs. Geometry is read at rest (a
 // reduced-motion context, design rule 12) with a 1px tolerance (rule 7), in
 // both themes, at each width the canvas draws.
+//
+// E11.9-14 (named rewrite: geometry and style assertions only): the layout
+// reads the redesign (E11.9 design rules 2 to 4): the 1280px container with
+// 24px gutters on the shell's edges, the content's H1 as a left-aligned
+// Display 2 heading, and from 64rem the 12-column grid with the reading
+// column in columns 1-6 and the side card on the split line at column 7,
+// sticky 24px below the fixed header. The motion, table and anchor tests
+// keep their assertions.
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -35,10 +43,9 @@ const trustRoutes = ['/legit', '/guarantee', '/about'];
 const legalRoutes = ['/privacy', '/terms', '/privacy/storage'];
 const rulesRoutes = ['/giveaway/rules', archivedRoute];
 const routes = [...trustRoutes, ...legalRoutes, ...rulesRoutes];
-// The widths each page is drawn at: the trust pages at 390, 768 and 1440;
-// the legal and rules pages at 390 and 1440.
-const drawnWidths = (route) =>
-  trustRoutes.includes(route) ? [390, 768, 1440] : [390, 1440];
+// The redesign's measured widths (E11.9-14), as /verify's (E11.9-12): every
+// page at 390, 768, 1024 and 1440.
+const drawnWidths = () => [390, 768, 1024, 1440];
 
 let app;
 let browserServer;
@@ -215,6 +222,13 @@ function measureDocument(page) {
         color: rule.backgroundColor,
       },
       titleFont: font(getComputedStyle(title)),
+      titleTracking: getComputedStyle(title).letterSpacing,
+      container: box(main.closest('[data-design-container]')),
+      bodyRight: Math.max(
+        ...[...article.children]
+          .slice(1)
+          .map((child) => child.getBoundingClientRect().right),
+      ),
       titleColor: getComputedStyle(title).color,
       summaryFont: font(getComputedStyle(summary)),
       summaryColor: getComputedStyle(summary).color,
@@ -264,6 +278,17 @@ function measureDocument(page) {
       media: document.querySelectorAll(
         '.document img, .document picture, .document [class*="media"]',
       ).length,
+      display2: (() => {
+        probe.style.fontSize = 'var(--text-display-2)';
+        probe.style.lineHeight = 'var(--leading-display-2)';
+        probe.style.letterSpacing = 'var(--tracking-display)';
+        probe.style.fontWeight = 'var(--weight-semibold)';
+        const style = getComputedStyle(probe);
+        return {
+          font: font(style),
+          tracking: style.letterSpacing,
+        };
+      })(),
       tokens: {
         surface: resolve('backgroundColor', 'var(--surface)'),
         midnight: resolve('backgroundColor', 'var(--midnight)'),
@@ -294,6 +319,22 @@ function documentIssues(route, width, m) {
   const midnight = route === '/guarantee';
   const small = width < 768;
 
+  // The redesign's container: at most 1280px wide, 24px from each viewport
+  // edge at least, centred, so 80px edges at 1440 and 24px at 390.
+  const content = Math.min(1280, width - 48);
+  const edge = (width - content) / 2;
+  gap(m.container.left, edge, 'container left edge');
+  gap(m.container.right, width - edge, 'container right edge');
+  gap(m.main.left, edge, 'document on the left line');
+  gap(m.main.width, content, 'document width');
+  gap(m.eyebrow.left, edge, 'eyebrow on the left line');
+  gap(m.title.left, edge, 'title on the left line');
+  gap(m.body.left, edge, 'body on the left line');
+  // From 64rem, twelve columns 24px apart; the reading column is columns
+  // 1-6 and the split line is the start of column 7.
+  const column = (content - 11 * 24) / 12;
+  const split = edge + 6 * (column + 24);
+
   // The band: 40px over the eyebrow (64 from 48rem), 12px between eyebrow,
   // title and summary, and the body 80px below the summary (40 + 40), 96
   // from 48rem (48 + 48) and 112 from 64rem (48 + 64).
@@ -307,7 +348,9 @@ function documentIssues(route, width, m) {
     'summary to body',
   );
   equal(m.eyebrowFont, '14px/20px 600', 'eyebrow type');
-  equal(m.titleFont, '32px/40px 700', 'title type');
+  // The left-aligned display heading: Display 2, semibold, display tracking.
+  equal(m.titleFont, m.display2.font, 'title type');
+  equal(m.titleTracking, m.display2.tracking, 'title tracking');
   equal(m.summaryFont, '16px/24px 400', 'summary type');
   equal(m.rule.width, '16px', 'eyebrow rule width');
   equal(m.rule.height, '2px', 'eyebrow rule height');
@@ -335,19 +378,31 @@ function documentIssues(route, width, m) {
     equal(m.h2.border, midnight ? '2px' : '0px', 'H2 rule');
   }
 
+  // The reading column: from 64rem it ends before the split line; below it,
+  // it never passes the container's right line.
+  check(
+    m.bodyRight <= (width >= 1024 ? split - 24 : width - edge) + tolerance,
+    `reading column right edge ${m.bodyRight}`,
+  );
+  if (width >= 1024) {
+    equal(m.columns.split(' ').length, 12, 'twelve columns');
+    equal(m.columnGap, '24px', 'column gap');
+  }
+
   // The side card: below the prose under 64rem, at the column's width; from
-  // 64rem, a sticky column of at least 320px, 80px beside the prose and
-  // level with its first line.
+  // 64rem, columns 7-12 from the split line to the right line, level with
+  // the body's first line and sticky 24px below the fixed header.
   if (m.aside) {
     if (width >= 1024) {
-      const [prose, side] = m.columns.split(' ').map(Number.parseFloat);
-      equal(m.columnGap, '80px', 'column gap');
-      check(side >= 320 - tolerance, `side column ${side}`);
-      gap(m.aside.left - m.main.left, prose + 80, 'side card offset');
-      gap(m.aside.width, side, 'side card width');
+      gap(m.aside.left, split, 'side card on the split line');
+      gap(m.aside.right, width - edge, 'side card on the right line');
       gap(m.aside.top, m.body.top, 'side card level with the body');
       equal(m.asidePosition, 'sticky', 'side card position');
-      equal(m.asideTop, '24px', 'side card sticky top');
+      equal(
+        m.asideTop,
+        `${m.header.height + 24}px`,
+        'side card sticky below the header',
+      );
     } else {
       gap(m.aside.width, m.main.width, 'side card width');
       gap(m.aside.top - m.articleEnd, 40, 'side card below the prose');
@@ -379,7 +434,7 @@ function documentIssues(route, width, m) {
   }
 
   // The trust pages' join bar: below 48rem only, docked at the viewport's
-  // foot across its width, padded 12px and the 16px gutter, the link a full
+  // foot across its width, padded 12px and the 24px gutter, the link a full
   // width 48px control.
   if (m.bar) {
     equal(m.bar.visible, small, 'join bar shown');
@@ -387,15 +442,15 @@ function documentIssues(route, width, m) {
       gap(m.bar.bottom, m.viewport.height, 'join bar docked');
       gap(m.bar.left, 0, 'join bar left');
       gap(m.bar.right, m.viewport.width, 'join bar right');
-      equal(m.bar.padding, '12px 16px', 'join bar padding');
-      gap(m.bar.link.width, m.viewport.width - 32, 'join link width');
+      equal(m.bar.padding, '12px 24px', 'join bar padding');
+      gap(m.bar.link.width, m.viewport.width - 48, 'join link width');
       gap(m.bar.link.height, 48, 'join link height');
     }
   }
   return issues;
 }
 
-test('every page renders as drawn at each canvas width, in both themes, at rest', async () => {
+test('every page renders to the redesign at 390, 768, 1024 and 1440, in both themes, at rest', async () => {
   const issues = [];
   for (const route of routes) {
     for (const width of drawnWidths(route)) {

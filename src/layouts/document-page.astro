@@ -29,6 +29,10 @@ const hasAside = kind === 'trust' || kind === 'partners' || contents.length > 0;
 // never written into a page's own content.
 const trustLedgerLine =
   bundledTrustLedger().published && (onGuarantee || kind === 'partners');
+// E11.9-14: the trust, legal and rules pages, and /trust-ledger, take the
+// redesign's document layout. /partners keeps the E11.5-11s layout until its
+// own redesign (E11.9-15) opts it in.
+const redesign = kind !== 'partners';
 ---
 
 {
@@ -44,144 +48,164 @@ const trustLedgerLine =
   only, hides no part of the content, and never animates inside the article.
 */
 }
-<Container class="document-container">
-  <slot name="notice" />
-  <div
-    class="document"
-    data-document-kind={kind}
-    data-document-variant={onGuarantee ? 'guarantee' : undefined}
-  >
-    <div class="document__main" data-document-aside={hasAside ? '' : undefined}>
-      <p class="document__eyebrow" data-document-eyebrow>{eyebrow}</p>
-      <slot />
-      <p class="document__summary" data-document-summary>{summary}</p>
-      {
-        kind === 'trust' ? (
-          <aside
-            class="document__aside"
-            aria-label={documentPagesCopy.guarantee.label}
-          >
-            <div
-              class="document__card"
-              data-document-card="guarantee"
-              data-enter="shift"
-              style="--enter-index: 3"
-            >
-              <h2 class="document__card-heading">
-                {documentPagesCopy.guarantee.heading}
-              </h2>
-              <ol class="document__promises">
-                {landingCopy.trust.promises.map((promise) => (
-                  <li class="document__promise">
-                    <span class="document__numeral" aria-hidden="true">
-                      {promise.numeral}
-                    </span>
-                    <span class="document__promise-title">{promise.title}</span>
-                  </li>
-                ))}
-              </ol>
-              {trustLedgerLine && (
-                <p class="document__card-body" data-trust-ledger-link>
-                  {trustLedgerCopy.link.lead}
-                  <TextLink class="document__ledger-link" href="/trust-ledger">
-                    {trustLedgerCopy.link.label}
-                  </TextLink>
-                  {trustLedgerCopy.link.end}
-                </p>
-              )}
-              <div class="document__card-actions">
-                {!onGuarantee && (
-                  <TextLink class="document__card-link" href="/guarantee" arrow>
-                    {documentPagesCopy.guarantee.readLink}
-                  </TextLink>
-                )}
-                <Button
-                  class="document__join"
-                  href={`/${layoutCopy.joinAnchor}`}
-                  full
-                >
-                  {layoutCopy.joinLabel}
-                </Button>
-              </div>
-            </div>
-          </aside>
-        ) : kind === 'partners' ? (
-          <aside
-            class="document__aside"
-            aria-label={partnersCopy.programme.cardHeading}
-          >
-            <div
-              class="document__card"
-              data-document-card="partners"
-              data-enter="shift"
-              style="--enter-index: 3"
-            >
-              <h2 class="document__card-heading">
-                {partnersCopy.programme.cardHeading}
-              </h2>
-              <p class="document__card-body">
-                {partnersCopy.programme.cardBody}
-              </p>
-              {trustLedgerLine && (
-                <p class="document__card-body" data-trust-ledger-link>
-                  {trustLedgerCopy.link.lead}
-                  <TextLink class="document__ledger-link" href="/trust-ledger">
-                    {trustLedgerCopy.link.label}
-                  </TextLink>
-                  {trustLedgerCopy.link.end}
-                </p>
-              )}
-              <div class="document__card-actions">
-                <Button href="/partners/apply" full>
-                  {partnersCopy.programme.apply}
-                </Button>
-              </div>
-            </div>
-          </aside>
-        ) : (
-          contents.length > 0 && (
-            <nav
+<div
+  class:list={['document-page', redesign && 'document-page--redesign']}
+  data-document-design={redesign ? 'redesign' : undefined}
+>
+  <Container class="document-container">
+    <slot name="notice" />
+    <div
+      class="document"
+      data-document-kind={kind}
+      data-document-variant={onGuarantee ? 'guarantee' : undefined}
+    >
+      <div
+        class="document__main"
+        data-document-aside={hasAside ? '' : undefined}
+      >
+        <p class="document__eyebrow" data-document-eyebrow>{eyebrow}</p>
+        <slot />
+        <p class="document__summary" data-document-summary>{summary}</p>
+        {
+          kind === 'trust' ? (
+            <aside
               class="document__aside"
-              aria-label={documentPagesCopy.contents.label}
+              aria-label={documentPagesCopy.guarantee.label}
             >
               <div
                 class="document__card"
-                data-document-card="contents"
+                data-document-card="guarantee"
                 data-enter="shift"
                 style="--enter-index: 3"
               >
                 <h2 class="document__card-heading">
-                  {documentPagesCopy.contents.heading}
+                  {documentPagesCopy.guarantee.heading}
                 </h2>
-                <ol class="document__contents">
-                  {contents.map((entry) => (
-                    <li>
-                      <a href={`#${entry.id}`}>{entry.text}</a>
+                <ol class="document__promises">
+                  {landingCopy.trust.promises.map((promise) => (
+                    <li class="document__promise">
+                      <span class="document__numeral" aria-hidden="true">
+                        {promise.numeral}
+                      </span>
+                      <span class="document__promise-title">
+                        {promise.title}
+                      </span>
                     </li>
                   ))}
                 </ol>
+                {trustLedgerLine && (
+                  <p class="document__card-body" data-trust-ledger-link>
+                    {trustLedgerCopy.link.lead}
+                    <TextLink
+                      class="document__ledger-link"
+                      href="/trust-ledger"
+                    >
+                      {trustLedgerCopy.link.label}
+                    </TextLink>
+                    {trustLedgerCopy.link.end}
+                  </p>
+                )}
+                <div class="document__card-actions">
+                  {!onGuarantee && (
+                    <TextLink
+                      class="document__card-link"
+                      href="/guarantee"
+                      arrow
+                    >
+                      {documentPagesCopy.guarantee.readLink}
+                    </TextLink>
+                  )}
+                  <Button
+                    class="document__join"
+                    href={`/${layoutCopy.joinAnchor}`}
+                    full
+                  >
+                    {layoutCopy.joinLabel}
+                  </Button>
+                </div>
               </div>
-            </nav>
+            </aside>
+          ) : kind === 'partners' ? (
+            <aside
+              class="document__aside"
+              aria-label={partnersCopy.programme.cardHeading}
+            >
+              <div
+                class="document__card"
+                data-document-card="partners"
+                data-enter="shift"
+                style="--enter-index: 3"
+              >
+                <h2 class="document__card-heading">
+                  {partnersCopy.programme.cardHeading}
+                </h2>
+                <p class="document__card-body">
+                  {partnersCopy.programme.cardBody}
+                </p>
+                {trustLedgerLine && (
+                  <p class="document__card-body" data-trust-ledger-link>
+                    {trustLedgerCopy.link.lead}
+                    <TextLink
+                      class="document__ledger-link"
+                      href="/trust-ledger"
+                    >
+                      {trustLedgerCopy.link.label}
+                    </TextLink>
+                    {trustLedgerCopy.link.end}
+                  </p>
+                )}
+                <div class="document__card-actions">
+                  <Button href="/partners/apply" full>
+                    {partnersCopy.programme.apply}
+                  </Button>
+                </div>
+              </div>
+            </aside>
+          ) : (
+            contents.length > 0 && (
+              <nav
+                class="document__aside"
+                aria-label={documentPagesCopy.contents.label}
+              >
+                <div
+                  class="document__card"
+                  data-document-card="contents"
+                  data-enter="shift"
+                  style="--enter-index: 3"
+                >
+                  <h2 class="document__card-heading">
+                    {documentPagesCopy.contents.heading}
+                  </h2>
+                  <ol class="document__contents">
+                    {contents.map((entry) => (
+                      <li>
+                        <a href={`#${entry.id}`}>{entry.text}</a>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </nav>
+            )
           )
-        )
-      }
+        }
+      </div>
     </div>
-  </div>
-</Container>
-{
-  /* Small widths, trust pages only: a link to the signup form, not a form. It
+  </Container>
+  {
+    /* Small widths, trust pages only: a link to the signup form, not a form. It
      needs no script, so it is always present below 48rem and never above. */
-  kind === 'trust' && (
-    <div class="document-join-bar" data-join-bar>
-      <Button
-        class="document-join-bar__link"
-        href={`/${layoutCopy.joinAnchor}`}
-      >
-        {documentPagesCopy.joinBar.label}
-      </Button>
-    </div>
-  )
-}
+    kind === 'trust' && (
+      <div class="document-join-bar" data-join-bar>
+        <Button
+          class="document-join-bar__link"
+          href={`/${layoutCopy.joinAnchor}`}
+        >
+          {documentPagesCopy.joinBar.label}
+        </Button>
+      </div>
+    )
+  }
+</div>
 
 <style is:global>
   /* The page starts at the header: the band (or an archived revision's
@@ -938,6 +962,63 @@ const trustLedgerLine =
 
     .document__contents a {
       min-block-size: calc(var(--space-2) + var(--space-2-5));
+    }
+  }
+  /* ---- The redesign (E11.9-14, design rules 2 to 4) ----
+     Trust, legal and rules pages and /trust-ledger: the shell's 1280px
+     container with 24px gutters at every width (80px edges at 1440, 24px at
+     390), as /verify and the task pages (E11.9-12, E11.9-17). The page takes
+     back the shell's inline main padding, so the band, the prose and the side
+     card sit on the shell's own edges. */
+  .document-page--redesign {
+    --container-max: var(--redesign-container-max);
+    --gutter: var(--space-3);
+    --gutter-wide: var(--space-3);
+
+    margin-inline: calc(-1 * var(--space-3));
+  }
+
+  /* The left-aligned display heading: the content's own H1, styled from
+     outside the article, in Display 2 as every redesigned page heading,
+     with a 4px foot for its tallest glyphs (E11.9-12, E11.9-17). */
+  .document-page--redesign .document__prose > h1:first-child {
+    padding-block-end: var(--space-0-5);
+    font-size: var(--text-display-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-display-2);
+    letter-spacing: var(--tracking-display);
+  }
+
+  /* From 64rem the document sits on the 12-column grid: the band's eyebrow
+     and heading span columns 1-8, the summary and the prose run from the
+     left line across columns 1-6 at most the reading measure, and the side
+     card starts on the split line at column 7 and runs to the right line,
+     sticky 24px below the fixed header. A page without a side card keeps
+     the same reading column. */
+  @media (min-width: 64rem) {
+    .document-page--redesign .document__main,
+    .document-page--redesign .document__main[data-document-aside] {
+      grid-template-columns: repeat(var(--grid-columns-wide), minmax(0, 1fr));
+      column-gap: var(--grid-gap-wide);
+    }
+
+    .document-page--redesign .document__prose > * {
+      grid-column: 1 / span 6;
+    }
+
+    .document-page--redesign .document__eyebrow,
+    .document-page--redesign .document__prose > h1:first-child {
+      grid-column: 1 / span 8;
+      max-inline-size: none;
+    }
+
+    .document-page--redesign .document__summary {
+      grid-column: 1 / span 6;
+    }
+
+    .document-page--redesign .document__aside {
+      grid-column: 7 / span 6;
+      inset-block-start: calc(var(--site-navigation-offset) + var(--space-3));
     }
   }
 </style>

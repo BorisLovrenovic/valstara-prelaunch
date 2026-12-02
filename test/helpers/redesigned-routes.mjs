@@ -9,6 +9,9 @@
 // Every other price page kind comes from the data, so
 // test/price-pages-redesign-rendered.test.mjs checks one of each for scroll
 // reveals.
+// E11.9-14: the trust, legal and rules pages render none. /trust-ledger
+// answers 404 here, with no entry committed, so the Trust Ledger browser
+// suite checks it.
 export const redesignedRoutes = [
   '/verify',
   '/unsubscribe',
@@ -17,6 +20,13 @@ export const redesignedRoutes = [
   '/404',
   '/prices',
   '/price-index',
+  '/legit',
+  '/guarantee',
+  '/about',
+  '/privacy',
+  '/privacy/storage',
+  '/terms',
+  '/giveaway/rules',
 ];
 
 export async function scrollRevealCount(page) {
