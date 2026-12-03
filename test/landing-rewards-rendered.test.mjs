@@ -40,12 +40,14 @@ const playwrightImage =
 const themes = ['light', 'dark'];
 const rulesPath = 'src/content/giveaway-rules/VAL-GW-LAUNCH-20261126-r1.md';
 const configPath = 'src/server/referral/config.ts';
-const geometry = JSON.parse(
-  await readFile(
-    join(projectRoot, 'test/fixtures/final-ui/rewards-geometry.json'),
-    'utf8',
-  ),
-);
+// E11.9 design rule 2 and E11.9-10 define the live Rewards geometry.
+const geometry = {
+  maximumWidth: 1280,
+  gutter: 24,
+  splitAt: 1024,
+  narrowPaddingLimit: 160,
+  tolerance: 1,
+};
 
 const giveawayOn = { key: 'giveaway.open', enabled: true };
 const referralOff = { key: 'referral.enabled', enabled: false };

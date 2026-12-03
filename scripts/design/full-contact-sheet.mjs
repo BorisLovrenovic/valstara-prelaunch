@@ -16,7 +16,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -53,6 +53,11 @@ import {
 import { designThemes, designWidths, openRoute } from './layout-checks.mjs';
 import { sourcePagePaths } from '../../test/helpers/page-inventory.mjs';
 import {
+  redesignPriceRoutes,
+  trustLedgerRoute,
+} from '../../test/helpers/redesigned-routes.mjs';
+import { trustLedgerFixtureSite } from '../../test/helpers/trust-ledger-fixture-site.mjs';
+import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from '../../test/helpers/container-owner.mjs';
@@ -66,7 +71,7 @@ const secondsSince = (start) =>
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const execFileAsync = promisify(execFile);
 
-export const outputDirectory = '.design-contact-sheets/e11-5-12';
+export const outputDirectory = '.design-contact-sheets/e11-9-18';
 export const recordingDirectory = '.design-contact-sheets/e11-5-12-recordings';
 export const recordingWidths = Object.freeze([390, 1440]);
 
@@ -124,9 +129,9 @@ export const flagAnalysis = Object.freeze({
     'not read by the landing; /me (the dashboard is unavailable)',
   'email.broadcast': 'not read by any page; server-side email jobs only',
   'prices.pages':
-    'not read by the landing; the price pages only (the 503 paused card), a data route whose sheet E11.6-16 captures from real data',
+    'not read by the landing; the price pages render the 503 paused card while off, captured by the E11.6-16 price sheet',
   'prices.valstara_comparison':
-    'not read by the landing; the price pages only (the Valstara price block, E11.6-11), a data route whose sheet E11.6-16 captures from real data',
+    'read by the hero price cards and price pages; the flag-on comparison is captured separately with the E11.9-04 fixture until P13 is supplied',
   'partners.enabled':
     'not read by the landing; /partners/apply only (the paused card, E11.7-05)',
   'partners.digest':
@@ -203,6 +208,21 @@ function shareEverywhere() {
 function acceptingClipboard() {
   Object.defineProperty(globalThis.navigator, 'clipboard', {
     value: { writeText: async () => undefined },
+  });
+}
+
+function rejectingClipboard() {
+  // The capture can run in a secure context, where a click can write to the
+  // real clipboard. Exercise the application's rejected-write path directly.
+  Object.defineProperty(globalThis.navigator, 'clipboard', {
+    value: {
+      writeText: async () => {
+        throw new globalThis.DOMException(
+          'Clipboard write denied',
+          'NotAllowedError',
+        );
+      },
+    },
   });
 }
 
@@ -631,6 +651,7 @@ function verifyEntries() {
       },
     }),
     success('verify-success-copy-failed-survey-skipped', {
+      init: [rejectingClipboard],
       answers: { '/api/survey': surveyAnswer.skipped },
       run: async (page) => {
         await page.locator('[data-copy-referral]').click();
@@ -771,6 +792,7 @@ function memberEntries() {
       },
     }),
     me('me-copy-failed', 'main', {
+      init: [rejectingClipboard],
       run: async (page) => {
         await waitFor('[data-member-dashboard]')(page);
         await page.locator('[data-copy-referral]').click();
@@ -1201,7 +1223,7 @@ function errorEntries() {
  * URL plus /giveaway/rules (from the E11-05 inventory), so a new revision
  * joins the sheet without an edit here.
  */
-export function buildManifest({ rulesRoutes }) {
+export function buildManifest({ rulesRoutes, priceRoutes }) {
   return [
     ...landingEntries(),
     ...signupEntries(),
@@ -1212,6 +1234,21 @@ export function buildManifest({ rulesRoutes }) {
     ...documentEntries(rulesRoutes),
     ...taskEntries(),
     ...errorEntries(),
+    ...priceRoutes.map((path) => ({
+      label: path.slice(1).replaceAll('/', '-'),
+      kind: 'price',
+      covers: path,
+      path,
+      record: true,
+    })),
+    {
+      label: 'page-trust-ledger',
+      kind: 'trust-ledger',
+      covers: trustLedgerRoute,
+      path: trustLedgerRoute,
+      flags: { 'trust_ledger.page': true },
+      record: true,
+    },
   ];
 }
 
@@ -1521,11 +1558,11 @@ async function startSink() {
   };
 }
 
-function startApp(fixture, alertPort) {
+function startApp(fixture, alertPort, cwd = root) {
   return startAppServer({
-    label: 'E11.5-12 contact sheet',
+    label: 'E11.9-18 contact sheet',
     readyPath: '/privacy',
-    cwd: root,
+    cwd,
     nodeArguments: ['--import', siteverifyStub],
     env: () => ({
       ...localEnvironment,
@@ -1739,15 +1776,50 @@ function requestContext(local, database, seeded) {
   };
 }
 
+// A full-page screenshot can include images far below Chromium's lazy-load
+// threshold. Decode the images in the final state without scrolling it.
+export async function loadCaptureImages(page) {
+  let timeout;
+  try {
+    await Promise.race([
+      page.evaluate(async () => {
+        const images = [...globalThis.document.images];
+        for (const image of images) image.loading = 'eager';
+        await Promise.all(
+          images.map(async (image, index) => {
+            try {
+              await image.decode();
+            } catch {
+              throw new Error(
+                `Contact-sheet image ${index + 1} failed to load.`,
+              );
+            }
+          }),
+        );
+      }),
+      new Promise((_resolve, reject) => {
+        timeout = globalThis.setTimeout(() => {
+          reject(
+            new Error('Contact-sheet images did not load within 30 seconds.'),
+          );
+        }, 30_000);
+      }),
+    ]);
+  } finally {
+    globalThis.clearTimeout(timeout);
+  }
+}
+
 async function capturePages(manifest, run, endpoint, directory) {
   const captures = [];
   const failures = [];
   for (const [index, entry] of manifest.entries()) {
     const started = clockStart();
+    const origin = run.originFor(entry);
     let prepared;
     try {
       const result = await captureContactSheet({
-        origin: run.origin,
+        origin,
         output: directory,
         browserEndpoint: endpoint,
         entries: [
@@ -1761,9 +1833,11 @@ async function capturePages(manifest, run, endpoint, directory) {
             prepare: async () => {
               prepared = await prepareEntry(entry, run);
             },
-            setup: (context) =>
-              setUpContext(context, entry, run.origin, prepared),
-            run: entry.run,
+            setup: (context) => setUpContext(context, entry, origin, prepared),
+            run: async (page) => {
+              await entry.run?.(page);
+              await loadCaptureImages(page);
+            },
           },
         ],
       });
@@ -1830,7 +1904,13 @@ async function captureEmails(endpoint, directory, selected) {
           origin,
           output: directory,
           browserEndpoint: endpoint,
-          entries: [{ state: entry.label, route: entry.path }],
+          entries: [
+            {
+              state: entry.label,
+              route: entry.path,
+              run: loadCaptureImages,
+            },
+          ],
         });
         captures.push(
           ...result.map((capture) => ({ ...capture, kind: 'email' })),
@@ -1890,7 +1970,7 @@ function summarise(pageResult, emailResult, wallSeconds) {
       });
   }
   return {
-    ticket: 'E11.5-12',
+    ticket: 'E11.9-18',
     generatedAt: new Date().toISOString(),
     wallTimeSeconds: Math.round(wallSeconds),
     widths: designWidths,
@@ -1939,6 +2019,7 @@ async function recordPages(manifest, run, endpoint, directory) {
   try {
     for (const entry of manifest.filter((item) => item.record)) {
       const prepared = await prepareEntry(entry, run);
+      const origin = run.originFor(entry);
       for (const width of recordingWidths)
         for (const motion of ['no-preference', 'reduce']) {
           const name = `${entry.covers === '/' ? 'landing' : entry.covers.slice(1).replaceAll('/', '-').toLowerCase()}-${width}-${motion === 'reduce' ? 'reduced-motion' : 'motion-on'}.webm`;
@@ -1960,10 +2041,10 @@ async function recordPages(manifest, run, endpoint, directory) {
             let video;
             error = undefined;
             try {
-              await setUpContext(context, entry, run.origin, prepared);
+              await setUpContext(context, entry, origin, prepared);
               const page = await context.newPage();
               video = page.video();
-              const response = await openRoute(page, prepared.path, run.origin);
+              const response = await openRoute(page, prepared.path, origin);
               if (response?.status() !== (entry.status ?? 200))
                 throw new Error(`answered ${response?.status()}`);
               await entry.run?.(page);
@@ -2020,8 +2101,15 @@ async function main() {
     process.stdout.write('Building the app if its inputs changed…\n');
     await ensureAppBuild();
     const { routes } = await sourcePagePaths();
-    const complete = buildManifest({ rulesRoutes: rulesRoutesOf(routes) });
-    const gaps = coverageGaps(complete, routes);
+    const complete = buildManifest({
+      rulesRoutes: rulesRoutesOf(routes),
+      priceRoutes: redesignPriceRoutes,
+    });
+    const gaps = coverageGaps(complete, [
+      ...routes,
+      ...redesignPriceRoutes,
+      trustLedgerRoute,
+    ]);
     if (gaps.uncovered.length > 0 || gaps.unknown.length > 0)
       throw new Error(
         `The manifest does not match the inventory: ${JSON.stringify(gaps)}`,
@@ -2040,6 +2128,17 @@ async function main() {
     cleanups.push(() => sink.close());
     const app = await startApp(fixture, sink.port);
     cleanups.push(() => app.stop());
+    let ledgerOrigin;
+    const ledgerFiles = await readdir(join(root, 'src/content/trust-ledger'));
+    if (
+      manifest.some(({ covers }) => covers === trustLedgerRoute) &&
+      !ledgerFiles.some((file) => file.endsWith('.json'))
+    ) {
+      const { root: ledgerRoot } = await trustLedgerFixtureSite();
+      const ledger = await startApp(fixture, sink.port, ledgerRoot);
+      cleanups.push(() => ledger.stop());
+      ledgerOrigin = `http://host.docker.internal:${ledger.port}`;
+    }
     const local = `http://127.0.0.1:${app.port}`;
     const browserServer = await startBrowserServer(
       `valstara-e11-5-12-contact-sheet-${process.pid}`,
@@ -2047,8 +2146,14 @@ async function main() {
     cleanups.push(() => browserServer.stop());
     const origin = `http://host.docker.internal:${app.port}`;
     await waitForBrowserReach(browserServer.endpoint, `${origin}/privacy`);
+    if (ledgerOrigin !== undefined)
+      await waitForBrowserReach(
+        browserServer.endpoint,
+        `${ledgerOrigin}/privacy`,
+      );
     const run = {
-      origin,
+      originFor: (entry) =>
+        entry.covers === trustLedgerRoute ? (ledgerOrigin ?? origin) : origin,
       context: requestContext(local, fixture.database, fixture),
       applyFlags: flagController(fixture.database),
     };
@@ -2064,7 +2169,7 @@ async function main() {
         directory,
       );
       const summary = {
-        ticket: 'E11.5-12',
+        ticket: 'E11.9-18',
         generatedAt: new Date().toISOString(),
         wallTimeSeconds: Math.round(secondsSince(started)),
         widths: recordingWidths,

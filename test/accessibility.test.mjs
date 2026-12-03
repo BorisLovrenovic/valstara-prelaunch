@@ -20,7 +20,8 @@ import {
   openRoute,
 } from '../scripts/design/layout-checks.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
-import { entranceEnded } from './helpers/motion.mjs';
+import { entranceEnded, motionUnderReducedMotion } from './helpers/motion.mjs';
+import { sourcePagePaths } from './helpers/page-inventory.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { seedPartnerDashboard } from './helpers/partner-dashboard-fixture.mjs';
 import {
@@ -360,10 +361,10 @@ test('every built page has zero WCAG 2.2 AA violations in both themes', async ()
     '/verify',
   ]);
 
-  for (const route of [
+  for (const route of new Set([
     ...routes,
-    '/giveaway/rules/VAL-GW-LAUNCH-20260925-r1',
-  ]) {
+    ...(await sourcePagePaths()).routes,
+  ])) {
     for (const colorScheme of themes) {
       const context = await browser.newContext({ colorScheme });
       const page = await context.newPage();
@@ -689,37 +690,6 @@ test('every animation is disabled under prefers-reduced-motion', async () => {
 // zero, so three more things must hold on every rendered route: no element
 // carries a scroll-driven animation, no animation exists once the page has
 // loaded, and a same-origin navigation starts no view transition.
-async function motionUnderReducedMotion(page) {
-  return page.evaluate(async () => {
-    const { document, getComputedStyle } = globalThis;
-    // Anything started by the load (a style change, a hydrated island) has
-    // begun within two frames.
-    await new Promise((resolve) =>
-      globalThis.requestAnimationFrame(() =>
-        globalThis.requestAnimationFrame(resolve),
-      ),
-    );
-    const describe = (element) =>
-      `${element.tagName.toLowerCase()}.${element.className || '(no class)'}`;
-    const issues = [];
-    for (const element of document.querySelectorAll('*')) {
-      if (
-        getComputedStyle(element)
-          .animationTimeline.split(',')
-          .some((timeline) => timeline.trim() !== 'auto')
-      ) {
-        issues.push(`scroll-driven animation on ${describe(element)}`);
-      }
-    }
-    for (const animation of document.getAnimations()) {
-      const target = animation.effect?.target;
-      issues.push(
-        `${animation.constructor.name} ${animation.animationName ?? animation.transitionProperty ?? ''} on ${target ? describe(target) : 'the document'}`,
-      );
-    }
-    return issues;
-  });
-}
 
 test('under reduced motion no route has a scroll-driven animation, a live animation or a view transition', async () => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
@@ -736,10 +706,11 @@ test('under reduced motion no route has a scroll-driven animation, a live animat
       globalThis.__viewTransition = event.viewTransition !== null;
     });
   });
-  for (const route of [
+  const routes = new Set([
     ...(await renderedRoutes()),
-    '/giveaway/rules/VAL-GW-LAUNCH-20260925-r1',
-  ]) {
+    ...(await sourcePagePaths()).routes,
+  ]);
+  for (const route of routes) {
     const page = await context.newPage();
     try {
       if (route === '/me') {
@@ -1299,6 +1270,55 @@ function contrastRatio(first, second) {
   const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
+
+test('the archived giveaway notice link has a 3:1 keyboard focus indicator in both themes', async () => {
+  for (const colorScheme of themes) {
+    const context = await browser.newContext({
+      colorScheme,
+      reducedMotion: 'reduce',
+    });
+    try {
+      const page = await context.newPage();
+      const selector = '.rules-archived-notice a';
+      await page.goto(
+        `${browserOrigin}/giveaway/rules/VAL-GW-LAUNCH-20260925-r1`,
+      );
+      await tabTo(page, selector);
+      const { visible, width, outline, background } = await page
+        .locator(selector)
+        .evaluate((link) => {
+          const style = globalThis.getComputedStyle(link);
+          const canvas = globalThis.document.createElement('canvas');
+          const pixel = canvas.getContext('2d');
+          pixel.fillStyle = globalThis.getComputedStyle(
+            globalThis.document.body,
+          ).backgroundColor;
+          pixel.fillRect(0, 0, 1, 1);
+          pixel.fillStyle = globalThis.getComputedStyle(
+            link.closest('.rules-archived-notice'),
+          ).backgroundColor;
+          pixel.fillRect(0, 0, 1, 1);
+          const [red, green, blue] = pixel.getImageData(0, 0, 1, 1).data;
+          return {
+            visible:
+              link.matches(':focus-visible') && style.outlineStyle === 'solid',
+            width: style.outlineWidth,
+            outline: style.outlineColor,
+            background: `rgb(${red}, ${green}, ${blue})`,
+          };
+        });
+      assert.ok(visible, colorScheme);
+      assert.equal(width, '2px', colorScheme);
+      const ratio = contrastRatio(outline, background);
+      assert.ok(
+        ratio >= 3,
+        `${colorScheme} focus contrast: ${ratio.toFixed(2)}:1`,
+      );
+    } finally {
+      await context.close();
+    }
+  }
+});
 
 test('signup and verification text clears AA contrast at rendered font sizes in both themes', async () => {
   for (const colorScheme of themes) {

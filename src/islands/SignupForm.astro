@@ -531,24 +531,65 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
             requestAnimationFrame(focusEmail);
             return;
           }
-          // Scroll events still queued from an earlier scroll are dispatched
-          // before the next frame's callbacks, so listening starts there.
+          const email = this.querySelector<HTMLInputElement>('#signup-email');
+          const join = document.getElementById('join');
+          if (email === null || join === null) return;
+          const emailInView = (): boolean => {
+            const { top, bottom } = email.getBoundingClientRect();
+            return top >= 0 && bottom <= window.innerHeight;
+          };
+          const waiting = new AbortController();
+          const { signal } = waiting;
+          // Allow a delayed scroll to start and keep listening while the
+          // page moves. Drop the listeners if there is no further movement.
+          const startWindow = getComputedStyle(document.documentElement)
+            .getPropertyValue('--duration-enter')
+            .trim();
+          const startWindowMs =
+            Number.parseFloat(startWindow) *
+            (/(?<!m)s$/u.test(startWindow) ? 1000 : 1);
+          let deadline = window.setTimeout(
+            () => waiting.abort(),
+            startWindowMs,
+          );
+          const finish = (): void => {
+            waiting.abort();
+            window.clearTimeout(deadline);
+            focusEmail();
+          };
+
+          // Listen before the anchor runs so an instant scroll is caught.
+          // A queued event from earlier scrolling has no new movement.
+          let lastY = window.scrollY;
+          let scrolled = false;
+          const markScrolled = (): void => {
+            if (window.scrollY === lastY) return;
+            lastY = window.scrollY;
+            scrolled = true;
+            window.clearTimeout(deadline);
+            deadline = window.setTimeout(() => waiting.abort(), startWindowMs);
+          };
+          addEventListener('scroll', markScrolled, { passive: true, signal });
+          addEventListener(
+            'scrollend',
+            () => {
+              if (!scrolled || window.location.hash !== '#join') return;
+              // Wheel input can end a separate scroll at an intermediate
+              // position. Check the anchor's landing position, allowing for
+              // pixel rounding. The field can sit below a short viewport.
+              const offset = Number.parseFloat(
+                getComputedStyle(document.documentElement).scrollPaddingTop,
+              );
+              if (Math.abs(join.getBoundingClientRect().top - offset) <= 1) {
+                finish();
+              }
+            },
+            { signal },
+          );
           requestAnimationFrame(() => {
-            let scrolled = false;
-            const markScrolled = (): void => {
-              scrolled = true;
-            };
-            const finish = (): void => {
-              removeEventListener('scroll', markScrolled);
-              removeEventListener('scrollend', finish);
-              focusEmail();
-            };
-            addEventListener('scroll', markScrolled, { passive: true });
-            addEventListener('scrollend', finish);
             requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                if (!scrolled) finish();
-              });
+              if (signal.aborted || scrolled || !emailInView()) return;
+              finish();
             });
           });
         });

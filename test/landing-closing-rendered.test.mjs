@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
@@ -37,13 +36,7 @@ const playwrightImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 const themes = ['light', 'dark'];
 const tolerance = 1;
-const canvas = JSON.parse(
-  await readFile(
-    new URL('./fixtures/final-ui/closing-geometry.json', import.meta.url),
-    'utf8',
-  ),
-);
-const canvasWidths = [1440, 1024, 768, 390, 320];
+const closingWidths = [1440, 1024, 768, 390, 320];
 const memberLimit = accessWindowBands.find(
   ({ window }) => window === 'wave-1',
 ).maximumVerificationOrder;
@@ -289,17 +282,11 @@ function measureGuarantee(page) {
 }
 
 function assertGuaranteeGeometry(g, width, where) {
-  const {
-    maximumContentWidth,
-    minimumGutter,
-    desktopStart,
-    desktopPadding,
-    stackPadding,
-    gap,
-  } = canvas.guarantee;
-  const gutter = Math.max(minimumGutter, (width - maximumContentWidth) / 2);
-  const desktop = width >= desktopStart;
-  const padding = desktop ? desktopPadding : stackPadding;
+  // E11.9 design rule 2 and D-127 define the live Guarantee geometry.
+  const gap = 24;
+  const gutter = Math.max(24, (width - 1280) / 2);
+  const desktop = width >= 1024;
+  const padding = desktop ? 80 : 64;
   const columns = desktop ? 3 : 1;
   near(g.band.left, 0, where);
   near(g.band.width, width, where);
@@ -631,7 +618,7 @@ function guaranteeContrast(page) {
 
 test('the closing sections and footer close match their designs at 1440, 1024, 768, 390 and 320, in both themes, at rest', async () => {
   for (const colorScheme of themes) {
-    for (const width of canvasWidths) {
+    for (const width of closingWidths) {
       const { context, page } = await openLanding({ width, colorScheme });
       const where = `${width} ${colorScheme}`;
 
@@ -1018,6 +1005,175 @@ test('the final call to action scrolls to #join and focuses the email field, and
     `#join below the fixed header: ${top}`,
   );
   await context.close();
+});
+
+test('the closing action waits for a delayed anchor scroll and focuses immediately when already at the form', async () => {
+  const { context, page } = await openLanding({ width: 390, motion: true });
+  try {
+    const action = page.locator('.site-footer__join');
+    const email = page.locator('#signup-email');
+    const emailState = () =>
+      email.evaluate((field) => {
+        const { top, bottom } = field.getBoundingClientRect();
+        return {
+          focused: globalThis.document.activeElement === field,
+          inView: top >= 0 && bottom <= globalThis.innerHeight,
+        };
+      });
+
+    await action.scrollIntoViewIfNeeded();
+    await scrollSettled(page);
+    await action.evaluate((link) =>
+      link.addEventListener('click', (event) => event.preventDefault(), {
+        once: true,
+      }),
+    );
+    await action.click();
+    await page.evaluate(async () => {
+      // The former no-scroll fallback fired after three frame callbacks.
+      for (let frame = 0; frame < 5; frame += 1) {
+        await new Promise((resolve) =>
+          globalThis.requestAnimationFrame(resolve),
+        );
+      }
+    });
+    assert.deepEqual(await emailState(), { focused: false, inView: false });
+
+    // Release the native fragment scroll that the test held back.
+    await page.evaluate(() => {
+      globalThis.location.hash = '#join';
+    });
+    await page.waitForFunction(
+      () => globalThis.document.activeElement?.id === 'signup-email',
+    );
+    assert.deepEqual(await emailState(), { focused: true, inView: true });
+
+    await email.evaluate((field) => field.blur());
+    assert.deepEqual(await emailState(), { focused: false, inView: true });
+    // Activate the same link without Playwright scrolling it into view.
+    await action.evaluate((link) => link.click());
+    await page.waitForFunction(
+      () => globalThis.document.activeElement?.id === 'signup-email',
+    );
+    assert.deepEqual(await emailState(), { focused: true, inView: true });
+  } finally {
+    await context.close();
+  }
+});
+
+test('the closing action ignores a wheel scrollend before the fragment reaches #join', async () => {
+  const { context, page } = await openLanding({ width: 390, motion: true });
+  try {
+    const action = page.locator('.site-footer__join');
+    await action.scrollIntoViewIfNeeded();
+    await scrollSettled(page);
+    const trace = await page.evaluateHandle(() => {
+      const { document } = globalThis;
+      const email = document.querySelector('#signup-email');
+      const events = [];
+      // Make the wheel interrupt the smooth scroll even on Chromium builds
+      // that coalesce the wheel and fragment into a single scroll sequence.
+      globalThis.addEventListener(
+        'wheel',
+        (event) => {
+          event.preventDefault();
+          globalThis.scrollBy({ top: event.deltaY, behavior: 'instant' });
+        },
+        { once: true, passive: false },
+      );
+      globalThis.addEventListener('scrollend', () => {
+        events.push({ type: 'scrollend', y: globalThis.scrollY });
+      });
+      email.addEventListener('focus', () => {
+        const { top, bottom } = email.getBoundingClientRect();
+        events.push({
+          type: 'focus',
+          inView: top >= 0 && bottom <= globalThis.innerHeight,
+        });
+      });
+      return events;
+    });
+    const from = await page.evaluate(() => globalThis.scrollY);
+    await action.click();
+    await page.waitForFunction(
+      (start) => globalThis.scrollY < start - 20,
+      from,
+    );
+    await page.mouse.wheel(0, 150);
+    await page.waitForFunction(
+      ([events, start]) =>
+        events.some(
+          ({ type, y }) => type === 'scrollend' && y > 0 && y !== start,
+        ),
+      [trace, from],
+    );
+    const interrupted = await trace.jsonValue();
+    assert.equal(new URL(page.url()).hash, '#join');
+    assert.ok(
+      interrupted.every(({ type }) => type !== 'focus'),
+      `the wheel scrollend moved focus: ${JSON.stringify(interrupted)}`,
+    );
+
+    // Resume the fragment navigation without running the click handler again.
+    await page.evaluate(() => {
+      const { history, location } = globalThis;
+      history.replaceState(null, '', location.pathname);
+      location.hash = '#join';
+    });
+    await page.waitForFunction(
+      () => globalThis.document.activeElement?.id === 'signup-email',
+    );
+
+    const events = await trace.jsonValue();
+    const fragmentEnd = events.findIndex(
+      ({ type, y }) => type === 'scrollend' && y === 0,
+    );
+    const focus = events.findIndex(({ type }) => type === 'focus');
+    assert.ok(fragmentEnd >= 0 && focus > fragmentEnd);
+    assert.equal(events[focus].inView, true);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the closing action focuses the email after scrolling to #join on a short viewport', async () => {
+  for (const motion of [true, false]) {
+    const { context, page } = await openLanding({
+      width: 390,
+      height: 360,
+      motion,
+    });
+    try {
+      const action = page.locator('.site-footer__join');
+      await action.scrollIntoViewIfNeeded();
+      await scrollSettled(page);
+      const from = await page.evaluate(() => globalThis.scrollY);
+      await action.click();
+      await page.waitForFunction((start) => globalThis.scrollY < start, from);
+      await scrollSettled(page);
+
+      const state = await page.locator('#signup-email').evaluate((field) => ({
+        active: globalThis.document.activeElement?.id,
+        bottom: field.getBoundingClientRect().bottom,
+        viewport: globalThis.innerHeight,
+        joinTop: globalThis.document
+          .querySelector('#join')
+          .getBoundingClientRect().top,
+        headerHeight: globalThis.document
+          .querySelector('.site-header')
+          .getBoundingClientRect().height,
+      }));
+      assert.equal(new URL(page.url()).hash, '#join');
+      assert.ok(state.bottom > state.viewport, 'the field is below the fold');
+      assert.ok(
+        Math.abs(state.joinTop - state.headerHeight) <= tolerance,
+        'focus must preserve the fragment scroll position',
+      );
+      assert.equal(state.active, 'signup-email', motion ? 'smooth' : 'instant');
+    } finally {
+      await context.close();
+    }
+  }
 });
 
 test('every closing string matches the approved designs and comes from the copy layer', async () => {

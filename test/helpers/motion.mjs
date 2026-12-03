@@ -288,3 +288,35 @@ export async function transitionsEnded(page) {
     { timeout: 2_000 },
   );
 }
+
+export async function motionUnderReducedMotion(page) {
+  return page.evaluate(async () => {
+    const { document, getComputedStyle } = globalThis;
+    // Anything started by the load (a style change, a hydrated island) has
+    // begun within two frames.
+    await new Promise((resolve) =>
+      globalThis.requestAnimationFrame(() =>
+        globalThis.requestAnimationFrame(resolve),
+      ),
+    );
+    const describe = (element) =>
+      `${element.tagName.toLowerCase()}.${element.className || '(no class)'}`;
+    const issues = [];
+    for (const element of document.querySelectorAll('*')) {
+      if (
+        getComputedStyle(element)
+          .animationTimeline.split(',')
+          .some((timeline) => timeline.trim() !== 'auto')
+      ) {
+        issues.push(`scroll-driven animation on ${describe(element)}`);
+      }
+    }
+    for (const animation of document.getAnimations()) {
+      const target = animation.effect?.target;
+      issues.push(
+        `${animation.constructor.name} ${animation.animationName ?? animation.transitionProperty ?? ''} on ${target ? describe(target) : 'the document'}`,
+      );
+    }
+    return issues;
+  });
+}

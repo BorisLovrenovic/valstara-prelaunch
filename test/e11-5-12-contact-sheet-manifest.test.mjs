@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 
 import { campaignFlagRegistry } from '../src/server/flags/registry.ts';
 import { designWidths } from '../scripts/design/layout-checks.mjs';
@@ -17,17 +18,47 @@ import {
   rulesRoutesOf,
 } from '../scripts/design/full-contact-sheet.mjs';
 import { sourcePagePaths } from './helpers/page-inventory.mjs';
+import { committedPriceData } from './helpers/price-audit.mjs';
+import { redesignPriceRoutes } from './helpers/redesigned-routes.mjs';
 
 // E11.5-12 build item 1: the full contact sheet's manifest is complete, every
 // page and every state, none sampled. Browser-free: it checks the manifest the
 // capture script runs, against the E11-05 rendered-page inventory.
 
-const { routes } = await sourcePagePaths();
-const manifest = buildManifest({ rulesRoutes: rulesRoutesOf(routes) });
+const { routes: sourceRoutes } = await sourcePagePaths();
+const { routes: prices } = await committedPriceData();
+const routes = [
+  ...sourceRoutes,
+  ...prices.map(({ path }) => path),
+  '/trust-ledger',
+];
+const manifest = buildManifest({
+  rulesRoutes: rulesRoutesOf(sourceRoutes),
+  priceRoutes: redesignPriceRoutes,
+});
 const labelsOf = (kind) =>
   manifest.filter((entry) => entry.kind === kind).map((entry) => entry.label);
 
-test('every route in the E11-05 inventory is covered, and nothing outside it', () => {
+test('clipboard failure captures deny a write even where the browser permits it', async () => {
+  for (const label of [
+    'verify-success-copy-failed-survey-skipped',
+    'me-copy-failed',
+  ]) {
+    const entry = manifest.find((candidate) => candidate.label === label);
+    assert.ok(entry, label);
+    const navigator = { clipboard: { writeText: async () => undefined } };
+    for (const script of entry.init ?? [])
+      runInNewContext(`(${script.toString()})()`, {
+        navigator,
+        DOMException: globalThis.DOMException,
+      });
+    await assert.rejects(() => navigator.clipboard.writeText('fixture link'), {
+      name: 'NotAllowedError',
+    });
+  }
+});
+
+test('the manifest covers the file-derived and data-driven route inventory', () => {
   assert.deepEqual(coverageGaps(manifest, routes), {
     uncovered: [],
     unknown: [],
@@ -53,6 +84,16 @@ test('a route dropped from the manifest, or one the inventory lacks, is reported
       routes,
     ),
     { uncovered: ['/dsr'], unknown: [] },
+  );
+  const price = prices.find(({ kind }) => kind === 'service-market').path;
+  assert.deepEqual(
+    coverageGaps(
+      manifest.filter(
+        ({ covers }) => covers !== price && covers !== '/trust-ledger',
+      ),
+      routes,
+    ),
+    { uncovered: [price, '/trust-ledger'], unknown: [] },
   );
   assert.deepEqual(
     coverageGaps(

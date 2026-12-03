@@ -70,6 +70,26 @@ through the dispatch path under the copy rules
 Its evidence, the findings and the founder's sign-off are recorded in
 [`e11-7-partner-programme-audit.md`](e11-7-partner-programme-audit.md).
 
+E11.9-18 uses the file-derived route inventory, the committed price paths
+and the Trust Ledger fixture to re-audit the integrated redesign.
+`test/redesigned-routes.test.mjs` checks the route list used by the rendered
+motion and keyboard audit. `test/e11-5-12-contact-sheet-manifest.test.mjs`
+checks that the full visual manifest covers the same inventory, including
+the built error pages. The verification and member clipboard-failure
+captures inject a rejected write so they also reach the failure state on a
+secure loopback origin. Run the full accessibility, claims and privacy
+suites on the isolated Compose database. Record each attempt and its
+result, including any complete rerun after an environmental failure.
+
+The [integrated redesign report](../design/redesign-2026-11/e11-9-18-audit.md)
+records those runs, the contact sheet and the founder review status. D-135
+requires each Taste template to have its own gate build and single-finding
+waivers, up to five per build. Preserve the actual final gate line and
+record every raw FAIL with its target, width and disposition. Check
+keyboard and layout readings against the rendered state. Carry the earlier
+tickets' findings into the integrated result. The report and public review
+materials omit bearer links and tokens.
+
 ## Coverage bars
 
 ≥80% changed code. **≥90% in `subscriber`, `verification`, `referral`, `giveaway`, `email`** — the five modules where a defect is either unrecoverable or discredits the campaign.
@@ -160,6 +180,7 @@ Recorded by E11.6-11a on 2026-11-20 (founder-authorised 2026-11-19). **A flake i
 | d1. `test/e1-11-rendered-page.test.mjs` cancelled in CI | **Already fixed**; no change |
 | d2. `EADDRINUSE` on 127.0.0.1:62001 | **Fixed at its cause**, `test/helpers/landing-render.mjs` |
 | e. "complete (POST) outcome fade" records no opacity transition | **Fixed at its cause** (reproduced under CPU load, 2026-12-02): the fade is proven on a fresh copy of the outcome, first styled at rest, `test/task-pages-final-design-rendered.test.mjs` |
+| f. Member layout navigation waits on Turnstile | **Reproduced with a stalled script response.** Member layout, axe and screenshot contexts stub the Turnstile script in `test/member-leaderboard-redesign.test.mjs`. |
 
 ### a. "refused 300 connection attempts"
 
@@ -228,6 +249,12 @@ The refusal is the signup-states symptom, and the hang is one way to produce the
 **Fix (2026-12-02).** The test no longer depends on that page-load timing. On load it asserts that the fade ran at most once, only on the outcome, and never on a GET page. It then proves the fade where it controls the first style. `outcomeFadeOnFirstStyle()` replaces the loaded outcome with a fresh copy, which has no style yet, and records the opacity transitions that start. It must record exactly one, on the outcome. The once-only check compares the opacity count before and after the at-rest harness, instead of waiting for a page-load transition that may not come. **Evidence:** under the same load, 36 of 36 POST loads passed, while 5 of those 36 loads recorded no page-load fade, the case the old assertion failed on. With the `@starting-style` rule removed from `src/layouts/task-card.astro`, the file fails at `complete (POST) outcome fade`. With the rule restored, it passes.
 
 **Before 2026-12-02 (superseded): not proven.** No reproduction, log or injected fault shows the cause, so **no change was made**, and none is claimed. The next occurrence should be compared with this one: the same state (`complete`, POST) or another, and whether the shard was slow. Running the file alone in a loop, with the stylesheet responses delayed in the route handler, would test the candidate above.
+
+### f. Member layout navigation waits on Turnstile
+
+CI run 47028375220 timed out after 30 seconds in the member layout and axe matrix while waiting for `/me` to load. The file passed alone on an isolated Compose database. With only the Turnstile script response withheld from the matrix context, the old test failed at the same navigation even though the document returned HTTP 200 and reached `DOMContentLoaded`. The CI log lacks per-request timing.
+
+The matrix and its contact-sheet captures answer the Turnstile script with empty JavaScript in Playwright. Both still wait for the page to load and check the same states. The separate request and cookie assertions still use the live script.
 
 ### Known environmental causes, out of scope
 
