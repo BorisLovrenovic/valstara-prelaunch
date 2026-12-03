@@ -612,6 +612,7 @@ test('the axe gate fails on a planted violation', async () => {
 test('the dashboard copy control copies the bearer referral link', async () => {
   const context = await browser.newContext({ colorScheme: 'light' });
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.addInitScript(() => {
     Object.defineProperty(globalThis.navigator, 'clipboard', {
       configurable: true,

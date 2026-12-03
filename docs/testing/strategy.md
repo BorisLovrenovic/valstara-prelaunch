@@ -167,7 +167,7 @@ A ticket is done when **all** of the following hold:
 
 ## Known flakes
 
-**WSL Windows port inventory (Gate 8).** `UtilAcceptVsock` can time out while opening Windows interop. The helper launches `cmd.exe` once to obtain both the excluded TCP ranges and listening ports. A failed or incomplete inventory stops reservation before a WSL port is selected. To recover, verify Windows interop and both inventories with `node --test test/listen-port.test.mjs`, then rerun the affected browser file. The recovery test injects the timeout and requires a complete inventory that still rejects a reserved and a listening port.
+**WSL Windows port inventory (Gates 8 and 9).** `UtilAcceptVsock` can time out while opening Windows interop. The helper launches `cmd.exe` once to obtain both the excluded TCP ranges and listening ports. A failed or incomplete inventory stops reservation before a WSL port is selected. When `cmd.exe` exceeds its 15-second limit, the error identifies the command, deadline and interop recovery check. Run `node --test test/listen-port.test.mjs`, then rerun the affected browser file. The recovery test injects the timeout, checks the diagnostic and requires a complete inventory that still rejects a reserved and a listening port.
 
 
 Recorded by E11.6-11a on 2026-11-20 (founder-authorised 2026-11-19). **A flake is fixed only at a cause shown with evidence**: a reproduction, a log or an injected fault, then a change at that cause and, where the cause reproduces, a test that fails before the fix. A retry, a longer timeout, a sleep or fixed wait, a skip, `--test-force-exit`-style masking, a weakened assertion or a gate exception is never a fix. **A flake whose cause cannot be shown gets no change**: it is recorded here, with what was tried, for a founder decision. The evidence below was gathered on the development host: WSL 2 with Docker Desktop 29.5.3.
@@ -254,13 +254,17 @@ The refusal is the signup-states symptom, and the hang is one way to produce the
 
 CI run 47028375220 timed out after 30 seconds in the member layout and axe matrix while waiting for `/me` to load. The file passed alone on an isolated Compose database. With only the Turnstile script response withheld from the matrix context, the old test failed at the same navigation even though the document returned HTTP 200 and reached `DOMContentLoaded`. The CI log lacks per-request timing.
 
-The matrix and its contact-sheet captures answer the Turnstile script with empty JavaScript in Playwright. Both still wait for the page to load and check the same states. The separate request and cookie assertions still use the live script.
+The matrix, its contact-sheet captures and the member request and cookie assertions answer the Turnstile script with empty JavaScript in Playwright. They still wait for the page to load and check the same states. The executing privacy inventory retains its own Turnstile handling.
 
 ### g. Award task layout navigation waits on Turnstile
 
 **Seen.** The Gate 9 main run stalled at the award form's document load in `test/task-pages-redesign.test.mjs`. The coverage job then stopped because that shard had failed. Holding only the award page's Turnstile script for 32 seconds in the test's existing request handler reproduced the 30-second timeout while same-origin resources were answered normally. [Main run 47043955710](https://github.com/BorisLovrenovic/valstara-prelaunch/actions/runs/47043955710)
 
-The test now answers the exact script request with empty JavaScript before the catch-all handler can send it to the network. The same fixture applies to the shell and task layout sweeps, the verification recovery view, and the other affected landing/signup navigation probes. They still wait for the load event and exercise their original assertions. The widget behaviour fixtures and the executing privacy inventory retain their own Turnstile handling.
+The award probe answers the exact script request with empty JavaScript before the catch-all handler can send it to the network. The same fixture covers the shell and task layout sweeps, the dashboard clipboard check, the member browser visit, the invalid-verification contact-sheet captures and the same-origin cross-fade. They still wait for the load event and exercise their original assertions. The built `/500` opener passes outside requests to earlier Playwright handlers. A regression check opens `/500`, navigates to the landing page and asserts that the context still blocks the Turnstile script. The widget behaviour fixtures and the executing privacy inventory retain their own Turnstile handling.
+
+### h. The native hero disclosure can still be moving when clicked
+
+With JavaScript off and Turnstile blocked, the hero form still runs its CSS entrance. In a controlled replay with the animation at half speed, the disclosure moved vertically between samples and Playwright's actionability check reported `element is not stable`. The test now waits for fonts and the existing bounded entrance check before it clicks the disclosure and submits the form natively.
 
 ### Known environmental causes, out of scope
 

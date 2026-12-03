@@ -33,6 +33,14 @@ export interface FraudReviewRepository {
     actor: string,
     expectedState: 'open' | 'upheld',
   ): Promise<number>;
+  disqualifySubscriber(
+    subscriberId: string,
+    flagId: string,
+  ): Promise<{ rejectedEdges: number; voidedEntries: number } | null>;
+  restoreDisqualifiedSubscriber(
+    subscriberId: string,
+    flagId: string,
+  ): Promise<{ restoredEdges: number; restoredEntries: number } | null>;
 }
 
 export function createFraudReviewRepository(
@@ -94,6 +102,92 @@ export function createFraudReviewRepository(
         `,
         values: [flagId, outcome, actor, expectedState],
       });
+    },
+    async disqualifySubscriber(subscriberId, flagId) {
+      const disqualified = await database.execute({
+        text: `
+          UPDATE subscriber
+          SET
+            disqualification_previous_status = status,
+            disqualified_by_flag_id = $2,
+            disqualified_at = CURRENT_TIMESTAMP,
+            status = 'disqualified',
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1
+            AND status <> 'disqualified'
+        `,
+        values: [subscriberId, flagId],
+      });
+      if (disqualified !== 1) return null;
+
+      const rejectedEdges = await database.execute({
+        text: `
+          UPDATE referral_edge
+          SET
+            state_before_rejection = state,
+            state = 'rejected',
+            rejected_reason = 'referrer_disqualified'
+          WHERE referrer_id = $1
+            AND state IN ('attributed', 'confirmed')
+        `,
+        values: [subscriberId],
+      });
+      const voidedEntries = await database.execute({
+        text: `
+          UPDATE giveaway_entry
+          SET
+            voided_at = CURRENT_TIMESTAMP,
+            voided_by_disqualification_flag_id = $2
+          WHERE subscriber_id = $1
+            AND method = 'referral'
+            AND voided_at IS NULL
+        `,
+        values: [subscriberId, flagId],
+      });
+      return { rejectedEdges, voidedEntries };
+    },
+    async restoreDisqualifiedSubscriber(subscriberId, flagId) {
+      const restored = await database.execute({
+        text: `
+          UPDATE subscriber
+          SET
+            status = disqualification_previous_status,
+            disqualified_at = NULL,
+            disqualification_previous_status = NULL,
+            disqualified_by_flag_id = NULL,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = $1
+            AND status = 'disqualified'
+            AND disqualified_by_flag_id = $2
+        `,
+        values: [subscriberId, flagId],
+      });
+      if (restored !== 1) return null;
+
+      const restoredEdges = await database.execute({
+        text: `
+          UPDATE referral_edge
+          SET
+            state = state_before_rejection,
+            rejected_reason = NULL,
+            state_before_rejection = NULL
+          WHERE referrer_id = $1
+            AND state = 'rejected'
+            AND rejected_reason = 'referrer_disqualified'
+            AND state_before_rejection IS NOT NULL
+        `,
+        values: [subscriberId],
+      });
+      const restoredEntries = await database.execute({
+        text: `
+          UPDATE giveaway_entry
+          SET voided_at = NULL, voided_by_disqualification_flag_id = NULL
+          WHERE subscriber_id = $1
+            AND voided_by_disqualification_flag_id = $2
+        `,
+        values: [subscriberId, flagId],
+      });
+      return { restoredEdges, restoredEntries };
     },
   };
 }

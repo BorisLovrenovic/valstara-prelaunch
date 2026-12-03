@@ -1598,6 +1598,9 @@ test('the cached hero prefills each request and the no-JS native POST reaches th
       signupFormCopy.javaScriptRequired,
     );
     assert.equal(await page.locator('[data-dock]').isHidden(), true);
+    // The form's CSS entrance moves the disclosure even with JavaScript off.
+    await page.evaluate(() => globalThis.document.fonts.ready);
+    await entranceEnded(page);
     await page
       .getByText(signupFormCopy.referralToggle, { exact: true })
       .click();

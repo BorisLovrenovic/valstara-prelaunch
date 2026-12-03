@@ -1024,6 +1024,7 @@ test('page transitions and smooth scrolling apply site-wide, and only without re
 test('a same-origin navigation cross-fades with motion allowed and starts no view transition under reduced motion', async () => {
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const context = await browser.newContext({ reducedMotion });
+    await stubTurnstileScript(context);
     await context.addInitScript(() => {
       globalThis.addEventListener('pagereveal', (event) => {
         globalThis.__viewTransition = event.viewTransition !== null;
@@ -1047,6 +1048,32 @@ test('a same-origin navigation cross-fades with motion allowed and starts no vie
     } finally {
       await context.close();
     }
+  }
+});
+
+test('opening the built 500 page leaves the Turnstile block active on the next page', async () => {
+  const context = await browser.newContext();
+  try {
+    await context.route('https://challenges.cloudflare.com/**', (route) =>
+      route.abort('blockedbyclient'),
+    );
+    const page = await context.newPage();
+    assert.equal((await openRoute(page, '/500', browserOrigin)).status(), 500);
+    const [request, landing] = await Promise.all([
+      page.waitForEvent('requestfailed', (request) =>
+        request
+          .url()
+          .startsWith('https://challenges.cloudflare.com/turnstile/v0/api.js?'),
+      ),
+      openRoute(page, '/', browserOrigin),
+    ]);
+    assert.equal(landing.status(), 200);
+    assert.equal(
+      request.failure()?.errorText,
+      'net::ERR_BLOCKED_BY_CLIENT.Inspector',
+    );
+  } finally {
+    await context.close();
   }
 });
 

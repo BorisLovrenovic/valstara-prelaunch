@@ -550,7 +550,11 @@ test('verification states, exact figures, native actions and flags render access
             { action: 'waitFor', selector: '.verification-success' },
           ],
         },
-        { route: '/verify', state: 'verify-invalid' },
+        {
+          route: '/verify',
+          state: 'verify-invalid',
+          setup: stubTurnstileScript,
+        },
       ],
     });
     assert.equal(

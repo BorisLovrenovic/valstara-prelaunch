@@ -1,11 +1,16 @@
 import { createAuditService } from '../audit/service.ts';
 import { redactAuditDetail } from '../audit/redact-detail.ts';
+import { getP1AlertConfiguration } from '../config.ts';
 import {
   createFraudReviewRepository,
   type FraudReviewOutcome,
 } from '../db/fraud-review.ts';
 import type { DatabasePool } from '../db/pool.ts';
 import { withTransaction } from '../db/transaction.ts';
+import {
+  createAlertWebhookTransport,
+  type AlertTransport,
+} from '../verification-rate/p1-webhook.ts';
 
 export const fraudReviewBatchMaximum = 50;
 
@@ -52,8 +57,14 @@ export class FraudFlagAlreadyReviewedError extends Error {
   }
 }
 
+interface FraudReviewDependencies {
+  readonly alerts?: AlertTransport;
+  readonly clock?: () => Date;
+}
+
 export function createFraudReviewService(
   database: DatabasePool,
+  { alerts, clock = () => new Date() }: FraudReviewDependencies = {},
 ): FraudReviewService {
   return {
     async openFlags(limit) {
@@ -97,7 +108,7 @@ export function createFraudReviewService(
         throw new RangeError('An authenticated actor is required.');
       }
 
-      await withTransaction(database, async (connection) => {
+      const transition = await withTransaction(database, async (connection) => {
         const repository = createFraudReviewRepository(connection);
         const existing = await repository.findState(flagId);
         if (existing === null) {
@@ -126,105 +137,56 @@ export function createFraudReviewService(
         });
 
         if (outcome === 'upheld') {
-          const disqualified = await connection.execute({
-            text: `
-              UPDATE subscriber
-              SET
-                disqualification_previous_status = status,
-                disqualified_by_flag_id = $2,
-                disqualified_at = CURRENT_TIMESTAMP,
-                status = 'disqualified',
-                updated_at = CURRENT_TIMESTAMP
-              WHERE id = $1
-                AND status <> 'disqualified'
-            `,
-            values: [existing.subscriber_id, flagId],
-          });
+          const disqualified = await repository.disqualifySubscriber(
+            existing.subscriber_id,
+            flagId,
+          );
+          if (disqualified === null) return;
 
-          if (disqualified === 1) {
-            const rejectedEdges = await connection.execute({
-              text: `
-                UPDATE referral_edge
-                SET
-                  state_before_rejection = state,
-                  state = 'rejected',
-                  rejected_reason = 'referrer_disqualified'
-                WHERE referrer_id = $1
-                  AND state IN ('attributed', 'confirmed')
-              `,
-              values: [existing.subscriber_id],
-            });
-            const voidedEntries = await connection.execute({
-              text: `
-                UPDATE giveaway_entry
-                SET
-                  voided_at = CURRENT_TIMESTAMP,
-                  voided_by_disqualification_flag_id = $2
-                WHERE subscriber_id = $1
-                  AND method = 'referral'
-                  AND voided_at IS NULL
-              `,
-              values: [existing.subscriber_id, flagId],
-            });
-            await createAuditService(connection).record({
-              action: 'subscriber.disqualified',
-              actor,
-              detail: { flagId, rejectedEdges, voidedEntries },
-              subjectId: existing.subscriber_id,
-              subjectType: 'subscriber',
-            });
-          }
-          return;
+          await createAuditService(connection).record({
+            action: 'subscriber.disqualified',
+            actor,
+            detail: { flagId, ...disqualified },
+            subjectId: existing.subscriber_id,
+            subjectType: 'subscriber',
+          });
+          return disqualified;
         }
 
-        const restored = await connection.execute({
-          text: `
-            UPDATE subscriber
-            SET
-              status = disqualification_previous_status,
-              disqualified_at = NULL,
-              disqualification_previous_status = NULL,
-              disqualified_by_flag_id = NULL,
-              updated_at = CURRENT_TIMESTAMP
-            WHERE id = $1
-              AND status = 'disqualified'
-              AND disqualified_by_flag_id = $2
-          `,
-          values: [existing.subscriber_id, flagId],
-        });
-        if (restored === 1) {
-          const restoredEdges = await connection.execute({
-            text: `
-              UPDATE referral_edge
-              SET
-                state = state_before_rejection,
-                rejected_reason = NULL,
-                state_before_rejection = NULL
-              WHERE referrer_id = $1
-                AND state = 'rejected'
-                AND rejected_reason = 'referrer_disqualified'
-                AND state_before_rejection IS NOT NULL
-            `,
-            values: [existing.subscriber_id],
-          });
-          const restoredEntries = await connection.execute({
-            text: `
-              UPDATE giveaway_entry
-              SET voided_at = NULL, voided_by_disqualification_flag_id = NULL
-              WHERE subscriber_id = $1
-                AND voided_by_disqualification_flag_id = $2
-            `,
-            values: [existing.subscriber_id, flagId],
-          });
+        const restored = await repository.restoreDisqualifiedSubscriber(
+          existing.subscriber_id,
+          flagId,
+        );
+        if (restored !== null) {
           await createAuditService(connection).record({
             action: 'subscriber.disqualification_reversed',
             actor,
-            detail: { flagId, restoredEdges, restoredEntries },
+            detail: { flagId, ...restored },
             subjectId: existing.subscriber_id,
             subjectType: 'subscriber',
           });
         }
       });
+
+      if (transition === undefined || transition.rejectedEdges === 0) return;
+      // A delivery failure must not hide a committed, audited decision.
+      try {
+        const transport =
+          alerts ?? createAlertWebhookTransport(getP1AlertConfiguration());
+        await transport.send({
+          detail: {
+            rejected_edges: transition.rejectedEdges,
+            voided_entries: transition.voidedEntries,
+          },
+          event: 'referrer_disqualified',
+          occurredAt: clock(),
+          severity: 'P2',
+        });
+      } catch {
+        process.stderr.write(
+          `${JSON.stringify({ event: 'referrer_disqualified_alert_failed', code: 'alert_unavailable' })}\n`,
+        );
+      }
     },
   };
 }

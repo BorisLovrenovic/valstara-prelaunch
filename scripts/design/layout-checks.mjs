@@ -68,7 +68,7 @@ export async function openRoute(page, route, origin) {
     // the connected browser, so the page's assets come from the same build.
     await page.route('**/*', async (request) => {
       const url = new URL(request.request().url());
-      if (url.origin !== target.origin) return request.continue();
+      if (url.origin !== target.origin) return request.fallback();
       if (url.href === target.href)
         return request.fulfill({
           status: built.status,

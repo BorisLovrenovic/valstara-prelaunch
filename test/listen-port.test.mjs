@@ -251,13 +251,17 @@ test('a failed Windows inventory refuses reservation and a later complete invent
         calls += 1;
         assert.equal(executable, 'cmd.exe');
         assert.match(args.at(-1), /netsh.*&&.*netstat/u);
-        if (calls === 1) throw new Error('UtilAcceptVsock: timed out');
+        if (calls === 1)
+          throw Object.assign(new Error('UtilAcceptVsock: timed out'), {
+            killed: true,
+            signal: 'SIGTERM',
+          });
         return '     16000       16010\r\nVALSTARA_LISTENING_PORTS\r\n  TCP    [::]:17000    [::]:0    LISTENING    20';
       },
     });
   await assert.rejects(
     reserveListenPort({ windowsPorts }),
-    /port use could not be read.*UtilAcceptVsock/u,
+    /cmd\.exe did not finish within 15 seconds.*WSL interop.*UtilAcceptVsock/u,
   );
   assert.equal(calls, 1, 'a failed inventory is not silently retried');
   const recovered = await windowsPorts();
