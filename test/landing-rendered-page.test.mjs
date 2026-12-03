@@ -97,6 +97,7 @@ test('with signup.enabled on, the landing page renders the signup form and every
     referralEnabled: true,
     giveawayOpen: false,
     rules: null,
+    boxPolicy: null,
   })) {
     assert.ok(rendersCopy(body, item.question));
     assert.ok(rendersCopy(body, item.answer));
@@ -132,7 +133,7 @@ test('sections and header targets follow the landing brief in DOM order', async 
   );
   for (const anchor of [
     '#join',
-    '/#products',
+    '#products',
     '#how',
     '#rewards',
     '#guarantee',

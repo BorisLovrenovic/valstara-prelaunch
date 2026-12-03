@@ -24,6 +24,7 @@ import {
 } from '../scripts/design/layout-checks.mjs';
 import { captureContactSheet } from '../scripts/design/contact-sheet.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
+import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import {
   containerOwnerArguments,
@@ -513,6 +514,7 @@ test('verification states, exact figures, native actions and flags render access
           });
           try {
             const page = await context.newPage();
+            await stubTurnstileScript(page);
             await page.goto(origin + path);
             if (label === 'success')
               await page.locator('.verification-confirm button').click();

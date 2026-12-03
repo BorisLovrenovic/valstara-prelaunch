@@ -45,7 +45,7 @@ const logoSources = import.meta.glob<string>('/public/images/providers/*.svg', {
 });
 const productGroups = landingGroups.map((group) => ({
   ...providerShowcaseCopy.groups[group],
-  href: `/#${group.replaceAll('_', '-')}`,
+  href: `${sectionPrefix}#${group.replaceAll('_', '-')}`,
   logos: providers
     .filter((provider) => provider.landingGroup === group)
     .slice(0, 3)
@@ -140,7 +140,7 @@ const fallbackImage = socialFallbackImageUrl(
           <ul class="site-nav__links" role="list">
             <li>
               <a
-                href={`/${productsLink.anchor}`}
+                href={`${sectionPrefix}${productsLink.anchor}`}
                 {...{ interestfor: 'site-products-menu' }}
               >
                 {productsLink.label}
@@ -230,7 +230,9 @@ const fallbackImage = socialFallbackImageUrl(
                 class="site-mobile-menu__links"
                 aria-label={layoutCopy.headerNavLabel}
               >
-                <a href={`/${productsLink.anchor}`}>{productsLink.label}</a>
+                <a href={`${sectionPrefix}${productsLink.anchor}`}
+                  >{productsLink.label}</a
+                >
                 <ul role="list">
                   {
                     productGroups.map((group) => (

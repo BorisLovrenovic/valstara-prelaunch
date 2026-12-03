@@ -7,6 +7,7 @@ import test, { after, before } from 'node:test';
 
 import { chromium } from 'playwright';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
+import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import {
   containerOwnerArguments,
   removeOrphanedContainers,
@@ -188,6 +189,7 @@ async function firstFrameFor({ colorScheme, storedTheme }) {
     { preferenceKey: storageKey, preferenceValue: storedTheme },
   );
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.goto(browserOrigin, { waitUntil: 'networkidle' });
   await page.waitForFunction(
     () => globalThis.__valstaraFirstThemeFrame !== undefined,
@@ -239,6 +241,7 @@ test('the first rendered frame uses the resolved theme without a flash', async (
 test('the toggle is keyboard operated, labelled and announced on change', async () => {
   const context = await browser.newContext({ colorScheme: 'light' });
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.goto(browserOrigin);
 
   const darkToggle = page.getByRole('button', { name: 'Use dark theme' });
@@ -277,6 +280,7 @@ test('the toggle is keyboard operated, labelled and announced on change', async 
 test('the first toggle overrides a dark system preference with light', async () => {
   const context = await browser.newContext({ colorScheme: 'dark' });
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.goto(browserOrigin);
 
   const lightToggle = page.getByRole('button', { name: 'Use light theme' });
@@ -321,6 +325,7 @@ test('the theme switches synchronously under reduced motion or without view tran
       });
     const page = await context.newPage();
     try {
+      await stubTurnstileScript(page);
       await page.goto(browserOrigin);
       await page.waitForSelector(
         'valstara-theme-toggle button:not([disabled])',
@@ -357,6 +362,7 @@ test('JavaScript-disabled rendering follows the system theme', async () => {
     javaScriptEnabled: false,
   });
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.goto(browserOrigin);
 
   assert.equal(

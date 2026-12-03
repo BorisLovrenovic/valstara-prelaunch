@@ -18,6 +18,7 @@ import {
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { landingCopy } from '../src/copy/landing.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
+import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import {
   focusMotionIssues,
   motionUnderReducedMotion,
@@ -1075,6 +1076,7 @@ test('the theme toggle cross-fades only where view transitions exist and motion 
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     try {
+      await stubTurnstileScript(page);
       await page.goto(browserOrigin, { waitUntil: 'load' });
       await page.getByRole('button', { name: 'Use dark theme' }).click();
       await page.waitForFunction(
@@ -1116,6 +1118,7 @@ test('rapid theme toggling raises no page error, and the last toggle wins', asyn
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   try {
+    await stubTurnstileScript(page);
     await page.goto(browserOrigin, { waitUntil: 'load' });
     await page.waitForSelector('valstara-theme-toggle button:not([disabled])');
     // Three clicks in one task: each new transition skips the one before it.

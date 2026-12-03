@@ -12,6 +12,7 @@ import axe from 'axe-core';
 import { landingCopy } from '../src/copy/landing.ts';
 import { signupCopy, signupFormCopy } from '../src/copy/signup.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
+import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import { renderLanding } from './helpers/landing-render.mjs';
 import { checkPageLayout } from '../scripts/design/layout-checks.mjs';
 import {
@@ -199,6 +200,7 @@ async function waitForBrowserAppServer() {
   const deadline =
     globalThis.performance.now() + appServerStartupTimeoutMilliseconds;
   const context = await browser.newContext();
+  await stubTurnstileScript(context);
   const page = await context.newPage();
   let lastError;
   try {

@@ -50,18 +50,20 @@ function faqSection(body) {
 }
 
 const combinations = [
-  { referral: true, giveaway: true, count: 10 },
-  { referral: true, giveaway: false, count: 9 },
-  { referral: false, giveaway: true, count: 9 },
-  { referral: false, giveaway: false, count: 8 },
+  { referral: true, giveaway: true, age13: false, count: 10 },
+  { referral: true, giveaway: false, age13: false, count: 9 },
+  { referral: false, giveaway: true, age13: false, count: 9 },
+  { referral: false, giveaway: false, age13: false, count: 8 },
+  { referral: true, giveaway: true, age13: true, count: 10 },
 ];
 
-for (const { referral, giveaway, count } of combinations) {
-  test(`with referral.enabled ${referral ? 'on' : 'off'} and giveaway.open ${giveaway ? 'on' : 'off'}, #faq renders ${count} collapsed questions in order, with no hole`, async () => {
+for (const { referral, giveaway, age13, count } of combinations) {
+  test(`with referral.enabled ${referral ? 'on' : 'off'}, giveaway.open ${giveaway ? 'on' : 'off'} and waitlist.age_13 ${age13 ? 'on' : 'off'}, #faq renders ${count} collapsed questions in order, with no hole`, async () => {
     const { body } = await renderLanding({
       flags: [
         { key: 'referral.enabled', enabled: referral },
         { key: 'giveaway.open', enabled: giveaway },
+        { key: 'waitlist.age_13', enabled: age13 },
       ],
     });
     const section = faqSection(body);
@@ -69,6 +71,12 @@ for (const { referral, giveaway, count } of combinations) {
       referralEnabled: referral,
       giveawayOpen: giveaway,
       rules: giveaway ? currentRules : null,
+      boxPolicy: giveaway
+        ? {
+            boxRequiredForEveryone: age13,
+            referralEntryWithoutGiveawayBox: false,
+          }
+        : null,
     });
     assert.equal(expected.length, count);
 

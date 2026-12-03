@@ -22,6 +22,10 @@ const bothFlagsOn = {
   giveawayOpen: true,
   // Question 6's figures do not bear on the dates; any revision will do.
   rules: { prizeCount: 5, prizeApproxRetailValueEur: 300 },
+  boxPolicy: {
+    boxRequiredForEveryone: false,
+    referralEntryWithoutGiveawayBox: false,
+  },
 };
 const conditionalEarlyAccess =
   'Early access opens after the giveaway awards are resolved and we verify the handover to the store.';

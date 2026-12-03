@@ -40,6 +40,7 @@ const items = landingFaq({
   referralEnabled: true,
   giveawayOpen: false,
   rules: null,
+  boxPolicy: null,
 });
 
 test('with no photograph supplied, no image element renders and the support card stands alone', async () => {

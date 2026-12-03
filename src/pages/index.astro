@@ -82,13 +82,11 @@ const heroLeadLine = heroLead(
   landingCopy.hero.lead,
 );
 const rewards = landingRewardLadder();
-const giveaway =
+const boxPolicy =
   rules &&
-  landingGiveaway(
-    rules,
-    referralEnabled,
-    await giveawayBoxPolicy({ isEnabled: async (key) => enabled(key) }, rules),
-  );
+  (await giveawayBoxPolicy({ isEnabled: async (key) => enabled(key) }, rules));
+const giveaway =
+  rules && boxPolicy && landingGiveaway(rules, referralEnabled, boxPolicy);
 const referralProgress = referralEnabled ? landingReferralProgress() : null;
 // The questions (E11.9-11): each that states a reward or the giveaway
 // follows its flag, with the figures this page already computes.
@@ -96,6 +94,7 @@ const faqItems = landingFaq({
   referralEnabled,
   giveawayOpen: giveawayEnabled,
   rules,
+  boxPolicy,
 });
 // P14: the support photograph, once the founder commits it to
 // src/assets/support/ (src/content/support-photo.ts); until then, none.
@@ -153,7 +152,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
           }
           <a
             class="landing-eyebrow"
-            href="/#rewards"
+            href="#rewards"
             data-enter
             style="--enter-index: 0"
             ><span class="landing-eyebrow__text"

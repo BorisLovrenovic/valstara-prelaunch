@@ -224,8 +224,8 @@ export const landingCopy = {
       couponsFirst: (threshold: number, percent: number) =>
         `${threshold} confirmed referrals unlock Coupon 1 at ${percent}%.`,
       // The current rules revision's figures (ADR-026).
-      giveaway: (prizeCount: number, valueEur: number) =>
-        `Join and verify your email for one entry. There are ${prizeCount} prizes, each a bundle of digital goods worth approximately €${valueEur.toLocaleString('en-US')}. No purchase necessary, 18 and over, one prize per person. The giveaway rules give every detail.`,
+      giveaway: (entry: string, prizeCount: number, valueEur: number) =>
+        `${entry} There are ${prizeCount} prizes, each a bundle of digital goods worth approximately €${valueEur.toLocaleString('en-US')}. No purchase necessary, 18 and over, one prize per person. See the giveaway rules.`,
       cost: 'Nothing. Joining the waitlist is free, and staying on it is free too.',
       email:
         'We store it to run your waitlist place and send your verification link and launch updates. Our email providers process it to deliver those messages. Our privacy notice explains how we use and keep it.',
