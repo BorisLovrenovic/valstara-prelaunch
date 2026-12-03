@@ -209,7 +209,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 187 | E11.9-16 | Price pages and the price index | Epic E11.9 — The redesign | done | auto |
 | 188 | E11.9-17 | Task pages, and the 404 and 500 pages | Epic E11.9 — The redesign | done | auto |
 | 189 | E11.9-18 | Design QA, the re-audits and founder sign-off | Epic E11.9 — The redesign | done | auto |
-| 190 | GATE-9 | QA gate 9 — E11.9 | E11.9 | todo | auto |
+| 190 | GATE-9 | QA gate 9 — E11.9 | E11.9 | done | auto |
 | 191 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
 | 192 | E12-02 | Deploy from GHCR against the real host, with the migration audit | Epic E12 — Production bring-up | todo | manual |
 | 193 | E12-03 | The timed rollback drill | Epic E12 — Production bring-up | todo | manual |
