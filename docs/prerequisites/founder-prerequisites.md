@@ -21,6 +21,7 @@
 | **P3a** | Brand token values | ✅ Satisfied | — | Done |
 | **P10** | Partner asset kit files and video links | ⚪ Optional; none supplied yet | Nothing (E11.7-11 shipped without them) | Any time |
 | **P11** | The Trust Ledger's founder text | ✅ Supplied 2026-11-25 | E11.8-01: the Trust Ledger page | Done |
+| **P12** | A lawyer's review of the privacy notice, the terms and the age change (full list: plan §2) | 🔴 Outstanding | Only E11.8-07, which runs after E12-07 | Before `waitlist.age_13` is switched on |
 
 **P1 is complete; sender-reputation warming continues through E11-08/E12-07. P2 is waived by the founder under ADR-029. P3b is complete: the final copy is in `docs/prerequisites/p3b-trust-pages-copy.md` and the three content files. P8 is supplied: the provider list is in `docs/prerequisites/p8-provider-list.md` and the logos in `docs/prerequisites/p8-logos/`.**
 
