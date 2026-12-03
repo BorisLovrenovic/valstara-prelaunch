@@ -1061,6 +1061,81 @@ test('the closing action waits for a delayed anchor scroll and focuses immediate
   }
 });
 
+test('the closing action ignores a wheel scrollend before the fragment reaches #join', async () => {
+  const { context, page } = await openLanding({ width: 390, motion: true });
+  try {
+    const action = page.locator('.site-footer__join');
+    await action.scrollIntoViewIfNeeded();
+    await scrollSettled(page);
+    const trace = await page.evaluateHandle(() => {
+      const { document } = globalThis;
+      const email = document.querySelector('#signup-email');
+      const events = [];
+      // Make the wheel interrupt the smooth scroll even on Chromium builds
+      // that coalesce the wheel and fragment into a single scroll sequence.
+      globalThis.addEventListener(
+        'wheel',
+        (event) => {
+          event.preventDefault();
+          globalThis.scrollBy({ top: event.deltaY, behavior: 'instant' });
+        },
+        { once: true, passive: false },
+      );
+      globalThis.addEventListener('scrollend', () => {
+        events.push({ type: 'scrollend', y: globalThis.scrollY });
+      });
+      email.addEventListener('focus', () => {
+        const { top, bottom } = email.getBoundingClientRect();
+        events.push({
+          type: 'focus',
+          inView: top >= 0 && bottom <= globalThis.innerHeight,
+        });
+      });
+      return events;
+    });
+    const from = await page.evaluate(() => globalThis.scrollY);
+    await action.click();
+    await page.waitForFunction(
+      (start) => globalThis.scrollY < start - 20,
+      from,
+    );
+    await page.mouse.wheel(0, 150);
+    await page.waitForFunction(
+      ([events, start]) =>
+        events.some(
+          ({ type, y }) => type === 'scrollend' && y > 0 && y !== start,
+        ),
+      [trace, from],
+    );
+    const interrupted = await trace.jsonValue();
+    assert.equal(new URL(page.url()).hash, '#join');
+    assert.ok(
+      interrupted.every(({ type }) => type !== 'focus'),
+      `the wheel scrollend moved focus: ${JSON.stringify(interrupted)}`,
+    );
+
+    // Resume the fragment navigation without running the click handler again.
+    await page.evaluate(() => {
+      const { history, location } = globalThis;
+      history.replaceState(null, '', location.pathname);
+      location.hash = '#join';
+    });
+    await page.waitForFunction(
+      () => globalThis.document.activeElement?.id === 'signup-email',
+    );
+
+    const events = await trace.jsonValue();
+    const fragmentEnd = events.findIndex(
+      ({ type, y }) => type === 'scrollend' && y === 0,
+    );
+    const focus = events.findIndex(({ type }) => type === 'focus');
+    assert.ok(fragmentEnd >= 0 && focus > fragmentEnd);
+    assert.equal(events[focus].inView, true);
+  } finally {
+    await context.close();
+  }
+});
+
 test('the closing action focuses the email after scrolling to #join on a short viewport', async () => {
   for (const motion of [true, false]) {
     const { context, page } = await openLanding({
