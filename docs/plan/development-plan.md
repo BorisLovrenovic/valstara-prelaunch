@@ -5641,7 +5641,7 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **Exit criteria:** the site serves from the VPS behind Cloudflare, a rollback has been timed under five minutes, a restore from R2 has been verified, the drills have run against real limits, and the launch gate passes on the real host.
 
-**Prerequisite: the VPS is provisioned and reachable, and E11.5, E11.6, E11.7 and E11.8 are merged.** No ticket here starts before both hold, so E12 deploys, load-tests and gates the final build (founder-authorised 2026-10-19; E11.6 and E11.7 added 2026-11-17; E11.8 added 2026-11-24).
+**Prerequisite: the VPS is provisioned and reachable, and E11.5, E11.6, E11.7, E11.8 (except E11.8-07) and E11.9 are merged, with GATE-9 at GO.** No ticket here starts before both hold, so E12 deploys, load-tests and gates the final build (founder-authorised 2026-10-19; E11.6 and E11.7 added 2026-11-17; E11.8 added 2026-11-24). E11.8-07 is left out because it runs after E12-07 (founder, 2026-11-25). E11.9 and GATE-9 are named because the founder placed them before E12 (founder-authorised 2026-11-29). *(decided by the tech lead under the founder's standing rule of 2026-12-02)*
 
 ### E12-01 — Provision the host and run the production stack on it
 **Model:** Opus 5.5 — Low · **Priority:** Highest · **Flag:** — · **Area:** infra
@@ -5759,11 +5759,12 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 - Every flag at its intended state — **`giveaway.open` and `email.broadcast` off** until P4 and P5 complete
 - **The E11-08 campaign launch gate re-verified on the real host**, not on a laptop
 - Every founder prerequisite P1, P2, P3b, P4, P5 complete or expressly waived, including P2 under ADR-029
+- **The founder's sign-off on the redesign (E11.9-18) is recorded.** Stand-in P-001 let E11.9-18 merge without it, and the site does not go live until it is given (D-136 Q1) *(decided by the tech lead under the founder's standing rule of 2026-12-02)*
 
 **Acceptance criteria:**
 - **Every item verified with evidence recorded per line**
 - Any open blocker from any QA gate is closed
-- **The plan itself is reconciled** — every ticket done, or explicitly deferred with founder authorisation
+- **The plan itself is reconciled** — every ticket done, or explicitly deferred with founder authorisation. E11.8-07 is recorded as deferred until after this ticket: the founder decided on 2026-11-25 that it runs after E12-07 *(decided by the tech lead under the founder's standing rule of 2026-12-02)*
 
 **Tests:** The checklist is the gate.
 **Docs:** This plan · `docs/engineering/ci-cd.md#campaign-open-sequencing` · `docs/architecture/adr/README.md`
