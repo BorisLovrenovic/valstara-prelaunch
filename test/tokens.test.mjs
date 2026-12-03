@@ -60,7 +60,6 @@ const redesignSharedTokens = {
     'clamp(2.25rem, 2.25rem + (100vw - 24.375rem) * 16 / 1050, 3.25rem)',
   '--tracking-display': '-0.025em',
   '--section-min': 'var(--section-min-at-width)',
-  '--loop-cycle': '3.2s',
   '--button-tone': 'color-mix(in srgb, var(--ink) 8%, transparent)',
   '--button-tone-hover': 'color-mix(in srgb, var(--ink) 14%, transparent)',
 };
@@ -77,9 +76,7 @@ const redesignLightTokens = {
 
 // E11.9-03 (D-106 Q5 B, founder-authorised 2026-12-01): the landing hero
 // frame's least height, a size token on bare :root only.
-const heroFrameTokens = {
-  '--hero-frame-min': '15rem',
-};
+const heroFrameTokens = {};
 
 // Values in both dark blocks. E11.5-11a replaces the E11.5-01 dark
 // --shadow-1 and --shadow-2 with the wireframe values and adds the dark line,
@@ -295,8 +292,6 @@ const motionTokens = {
   '--seller-stagger-range': '40svh',
   '--seller-travel-range': '30svh',
   // E11.9-08: the Guarantee cover clears before its top reaches 20%.
-  '--guarantee-travel-range': '75svh',
-  '--guarantee-reveal-ease': 'step-end',
   // E11.5-11q (founder decision 2026-11-10): Copy link's confirmation hold.
   '--copy-confirm-hold': '2s',
   // E11.5-11r (founder decision 2026-11-11): the leaderboard rows' step.
@@ -306,6 +301,8 @@ const motionTokens = {
 // E11.5-11j: the token delta in ChangeLog.dc.html, light values on bare :root
 // as it states them, and the three values its primitives need beyond it.
 const finalDesignTokens = {
+  '--steps-first-range': 'cover 18% cover 33%',
+  '--steps-second-range': 'cover 33% cover 48%',
   '--on-midnight-600': 'rgba(250,250,250,.74)',
   '--on-midnight-line': 'rgba(250,250,250,.12)',
   '--wash': 'rgba(16,16,20,.05)',
@@ -529,7 +526,7 @@ test('every colour value reuses the locked §5 palette and only the authorised t
   );
   assert.equal(
     [...source.matchAll(/--[\w-]+\s*:/gu)].length,
-    root.size + dark.size * 2 + 1,
+    root.size + dark.size + 1,
     'only the section viewport token is additionally declared at the large breakpoint',
   );
   const expectedColourNames = new Set([
@@ -690,26 +687,22 @@ test('the port checklist names the storefront target for the verbatim token file
 test('tokens are a framework-free, light-first portable CSS file', async () => {
   const source = await readFile(tokenPath, 'utf8');
   const rootMatch = source.match(/:root\s*\{(?<block>[\s\S]*?)\}/u);
-  const systemDarkMatch = source.match(
-    /@media\s*\(prefers-color-scheme:\s*dark\)\s*\{\s*:root:not\(\[data-theme\]\)\s*\{(?<block>[\s\S]*?)\}\s*\}/u,
-  );
   const explicitDarkMatch = source.match(
     /:root\[data-theme=['"]dark['"]\]\s*\{(?<block>[\s\S]*?)\}/u,
   );
 
   assert.ok(rootMatch);
-  assert.ok(systemDarkMatch);
+  // Founder, 2026-12-03: the device's dark setting does not decide.
+  assert.doesNotMatch(source, /prefers-color-scheme/u);
   assert.ok(explicitDarkMatch);
   assert.doesNotMatch(source, /@(?:import|use|tailwind|layer)\b/u);
   assert.doesNotMatch(source, /(?:theme\(|var\(--tw-|styled\.)/u);
 
   const root = declarations(rootMatch.groups.block);
-  const systemDark = declarations(systemDarkMatch.groups.block);
   const explicitDark = declarations(explicitDarkMatch.groups.block);
-  assert.deepEqual(systemDark, explicitDark);
 
   for (const [name, value] of Object.entries(expectedDarkTokens)) {
-    assert.ok(explicitDark.has(name), `${name} is in the dark blocks`);
+    assert.ok(explicitDark.has(name), `${name} is in the dark block`);
     assert.equal(cssValue(explicitDark.get(name)), cssValue(value), name);
   }
   assert.deepEqual(

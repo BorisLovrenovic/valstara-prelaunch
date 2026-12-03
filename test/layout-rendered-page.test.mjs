@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
-import { chromium, firefox } from 'playwright';
+import { firefox } from 'playwright';
 import axe from 'axe-core';
 import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
@@ -17,6 +17,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const execFileAsync = promisify(execFile);
 const browserContainer = `valstara-layout-playwright-${process.pid}`;
@@ -179,7 +180,7 @@ before(async () => {
   });
   browserOrigin = `http://host.docker.internal:${app.port}`;
   browserServerEndpoint = await startBrowserServer();
-  browser = await chromium.connect(browserServerEndpoint);
+  browser = await connectBrowser(browserServerEndpoint);
 });
 
 after(async () => {
@@ -316,7 +317,6 @@ test('the midnight footer carries Products, Company and the legal row', async ()
     const footer = page.getByRole('contentinfo');
     const hrefs = (await linkInventory(footer)).map(([href]) => href);
     assert.deepEqual(hrefs, [
-      '#join',
       '/',
       ...[...landingProducts, ...company, ...legal].map(([href]) => href),
     ]);
@@ -744,7 +744,7 @@ test('the mobile Products rows link to all four destinations with JavaScript off
         true,
       );
       await trigger.press('Enter');
-      for (let stop = 0; stop < 12; stop += 1) {
+      for (let stop = 0; stop < 11; stop += 1) {
         await page.keyboard.press('Tab');
       }
       await menu.waitFor();
@@ -773,7 +773,6 @@ test('landing section clicks preserve the referral query, signed field and typed
   const query = '?ref=ABCDEF123456&utm_source=launch';
   const address = 'guest@example.com';
   const targets = [
-    { surface: 'hero', label: 'Launch pill', fragment: '#rewards' },
     { surface: 'desktop', label: 'Products', fragment: '#products' },
     { surface: 'compact', label: 'Products', fragment: '#products' },
     ...['cards', 'compact', 'footer'].flatMap((surface) =>
@@ -796,7 +795,9 @@ test('landing section clicks preserve the referral query, signed field and typed
         await stubTurnstileScript(page);
         await page.goto(`${browserOrigin}/${query}`);
         const email = page.locator('#signup-email');
-        const signedField = page.locator('input[name="referral_capture"]');
+        const signedField = page.locator(
+          '#join input[name="referral_capture"]',
+        );
         const signed = await signedField.inputValue();
         assert.ok(signed, 'the server rendered a signed referral field');
         await email.fill(address);
@@ -807,9 +808,7 @@ test('landing section clicks preserve the referral query, signed field and typed
           exact: true,
         });
         let link;
-        if (surface === 'hero') {
-          link = page.locator('.landing-eyebrow');
-        } else if (surface === 'desktop') {
+        if (surface === 'desktop') {
           link = productsLink;
         } else if (surface === 'cards') {
           await productsLink.hover();
@@ -1115,7 +1114,7 @@ test('the header Join button steps from xs to h44 at 22.5rem', async () => {
   }
 });
 
-test('the midnight footer and its close follow the redesign grid at every width in both themes', async () => {
+test('the midnight footer follows the redesign grid at every width in both themes', async () => {
   for (const width of designWidths) {
     for (const colorScheme of ['light', 'dark']) {
       const { context, page } = await openSettled(width, colorScheme);
@@ -1123,14 +1122,6 @@ test('the midnight footer and its close follow the redesign grid at every width 
       const where = `${width}px ${colorScheme}`;
       const { left, right, width: content } = containerEdges(width);
       const box = await footer.boundingBox();
-      const close = await footer.locator('.site-footer__close').boundingBox();
-      const heading = await footer
-        .locator('.site-footer__close-title')
-        .boundingBox();
-      const intro = await footer
-        .locator('.site-footer__close-intro')
-        .boundingBox();
-      const button = await footer.locator('.site-footer__join').boundingBox();
       const brand = await footer.locator('.site-footer__brand').boundingBox();
       const [productColumn, companyColumn] = await Promise.all(
         (await footer.locator('.site-footer__column').all()).map((column) =>
@@ -1142,14 +1133,8 @@ test('the midnight footer and its close follow the redesign grid at every width 
         .boundingBox();
       near(box.x, 0, where);
       near(box.width, width, where);
-      near(close.y - box.y, 64, where);
-      for (const item of [close, heading, intro, button, brand, legalRow])
-        near(item.x, left, where);
-      near(button.x + button.width, right, where);
-      near(button.height, width >= 1024 ? 80 : 48, where);
-      near(intro.y - (heading.y + heading.height), 8, where);
-      near(button.y - (intro.y + intro.height), 24, where);
-      near(brand.y - (close.y + close.height), width >= 1024 ? 80 : 64, where);
+      near(brand.y - box.y, 64, where);
+      for (const item of [brand, legalRow]) near(item.x, left, where);
       const columnWidth =
         width >= 1024 ? (content - 24) / 4 - 12 : (content - 24) / 2;
       near(productColumn.width, columnWidth, where);

@@ -509,6 +509,20 @@ The [founder-reviewed prototype and renders](../design/redesign-2026-11/README.m
 - Use the existing CSS state transitions, a first-paint hero entrance of at most 600ms with a usable form, two contained scroll moments, the pausable Steps arrows, the existing cross-fades and the in-flight spinner. Keyframes change opacity, transforms or stroke dash offset. Unsupported scroll animation and reduced motion show the finished state. Each redesigned route enters the constant in `test/helpers/redesigned-routes.mjs` when its `data-reveal` uses are removed.
 - An infinite animation outside the approved spinners needs a `data-loop` ancestor with its own visible, labelled pause control. The moment guard samples ten positions. At each, check the section's paint boundary and whole words. D-095 allows only the seller heading's designated `span.mo-i[aria-hidden="true"]` letters inside `#seller[data-moment="letters-assemble"]` to move while fully opaque. The glyphs fit inside the section before clipping and the full statement rests by the 20% viewport-height checkpoint. The Guarantee cover reveals whole blocks of text.
 
+### The landing refresh (founder, 2026-12-03)
+
+**This section wins wherever an older section of this file describes the landing page, the theme or the signup form differently.**
+
+- **Theme.** Light for everyone. The switch to dark stays, and a saved choice applies on every page that has the switch. The trust and legal pages have none, so they stay light.
+- **Hero.** The H1 sits straight under the header, with no pill. The launch date is in the closing section and the questions instead. Three cards hold three products each: short plans at the low end of the discount range, then longer plans. All nine products show at every width, side by side from 64rem and stacked below. "And 30+ more products at 40–80% off" stands under them. The hero is not forced to one screen.
+- **Form.** The note stands above the field. There is no visible label, hint, age line or Optional badge. The label stays for screen readers.
+- **Products.** One sentence in place of the old second sentence.
+- **Seller.** Two columns: the text on the left, the stacked logo on a midnight panel on the right. The section takes its natural height.
+- **Triple Guarantee.** A plain midnight section. The scroll cover that could hide the text is gone. The heading and the three cards rise into view with the shared `data-reveal`, the only scroll reveal on a redesigned page.
+- **Steps.** A line with an arrow from the icon set joins the steps and fills as the section scrolls into view. Nothing loops, so there is no pause control. With reduced motion, or without scroll animation, the line shows filled.
+- **Rewards.** Two early-access cards with "or" between them, then the coupon sum: our discounted price, minus a coupon, means you pay even less.
+- **Close.** A light section (`#join-close`) with the launch date and the full signup form, above the dark footer. The footer no longer carries a signup close.
+
 ### The site shell (E11.9-02)
 
 The fixed paper header has a hairline and shares the Products section's 1280px container and 24px gutters. The text wordmark starts on the left edge and Join ends on the right. Header Join is primary on the landing page and secondary on other routes (D-102). The page reserves the header's height and offsets native fragment scroll by the same amount. The skip link remains the first tab stop and appears above the header whenever it receives focus, including programmatic focus after pointer input.

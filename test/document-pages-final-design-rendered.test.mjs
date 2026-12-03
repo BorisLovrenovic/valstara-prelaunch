@@ -21,8 +21,6 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
-import { chromium } from 'playwright';
-
 import { landingCopy } from '../src/copy/landing.ts';
 
 import { designThemes } from '../scripts/design/layout-checks.mjs';
@@ -32,6 +30,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const executeFile = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -128,7 +127,7 @@ before(async () => {
     await new Promise((resolve) => globalThis.setTimeout(resolve, 250));
   }
   assert.match(output, /Listening on/u);
-  browser = await chromium.connect(
+  browser = await connectBrowser(
     'ws://127.0.0.1:' + (await publishedPort(browserContainer, 3000)) + '/',
   );
 });

@@ -7,7 +7,6 @@ import { promisify } from 'node:util';
 import test from 'node:test';
 
 import axe from 'axe-core';
-import { chromium } from 'playwright';
 import { Pool } from 'pg';
 import { deriveEmailToken } from '../src/server/verification/token-derivation.ts';
 import {
@@ -30,6 +29,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const executeFile = promisify(execFile);
 const databaseUrl =
@@ -221,7 +221,7 @@ async function startBrowser() {
     return {
       server,
       browserEndpoint,
-      browser: await chromium.connect(browserEndpoint),
+      browser: await connectBrowser(browserEndpoint),
     };
   } catch (error) {
     // A browser that fails to start must not outlive the test: its running
@@ -650,7 +650,7 @@ test('verification states, exact figures, native actions and flags render access
         ladderPresentationConfiguration.waveOneReferrals,
     );
     assert.doesNotMatch(notYetOffHtml, /data-access-wave/u);
-    assert.doesNotMatch(notYetOffHtml, /qualify for wave 1/u);
+    assert.doesNotMatch(notYetOffHtml, /to get early access/u);
     assert.match(notYetOffHtml, /Your email address is verified\./u);
     assert.match(notYetOffHtml, /Your place is confirmed\./u);
     assert.match(notYetOffHtml, /\/me\?t=/u);

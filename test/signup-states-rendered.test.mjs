@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
-import { chromium } from 'playwright';
 import axe from 'axe-core';
 
 import { landingCopy } from '../src/copy/landing.ts';
@@ -29,48 +28,16 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
-// E11.5-11g: the 17 signup form states of StatesDesktop.dc.html (on the
-// 1440 × 900 hero) and StatesPhone.dc.html (on the 390 × 844 hero). Every
-// box below is relative to the H1, asserted with a 1px tolerance in both
-// themes; a null is left to the page. The frames draw the giveaway open, so
-// the states render with `giveaway.open` on.
-//
-// E11.5-11l (founder-authorised 2026-11-07): the form is now the hero's card,
-// so the boxes of states 01-12 and 16 are the final canvas's
-// (docs/design/final-ui, Hero.dc.html with each state's tweak), rendered on
-// the self-hosted fonts with the annotation layer off: the card's 24px (20px
-// phone) padding, the 552px content width at 1440, the divider above the
-// trust facts, the 16px checkbox gap, the 16px notice gap, the field error
-// under the field only, and the no-JavaScript notice above the card.
-//
-// E11.5-11m (rule-7 rewrites): state 08 keeps the spinner while the widget
-// is open, as the canvas draws it, so at 1440 its field is the canvas's
-// 226px; and states 13-15 and 17 are the canvas's panels, rendered the same
-// way, filling the 600px form column: the tile beside the heading, the echo
-// with its mail icon, the re-sent line above the actions, and the actions
-// over a 1px line.
-//
-// E11.9-03 named rewrite (founder-authorised 2026-12-01, D-106 Q1 A): the
-// tables are the boxes the redesign's centred hero renders at rest, measured
-// in this file's pinned browser, still relative to the H1 with a 1px
-// tolerance: the pill and the lead above the form, the note under it, the
-// label and hint above the field-and-button row, and the 560px form column
-// the panels fill. The trust facts and their divider left the hero (D-106 Q4
-// A), so no state displays them. The note, sized to its text, was measured
-// again after D-108 gave it exact-size rendering. How the suite measures is
-// unchanged, and E11.9-05 rewrites these tables again for its restyled
-// states.
-//
-// E11.9-05 named rewrite: the states are restyled to the E11.9-03 form, so
-// the success and paused panels are centred, as the hero's form is, and the
-// field error is centred under its field. The rows of states 03-05, 13-15
-// and 17 that moved were measured again in this file's pinned browser, in
-// both themes, which agree; every other box is unchanged, and so is how the
-// suite measures, its 1px tolerance and every behaviour, focus, motion,
-// settle and axe assertion. The drawn-style checks gain the centring. The
-// suite also runs the layout checks on the hero in each kind of state at the
-// widths between, 1024, 768 and 320.
+// The 17 signup form states (E11.5-11g) in the hero at 1440 × 900 and
+// 390 × 844, with the giveaway open. Every box below is relative to the form,
+// so the words above it move nothing, and is asserted with a 1px tolerance in
+// both themes; a null is left to the page. Since the landing refresh
+// (founder, 2026-12-03) the form opens with its field: no label or hint is
+// drawn. The success and paused panels and the field error are centred, as
+// the form is (E11.9-05). The suite also runs the layout checks on the hero in
+// each kind of state at the widths between, 1024, 768 and 320.
 
 const execFileAsync = promisify(execFile);
 const browserContainer = `valstara-signup-states-playwright-${process.pid}`;
@@ -88,39 +55,34 @@ const typed = 'alex.morgan@example.com';
 // Each element the frames draw, as the page names it. A state draws exactly
 // the keys its frame entry lists; every other key must not be displayed.
 const selectors = {
-  // E11.9-03: the hero's pill and lead above the form, and its note below.
-  pill: '.landing-eyebrow',
-  lead: '.landing-hero__body',
-  heroNote: '.landing-hero__note',
-  note: '[data-form-error], noscript > .signup-notice',
-  noteIcon: '[data-form-error] .icon, noscript > .signup-notice .icon',
-  noteText: '[data-form-error] > span, noscript > .signup-notice > span',
-  label: '.field__label',
-  hint: '.field__description',
+  note: '#join [data-form-error], #join noscript > .signup-notice',
+  noteIcon:
+    '#join [data-form-error] .icon, #join noscript > .signup-notice .icon',
+  noteText:
+    '#join [data-form-error] > span, #join noscript > .signup-notice > span',
   input: '#signup-email',
-  button: '[data-submit]',
-  spinner: '[data-spinner]',
+  button: '#join [data-submit]',
+  spinner: '#join [data-spinner]',
   error: '#signup-email-error',
   errorIcon: '#signup-email-error .icon',
-  micro: 'form > .signup-age',
+  micro: '#join form > .signup-age',
   check: '.signup-turnstile[data-open] > *',
-  facts: '.landing-facts',
-  consent: 'label.signup-marketing',
-  panel: '[data-success], .landing-paused',
+  consent: '#join label.signup-marketing',
+  panel: '#join [data-success], .landing-paused',
   tile: '.signup-success__tile, .landing-paused__tile',
   tileIcon: '.signup-success__tile .icon, .landing-paused__tile .icon',
-  heading: '[data-success] h2, .landing-paused h2',
-  address: '[data-success-address]',
-  addressIcon: '[data-success-address] .icon',
+  heading: '#join [data-success] h2, .landing-paused h2',
+  address: '#join [data-success-address]',
+  addressIcon: '#join [data-success-address] .icon',
   body: '.signup-success__step, .landing-paused p',
   actionsRow: '.signup-success__actions',
   actions: '.signup-success__actions .button',
   actionIcon: '.signup-success__actions .button .icon',
-  resent: '[data-resend-status]',
-  resentIcon: '[data-resend-status] .icon',
+  resent: '#join [data-resend-status]',
+  resentIcon: '#join [data-resend-status] .icon',
 };
 
-// [x, y, width, height] relative to the H1's top-left, per state. One
+// [x, y, width, height] relative to the form's top-left, per state. One
 // founder decision overrides the frame (2026-10-29): the success panel's
 // buttons are the secondary primitive as the component sheet draws it, 48px
 // with 20px padding and 16/24 text from 48rem (the canvas page's bare .btn
@@ -130,464 +92,312 @@ const selectors = {
 const frames = {
   1440: {
     '01': {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 425.19, 392.84, 20]],
-      label: [[258.52, 173.19, 560, 20]],
-      hint: [[258.52, 197.19, 560, 20]],
-      input: [[258.52, 225.19, 385, 48]],
-      button: [[651.52, 225.19, 167, 48]],
-      micro: [[258.52, 285.19, 560, 20]],
-      consent: [[258.52, 321.19, 560, 40]],
+      input: [[0, 0, 385, 48]],
+      button: [[393, 0, 167, 48]],
+      micro: [[0, 60, 560, 40]],
+      consent: [[0, 116, 560, 40]],
     },
     '02': {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 425.19, 392.84, 20]],
-      label: [[258.52, 173.19, 560, 20]],
-      hint: [[258.52, 197.19, 560, 20]],
-      input: [[258.52, 225.19, 385, 48]],
-      button: [[651.52, 225.19, 167, 48]],
-      micro: [[258.52, 285.19, 560, 20]],
-      consent: [[258.52, 321.19, 560, 40]],
+      input: [[0, 0, 385, 48]],
+      button: [[393, 0, 167, 48]],
+      micro: [[0, 60, 560, 40]],
+      consent: [[0, 116, 560, 40]],
     },
     '03': {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 453.19, 392.84, 20]],
-      label: [[258.52, 173.19, 560, 20]],
-      hint: [[258.52, 197.19, 560, 20]],
-      input: [[258.52, 225.19, 385, 48]],
-      button: [[651.52, 225.19, 167, 48]],
-      error: [[258.52, 281.19, 385, 20]],
-      errorIcon: [[352.52, 281.19, 20, 20]],
-      micro: [[258.52, 313.19, 560, 20]],
-      consent: [[258.52, 349.19, 560, 40]],
+      input: [[0, 0, 385, 48]],
+      button: [[393, 0, 167, 48]],
+      error: [[0, 56, 385, 20]],
+      errorIcon: [[94, 56, 20, 20]],
+      micro: [[0, 88, 560, 40]],
+      consent: [[0, 144, 560, 40]],
     },
     '04': {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 453.19, 392.84, 20]],
-      label: [[258.52, 173.19, 560, 20]],
-      hint: [[258.52, 197.19, 560, 20]],
-      input: [[258.52, 225.19, 385, 48]],
-      button: [[651.52, 225.19, 167, 48]],
-      error: [[258.52, 281.19, 385, 20]],
-      errorIcon: [[345.02, 281.19, 20, 20]],
-      micro: [[258.52, 313.19, 560, 20]],
-      consent: [[258.52, 349.19, 560, 40]],
+      input: [[0, 0, 385, 48]],
+      button: [[393, 0, 167, 48]],
+      error: [[0, 56, 385, 20]],
+      errorIcon: [[86.5, 56, 20, 20]],
+      micro: [[0, 88, 560, 40]],
+      consent: [[0, 144, 560, 40]],
     },
     '05': {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 453.19, 392.84, 20]],
-      label: [[258.52, 173.19, 560, 20]],
-      hint: [[258.52, 197.19, 560, 20]],
-      input: [[258.52, 225.19, 385, 48]],
-      button: [[651.52, 225.19, 167, 48]],
-      error: [[258.52, 281.19, 385, 20]],
-      errorIcon: [[268.02, 281.19, 20, 20]],
-      micro: [[258.52, 313.19, 560, 20]],
-      consent: [[258.52, 349.19, 560, 40]],
+      input: [[0, 0, 385, 48]],
+      button: [[393, 0, 167, 48]],
+      error: [[0, 56, 385, 20]],
+      errorIcon: [[9.5, 56, 20, 20]],
+      micro: [[0, 88, 560, 40]],
+      consent: [[0, 144, 560, 40]],
     },
     '06': {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 425.19, 392.84, 20]],
-      label: [[258.52, 173.19, 560, 20]],
-      hint: [[258.52, 197.19, 560, 20]],
-      input: [[258.52, 225.19, 234, 48]],
-      button: [[500.52, 225.19, 318, 48]],
-      spinner: [[524.52, 241.19, 16, 16]],
-      micro: [[258.52, 285.19, 560, 20]],
-      consent: [[258.52, 321.19, 560, 40]],
+      input: [[0, 0, 234, 48]],
+      button: [[242, 0, 318, 48]],
+      spinner: [[266, 16, 16, 16]],
+      micro: [[0, 60, 560, 40]],
+      consent: [[0, 116, 560, 40]],
     },
     '07': {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 425.19, 392.84, 20]],
-      label: [[258.52, 173.19, 560, 20]],
-      hint: [[258.52, 197.19, 560, 20]],
-      input: [[258.52, 225.19, 272, 48]],
-      button: [[538.52, 225.19, 280, 48]],
-      spinner: [[562.52, 241.19, 16, 16]],
-      micro: [[258.52, 285.19, 560, 20]],
-      consent: [[258.52, 321.19, 560, 40]],
+      input: [[0, 0, 272, 48]],
+      button: [[280, 0, 280, 48]],
+      spinner: [[304, 16, 16, 16]],
+      micro: [[0, 60, 560, 40]],
+      consent: [[0, 116, 560, 40]],
     },
     '08': {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 502.19, 392.84, 20]],
-      label: [[258.52, 173.19, 560, 20]],
-      hint: [[258.52, 197.19, 560, 20]],
-      input: [[258.52, 225.19, 234, 48]],
-      button: [[500.52, 225.19, 318, 48]],
-      spinner: [[524.52, 241.19, 16, 16]],
-      micro: [[258.52, 285.19, 560, 20]],
-      check: [[388.52, 317.19, 300, 65]],
-      consent: [[258.52, 398.19, 560, 40]],
+      input: [[0, 0, 234, 48]],
+      button: [[242, 0, 318, 48]],
+      spinner: [[266, 16, 16, 16]],
+      micro: [[0, 60, 560, 40]],
+      check: [[130, 112, 300, 65]],
+      consent: [[0, 193, 560, 40]],
     },
     '09': {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 493.19, 392.84, 20]],
-      note: [[258.52, 173.19, 560, 52]],
-      noteIcon: [[274.52, 189.19, 20, 20]],
-      noteText: [[306.52, 189.19, 326, 20]],
-      label: [[258.52, 241.19, 560, 20]],
-      hint: [[258.52, 265.19, 560, 20]],
-      input: [[258.52, 293.19, 385, 48]],
-      button: [[651.52, 293.19, 167, 48]],
-      micro: [[258.52, 353.19, 560, 20]],
-      consent: [[258.52, 389.19, 560, 40]],
+      note: [[0, 0, 560, 52]],
+      noteIcon: [[16, 16, 20, 20]],
+      noteText: [[48, 16, 326, 20]],
+      input: [[0, 68, 385, 48]],
+      button: [[393, 68, 167, 48]],
+      micro: [[0, 128, 560, 40]],
+      consent: [[0, 184, 560, 40]],
     },
     10: {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 513.19, 392.84, 20]],
-      note: [[258.52, 173.19, 560, 72]],
-      noteIcon: [[274.52, 189.19, 20, 20]],
-      noteText: [[306.52, 189.19, 496, 40]],
-      label: [[258.52, 261.19, 560, 20]],
-      hint: [[258.52, 285.19, 560, 20]],
-      input: [[258.52, 313.19, 385, 48]],
-      button: [[651.52, 313.19, 167, 48]],
-      micro: [[258.52, 373.19, 560, 20]],
-      consent: [[258.52, 409.19, 560, 40]],
+      note: [[0, 0, 560, 72]],
+      noteIcon: [[16, 16, 20, 20]],
+      noteText: [[48, 16, 496, 40]],
+      input: [[0, 88, 385, 48]],
+      button: [[393, 88, 167, 48]],
+      micro: [[0, 148, 560, 40]],
+      consent: [[0, 204, 560, 40]],
     },
     11: {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 493.19, 392.84, 20]],
-      note: [[258.52, 173.19, 560, 52]],
-      noteIcon: [[274.52, 189.19, 20, 20]],
-      noteText: [[306.52, 189.19, 396, 20]],
-      label: [[258.52, 241.19, 560, 20]],
-      hint: [[258.52, 265.19, 560, 20]],
-      input: [[258.52, 293.19, 385, 48]],
-      button: [[651.52, 293.19, 167, 48]],
-      micro: [[258.52, 353.19, 560, 20]],
-      consent: [[258.52, 389.19, 560, 40]],
+      note: [[0, 0, 560, 52]],
+      noteIcon: [[16, 16, 20, 20]],
+      noteText: [[48, 16, 396, 20]],
+      input: [[0, 68, 385, 48]],
+      button: [[393, 68, 167, 48]],
+      micro: [[0, 128, 560, 40]],
+      consent: [[0, 184, 560, 40]],
     },
     12: {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 493.19, 392.84, 20]],
-      note: [[258.52, 173.19, 560, 52]],
-      noteIcon: [[274.52, 189.19, 20, 20]],
-      noteText: [[306.52, 189.19, 287, 20]],
-      label: [[258.52, 241.19, 560, 20]],
-      hint: [[258.52, 265.19, 560, 20]],
-      input: [[258.52, 293.19, 385, 48]],
-      button: [[651.52, 293.19, 167, 48]],
-      micro: [[258.52, 353.19, 560, 20]],
-      consent: [[258.52, 389.19, 560, 40]],
+      note: [[0, 0, 560, 52]],
+      noteIcon: [[16, 16, 20, 20]],
+      noteText: [[48, 16, 287, 20]],
+      input: [[0, 68, 385, 48]],
+      button: [[393, 68, 167, 48]],
+      micro: [[0, 128, 560, 40]],
+      consent: [[0, 184, 560, 40]],
     },
     13: {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 514.19, 392.84, 20]],
-      panel: [[258.52, 173.19, 560, 329]],
-      tile: [[409.92, 205.19, 48, 48]],
-      tileIcon: [[421.92, 217.19, 24, 24]],
-      heading: [[473.92, 213.19, 193.17, 32]],
-      address: [[422.52, 277.19, 232, 36]],
-      addressIcon: [[434.52, 287.19, 16, 16]],
-      body: [[290.52, 325.19, 496, 48]],
-      actionsRow: [[290.52, 397.19, 496, 73]],
-      actions: [[432.02, 422.19, 213, 48]],
+      panel: [[0, 0, 560, 329]],
+      tile: [[151.4, 32, 48, 48]],
+      tileIcon: [[163.4, 44, 24, 24]],
+      heading: [[215.4, 40, 193.17, 32]],
+      address: [[164, 104, 232, 36]],
+      addressIcon: [[176, 114, 16, 16]],
+      body: [[32, 152, 496, 48]],
+      actionsRow: [[32, 224, 496, 73]],
+      actions: [[173.5, 249, 213, 48]],
     },
     14: {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 514.19, 392.84, 20]],
-      panel: [[258.52, 173.19, 560, 329]],
-      tile: [[409.92, 205.19, 48, 48]],
-      tileIcon: [[421.92, 217.19, 24, 24]],
-      heading: [[473.92, 213.19, 193.17, 32]],
-      address: [[422.52, 277.19, 232, 36]],
-      addressIcon: [[434.52, 287.19, 16, 16]],
-      body: [[290.52, 325.19, 496, 48]],
-      actionsRow: [[290.52, 397.19, 496, 73]],
+      panel: [[0, 0, 560, 329]],
+      tile: [[151.4, 32, 48, 48]],
+      tileIcon: [[163.4, 44, 24, 24]],
+      heading: [[215.4, 40, 193.17, 32]],
+      address: [[164, 104, 232, 36]],
+      addressIcon: [[176, 114, 16, 16]],
+      body: [[32, 152, 496, 48]],
+      actionsRow: [[32, 224, 496, 73]],
       actions: [
-        [324.52, 422.19, 213, 48],
-        [545.52, 422.19, 207, 48],
+        [66, 249, 213, 48],
+        [287, 249, 207, 48],
       ],
-      actionIcon: [[565.52, 438.19, 16, 16]],
+      actionIcon: [[307, 265, 16, 16]],
     },
     15: {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 570.19, 392.84, 20]],
-      panel: [[258.52, 173.19, 560, 385]],
-      tile: [[409.92, 205.19, 48, 48]],
-      tileIcon: [[421.92, 217.19, 24, 24]],
-      heading: [[473.92, 213.19, 193.17, 32]],
-      address: [[422.52, 277.19, 232, 36]],
-      addressIcon: [[434.52, 287.19, 16, 16]],
-      body: [[290.52, 325.19, 496, 48]],
-      actionsRow: [[290.52, 453.19, 496, 73]],
+      panel: [[0, 0, 560, 385]],
+      tile: [[151.4, 32, 48, 48]],
+      tileIcon: [[163.4, 44, 24, 24]],
+      heading: [[215.4, 40, 193.17, 32]],
+      address: [[164, 104, 232, 36]],
+      addressIcon: [[176, 114, 16, 16]],
+      body: [[32, 152, 496, 48]],
+      actionsRow: [[32, 280, 496, 73]],
       actions: [
-        [324.52, 478.19, 213, 48],
-        [545.52, 478.19, 207, 48],
+        [66, 305, 213, 48],
+        [287, 305, 207, 48],
       ],
-      actionIcon: [[565.52, 494.19, 16, 16]],
-      resent: [[290.52, 389.19, 496, 40]],
-      resentIcon: [[290.52, 391.19, 16, 16]],
+      actionIcon: [[307, 321, 16, 16]],
+      resent: [[32, 216, 496, 40]],
+      resentIcon: [[32, 218, 16, 16]],
     },
     16: {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      heroNote: [[342.09, 493.19, 392.84, 20]],
-      note: [[258.52, 173.19, 560, 52]],
-      noteIcon: [[274.52, 189.19, 20, 20]],
-      noteText: [[306.52, 189.19, 480, 20]],
-      label: [[258.52, 241.19, 560, 20]],
-      hint: [[258.52, 265.19, 560, 20]],
-      input: [[258.52, 293.19, 385, 48]],
-      button: [[651.52, 293.19, 167, 48]],
-      micro: [[258.52, 353.19, 560, 20]],
-      consent: [[258.52, 389.19, 560, 40]],
+      note: [[0, 0, 560, 52]],
+      noteIcon: [[16, 16, 20, 20]],
+      noteText: [[48, 16, 480, 20]],
+      input: [[0, 68, 385, 48]],
+      button: [[393, 68, 167, 48]],
+      micro: [[0, 128, 560, 40]],
+      consent: [[0, 184, 560, 40]],
     },
     17: {
-      pill: [[345.02, -48, 387, 32]],
-      lead: [[178.52, 93.19, 720, 56]],
-      panel: [[258.52, 173.19, 560, 172]],
-      tile: [[397.17, 205.19, 48, 48]],
-      tileIcon: [[409.17, 217.19, 24, 24]],
-      heading: [[461.17, 213.19, 218.69, 32]],
-      body: [[290.52, 265.19, 496, 48]],
+      panel: [[0, 0, 560, 172]],
+      tile: [[138.65, 32, 48, 48]],
+      tileIcon: [[150.65, 44, 24, 24]],
+      heading: [[202.65, 40, 218.69, 32]],
+      body: [[32, 92, 496, 48]],
     },
   },
   390: {
     '01': {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 543.8, 342, 40]],
-      label: [[0, 191.8, 342, 20]],
-      hint: [[0, 215.8, 342, 20]],
-      input: [[0, 243.8, 342, 48]],
-      button: [[0, 303.8, 342, 48]],
-      micro: [[0, 363.8, 342, 52]],
-      consent: [[0, 419.8, 342, 60]],
+      input: [[0, 0, 342, 48]],
+      button: [[0, 60, 342, 48]],
+      micro: [[0, 120, 342, 52]],
+      consent: [[0, 176, 342, 40]],
     },
     '02': {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 543.8, 342, 40]],
-      label: [[0, 191.8, 342, 20]],
-      hint: [[0, 215.8, 342, 20]],
-      input: [[0, 243.8, 342, 48]],
-      button: [[0, 303.8, 342, 48]],
-      micro: [[0, 363.8, 342, 52]],
-      consent: [[0, 419.8, 342, 60]],
+      input: [[0, 0, 342, 48]],
+      button: [[0, 60, 342, 48]],
+      micro: [[0, 120, 342, 52]],
+      consent: [[0, 176, 342, 40]],
     },
     '03': {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 571.8, 342, 40]],
-      label: [[0, 191.8, 342, 20]],
-      hint: [[0, 215.8, 342, 20]],
-      input: [[0, 243.8, 342, 48]],
-      button: [[0, 331.8, 342, 48]],
-      error: [[0, 299.8, 342, 20]],
-      errorIcon: [[72.5, 299.8, 20, 20]],
-      micro: [[0, 391.8, 342, 52]],
-      consent: [[0, 447.8, 342, 60]],
+      input: [[0, 0, 342, 48]],
+      button: [[0, 88, 342, 48]],
+      error: [[0, 56, 342, 20]],
+      errorIcon: [[72.5, 56, 20, 20]],
+      micro: [[0, 148, 342, 52]],
+      consent: [[0, 204, 342, 40]],
     },
     '04': {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 571.8, 342, 40]],
-      label: [[0, 191.8, 342, 20]],
-      hint: [[0, 215.8, 342, 20]],
-      input: [[0, 243.8, 342, 48]],
-      button: [[0, 331.8, 342, 48]],
-      error: [[0, 299.8, 342, 20]],
-      errorIcon: [[65, 299.8, 20, 20]],
-      micro: [[0, 391.8, 342, 52]],
-      consent: [[0, 447.8, 342, 60]],
+      input: [[0, 0, 342, 48]],
+      button: [[0, 88, 342, 48]],
+      error: [[0, 56, 342, 20]],
+      errorIcon: [[65, 56, 20, 20]],
+      micro: [[0, 148, 342, 52]],
+      consent: [[0, 204, 342, 40]],
     },
     '05': {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 591.8, 342, 40]],
-      label: [[0, 191.8, 342, 20]],
-      hint: [[0, 215.8, 342, 20]],
-      input: [[0, 243.8, 342, 48]],
-      button: [[0, 351.8, 342, 48]],
-      error: [[0, 299.8, 342, 40]],
-      errorIcon: [[0, 299.8, 20, 20]],
-      micro: [[0, 411.8, 342, 52]],
-      consent: [[0, 467.8, 342, 60]],
+      input: [[0, 0, 342, 48]],
+      button: [[0, 108, 342, 48]],
+      error: [[0, 56, 342, 40]],
+      errorIcon: [[0, 56, 20, 20]],
+      micro: [[0, 168, 342, 52]],
+      consent: [[0, 224, 342, 40]],
     },
     '06': {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 543.8, 342, 40]],
-      label: [[0, 191.8, 342, 20]],
-      hint: [[0, 215.8, 342, 20]],
-      input: [[0, 243.8, 342, 48]],
-      button: [[0, 303.8, 342, 48]],
-      spinner: [[36, 319.8, 16, 16]],
-      micro: [[0, 363.8, 342, 52]],
-      consent: [[0, 419.8, 342, 60]],
+      input: [[0, 0, 342, 48]],
+      button: [[0, 60, 342, 48]],
+      spinner: [[36, 76, 16, 16]],
+      micro: [[0, 120, 342, 52]],
+      consent: [[0, 176, 342, 40]],
     },
     '07': {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 543.8, 342, 40]],
-      label: [[0, 191.8, 342, 20]],
-      hint: [[0, 215.8, 342, 20]],
-      input: [[0, 243.8, 342, 48]],
-      button: [[0, 303.8, 342, 48]],
-      spinner: [[55, 319.8, 16, 16]],
-      micro: [[0, 363.8, 342, 52]],
-      consent: [[0, 419.8, 342, 60]],
+      input: [[0, 0, 342, 48]],
+      button: [[0, 60, 342, 48]],
+      spinner: [[55, 76, 16, 16]],
+      micro: [[0, 120, 342, 52]],
+      consent: [[0, 176, 342, 40]],
     },
     '08': {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 620.8, 342, 40]],
-      label: [[0, 191.8, 342, 20]],
-      hint: [[0, 215.8, 342, 20]],
-      input: [[0, 243.8, 342, 48]],
-      button: [[0, 303.8, 342, 48]],
-      spinner: [[36, 319.8, 16, 16]],
-      micro: [[0, 363.8, 342, 52]],
-      check: [[21, 415.8, 300, 65]],
-      consent: [[0, 496.8, 342, 60]],
+      input: [[0, 0, 342, 48]],
+      button: [[0, 60, 342, 48]],
+      spinner: [[36, 76, 16, 16]],
+      micro: [[0, 120, 342, 52]],
+      check: [[21, 172, 300, 65]],
+      consent: [[0, 253, 342, 40]],
     },
     '09': {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 631.8, 342, 40]],
-      note: [[0, 191.8, 342, 72]],
-      noteIcon: [[16, 207.8, 20, 20]],
-      noteText: [[48, 207.8, 278, 40]],
-      label: [[0, 279.8, 342, 20]],
-      hint: [[0, 303.8, 342, 20]],
-      input: [[0, 331.8, 342, 48]],
-      button: [[0, 391.8, 342, 48]],
-      micro: [[0, 451.8, 342, 52]],
-      consent: [[0, 507.8, 342, 60]],
+      note: [[0, 0, 342, 72]],
+      noteIcon: [[16, 16, 20, 20]],
+      noteText: [[48, 16, 278, 40]],
+      input: [[0, 88, 342, 48]],
+      button: [[0, 148, 342, 48]],
+      micro: [[0, 208, 342, 52]],
+      consent: [[0, 264, 342, 40]],
     },
     10: {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 631.8, 342, 40]],
-      note: [[0, 191.8, 342, 72]],
-      noteIcon: [[16, 207.8, 20, 20]],
-      noteText: [[48, 207.8, 278, 40]],
-      label: [[0, 279.8, 342, 20]],
-      hint: [[0, 303.8, 342, 20]],
-      input: [[0, 331.8, 342, 48]],
-      button: [[0, 391.8, 342, 48]],
-      micro: [[0, 451.8, 342, 52]],
-      consent: [[0, 507.8, 342, 60]],
+      note: [[0, 0, 342, 72]],
+      noteIcon: [[16, 16, 20, 20]],
+      noteText: [[48, 16, 278, 40]],
+      input: [[0, 88, 342, 48]],
+      button: [[0, 148, 342, 48]],
+      micro: [[0, 208, 342, 52]],
+      consent: [[0, 264, 342, 40]],
     },
     11: {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 631.8, 342, 40]],
-      note: [[0, 191.8, 342, 72]],
-      noteIcon: [[16, 207.8, 20, 20]],
-      noteText: [[48, 207.8, 278, 40]],
-      label: [[0, 279.8, 342, 20]],
-      hint: [[0, 303.8, 342, 20]],
-      input: [[0, 331.8, 342, 48]],
-      button: [[0, 391.8, 342, 48]],
-      micro: [[0, 451.8, 342, 52]],
-      consent: [[0, 507.8, 342, 60]],
+      note: [[0, 0, 342, 72]],
+      noteIcon: [[16, 16, 20, 20]],
+      noteText: [[48, 16, 278, 40]],
+      input: [[0, 88, 342, 48]],
+      button: [[0, 148, 342, 48]],
+      micro: [[0, 208, 342, 52]],
+      consent: [[0, 264, 342, 40]],
     },
     12: {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 631.8, 342, 40]],
-      note: [[0, 191.8, 342, 72]],
-      noteIcon: [[16, 207.8, 20, 20]],
-      noteText: [[48, 207.8, 278, 40]],
-      label: [[0, 279.8, 342, 20]],
-      hint: [[0, 303.8, 342, 20]],
-      input: [[0, 331.8, 342, 48]],
-      button: [[0, 391.8, 342, 48]],
-      micro: [[0, 451.8, 342, 52]],
-      consent: [[0, 507.8, 342, 60]],
+      note: [[0, 0, 342, 72]],
+      noteIcon: [[16, 16, 20, 20]],
+      noteText: [[48, 16, 278, 40]],
+      input: [[0, 88, 342, 48]],
+      button: [[0, 148, 342, 48]],
+      micro: [[0, 208, 342, 52]],
+      consent: [[0, 264, 342, 40]],
     },
     13: {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 536.8, 342, 40]],
-      panel: [[0, 191.8, 342, 333]],
-      tile: [[42.41, 215.8, 48, 48]],
-      tileIcon: [[54.41, 227.8, 24, 24]],
-      heading: [[106.41, 223.8, 193.17, 32]],
-      address: [[55, 287.8, 232, 36]],
-      addressIcon: [[67, 297.8, 16, 16]],
-      body: [[24, 335.8, 294, 72]],
-      actionsRow: [[24, 431.8, 294, 69]],
-      actions: [[24, 456.8, 294, 44]],
+      panel: [[0, 0, 342, 333]],
+      tile: [[42.41, 24, 48, 48]],
+      tileIcon: [[54.41, 36, 24, 24]],
+      heading: [[106.41, 32, 193.17, 32]],
+      address: [[55, 96, 232, 36]],
+      addressIcon: [[67, 106, 16, 16]],
+      body: [[24, 144, 294, 72]],
+      actionsRow: [[24, 240, 294, 69]],
+      actions: [[24, 265, 294, 44]],
     },
     14: {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 588.8, 342, 40]],
-      panel: [[0, 191.8, 342, 385]],
-      tile: [[42.41, 215.8, 48, 48]],
-      tileIcon: [[54.41, 227.8, 24, 24]],
-      heading: [[106.41, 223.8, 193.17, 32]],
-      address: [[55, 287.8, 232, 36]],
-      addressIcon: [[67, 297.8, 16, 16]],
-      body: [[24, 335.8, 294, 72]],
-      actionsRow: [[24, 431.8, 294, 121]],
+      panel: [[0, 0, 342, 385]],
+      tile: [[42.41, 24, 48, 48]],
+      tileIcon: [[54.41, 36, 24, 24]],
+      heading: [[106.41, 32, 193.17, 32]],
+      address: [[55, 96, 232, 36]],
+      addressIcon: [[67, 106, 16, 16]],
+      body: [[24, 144, 294, 72]],
+      actionsRow: [[24, 240, 294, 121]],
       actions: [
-        [24, 456.8, 294, 44],
-        [24, 508.8, 294, 44],
+        [24, 265, 294, 44],
+        [24, 317, 294, 44],
       ],
-      actionIcon: [[94, 522.8, 16, 16]],
+      actionIcon: [[94, 331, 16, 16]],
     },
     15: {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 644.8, 342, 40]],
-      panel: [[0, 191.8, 342, 441]],
-      tile: [[42.41, 215.8, 48, 48]],
-      tileIcon: [[54.41, 227.8, 24, 24]],
-      heading: [[106.41, 223.8, 193.17, 32]],
-      address: [[55, 287.8, 232, 36]],
-      addressIcon: [[67, 297.8, 16, 16]],
-      body: [[24, 335.8, 294, 72]],
-      actionsRow: [[24, 487.8, 294, 121]],
+      panel: [[0, 0, 342, 441]],
+      tile: [[42.41, 24, 48, 48]],
+      tileIcon: [[54.41, 36, 24, 24]],
+      heading: [[106.41, 32, 193.17, 32]],
+      address: [[55, 96, 232, 36]],
+      addressIcon: [[67, 106, 16, 16]],
+      body: [[24, 144, 294, 72]],
+      actionsRow: [[24, 296, 294, 121]],
       actions: [
-        [24, 512.8, 294, 44],
-        [24, 564.8, 294, 44],
+        [24, 321, 294, 44],
+        [24, 373, 294, 44],
       ],
-      actionIcon: [[94, 578.8, 16, 16]],
-      resent: [[24, 423.8, 294, 40]],
-      resentIcon: [[24, 425.8, 16, 16]],
+      actionIcon: [[94, 387, 16, 16]],
+      resent: [[24, 232, 294, 40]],
+      resentIcon: [[24, 234, 16, 16]],
     },
     16: {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      heroNote: [[0, 631.8, 342, 40]],
-      note: [[0, 191.8, 342, 72]],
-      noteIcon: [[16, 207.8, 20, 20]],
-      noteText: [[48, 207.8, 278, 40]],
-      label: [[0, 279.8, 342, 20]],
-      hint: [[0, 303.8, 342, 20]],
-      input: [[0, 331.8, 342, 48]],
-      button: [[0, 391.8, 342, 48]],
-      micro: [[0, 451.8, 342, 52]],
-      consent: [[0, 507.8, 342, 60]],
+      note: [[0, 0, 342, 72]],
+      noteIcon: [[16, 16, 20, 20]],
+      noteText: [[48, 16, 278, 40]],
+      input: [[0, 88, 342, 48]],
+      button: [[0, 148, 342, 48]],
+      micro: [[0, 208, 342, 52]],
+      consent: [[0, 264, 342, 40]],
     },
     17: {
-      pill: [[60, -60, 222, 44]],
-      lead: [[0, 95.8, 342, 72]],
-      panel: [[0, 191.8, 342, 180]],
-      tile: [[29.66, 215.8, 48, 48]],
-      tileIcon: [[41.66, 227.8, 24, 24]],
-      heading: [[93.66, 223.8, 218.69, 32]],
-      body: [[24, 275.8, 294, 72]],
+      panel: [[0, 0, 342, 180]],
+      tile: [[29.66, 24, 48, 48]],
+      tileIcon: [[41.66, 36, 24, 24]],
+      heading: [[93.66, 32, 218.69, 32]],
+      body: [[24, 84, 294, 72]],
     },
   },
 };
@@ -642,26 +452,26 @@ const states = {
     name: 'check failed',
     respond: [400, 'challenge_failed', signupCopy.challengeFailed],
     message: signupCopy.challengeFailed,
-    focus: '[data-form-error]',
+    focus: '#join [data-form-error]',
   },
   10: {
     name: 'network error',
     respond: 'abort',
     message: signupFormCopy.connection,
-    focus: '[data-form-error]',
+    focus: '#join [data-form-error]',
   },
   11: {
     name: 'unavailable',
     respond: [503, 'unavailable', signupCopy.unavailable],
     message: signupCopy.unavailable,
-    focus: '[data-form-error]',
+    focus: '#join [data-form-error]',
   },
   // The wait comes from the server: the route builds it from Retry-After.
   12: {
     name: 'rate limited',
     respond: [429, 'rate_limited', signupCopy.rateLimitedWait(5)],
     message: signupCopy.rateLimitedWait(5),
-    focus: '[data-form-error]',
+    focus: '#join [data-form-error]',
   },
   13: { name: 'success, first 60 seconds', success: true },
   14: { name: 'success, after 60 seconds', success: true, resend: true },
@@ -809,7 +619,7 @@ before(async () => {
   });
   hostOrigin = `http://127.0.0.1:${app.port}`;
   browserOrigin = `http://host.docker.internal:${app.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
   await waitForBrowserAppServer();
 });
 
@@ -966,26 +776,28 @@ async function reach(page, state) {
     }),
   );
   await page.locator('#signup-email').fill(state.value ?? typed);
-  await page.locator('[data-submit]').click();
+  await page.locator('#join [data-submit]').click();
   if (state.message !== undefined) {
     await page.waitForSelector(
-      state.field ? '#signup-email-error:visible' : '[data-form-error]:visible',
+      state.field
+        ? '#signup-email-error:visible'
+        : '#join [data-form-error]:visible',
     );
   } else if (state.label !== undefined) {
     await page.waitForFunction(
       (label) =>
-        globalThis.document.querySelector('[data-submit-label]')
+        globalThis.document.querySelector('#join [data-submit-label]')
           ?.textContent === label,
       state.label,
     );
     if (state.turnstile === 'interactive')
       await page.waitForSelector('.signup-turnstile[data-open] > *');
   } else if (state.success) {
-    await page.waitForSelector('[data-success]:visible');
-    if (state.resend) await page.waitForSelector('[data-resend]:visible');
+    await page.waitForSelector('#join [data-success]:visible');
+    if (state.resend) await page.waitForSelector('#join [data-resend]:visible');
     if (state.resent) {
-      await page.locator('[data-resend]').click();
-      await page.waitForSelector('[data-resend-status]:visible');
+      await page.locator('#join [data-resend]').click();
+      await page.waitForSelector('#join [data-resend-status]:visible');
     }
   }
 }
@@ -1029,12 +841,12 @@ function near(actual, expected, label) {
 }
 
 // The boxes of every displayed element each selector names, relative to the
-// H1's top-left.
+// top-left of the form, or of the paused panel in its place.
 function measure(page) {
   return page.evaluate((entries) => {
     const { document } = globalThis;
     const base = document
-      .querySelector('#landing-title')
+      .querySelector('#join :is(valstara-signup-form, .landing-paused)')
       .getBoundingClientRect();
     const boxes = {};
     for (const [key, selector] of Object.entries(entries)) {
@@ -1183,7 +995,7 @@ async function assertDrawn(page, number, state, where, width) {
     assert.equal(css.note.color, tokens.ink, where);
     assert.equal(css.noteIcon.color, tokens.ink600, where);
     assert.equal(
-      await page.locator('noscript > .signup-notice .icon--info').count(),
+      await page.locator('#join noscript > .signup-notice .icon--info').count(),
       1,
       where,
     );
@@ -1211,7 +1023,7 @@ async function assertDrawn(page, number, state, where, width) {
     assert.equal(css.input.shadow, tokens.ring, where);
   }
   if (state.label !== undefined) {
-    const button = page.locator('[data-submit]');
+    const button = page.locator('#join [data-submit]');
     assert.equal(await button.isDisabled(), true, where);
     assert.equal(await button.textContent(), state.label, where);
     assert.equal(css.button.background, tokens.coralTint, where);
@@ -1266,7 +1078,7 @@ async function assertDrawn(page, number, state, where, width) {
     assert.equal(
       await page
         .locator(
-          `${selectors.tile.split(', ')[0]} ${icon}, .landing-paused__tile ${icon}`,
+          `#join ${selectors.tile.split(', ')[0]} ${icon}, .landing-paused__tile ${icon}`,
         )
         .count(),
       1,
@@ -1316,7 +1128,7 @@ async function assertDrawn(page, number, state, where, width) {
     assert.equal(css.address.color, tokens.ink, where);
     assert.equal(css.addressIcon.color, tokens.ink600, where);
     assert.equal(
-      await page.locator('[data-success-address] .icon--mail').count(),
+      await page.locator('#join [data-success-address] .icon--mail').count(),
       1,
       where,
     );
@@ -1335,7 +1147,7 @@ async function assertDrawn(page, number, state, where, width) {
     assert.equal(css.actions.background, tokens.buttonTone, where);
     if (state.resend)
       assert.equal(
-        await page.locator('[data-resend] .icon--refresh').count(),
+        await page.locator('#join [data-resend] .icon--refresh').count(),
         1,
         where,
       );
@@ -1350,7 +1162,9 @@ async function assertDrawn(page, number, state, where, width) {
       // E11.5-11m named rewrite (founder-authorised 2026-11-07): the canvas's
       // check-circle, not check (Hero.dc.html), in --success-icon.
       assert.equal(
-        await page.locator('[data-resend-status] .icon--check-circle').count(),
+        await page
+          .locator('#join [data-resend-status] .icon--check-circle')
+          .count(),
         1,
         where,
       );
@@ -1426,7 +1240,7 @@ function centring(page) {
       );
     const middle = (rect) => rect.left + rect.width / 2;
     const offsets = [];
-    const [panel] = shown('[data-success], .landing-paused');
+    const [panel] = shown('#join [data-success], .landing-paused');
     if (panel !== undefined) {
       const style = globalThis.getComputedStyle(panel);
       const left =
@@ -1514,13 +1328,13 @@ test('after a signup, "Use a different address" shows the form at rest, with no 
     });
     try {
       await reach(page, states[13]);
-      await page.locator('[data-different-address]').click();
-      await page.waitForSelector('valstara-signup-form form:visible');
+      await page.locator('#join [data-different-address]').click();
+      await page.waitForSelector('#join valstara-signup-form form:visible');
       const form = await page.evaluate(() => {
         const element = globalThis.document.querySelector(
-          'valstara-signup-form form',
+          '#join valstara-signup-form form',
         );
-        const island = element.closest('valstara-signup-form');
+        const island = element.closest('#join valstara-signup-form');
         return {
           entering: island.querySelectorAll('[data-enter]').length,
           own: element.hasAttribute('data-enter'),
@@ -1596,7 +1410,7 @@ test('form to success and back: the form fades out, the panel enters, and focus 
       await recordStateMotion(page);
       const announcers = await page
         .locator(
-          'valstara-signup-form [role="status"], valstara-signup-form [role="alert"], valstara-signup-form [aria-live]',
+          '#join valstara-signup-form [role="status"], #join valstara-signup-form [role="alert"], #join valstara-signup-form [aria-live]',
         )
         .count();
       await reach(page, states[13]);
@@ -1637,9 +1451,9 @@ test('form to success and back: the form fades out, the panel enters, and focus 
         true,
         `${where}: focus after the transition`,
       );
-      assert.deepEqual(await atRest(page, '[data-success]'), rest, where);
+      assert.deepEqual(await atRest(page, '#join [data-success]'), rest, where);
       assert.deepEqual(
-        await atRest(page, '.signup-success__tile'),
+        await atRest(page, '#join .signup-success__tile'),
         rest,
         where,
       );
@@ -1647,7 +1461,7 @@ test('form to success and back: the form fades out, the panel enters, and focus 
       assert.equal(
         await page
           .locator(
-            'valstara-signup-form [role="status"], valstara-signup-form [role="alert"], valstara-signup-form [aria-live]',
+            '#join valstara-signup-form [role="status"], #join valstara-signup-form [role="alert"], #join valstara-signup-form [aria-live]',
           )
           .count(),
         announcers,
@@ -1658,8 +1472,10 @@ test('form to success and back: the form fades out, the panel enters, and focus 
       await page.evaluate(() => {
         globalThis.stateMotion.length = 0;
       });
-      await page.locator('[data-different-address]').click();
-      await page.locator('form').waitFor({ state: 'visible', timeout: 2_000 });
+      await page.locator('#join [data-different-address]').click();
+      await page
+        .locator('#join form')
+        .waitFor({ state: 'visible', timeout: 2_000 });
       assert.deepEqual(await focusMotionIssues(page), [], where);
       await transitionsEnded(page);
       notes = await readStateMotion(page);
@@ -1693,7 +1509,10 @@ test('form to success and back: the form fades out, the panel enters, and focus 
         'signup-email',
         `${where}: focus after the transition`,
       );
-      assert.deepEqual(await atRest(page, 'valstara-signup-form form'), rest);
+      assert.deepEqual(
+        await atRest(page, '#join valstara-signup-form form'),
+        rest,
+      );
     } finally {
       await context.close();
     }
@@ -1732,12 +1551,12 @@ test('notices and field errors enter as the E11.5-11j field error does, with foc
           (selector) =>
             globalThis.document.activeElement ===
             globalThis.document.querySelector(selector),
-          focus,
+          `#join ${focus}`,
         ),
         true,
         `${where}: focus after the transition`,
       );
-      assert.deepEqual(await atRest(page, target), rest, where);
+      assert.deepEqual(await atRest(page, `#join ${target}`), rest, where);
     } finally {
       await context.close();
     }
@@ -1765,8 +1584,8 @@ test('the resend control and the re-sent line fade in over --duration-base', asy
       on(note(notes, 'shown', '[data-resend-status]'), '[data-resend-status]'),
       [['opacity', base, '0', '1']],
     );
-    assert.deepEqual(await atRest(page, '[data-resend]'), rest);
-    assert.deepEqual(await atRest(page, '[data-resend-status]'), rest);
+    assert.deepEqual(await atRest(page, '#join [data-resend]'), rest);
+    assert.deepEqual(await atRest(page, '#join [data-resend-status]'), rest);
   } finally {
     await context.close();
   }
@@ -1781,7 +1600,7 @@ test('the in-flight button cross-fades its label and its name is only ever the c
   try {
     await recordStateMotion(page, { pauseOn: 'label' });
     await page.locator('#signup-email').fill(typed);
-    await page.locator('[data-submit]').click();
+    await page.locator('#join [data-submit]').click();
     await page.waitForFunction(() =>
       globalThis.stateMotion.some((entry) => entry.event === 'label'),
     );
@@ -1798,7 +1617,7 @@ test('the in-flight button cross-fades its label and its name is only ever the c
     );
     // Paused mid-fade: the old label is drawn, but neither the button's text
     // nor its accessible name carries it.
-    const button = page.locator('[data-submit]');
+    const button = page.locator('#join [data-submit]');
     assert.equal(
       await button.evaluate(
         (element) => globalThis.getComputedStyle(element, '::after').content,
@@ -1820,7 +1639,7 @@ test('the in-flight button cross-fades its label and its name is only ever the c
     await page.waitForFunction(
       () =>
         !globalThis.document
-          .querySelector('[data-submit]')
+          .querySelector('#join [data-submit]')
           .hasAttribute('data-previous-label'),
     );
     assert.equal(
@@ -1865,10 +1684,11 @@ test('with reduced motion the states swap at once: no transition runs and focus 
       assert.deepEqual(
         await page.evaluate(() => {
           const { document } = globalThis;
-          document.querySelector('[data-different-address]').click();
+          document.querySelector('#join [data-different-address]').click();
           return {
-            form: !document.querySelector('valstara-signup-form form').hidden,
-            panel: document.querySelector('[data-success]').hidden,
+            form: !document.querySelector('#join valstara-signup-form form')
+              .hidden,
+            panel: document.querySelector('#join [data-success]').hidden,
             focus: document.activeElement?.id,
             running: document.getAnimations().length,
           };
@@ -1887,9 +1707,9 @@ test('with reduced motion the states swap at once: no transition runs and focus 
 test('a signup notice keeps a visible edge in forced-colours mode', async () => {
   const viewport = viewports[390];
   const notices = [
-    ['[data-form-error]', giveawayOpenPage, true],
+    ['#join [data-form-error]', giveawayOpenPage, true],
     [
-      '[data-noscript] .signup-notice',
+      '#join [data-noscript] .signup-notice',
       await noScriptSnapshot(viewport, 'light'),
       false,
     ],
@@ -1931,7 +1751,9 @@ test('the spinner turns only without reduced motion, and the label explains the 
     try {
       await reach(page, states['06']);
       const spinner = await page.evaluate(() => {
-        const element = globalThis.document.querySelector('[data-spinner]');
+        const element = globalThis.document.querySelector(
+          '#join [data-spinner]',
+        );
         return {
           animation: globalThis.getComputedStyle(element).animationName,
           running: element
@@ -1944,9 +1766,9 @@ test('the spinner turns only without reduced motion, and the label explains the 
       } else {
         assert.deepEqual(spinner, { animation: 'button-spin', running: 1 });
       }
-      assert.ok(await page.locator('[data-spinner]').isVisible());
+      assert.ok(await page.locator('#join [data-spinner]').isVisible());
       assert.equal(
-        await page.locator('[data-submit]').textContent(),
+        await page.locator('#join [data-submit]').textContent(),
         signupFormCopy.challengePending,
       );
     } finally {
@@ -1993,7 +1815,9 @@ test('states 03, 09, 13 and 16 pass WCAG axe in both themes', async () => {
         try {
           if (noScript)
             assert.equal(
-              await page.locator('[data-noscript] .signup-notice').isVisible(),
+              await page
+                .locator('#join [data-noscript] .signup-notice')
+                .isVisible(),
               true,
             );
           else await reach(page, state);

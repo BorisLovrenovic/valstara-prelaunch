@@ -273,6 +273,8 @@ test('verification queues welcome once and renders shared status with member das
     const status = await createReferralService(f.app, { clock }).status(id);
     const view = presentReferralStatus(status);
     for (const field of view.fields) {
+      // The early-access line says the access window in words.
+      if (field.key === 'accessWindow') continue;
       assert.ok(
         rendered.message.text.includes(`${field.label}: ${field.value}`),
       );

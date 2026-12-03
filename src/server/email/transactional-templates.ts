@@ -80,7 +80,10 @@ function awardLink(baseUrl: string, awardId: string, token: string): string {
 function referralFacts(status: ReferralStatus): readonly string[] {
   const view = presentReferralStatus(status);
   return [
-    ...view.fields.map(({ label, value }) => `${label}: ${value}`),
+    // The early-access line below says this in words.
+    ...view.fields
+      .filter(({ key }) => key !== 'accessWindow')
+      .map(({ label, value }) => `${label}: ${value}`),
     view.ladder.line,
     view.earlyAccess.line,
     view.earlyAccess.timing,

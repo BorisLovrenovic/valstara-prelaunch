@@ -8,7 +8,6 @@ import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
 import { Pool } from 'pg';
-import { chromium } from 'playwright';
 import {
   checkRegionLayout,
   designThemes,
@@ -36,6 +35,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // E11.5-11i: the motion system of design rule 12, proven on a fixture page
 // built from the shipping tokens.css and motion.css (no production page
@@ -160,7 +160,7 @@ before(async () => {
     await new Promise((resolve) => globalThis.setTimeout(resolve, 250));
   }
   assert.match(output, /Listening on/u);
-  browser = await chromium.connect(
+  browser = await connectBrowser(
     `ws://127.0.0.1:${await publishedPort(browserContainer, 3000)}/`,
   );
 });
@@ -1578,6 +1578,8 @@ test('seller fits the redesign grid and passes the ten-position moment guard at 
           const container = seller.querySelector('[data-design-container]');
           const heading = seller.querySelector('h2');
           const line = seller.querySelector('p');
+          const panel = seller.querySelector('.seller__panel');
+          const logo = panel.querySelector('img');
           const wordTops = [...heading.querySelectorAll('.seller__word')].map(
             (word) => word.offsetTop,
           );
@@ -1586,6 +1588,9 @@ test('seller fits the redesign grid and passes the ten-position moment guard at 
             container: container.getBoundingClientRect().toJSON(),
             heading: heading.getBoundingClientRect().toJSON(),
             line: line.getBoundingClientRect().toJSON(),
+            panel: panel.getBoundingClientRect().toJSON(),
+            logo: logo.getBoundingClientRect().toJSON(),
+            logoSource: logo.getAttribute('src'),
             font: getComputedStyle(heading).fontSize,
             displaySize: getComputedStyle(document.querySelector('h1'))
               .fontSize,
@@ -1607,31 +1612,61 @@ test('seller fits the redesign grid and passes the ten-position moment guard at 
         assert.ok(box.heading.right <= box.container.right + tolerance, label);
         assert.ok(box.line.right <= box.container.right + tolerance, label);
         assert.ok(
-          Math.abs(box.heading.top - box.section.top - box.padding) <=
-            tolerance,
-          label,
-        );
-        assert.ok(
           Math.abs(box.line.top - box.heading.bottom - 24) <= tolerance,
           label,
         );
-        const naturalHeight = box.line.bottom - box.section.top + box.padding;
-        const expectedHeight =
-          width >= 1024
-            ? Math.max(viewportHeight, naturalHeight)
-            : naturalHeight;
+        // The section is as tall as its content.
         assert.ok(
-          Math.abs(box.section.height - expectedHeight) <= tolerance,
-          `${label}: section height ${box.section.height}, expected ${expectedHeight}`,
+          Math.abs(
+            box.section.height - box.container.height - 2 * box.padding,
+          ) <= tolerance,
+          label,
+        );
+        // The logo panel ends the row beside the text from 64rem, centred on
+        // it; below, it spans the container under the text.
+        assert.ok(
+          Math.abs(box.panel.right - box.container.right) <= tolerance,
+          label,
+        );
+        if (width >= 1024) {
+          assert.ok(box.panel.left >= box.line.right, label);
+          assert.ok(
+            Math.abs(
+              (box.panel.top + box.panel.bottom) / 2 -
+                (box.heading.top + box.line.bottom) / 2,
+            ) <= tolerance,
+            label,
+          );
+        } else {
+          assert.ok(Math.abs(box.panel.left - edge) <= tolerance, label);
+          assert.ok(box.panel.top > box.line.bottom, label);
+        }
+        assert.equal(
+          box.logoSource,
+          '/images/brand/valstara-stacked-on-dark.svg',
+          label,
+        );
+        assert.ok(
+          box.logo.left >= box.panel.left &&
+            box.logo.right <= box.panel.right &&
+            box.logo.top >= box.panel.top &&
+            box.logo.bottom <= box.panel.bottom,
+          label,
         );
         assert.equal(box.font, box.displaySize, label);
         assert.equal(box.overflow, 'clip', label);
         assert.equal(box.previous, 'products', label);
-        assert.deepEqual(box.composition, ['H2', 'P'], label);
-        const [sold, and, guaranteed, by, us] = box.wordTops;
-        assert.equal(sold, and, label);
-        assert.ok(sold < guaranteed && guaranteed < by, label);
-        assert.equal(by, us, label);
+        assert.deepEqual(box.composition, ['DIV', 'DIV'], label);
+        // The words run in reading order on two or three lines, and "by us"
+        // stays together.
+        assert.deepEqual(
+          box.wordTops,
+          [...box.wordTops].sort((a, b) => a - b),
+          label,
+        );
+        const lines = new Set(box.wordTops).size;
+        assert.ok(lines === 2 || lines === 3, `${label}: ${lines} lines`);
+        assert.equal(box.wordTops[3], box.wordTops[4], label);
         assert.deepEqual(await checkRegionLayout(page, ['#seller']), [], label);
         assert.deepEqual(await momentIssues(page), [], label);
         assertSellerAtRest(

@@ -17,7 +17,6 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
-import { chromium } from 'playwright';
 import axe from 'axe-core';
 
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
@@ -31,6 +30,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const execFileAsync = promisify(execFile);
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -62,13 +62,13 @@ const variants = {
     flags: [giveawayOn],
     rows: ['access', 'referral', 'giveaway'],
     leaderboard: true,
-    line: 'Early access, coupons and a giveaway.',
+    line: 'Early access, extra discounts and a giveaway.',
   },
   B: {
     flags: [],
     rows: ['access', 'referral'],
     leaderboard: true,
-    line: 'Early access and coupons.',
+    line: 'Early access and extra discounts.',
   },
   C: {
     flags: [giveawayOn, referralOff],
@@ -80,7 +80,7 @@ const variants = {
     flags: [giveawayOn, leaderboardOff],
     rows: ['access', 'referral', 'giveaway'],
     leaderboard: false,
-    line: 'Early access, coupons and a giveaway.',
+    line: 'Early access, extra discounts and a giveaway.',
   },
   E: {
     flags: [referralOff, leaderboardOff],
@@ -92,7 +92,7 @@ const variants = {
     flags: [giveawayOn],
     rows: ['access', 'referral', 'giveaway'],
     leaderboard: true,
-    line: 'Early access, coupons and a giveaway.',
+    line: 'Early access, extra discounts and a giveaway.',
   },
   G: {
     flags: [referralOff],
@@ -104,7 +104,7 @@ const variants = {
     flags: [giveawayOn, age13On],
     rows: ['access', 'referral', 'giveaway'],
     leaderboard: true,
-    line: 'Early access, coupons and a giveaway.',
+    line: 'Early access, extra discounts and a giveaway.',
   },
   I: {
     flags: [giveawayOn, age13On, referralOff],
@@ -314,7 +314,7 @@ before(async () => {
     }),
   });
   browserOrigin = `http://host.docker.internal:${app.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {
@@ -395,8 +395,7 @@ async function openVariant(
   return { context, page };
 }
 
-const approvedTiming =
-  'Early access opens after the giveaway awards are resolved and we verify the handover to the store.';
+const approvedTiming = 'We email you when it opens.';
 
 test('all flag variants show their ordered rows, supporting line and leaderboard link', async () => {
   for (const [name, variant] of Object.entries(variants)) {
@@ -419,29 +418,33 @@ test('all flag variants show their ordered rows, supporting line and leaderboard
         variant.rows,
       );
       assert.equal(
-        await section.locator('.rewards__picture').count(),
+        await section.locator('.rewards__picture, .rewards__ways').count(),
         variant.rows.length,
       );
       const access = rows.filter({
-        has: page.getByRole('heading', { name: 'Early access in wave 1' }),
+        has: page.getByRole('heading', { name: 'Get early access' }),
       });
       assert.match(
         await access.innerText(),
-        /The first 1,000 verified members are in/u,
+        /Be one of the first 1,000 members/u,
       );
       assert.equal(
         await access.locator('[data-reward-timing]').innerText(),
         approvedTiming,
       );
+      // Either way in is enough: two cards with "or" between them.
+      const referrals = variant.rows.includes('referral');
       assert.equal(
-        await access.locator('[data-pass-referrals]').count(),
-        Number(variant.rows.includes('referral')),
+        await access.locator('[data-access-way]').count(),
+        referrals ? 2 : 1,
       );
       assert.equal(
-        (await access.locator('.rewards__copy').innerText()).includes(
-          'confirmed referrals',
-        ),
-        variant.rows.includes('referral'),
+        await access.getByText('or', { exact: true }).count(),
+        Number(referrals),
+      );
+      assert.equal(
+        (await access.innerText()).includes('You only need one of these.'),
+        referrals,
       );
       assert.equal(
         await section
@@ -451,13 +454,13 @@ test('all flag variants show their ordered rows, supporting line and leaderboard
       );
       assert.equal(
         await section
-          .getByText('Only confirmed, verified referrals count.')
+          .getByText('Only friends who confirm their email count.')
           .count(),
         Number(variant.leaderboard || variant.rows.includes('referral')),
       );
       assert.doesNotMatch(
         await section.innerText(),
-        /wave [2-4]|earlier (?:confirmed )?signups|move up an access wave|15% off/iu,
+        /wave|earlier (?:confirmed )?signups|move up an access wave|15% off/iu,
       );
       assert.equal(
         await section
@@ -529,9 +532,6 @@ test('the visible pictures reflect the initial and changed ladder and rules fixt
       'A',
       {
         referral: 3,
-        counts: [3, 6, 9, 12, 15, 18],
-        percents: [5, 10, 15, 20, 25, 30],
-        unlocks: [21, 39],
         period: 5,
         prizes: 5,
         value: 300,
@@ -542,9 +542,6 @@ test('the visible pictures reflect the initial and changed ladder and rules fixt
       'F',
       {
         referral: 7,
-        counts: [4, 7, 10, 13, 16],
-        percents: [6, 12, 18, 24, 30],
-        unlocks: [25, 46],
         period: 6,
         prizes: 4,
         value: 350,
@@ -554,19 +551,18 @@ test('the visible pictures reflect the initial and changed ladder and rules fixt
   ]) {
     const { context, page } = await openVariant(name, { width: 1440 });
     try {
-      const pass = page.locator('.rewards__pass');
       assert.match(
-        await pass.innerText(),
-        /First 1,000 verified[\s\S]*Wave 1 · Early access[\s\S]*After handover/u,
+        await page.locator('[data-access-way="members"]').innerText(),
+        /Be one of the first 1,000 members/u,
       );
-      assert.equal(
-        await pass.locator('[data-pass-referrals]').innerText(),
-        `${expected.referral} confirmed referrals`,
+      assert.match(
+        await page.locator('[data-access-way="referrals"]').innerText(),
+        new RegExp(`Refer ${expected.referral} friends`, 'u'),
       );
       const coupon = page.locator('[data-reward-row="referral"]');
       assert.equal(
         await coupon.getByRole('heading').innerText(),
-        'Coupons up to 30%',
+        'Up to 30% extra off',
       );
       assert.match(
         await coupon.innerText(),
@@ -575,42 +571,12 @@ test('the visible pictures reflect the initial and changed ladder and rules fixt
           'u',
         ),
       );
-      assert.deepEqual(
-        await coupon.locator('[data-coupon-step]').allInnerTexts(),
-        expected.counts.map(
-          (count, index) => `${expected.percents[index]}%
-${count}`,
-        ),
-      );
-      assert.deepEqual(
-        await coupon.locator('[data-coupon-unlock]').allInnerTexts(),
-        expected.unlocks.map(
-          (count, index) => `Coupon ${index + 2}
-${count} referrals`,
-        ),
-      );
-      const bars = await coupon
-        .locator('.rewards__bar')
-        .evaluateAll((elements) =>
-          elements.map((bar) => bar.getBoundingClientRect().height),
-        );
-      assert.equal(bars.length, expected.percents.length);
-      assert.ok(bars.at(-1) > 0);
-      for (const [index, height] of bars.entries()) {
-        near(
-          height,
-          (bars.at(-1) * expected.percents[index]) / 30,
-          `coupon step ${index + 1}`,
-        );
-      }
-      const accessible = await coupon.ariaSnapshot();
-      for (const [index, count] of expected.counts.entries()) {
-        assert.ok(
-          accessible.includes(
-            `${expected.percents[index]}% at ${count} confirmed referrals`,
-          ),
-        );
-      }
+      // The sum, in reading order: our price, less a coupon, is less to pay.
+      assert.deepEqual(await coupon.locator('.rewards__term').allInnerTexts(), [
+        'Our discounted price',
+        'Coupon, up to 30% off',
+        'You pay even less',
+      ]);
       const giveaway = page.locator('[data-reward-row="giveaway"]');
       assert.equal(
         await giveaway.getByRole('heading').innerText(),
@@ -659,22 +625,13 @@ test('rows fill the design grid without holes and stack at every narrow width, i
                 (row) => ({
                   row: rect(row),
                   text: rect(row.querySelector('.rewards__copy')),
-                  picture: rect(row.querySelector('.rewards__picture')),
+                  picture: rect(
+                    row.querySelector('.rewards__picture, .rewards__ways'),
+                  ),
                 }),
               ),
             };
           });
-          const passWays = await section
-            .locator('.rewards__pass-ways')
-            .boundingBox();
-          const passTicket = await section
-            .locator('.rewards__ticket')
-            .boundingBox();
-          assert.ok(
-            passWays &&
-              passTicket &&
-              passTicket.x >= passWays.x + passWays.width,
-          );
           const label = `${name}, ${colorScheme}, ${width}px`;
           const desktop = width >= geometry.splitAt;
           const { container, heading, rows } = frame;
@@ -685,13 +642,12 @@ test('rows fill the design grid without holes and stack at every narrow width, i
           near(container.left, edge, label);
           near(container.right, width - edge, label);
           near(heading.left, container.left, label);
-          if (desktop) assert.ok(frame.section.height >= 900, label);
-          else
-            assert.ok(
-              frame.section.height - container.height <
-                geometry.narrowPaddingLimit,
-              label,
-            );
+          // The section is as tall as its content, at every width.
+          assert.ok(
+            frame.section.height - container.height <
+              (desktop ? 2 : 1) * geometry.narrowPaddingLimit,
+            label,
+          );
           assert.equal(rows.length, expectedRows.length, label);
           for (const [index, { row, text, picture }] of rows.entries()) {
             near(text.left, container.left, label);
@@ -709,7 +665,12 @@ test('rows fill the design grid without holes and stack at every narrow width, i
                 container.left + (container.width + geometry.gutter) / 2,
                 label,
               );
-              near(text.top, picture.top, label);
+              // The text and its picture share a middle line.
+              near(
+                (text.top + text.bottom) / 2,
+                (picture.top + picture.bottom) / 2,
+                label,
+              );
             } else {
               near(picture.left, container.left, label);
               assert.ok(picture.top > text.bottom, label);
@@ -734,7 +695,7 @@ test('every Rewards picture stays visible before and after scrolling with either
       const { context, page } = await openVariant('A', { width, ...options });
       try {
         const region = page.locator('#rewards');
-        const pictures = region.locator('.rewards__picture');
+        const pictures = region.locator('.rewards__picture, .rewards__ways');
         for (const scrolled of [false, true]) {
           if (scrolled) await region.scrollIntoViewIfNeeded();
           assert.deepEqual(

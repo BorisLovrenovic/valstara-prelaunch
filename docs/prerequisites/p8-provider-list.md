@@ -1,8 +1,8 @@
 # P8 — Launch provider list and logo files
 
-> **Status:** the founder confirmed 34 providers on 2026-10-25 and withdrew Perplexity Pro on 2026-11-25. The current launch list has **33 providers**. This is the source record for `src/content/provider-showcase.json`. The requirement itself is P8 in `docs/plan/development-plan.md` §2 and `docs/prerequisites/founder-prerequisites.md#p8`.
+> **Status:** the founder confirmed 34 providers on 2026-10-25 and withdrew Perplexity Pro on 2026-11-25. The founder then withdrew World of Warcraft and AION2 on 2026-12-03, because in-game currency is not part of the pre-launch. The current launch list has **31 providers**. This is the source record for `src/content/provider-showcase.json`. The requirement itself is P8 in `docs/plan/development-plan.md` §2 and `docs/prerequisites/founder-prerequisites.md#p8`.
 >
-> The logo files are in `docs/prerequisites/p8-logos/`, byte-identical to the files the founder supplied, renamed to the slugs below. All are SVG except AION2, a WebP by founder exception (see [Founder decisions on four logos](#founder-decisions-on-four-logos-2026-10-25)). They are source files, not site assets. E11.5-04 optimises them into `public/images/providers/` and enforces the 12 KB limit there.
+> The logo files are in `docs/prerequisites/p8-logos/`, byte-identical to the files the founder supplied, renamed to the slugs below. All are SVG (see [Founder decisions on four logos](#founder-decisions-on-four-logos-2026-10-25)). They are source files, not site assets. E11.5-04 optimises them into `public/images/providers/` and enforces the 12 KB limit there.
 
 ---
 
@@ -10,7 +10,7 @@
 
 | Item | Decision |
 |---|---|
-| Categories shown | **AI tools, Streaming and subscriptions, Software, In-game currency.** Gift cards, game keys and game top-ups have no confirmed supply yet, so they are not advertised in the pre-launch campaign. Per P8, a category with no providers is left out |
+| Categories shown | **AI tools, Streaming and subscriptions, Software.** (In-game currency was withdrawn on 2026-12-03.) Gift cards, game keys and game top-ups have no confirmed supply yet, so they are not advertised in the pre-launch campaign. Per P8, a category with no providers is left out |
 | Catalogue confirmation | Every provider below is confirmed for the launch catalogue by **Boris Lovrenovic, 2026-10-25** |
 | Logo source | **Founder-supplied, 2026-10-25.** The founder does not have a source URL for each file. The plan's P8 row and E11.5-04 are amended so the source field records `founder-supplied` with the supply date when there is no URL (founder-authorised 2026-10-25) |
 | Brand colour | The founder has no brand hex values. Each colour is **derived from the supplied logo file** by the rule below (founder-authorised 2026-10-25) |
@@ -82,8 +82,6 @@ Category tokens are the survey v2 tokens from E11.5-02 (ADR-031). Sizes are of t
 
 | Display name | Slug and logo file | Brand colour | Size (bytes) |
 |---|---|---|---|
-| World of Warcraft | `world-of-warcraft.svg` | `#efd11a` | 19,793 |
-| AION2 | `aion2.webp` | `#c7daff` | 26,822 |
 
 Display names follow P8's rule, written as each provider writes them. The founder's list said "Youtube", "LinkedIN", "Playstation" and "Amazon Prime Video". These are recorded as YouTube Premium (the supplied mark is the Premium logo), LinkedIn, PlayStation and Prime Video (Amazon's own name for the service).
 
@@ -98,7 +96,6 @@ The first files for these four had problems. The founder resolved each one the s
 | Adobe Creative Cloud | **The supplied file is accepted as it is**, after the founder's review. It is a PNG (240 × 234) embedded in an SVG wrapper |
 | CyberGhost | **The supplied file is accepted as it is**, after the founder's review. Its wordmark is white |
 | Microsoft 365 | **Replaced** by a new file, `microsoft365.svg`: the current Microsoft 365 icon (titled "Microsoft 365 logo (2022)"). The retired Office 365 file is not used, and the entry is named Microsoft 365 |
-| AION2 | **The supplied WebP is used** (600 × 600 raster), because no SVG of the AION2 logo can be found. **This is the only non-SVG logo**, by founder exception for AION2 alone. Every other provider stays SVG |
 
 Before these decisions, the official sites were checked on 2026-10-25. None offered a downloadable vector logo for these four.
 
@@ -106,14 +103,13 @@ Before these decisions, the official sites were checked on 2026-10-25. None offe
 
 ## Notes for E11.5-04
 
-- **Five files exceed the 12 KB limit** and need optimising: Crunchyroll (142,830 B, an Inkscape export), Adobe Creative Cloud (57,703 B), AION2 (26,822 B), World of Warcraft (19,793 B) and Canva (15,727 B). The rest are already under it. Adobe's size is its embedded PNG, so only re-encoding or downsizing that image reduces it; AION2 is a 600 × 600 WebP and can be resized to its display size.
+- **Three files exceed the 12 KB limit** and need optimising: Crunchyroll (142,830 B, an Inkscape export), Adobe Creative Cloud (57,703 B) and Canva (15,727 B). The rest are already under it. Adobe's size is its embedded PNG, so only re-encoding or downsizing that image reduces it.
 - **No supplied file contains a script, an event handler or a linked resource.** Checked on 2026-10-25. The only embedded raster is Adobe Creative Cloud's PNG, inlined as a `data:` URI, so it causes no request. The only URLs are XML namespace and metadata identifiers: Inkscape and Dublin Core metadata in Crunchyroll, PlayStation, Xbox and YouTube Premium, and a DTD declaration in Cursor. None is fetched, and optimisation should strip them all.
 - **Dark marks on dark surfaces.** Apple TV, Bolt.new, ChatGPT, Cursor, Notion, PlayStation and Xbox are single dark colours. Lovable, n8n, NordVPN, Norton, Perplexity, Dropbox and Crunchyroll have dark wordmarks. None comes with a dark-theme variant, so in the dark theme each needs the raised logo surface E11.5-04 already specifies.
 - **CyberGhost's wordmark is white**, so it is legible only on a dark surface. In both themes it needs a dark logo surface, or its brand-colour background.
-- **AION2 is a raster**, so it needs explicit intrinsic dimensions like the SVGs, and it cannot follow `currentColor` or be recoloured.
 - `microsoft.svg` draws a light-grey (`#f3f3f3`) square behind the four squares.
 - The file markers show where two files came from: `discord.svg` came from SVG Repo, and `office365.svg` (not used) did too. The others carry no marker. This is why the source field records `founder-supplied`.
 
 ## Landing-page display groups (E11.9-06)
 
-The 33 current confirmations above continue to define the launch list and its counts. The landing page's Products section shows 31 logos in AI tools, Streaming and subscriptions, Design and productivity, and Microsoft, security and VPN. The display groups live in `landingGroup` in the showcase data. The survey uses the original `category` field and its existing taxonomy. World of Warcraft and AION2 have `landingGroup: null`, so their logos stay out of the landing page while both remain confirmed launch providers. CyberGhost's approved white wordmark keeps its ink backing inside the surface tile in both themes (D-099).
+The 31 current confirmations above continue to define the launch list and its counts. The landing page's Products section shows 31 logos in AI tools, Streaming and subscriptions, Design and productivity, and Microsoft, security and VPN. The display groups live in `landingGroup` in the showcase data. The survey uses the original `category` field and its existing taxonomy. CyberGhost's approved white wordmark keeps its ink backing inside the surface tile in both themes (D-099).

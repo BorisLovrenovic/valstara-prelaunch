@@ -18,7 +18,6 @@ import test, { after, before } from 'node:test';
 import axe from 'axe-core';
 import jsQR from 'jsqr';
 import { Pool } from 'pg';
-import { chromium } from 'playwright';
 import sharp from 'sharp';
 
 import { checkPageLayout } from '../scripts/design/layout-checks.mjs';
@@ -40,6 +39,7 @@ import {
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const executeFile = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -285,7 +285,7 @@ before(async () => {
     await new Promise((resolve) => globalThis.setTimeout(resolve, 250));
   }
   assert.match(output, /Listening on/u);
-  browser = await chromium.connect(
+  browser = await connectBrowser(
     'ws://127.0.0.1:' + (await publishedPort(browserContainer, 3000)) + '/',
   );
 });
@@ -415,7 +415,7 @@ test('the flyer shows the QR code, code, link and welcome perk; invalid, paused 
   // A creator's guaranteed floor: at least 10%.
   assert.ok(
     text.includes(
-      'Join with this code and confirm your email for wave 1 for early access and at least 10% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      'Join with this code and confirm your email to get early access and at least 10% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
     ),
   );
   const svg = /<svg\b[\s\S]*?<\/svg>/u.exec(flyer)?.[0];
@@ -468,7 +468,7 @@ test('the flyer prints the guaranteed floor of the welcome discount, never the c
   assert.ok(ladderFlyer.includes('at least 10% off your first order'));
   assert.ok(
     ladderFlyer.includes(
-      'Join with this code and confirm your email for wave 1 for early access and at least 10% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      'Join with this code and confirm your email to get early access and at least 10% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
     ),
   );
   assert.doesNotMatch(ladderFlyer, /15%|20%|\b22\b/u);
@@ -482,7 +482,7 @@ test('the flyer prints the guaranteed floor of the welcome discount, never the c
   assert.ok(ambassadorFlyer.includes('at least 15% off your first order'));
   assert.ok(
     ambassadorFlyer.includes(
-      'Join with this code and confirm your email for wave 1 for early access and at least 15% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      'Join with this code and confirm your email to get early access and at least 15% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
     ),
   );
 });

@@ -120,7 +120,7 @@ The [E11-05 local audit](../testing/e11-05-privacy-audit.md) crawled every rende
 | Rule | What it means in practice |
 |---|---|
 | **No purchase necessary** | The ordinary verified signup is the free entry route. Entry never requires a purchase, a referral or marketing consent. The signup call to action links to the current rules page while the giveaway is open. Each base or referral ledger row is exactly one entry, enforced by a database check constraint; E7-05 verifies equal weight in the draw |
-| **18 or over** | Stated on the signup form and in the rules; confirmed with each provisional winner at award time |
+| **18 or over** | Stated beside the signup button while the giveaway is open, on the Rewards giveaway card and in the rules (founder, 2026-12-03: joining the waitlist itself no longer states an age); confirmed with each provisional winner at award time |
 | **One registration per natural person** | One base entry on verification, plus entries for unique referred people who themselves verify. Multiple identities, self-referral and automation are grounds for disqualification |
 | **One prize per person** | Once a person is selected, their remaining entries leave the pool for later selections |
 | **Small prizes** | Each prize **≤ €449** approximate retail value; the total pool **below US$5,000**, checked at a conservative euro-to-dollar rate recorded in the rules content. Values are stated in euros. **Current prize (P4, 2026-09-25): 5 Valstara product bundles at €300 each, €1,500 in total** |

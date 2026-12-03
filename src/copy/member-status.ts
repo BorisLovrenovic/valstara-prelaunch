@@ -17,7 +17,7 @@ export const memberStatusCopy = {
     statusValues: {
       verified: 'Verified',
     },
-    wave: 'Access wave',
+    wave: 'Your access',
     earlyAccess: 'Early access',
     earlyAccessNotYet: 'Not yet',
     wavePending: 'Not assigned yet',

@@ -53,20 +53,7 @@ export function landingReferralProgress(
   };
 }
 
-export function landingFooterLine(
-  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
-): string {
-  const limit = waveOneMemberLimit(configuration);
-  if (limit === null) {
-    throw new RangeError('Wave 1 requires a verification-order limit.');
-  }
-  return landingCopy.final.intro(limit);
-}
-
-/**
- * The note under the hero form (E11.9-03): the wave-1 verification-order
- * limit, from the configuration.
- */
+/** The reassurance line above both signup forms. */
 export function landingHeroNote(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): string {
@@ -77,19 +64,11 @@ export function landingHeroNote(
   return landingCopy.hero.note(limit);
 }
 
-/**
- * The hero pill (E11.9-03): the configured public-launch date, then the muted
- * wave-1 half. No early-access date is named (D-088, D-089).
- */
-export function landingHeroPill(
+/** The closing signup's launch line, from the configured public-launch date. */
+export function landingLaunchLine(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
-): { readonly launch: string; readonly wave: string } {
-  return {
-    launch: landingCopy.hero.pillLaunch(
-      launchDates(configuration).publicLaunch,
-    ),
-    wave: landingCopy.hero.pillWave,
-  };
+): string {
+  return landingCopy.final.launch(launchDates(configuration).publicLaunch);
 }
 
 function waveOneMemberLimit(
@@ -308,7 +287,7 @@ export function landingLadder(
   };
 }
 
-/** The landing Rewards pass and first coupon's picture (E11.9-10). */
+/** The landing rewards, and the member page's coupon chart. */
 export function landingRewardLadder(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ) {
@@ -318,20 +297,16 @@ export function landingRewardLadder(
   }
   const { ladder, waveOneReferrals } = configuration;
   const labels = landingCopy.rewards;
-  const members = firstMembers.toLocaleString('en-US');
   const presentation = landingLadder(configuration);
   return {
     access: {
-      members: labels.firstMembers(members),
+      members: labels.firstMembers(firstMembers.toLocaleString('en-US')),
       referrals: labels.referralAccess(waveOneReferrals),
-      timing: referralLadderCopy.earlyAccessOpens,
-      passMembers: labels.passMembers(members),
-      passReferrals: labels.passReferrals(waveOneReferrals),
     },
     coupon: {
       heading: labels.couponHeading(ladder.maximumPercent),
-      steps: presentation.steps,
-      moreCoupons: presentation.moreCoupons,
+      line: labels.couponLine,
+      equation: labels.couponEquation.coupon(ladder.maximumPercent),
       held: presentation.held,
       firstName: referralLadderCopy.couponName(1),
       firstSteps: Array.from(

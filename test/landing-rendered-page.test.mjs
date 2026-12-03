@@ -20,10 +20,10 @@ import test, { before } from 'node:test';
 import { landingCopy } from '../src/copy/landing.ts';
 import { signupFormCopy } from '../src/copy/signup.ts';
 import { createReferralCaptureService } from '../src/server/referral/capture.ts';
-import { heroLead } from '../src/content/landing-hero.ts';
 import {
   landingFaq,
-  landingHeroPill,
+  landingHeroNote,
+  landingLaunchLine,
 } from '../src/server/referral/ladder-presentation.ts';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { giveawayCard, renderLanding } from './helpers/landing-render.mjs';
@@ -58,28 +58,34 @@ test('with signup.enabled on, the landing page renders the signup form and every
 
   // The form posts to the signup route with no extra attributes, so the E1-11
   // slice's contract holds and E3-05 can later hydrate exactly this element.
-  assert.match(body, /<form action="\/api\/signup" method="post">/u);
+  assert.equal(
+    body.split('<form action="/api/signup" method="post">').length - 1,
+    2,
+    'the hero form and the closing form',
+  );
   assert.match(body, /name="email"/u);
 
   // Every visible string comes from the copy layer, not from inline prose.
-  // E11.9-03 named rewrite (founder-authorised 2026-12-01): the pill and the
-  // derived lead in place of the positioning line.
-  const showcase = JSON.parse(
+  const hero = JSON.parse(
     await readFile(
-      new URL('../src/content/provider-showcase.json', import.meta.url),
+      new URL('../src/content/landing-hero.json', import.meta.url),
       'utf8',
     ),
   );
-  const pill = landingHeroPill();
   assert.ok(rendersCopy(body, landingCopy.hero.heading));
-  assert.ok(rendersCopy(body, pill.launch));
-  assert.ok(rendersCopy(body, pill.wave));
   assert.ok(
     rendersCopy(
       body,
-      heroLead(landingCopy.hero.leadProviders, showcase, landingCopy.hero.lead),
+      landingCopy.hero.lead(
+        landingCopy.hero.leadProviders,
+        hero.more_products,
+        hero.discount,
+      ),
     ),
   );
+  // The note stands above both forms, and the launch date beside the second.
+  assert.equal(body.split(landingHeroNote()).length - 1, 2);
+  assert.ok(rendersCopy(body, landingLaunchLine()));
   assert.ok(rendersCopy(body, landingCopy.form.submit));
   assert.ok(rendersCopy(body, landingCopy.catalogue.heading));
   assert.ok(rendersCopy(body, landingCopy.how.heading));
@@ -120,6 +126,7 @@ test('sections and header targets follow the landing brief in DOM order', async 
     'how',
     'rewards',
     'faq',
+    'join-close',
   ];
   const positions = anchors.map((id) => body.indexOf(`id="${id}"`));
   assert.ok(positions.every((position) => position >= 0));
@@ -145,9 +152,10 @@ test('sections and header targets follow the landing brief in DOM order', async 
   // Valstara" trust row is retired; its destinations live in #faq.
   assert.ok(!rendersCopy(body, 'Get to know Valstara'));
   assert.doesNotMatch(body, /trust-links-title|landing-trust-/u);
+  // The closing form is the last section, above the footer.
   const footer = body.indexOf('<footer class="site-footer"');
   assert.ok(footer > positions.at(-1));
-  assert.ok(body.indexOf(landingCopy.final.heading) > footer);
+  assert.ok(!body.slice(footer).includes(landingCopy.final.heading));
 });
 
 function rewardRow(body, kind) {
@@ -162,8 +170,8 @@ function rewardRow(body, kind) {
 test('the four read-only flags remove only their own landing surfaces', async () => {
   const giveawayOn = { key: 'giveaway.open', enabled: true };
   const allOn = await renderLanding({ flags: [giveawayOn] });
-  assert.match(rewardRow(allOn.body, 'access'), /data-pass-referrals/u);
-  assert.match(rewardRow(allOn.body, 'referral'), /data-coupon-step/u);
+  assert.match(rewardRow(allOn.body, 'access'), /data-access-way="referrals"/u);
+  assert.match(rewardRow(allOn.body, 'referral'), /Coupon, up to 30% off/u);
   assert.match(
     rewardRow(allOn.body, 'giveaway'),
     /5 bundles worth about €300 each/u,
@@ -173,7 +181,7 @@ test('the four read-only flags remove only their own landing surfaces', async ()
     /No purchase necessary · 18 and over/u,
   );
   assert.match(allOn.body, /href="\/leaderboard"/u);
-  assert.match(allOn.body, /Early access, coupons and a giveaway\./u);
+  assert.match(allOn.body, /Early access, extra discounts and a giveaway\./u);
 
   const referralOff = await renderLanding({
     flags: [giveawayOn, { key: 'referral.enabled', enabled: false }],
@@ -181,7 +189,7 @@ test('the four read-only flags remove only their own landing surfaces', async ()
   assert.doesNotMatch(referralOff.body, /data-reward-row="referral"/u);
   assert.doesNotMatch(
     rewardRow(referralOff.body, 'access'),
-    /data-pass-referrals|confirmed referrals/u,
+    /data-access-way="referrals"|[Rr]efer/u,
   );
   assert.match(giveawayCard(referralOff.body), /1 entry when you verify\./u);
   assert.doesNotMatch(giveawayCard(referralOff.body), /each friend/u);
@@ -191,13 +199,19 @@ test('the four read-only flags remove only their own landing surfaces', async ()
   const giveawayOff = await renderLanding();
   assert.doesNotMatch(giveawayOff.body, /data-reward-row="giveaway"/u);
   assert.ok(!giveawayOff.body.includes(landingCopy.rewards.freeEntry));
-  assert.match(rewardRow(giveawayOff.body, 'referral'), /data-coupon-step/u);
+  assert.match(
+    rewardRow(giveawayOff.body, 'referral'),
+    /Coupon, up to 30% off/u,
+  );
 
   const leaderboardOff = await renderLanding({
     flags: [giveawayOn, { key: 'leaderboard.public', enabled: false }],
   });
   assert.doesNotMatch(leaderboardOff.body, /href="\/leaderboard"/u);
-  assert.match(rewardRow(leaderboardOff.body, 'referral'), /data-coupon-step/u);
+  assert.match(
+    rewardRow(leaderboardOff.body, 'referral'),
+    /Coupon, up to 30% off/u,
+  );
   assert.match(giveawayCard(leaderboardOff.body), /Read the giveaway rules/u);
 });
 
@@ -214,10 +228,14 @@ test(
       giveawayCard(baseline.body),
       /5 bundles worth about €300 each/u,
     );
-    assert.match(rewardRow(baseline.body, 'access'), /3 confirmed referrals/u);
     assert.match(
-      rewardRow(baseline.body, 'referral'),
-      /5% at 3 confirmed referrals/u,
+      rewardRow(baseline.body, 'access'),
+      /Be one of the first 1,000 members[\s\S]*Refer 3 friends/u,
+    );
+    assert.match(rewardRow(baseline.body, 'referral'), /Up to 30% extra off/u);
+    assert.doesNotMatch(
+      baseline.body.replace(/<(script|style)\b[\s\S]*?<\/\1>/gu, ''),
+      />[^<]*\bwave[ -]?1\b/iu,
     );
     assert.equal(
       [...giveawayCard(baseline.body).matchAll(/data-prize-tile/gu)].length,
@@ -298,7 +316,7 @@ test(
           'unlocks: Object.freeze([3, 21, 39])',
           'unlocks: Object.freeze([4, 21, 39])',
         ],
-        ['stepPercent: 5,', 'stepPercent: 6,'],
+        ['maximumPercent: 30,', 'maximumPercent: 25,'],
         ['waveOneReferralThreshold = 3;', 'waveOneReferralThreshold = 7;'],
         [
           'maximumVerificationOrder: 1_000,',
@@ -339,12 +357,16 @@ test(
         giveawayCard(changed.body),
         /No purchase necessary · 18 and over/u,
       );
-      assert.match(rewardRow(changed.body, 'access'), /First 1,250 verified/u);
-      assert.match(rewardRow(changed.body, 'access'), /7 confirmed referrals/u);
+      assert.match(
+        rewardRow(changed.body, 'access'),
+        /Be one of the first 1,250 members[\s\S]*Refer 7 friends/u,
+      );
       assert.match(
         rewardRow(changed.body, 'referral'),
-        /6% at 4 confirmed referrals/u,
+        /Up to 25% extra off[\s\S]*Coupon, up to 25% off/u,
       );
+      // The coupon question carries the ladder's own figures.
+      assert.match(changed.body, /4 confirmed referrals unlock Coupon 1/u);
       assert.ok(
         changed.body.includes(
           'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
@@ -352,7 +374,7 @@ test(
       );
       assert.doesNotMatch(
         rewardRow(changed.body, 'referral'),
-        /5% at 3 confirmed referrals|move up an access wave|15% off/u,
+        /Up to 30%|move up an access wave|15% off/u,
       );
     } finally {
       await rm(root, { recursive: true, force: true });
@@ -389,9 +411,10 @@ test('free-entry disclosure appears beside the signup action when the giveaway i
   assert.ok(disclosure > button);
   assert.ok(rulesLink > disclosure);
   assert.ok(rulesLink - button < 600);
+  // Beside the hero form, the mobile bar and the closing form.
   assert.equal(
     open.body.split(signupFormCopy.freeEntryDisclosure).length - 1,
-    2,
+    3,
   );
   assert.ok(rendersCopy(open.body, signupFormCopy.giveawayRulesLink));
   assert.equal(open.setCookie, null);
@@ -493,7 +516,11 @@ test('referral.enabled off omits the signed attribution field without pausing si
     flags: [signupOn, { enabled: false, key: 'referral.enabled' }],
     paths: ['/?ref=ABCDEF123456&utm_source=newsletter'],
   });
-  assert.match(body, /<form action="\/api\/signup" method="post">/u);
+  assert.equal(
+    body.split('<form action="/api/signup" method="post">').length - 1,
+    2,
+    'the hero form and the closing form',
+  );
   assert.doesNotMatch(body, /name="referral_capture"/u);
 });
 

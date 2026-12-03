@@ -1,7 +1,5 @@
 ---
-import Pill from '../pill.astro';
 import { landingCopy } from '../../copy/landing.ts';
-import { pricesCopy } from '../../copy/prices.ts';
 import type { HeroCards } from '../../server/prices/hero.ts';
 
 interface Props {
@@ -14,135 +12,101 @@ const copy = landingCopy.hero.cards;
 
 {
   /*
-  The hero's price cards (E11.9-04), inside the E11.9-03 frame. A list of
-  live text in position order, 1 to 3 left to right; position 2 is raised.
-  Below 64rem only position 1 shows, and the "up to" line is hidden; both are
-  display: none there, so assistive technology never reads what is not on
-  screen (D-112 Q5 A, D-113 Q2 A). Each card keeps data-hero-banner, its
-  provider's showcase name, for the claims audit and the contrast probe
-  (D-113 Q1 A). The logo is decorative: the card names its product in text.
+  The hero's three cards of three products (founder, 2026-12-03). Every card
+  shows at every width: side by side from 64rem, stacked below. The logos are
+  decorative, because each row names its product in text.
 */
 }
 <div class="hero-offers">
-  {
-    hero.upTo !== null && (
-      <p class="hero-offers__up-to" data-hero-up-to={hero.upTo.percent}>
-        {hero.upTo.text}
-      </p>
-    )
-  }
   <ul class="hero-offers__cards" role="list">
     {
       hero.cards.map((card) => (
-        <li
-          class:list={[
-            'hero-card',
-            card.saving === null ? 'hero-card--list' : 'hero-card--saving',
-          ]}
-          data-hero-banner={card.provider.name}
-          data-hero-position={card.position}
-          data-hero-source={card.source}
-          data-hero-service={card.serviceId}
-          data-hero-plan={card.planId}
-          data-hero-market={card.market}
-          data-hero-term={card.termMonths}
-        >
-          <p class="hero-card__name">
-            <span
-              class:list={[
-                'hero-card__chip',
-                { 'hero-card__chip--ink': card.provider.chipTone === 'dark' },
-              ]}
-            >
-              <img
-                src={card.provider.logo}
-                width={card.logoWidth}
-                height={card.logoHeight}
-                decoding="async"
-                alt=""
-              />
-            </span>
-            <span class="hero-card__label">{card.name}</span>
+        <li class="hero-card" data-hero-card={card.position}>
+          <p class="hero-card__head">
+            <span class="hero-card__terms">{card.heading}</span>
+            {card.discount !== null && (
+              <span class="hero-card__range">{card.discount}</span>
+            )}
           </p>
-          <p class="hero-card__market">{card.marketLabel}</p>
-          {card.saving === null ? (
-            <>
-              <p class="hero-card__prices">
-                <span
-                  class="hero-card__price"
-                  data-list-amount={card.listAmount}
-                >
-                  {card.listText}
-                </span>
-              </p>
-              <p class="hero-card__fact">{copy.delivered}</p>
-              <p class="hero-card__fact">{copy.guarantee}</p>
-            </>
-          ) : (
-            <>
-              <p class="hero-card__prices">
-                <s class="hero-card__list" data-list-amount={card.listAmount}>
-                  {card.listText}
-                </s>
-                <span
-                  class="hero-card__price"
-                  data-valstara-amount={card.saving.valstaraAmount}
-                >
-                  <span class="hero-card__hidden">
-                    {pricesCopy.page.valstara.columns.valstara}
-                  </span>{' '}
-                  {card.saving.valstaraText}
-                </span>
-              </p>
-              <Pill
-                variant="coral"
-                class="hero-card__pill"
-                data-below-percent={card.saving.belowPercent}
+          <ul class="hero-card__products" role="list">
+            {card.products.map((product) => (
+              <li
+                class="hero-product"
+                data-hero-product={product.provider.name}
+                data-hero-service={product.serviceId}
+                data-hero-plan={product.planId}
+                data-hero-term={product.termMonths}
+                data-hero-percent={product.percent}
               >
-                <span class="tabular-figure">{card.saving.belowFigure}</span>
-                {card.saving.belowRest}
-              </Pill>
-            </>
-          )}
+                <span
+                  class:list={[
+                    'hero-product__chip',
+                    {
+                      'hero-product__chip--ink':
+                        product.provider.chipTone === 'dark',
+                    },
+                  ]}
+                >
+                  <img
+                    src={product.provider.logo}
+                    width={product.logoWidth}
+                    height={product.logoHeight}
+                    decoding="async"
+                    alt=""
+                  />
+                </span>
+                <span class="hero-product__text">
+                  <span class="hero-product__name">{product.name}</span>
+                  <span class="hero-product__term">{product.term}</span>
+                </span>
+                <span class="hero-product__offer">
+                  {product.discount !== null && (
+                    <span class="hero-product__discount">
+                      {product.discount}
+                    </span>
+                  )}
+                  {product.price !== null && (
+                    <span class="hero-product__prices">
+                      <s>
+                        <span class="hero-product__hidden">
+                          {copy.listPrice}
+                        </span>{' '}
+                        {product.price.list}
+                      </s>{' '}
+                      <span class="hero-product__price">
+                        <span class="hero-product__hidden">
+                          {copy.valstaraPrice}
+                        </span>{' '}
+                        {product.price.valstara}
+                      </span>
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
         </li>
       ))
     }
   </ul>
+  <p class="hero-offers__more">
+    <strong>{hero.more}</strong>
+    <span>{copy.guarantee}</span>
+  </p>
 </div>
 
 <style>
-  /*
-    The frame's one child: the "up to" line over the card row, centred. A
-    card is a surface card, radius 12, padded 16px, on --shadow-2, at most
-    20rem wide alone below 64rem; from 64rem the three share one row of equal
-    columns and equal heights, 24px apart, at most 60rem wide, and position 2
-    rises 16px.
-    Its content stays inside the frame's least height, so --hero-frame-min
-    holds one card whole.
-  */
   .hero-offers {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    align-items: center;
+    display: grid;
+    gap: var(--space-2-5);
     inline-size: 100%;
-  }
-
-  .hero-offers__up-to {
-    display: none;
-    margin: var(--space-0);
-    color: var(--on-midnight);
-    font-size: var(--step-2);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-2);
-    font-variant-numeric: tabular-nums;
   }
 
   .hero-offers__cards {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
     inline-size: 100%;
-    max-inline-size: calc(var(--space-10) * 4);
     margin: var(--space-0);
     padding: var(--space-0);
     list-style: none;
@@ -150,9 +114,6 @@ const copy = landingCopy.hero.cards;
 
   .hero-card {
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
     min-inline-size: var(--space-0);
     padding: var(--space-2);
     color: var(--ink);
@@ -162,130 +123,168 @@ const copy = landingCopy.hero.cards;
     box-shadow: var(--shadow-2);
   }
 
-  .hero-card:not(:first-child) {
-    display: none;
+  .hero-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-0-5) var(--space-1);
+    align-items: baseline;
+    justify-content: space-between;
+    margin: var(--space-0);
+    padding-block-end: var(--space-1-5);
+    font-size: var(--step-1);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-1);
+    border-block-end: var(--border-thin) solid var(--line);
   }
 
-  .hero-card__name {
-    display: flex;
-    gap: var(--space-1);
-    align-items: center;
+  .hero-card__terms {
+    color: var(--ink-600);
+  }
+
+  .hero-card__range {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The last row's spare height takes back part of the card's padding. */
+  .hero-card__products {
+    display: grid;
     margin: var(--space-0);
+    margin-block-end: calc(-1 * var(--space-1));
+    padding: var(--space-0);
+    list-style: none;
+  }
+
+  .hero-product {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1-5);
+    align-items: center;
+    min-block-size: calc(var(--space-6) + var(--space-0-5));
+    padding-block: var(--space-1);
+  }
+
+  .hero-product + .hero-product {
+    border-block-start: var(--border-thin) solid var(--line);
+  }
+
+  /* The light chip backs every mark in both themes; a white-only mark takes
+     the ink chip, as Products draws them. One size, so the rows line up. */
+  .hero-product__chip {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    inline-size: var(--space-6);
+    block-size: var(--space-5);
+    padding: var(--space-0-5);
+    background: var(--banner-white);
+    border-radius: var(--radius-control);
+    box-shadow: var(--inset-line);
+  }
+
+  .hero-product__chip--ink {
+    background: var(--banner-ink);
+  }
+
+  .hero-product__chip img {
+    display: block;
+    inline-size: auto;
+    max-inline-size: 100%;
+    block-size: auto;
+    max-block-size: var(--space-3);
+  }
+
+  .hero-product__text,
+  .hero-product__offer {
+    display: grid;
+    gap: var(--space-0-5);
+    min-inline-size: var(--space-0);
+  }
+
+  .hero-product__name {
     font-size: var(--step-1);
     font-weight: var(--weight-semibold);
     line-height: var(--leading-1);
     text-wrap: balance;
   }
 
-  /* The light chip backs every mark in both themes; a white-only mark takes
-     the ink chip, as Products draws them. */
-  .hero-card__chip {
-    display: block;
-    flex: none;
-    padding: var(--space-0-5);
-    background: var(--banner-white);
-    border-radius: var(--radius-check);
-    box-shadow: var(--inset-line);
-  }
-
-  .hero-card__chip--ink {
-    background: var(--banner-ink);
-  }
-
-  /* At most 24px tall and 80px wide, in the logo's own proportions, so the
-     declared width and height reserve its box before it loads. */
-  .hero-card__chip img {
-    display: block;
-    inline-size: auto;
-    max-inline-size: var(--space-10);
-    block-size: auto;
-    max-block-size: var(--space-3);
-  }
-
-  .hero-card__label {
-    min-inline-size: var(--space-0);
-  }
-
-  .hero-card__market {
-    margin: var(--space-1-5) var(--space-0) var(--space-0);
+  .hero-product__term {
     color: var(--ink-600);
     font-size: var(--step-0);
     line-height: var(--leading-0);
   }
 
-  /* Identity §6.2: mono with tabular figures, the list price struck in
-     ink-600 beside our price in ink. */
-  .hero-card__prices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-0) var(--space-1);
-    align-items: baseline;
-    margin: var(--space-0-5) var(--space-0) var(--space-0);
-    font-family: var(--font-mono);
+  .hero-product__offer {
+    justify-items: end;
+  }
+
+  .hero-product__discount {
+    padding-inline: var(--space-1);
+    color: var(--on-coral);
+    font-size: var(--step-1);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-3);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    background-color: var(--coral);
+    border-radius: var(--radius-pill);
   }
 
-  .hero-card__price {
-    position: relative;
-    color: var(--ink);
-    font-size: var(--step-4);
-    font-weight: var(--weight-bold);
-    line-height: var(--leading-4);
+  .hero-product__prices {
+    display: grid;
+    justify-items: end;
+    font-size: var(--step-0);
+    line-height: var(--leading-0);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
-  .hero-card__list {
+  .hero-product__prices s {
     color: var(--ink-600);
-    font-size: var(--step-2);
-    line-height: var(--leading-2);
   }
 
-  /* Read by assistive technology, clipped to nothing on screen. */
-  .hero-card__hidden {
+  .hero-product__price {
+    font-weight: var(--weight-semibold);
+  }
+
+  /* Read by assistive technology, clipped to nothing on screen. It is boxed
+     on the whole row, so its words always fit. */
+  .hero-product__hidden {
     position: absolute;
     inset: var(--space-0);
     overflow: hidden;
     clip-path: inset(50%);
   }
 
-  .hero-card__fact {
+  .hero-offers .hero-offers__more {
+    display: grid;
+    gap: var(--space-0-5);
     margin: var(--space-0);
-    color: var(--ink-600);
+    color: var(--on-midnight-600);
     font-size: var(--step-1);
     line-height: var(--leading-1);
+    text-align: center;
+    text-wrap: balance;
   }
 
-  .hero-card__prices + .hero-card__fact {
-    margin-block-start: var(--space-1);
+  .hero-offers__more strong {
+    color: var(--on-midnight);
+    font-size: var(--step-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-2);
   }
 
-  .hero-card :global(.hero-card__pill) {
-    margin-block-start: var(--space-1);
+  /* The two prices share a line once the product name has room beside it. */
+  @media (min-width: 22.5rem) {
+    .hero-product__prices {
+      display: block;
+    }
   }
 
   @media (min-width: 64rem) {
-    .hero-offers__up-to {
-      display: block;
-      translate: var(--space-0) calc(var(--space-1) * -1);
-    }
-
     .hero-offers__cards {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: var(--space-3);
-      align-items: stretch;
-      max-inline-size: calc(var(--space-10) * 12);
-    }
-
-    .hero-card:not(:first-child) {
-      display: flex;
-    }
-
-    /* Position 2 rises 16px above its neighbours, and the "up to" line
-       rises 8px, so the raised card clears it by 8px. Both move up, never
-       down, so nothing overflows the box below it and the frame's height
-       is unchanged. */
-    .hero-card:nth-child(2) {
-      translate: var(--space-0) calc(var(--space-2) * -1);
-      box-shadow: var(--shadow-3);
     }
   }
 </style>

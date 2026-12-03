@@ -29,13 +29,6 @@ export const valstaraPriceSchema = z.strictObject({
     }),
   /** Must equal the market's currency. */
   currency: currencySchema,
-  /**
-   * The entry's card in the landing hero, 1 to 3, left to right (E11.9-04).
-   * The cross-file rules (`config.ts`) allow it only once per position, on
-   * a launch service, and only like for like: 1 month on a monthly plan or
-   * 12 months on a yearly one.
-   */
-  hero: z.int().min(1).max(3).optional(),
 });
 
 export const valstaraPricesFileSchema = z.strictObject({

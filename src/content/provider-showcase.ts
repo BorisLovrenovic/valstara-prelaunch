@@ -29,7 +29,7 @@ export interface Provider {
 }
 
 const logoDirectory = join(process.cwd(), 'public/images/providers');
-const logoPath = /^\/images\/providers\/[a-z0-9-]+\.(?:svg|webp)$/u;
+const logoPath = /^\/images\/providers\/[a-z0-9-]+\.svg$/u;
 const maxBytes = 12 * 1024;
 const categories: readonly string[] =
   surveyQuestionSets['2026-10-19'].categoryPreference;
@@ -95,11 +95,7 @@ export async function validateProviderShowcase(
     for (const key of ['logo', 'logoDark'] as const) {
       if (key === 'logoDark' && entry[key] === undefined) continue;
       const logo = requiredText(entry[key], key);
-      if (
-        !logoPath.test(logo) ||
-        (logo.endsWith('.webp') && (name !== 'AION2' || key !== 'logo'))
-      )
-        throw new Error(`Invalid logo path: ${name}`);
+      if (!logoPath.test(logo)) throw new Error(`Invalid logo path: ${name}`);
       const file = join(directory, logo.slice('/images/providers/'.length));
       let asset: Buffer;
       try {
@@ -111,22 +107,15 @@ export async function validateProviderShowcase(
           throw new Error(`Missing logo: ${name}`, { cause: error });
         throw error;
       }
-      if (logo.endsWith('.svg')) {
-        const svg = asset.toString('utf8');
-        if (!/<svg\b[^>]*\bwidth="[^"]+"[^>]*\bheight="[^"]+"/u.test(svg))
-          throw new Error(`Logo lacks intrinsic dimensions: ${name}`);
-        if (
-          /<script\b|\bon\w+=|https?:\/\/|<foreignObject\b/iu.test(
-            svg.replace(/xmlns(?::\w+)?="[^"]*"/gu, ''),
-          )
+      const svg = asset.toString('utf8');
+      if (!/<svg\b[^>]*\bwidth="[^"]+"[^>]*\bheight="[^"]+"/u.test(svg))
+        throw new Error(`Logo lacks intrinsic dimensions: ${name}`);
+      if (
+        /<script\b|\bon\w+=|https?:\/\/|<foreignObject\b/iu.test(
+          svg.replace(/xmlns(?::\w+)?="[^"]*"/gu, ''),
         )
-          throw new Error(`Unsafe SVG logo: ${name}`);
-      } else {
-        const { default: sharp } = await import('sharp');
-        const meta = await sharp(asset).metadata();
-        if (meta.format !== 'webp' || !meta.width || !meta.height)
-          throw new Error(`Invalid WebP logo: ${name}`);
-      }
+      )
+        throw new Error(`Unsafe SVG logo: ${name}`);
     }
     result.push(entry as unknown as Provider);
   }

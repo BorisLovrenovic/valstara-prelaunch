@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
-import { chromium, firefox } from 'playwright';
+import { firefox } from 'playwright';
 import axe from 'axe-core';
 import { entranceEnded, scrollSettled } from './helpers/motion.mjs';
 
@@ -22,6 +22,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const execFileAsync = promisify(execFile);
 const browserContainer = `valstara-landing-playwright-${process.pid}`;
@@ -155,7 +156,7 @@ before(async () => {
   hostOrigin = `http://127.0.0.1:${app.port}`;
   browserOrigin = `http://host.docker.internal:${app.port}`;
   browserServerEndpoint = await startBrowserServer();
-  browser = await chromium.connect(browserServerEndpoint);
+  browser = await connectBrowser(browserServerEndpoint);
   await waitForBrowserAppServer();
 });
 
@@ -237,8 +238,8 @@ test('the landing page renders every section, in light and dark, at both extreme
       await secondFaq.locator('summary').click();
       assert.equal(await secondFaq.getAttribute('open'), '');
 
-      // The signup form is present (the flag fell back to its default).
-      assert.equal(await page.locator('form input[name="email"]').count(), 1);
+      // The signup form is present, in the hero and at the end (the flag fell back to its default).
+      assert.equal(await page.locator('form input[name="email"]').count(), 2);
 
       // No horizontal overflow at either extreme, in either theme.
       const scrollWidth = await page.evaluate(
@@ -287,10 +288,9 @@ test('the landing hero keeps its positioning, email field and submit visible abo
     await stubTurnstileScript(page);
     await page.goto(browserOrigin);
     for (const selector of [
-      '.landing-eyebrow',
       '#landing-title',
       '#signup-email',
-      '[data-submit]',
+      '#join [data-submit]',
     ]) {
       const box = await page.locator(selector).boundingBox();
       assert.ok(box, `${selector} exists at ${width}px`);
@@ -395,7 +395,7 @@ test('header Join retains the signup email focus from below the hero', async () 
   }
 });
 
-test('the final call to action focuses the hero email with the island and remains an anchor without script', async () => {
+test('the header Join focuses the hero email with the island and remains an anchor without script', async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
   await stubTurnstileScript(page);
@@ -403,7 +403,7 @@ test('the final call to action focuses the hero email with the island and remain
   await page.evaluate(() =>
     globalThis.customElements.whenDefined('valstara-signup-form'),
   );
-  await page.locator('.site-footer__join').click();
+  await page.locator('.site-header__join').click();
   await page.waitForFunction(
     () => globalThis.document.activeElement?.id === 'signup-email',
   );
@@ -413,10 +413,10 @@ test('the final call to action focuses the hero email with the island and remain
   const staticPage = await noScript.newPage();
   await staticPage.goto(browserOrigin);
   assert.equal(
-    await staticPage.locator('.site-footer__join').getAttribute('href'),
+    await staticPage.locator('.site-header__join').getAttribute('href'),
     '#join',
   );
-  await staticPage.locator('.site-footer__join').click();
+  await staticPage.locator('.site-header__join').click();
   assert.equal(new URL(staticPage.url()).hash, '#join');
   await noScript.close();
 });

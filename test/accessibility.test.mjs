@@ -12,7 +12,6 @@ import productsShowcase from './fixtures/products-showcase.json' with { type: 'j
 import { landingCopy } from '../src/copy/landing.ts';
 import { providerShowcaseCopy } from '../src/copy/provider-showcase.ts';
 import { signupFormCopy } from '../src/copy/signup.ts';
-import { chromium } from 'playwright';
 import { Pool } from 'pg';
 import { deriveEmailToken } from '../src/server/verification/token-derivation.ts';
 import {
@@ -29,6 +28,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const execFileAsync = promisify(execFile);
 // No fixed ports: the app server gets a reserved port below the kernel's
@@ -304,7 +304,7 @@ before(async () => {
     `authenticated dashboard fixture did not render: ${authenticatedDashboard.status} ${authenticatedDashboardBody}`,
   );
   await startBrowserServer();
-  browser = await chromium.connect(browserServerEndpoint);
+  browser = await connectBrowser(browserServerEndpoint);
 });
 
 after(async () => {
@@ -534,7 +534,7 @@ test('the site shell passes the layout checks on every rendered page', async () 
   ]);
 });
 
-test('trust and legal pages fit mobile and desktop in both themes', async () => {
+test('trust and legal pages fit mobile and desktop, and stay light for a dark system setting', async () => {
   const backgrounds = new Map();
   for (const colorScheme of themes) {
     const context = await browser.newContext({ colorScheme });
@@ -577,7 +577,8 @@ test('trust and legal pages fit mobile and desktop in both themes', async () => 
     '/privacy',
     '/privacy/storage',
   ]) {
-    assert.notEqual(
+    // No theme switch and no script there, so they stay on the light theme.
+    assert.equal(
       backgrounds.get(`${route}:light`),
       backgrounds.get(`${route}:dark`),
     );
@@ -1154,9 +1155,9 @@ test('keyboard-only signup and verification expose errors and reach verified sta
   await tabTo(page, '#signup-email');
   assert.equal(
     await page.locator('#signup-email').getAttribute('aria-describedby'),
-    'signup-email-hint signup-email-error',
+    'signup-email-error',
   );
-  await tabTo(page, '[data-submit]');
+  await tabTo(page, '#join [data-submit]');
   await page.keyboard.press('Enter');
   await page.locator('#signup-email-error:not([hidden])').waitFor();
   assert.deepEqual(await axeViolations(page), []);
@@ -1191,12 +1192,12 @@ test('keyboard-only signup and verification expose errors and reach verified sta
       }),
     }),
   );
-  await tabTo(page, '[data-submit]');
+  await tabTo(page, '#join [data-submit]');
   await page.keyboard.press('Enter');
-  await page.locator('[data-form-error]:not([hidden])').waitFor();
+  await page.locator('#join [data-form-error]:not([hidden])').waitFor();
   assert.deepEqual(await axeViolations(page), []);
   assert.equal(
-    await page.locator('[data-form-error]').getAttribute('role'),
+    await page.locator('#join [data-form-error]').getAttribute('role'),
     'alert',
   );
   assert.match(await page.locator('main').ariaSnapshot(), /Too many attempts/u);
@@ -1208,11 +1209,14 @@ test('keyboard-only signup and verification expose errors and reach verified sta
     'form-level errors receive keyboard focus',
   );
   await page.unroute('**/api/signup');
-  await tabTo(page, '[data-submit]');
+  await tabTo(page, '#join [data-submit]');
   await page.keyboard.press('Enter');
-  await page.locator('[data-success]:not([hidden])').waitFor();
+  await page.locator('#join [data-success]:not([hidden])').waitFor();
   assert.equal(await page.locator('#signup-email-error').isHidden(), true);
-  assert.match(await page.locator('[data-success]').textContent(), /email/u);
+  assert.match(
+    await page.locator('#join [data-success]').textContent(),
+    /email/u,
+  );
   assert.equal(
     await page.evaluate(() =>
       globalThis.document.activeElement?.hasAttribute('data-success'),
@@ -1332,11 +1336,10 @@ test('signup and verification text clears AA contrast at rendered font sizes in 
         [
           '#landing-title',
           '.landing-hero__body',
-          '.field__label',
-          '.field__description',
-          '[data-submit]',
-          '.signup-marketing',
-          '.signup-age',
+          '#join [data-submit]',
+          '#join .signup-marketing',
+          '#join-close [data-submit]',
+          '#join-close .close__note',
           '#signup-email-error',
           '.site-name',
           '.footer-links a',
@@ -1365,7 +1368,7 @@ test('signup and verification text clears AA contrast at rendered font sizes in 
         await page.evaluate(() =>
           globalThis.customElements.whenDefined('valstara-signup-form'),
         );
-        await page.locator('[data-submit]').click();
+        await page.locator('#join [data-submit]').click();
         await page.locator('#signup-email-error:not([hidden])').waitFor();
       }
       let lowestRatio = Infinity;
@@ -1477,7 +1480,7 @@ test('the sticky bar is never a tab stop at 48rem and up, or without JavaScript'
       await page.evaluate(() => {
         const controls = [
           ...globalThis.document.querySelectorAll(
-            'valstara-signup-form form input, valstara-signup-form form button',
+            '#join valstara-signup-form form input, #join valstara-signup-form form button',
           ),
         ].filter(
           (control) =>
@@ -1492,8 +1495,9 @@ test('the sticky bar is never a tab stop at 48rem and up, or without JavaScript'
         const active = document.activeElement;
         return {
           inIsland:
-            document.querySelector('valstara-signup-form')?.contains(active) ??
-            false,
+            document
+              .querySelector('#join valstara-signup-form')
+              ?.contains(active) ?? false,
           barShown: document.querySelector('[data-dock]')?.hidden === false,
         };
       });
@@ -1539,7 +1543,7 @@ test('keyboard-only signup through the sticky bar exposes its error and reaches 
         const { document } = globalThis;
         const active = document.activeElement;
         const bar = document.querySelector('[data-dock]');
-        const form = document.querySelector('valstara-signup-form form');
+        const form = document.querySelector('#join valstara-signup-form form');
         return {
           id: active?.id ?? '',
           inBar: bar.contains(active),
@@ -1560,7 +1564,7 @@ test('keyboard-only signup through the sticky bar exposes its error and reaches 
     await page.keyboard.press('Tab');
     assert.equal(
       await page
-        .locator('.signup-referral > summary')
+        .locator('#join .signup-referral > summary')
         .evaluate((summary) => summary.matches(':focus-visible')),
       true,
       'Tab from marketing focuses the referral summary',
@@ -1844,15 +1848,13 @@ async function paintedTextContrast(page, scopes) {
   }, scopes);
 }
 
-test('E11.5-12: text on midnight bands and provider banners clears AA contrast at rendered sizes in both themes', async () => {
+test('E11.5-12: text on midnight bands, the price cards and the closing form clears AA contrast at rendered sizes in both themes', async () => {
   const scopes = [
     '#guarantee',
     'body > footer',
-    '[data-hero-banner]',
+    '[data-hero-product]',
     '#products',
-    '.site-footer__close-title',
-    '.site-footer__close-intro',
-    '.site-footer__join',
+    '#join-close',
   ];
   for (const colorScheme of themes) {
     for (const width of [390, 1440]) {

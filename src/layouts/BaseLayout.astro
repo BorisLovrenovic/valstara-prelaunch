@@ -5,14 +5,12 @@ import Icon from '../components/icon.astro';
 import { svgIntrinsicSize } from '../components/provider-banner.ts';
 import providerData from '../content/provider-showcase.json';
 import { landingGroups, type Provider } from '../content/provider-showcase.ts';
-import { landingCopy } from '../copy/landing.ts';
 import { layoutCopy } from '../copy/layout.ts';
 import { providerShowcaseCopy } from '../copy/provider-showcase.ts';
 import ThemeToggle from '../islands/ThemeToggle.astro';
 import PageViewEmitter from './page-view-emitter.astro';
 import { themeBootstrapScript } from '../islands/theme-toggle.ts';
 import { seoCopy } from '../copy/seo.ts';
-import { landingFooterLine } from '../server/referral/ladder-presentation.ts';
 import { bundledTrustLedger } from '../server/trust-ledger/bundled.ts';
 import {
   canonicalUrl,
@@ -29,7 +27,8 @@ interface Props {
   title: string;
   description: string;
   // Trust and legal pages ship no client JavaScript beyond the page-view
-  // emitter (E9-02, E9-03, E9-04), so they render the shell without the toggle.
+  // emitter (E9-02, E9-03, E9-04), so they render the shell without the toggle
+  // and are always light.
   themeToggle?: boolean;
 }
 
@@ -269,27 +268,6 @@ const fallbackImage = socialFallbackImageUrl(
     </main>
     <footer class="site-footer">
       <Container class="wrap site-footer__inner">
-        {
-          isLanding && (
-            <section
-              class="site-footer__close"
-              aria-labelledby="footer-close-title"
-            >
-              <h2 class="site-footer__close-title" id="footer-close-title">
-                {landingCopy.final.heading}
-              </h2>
-              <p class="site-footer__close-intro">{landingFooterLine()}</p>
-              <Button
-                href={layoutCopy.joinAnchor}
-                class="site-footer__join"
-                full
-                data-focus-signup
-              >
-                {landingCopy.final.action}
-              </Button>
-            </section>
-          )
-        }
         <div class="site-footer__grid">
           <div class="site-footer__brand">
             <a class="site-name site-name--footer" href="/"
@@ -351,6 +329,16 @@ const fallbackImage = socialFallbackImageUrl(
 </html>
 
 <style>
+  :global(html) {
+    color: var(--ink);
+    color-scheme: light;
+    background-color: var(--paper);
+  }
+
+  :global(html[data-theme='dark']) {
+    color-scheme: dark;
+  }
+
   :global(body) {
     margin: 0;
     color: var(--ink);
@@ -674,32 +662,6 @@ const fallbackImage = socialFallbackImageUrl(
     box-shadow: var(--shadow-band);
   }
 
-  .site-footer__close {
-    margin-block-end: var(--section-gap);
-  }
-
-  .site-footer__close-title {
-    margin: 0;
-    /* Display 2's tallest glyphs can extend below the line box. */
-    padding-block-end: var(--space-0-5);
-    font-size: var(--text-display-2);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-display-2);
-    letter-spacing: var(--tracking-display);
-    text-wrap: balance;
-  }
-
-  .site-footer__close-intro {
-    margin: var(--space-1) 0 var(--space-3);
-    color: var(--on-midnight-600);
-    font-size: var(--step-2);
-    line-height: var(--leading-2);
-  }
-
-  .site-footer__close :global(.site-footer__join:focus-visible) {
-    outline-color: var(--coral-lift);
-  }
-
   .site-footer__grid {
     display: grid;
     gap: var(--space-3);
@@ -855,14 +817,6 @@ const fallbackImage = socialFallbackImageUrl(
 
     .site-footer {
       margin-block-start: var(--section-gap-wide);
-    }
-
-    .site-footer__close {
-      margin-block-end: var(--section-gap-wide);
-    }
-
-    .site-footer__close :global(.site-footer__join) {
-      min-block-size: var(--space-10);
     }
 
     .site-footer__grid {

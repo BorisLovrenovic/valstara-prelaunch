@@ -6,15 +6,9 @@ export function isTheme(value: string | null): value is Theme {
   return value === 'dark' || value === 'light';
 }
 
-export function resolveTheme(
-  storedTheme: string | null,
-  systemPrefersDark: boolean,
-): Theme {
-  return isTheme(storedTheme)
-    ? storedTheme
-    : systemPrefersDark
-      ? 'dark'
-      : 'light';
+/** Light unless the visitor chose dark (founder, 2026-12-03). */
+export function resolveTheme(storedTheme: string | null): Theme {
+  return isTheme(storedTheme) ? storedTheme : 'light';
 }
 
 export function readThemePreference(): Theme | null {
@@ -42,7 +36,7 @@ export const themeBootstrapScript = String.raw`
         document.documentElement.dataset.theme = theme;
       }
     } catch {
-      // The CSS media query remains the no-storage fallback.
+      // Without storage the page stays light.
     }
   })();
 `;

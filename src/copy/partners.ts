@@ -86,7 +86,7 @@ export const partnersCopy = {
       waitlistThenGiveaway:
         'Confirming your application also joins the Valstara waitlist. It does not enter you in the giveaway, which is for people aged 18 and over: once you have confirmed, you can enter it from your status page.',
     },
-    ageStatement: signupFormCopy.ageStatement,
+    ageStatement: 'Open to people aged 18 and over.',
     freeEntryDisclosure: signupFormCopy.freeEntryDisclosure,
     giveawayRulesLink: signupFormCopy.giveawayRulesLink,
     giveawayRulesLinkEnd: signupFormCopy.giveawayRulesLinkEnd,

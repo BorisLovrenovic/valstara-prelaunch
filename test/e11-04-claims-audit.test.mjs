@@ -194,7 +194,7 @@ test('current giveaway claims match the approved rules and prize limits', async 
   );
   assert.match(signup, /No purchase necessary/u);
   assert.match(rules, /18 or older/u);
-  assert.match(signup, /aged 18 and over/u);
+  assert.match(signup, /giveaway is for people aged 18 and over/u);
   assert.match(award, /18 or older/u);
   assert.match(rules, /No person can win more than one prize/u);
   assert.match(rules, /Every eligible entry counts equally/u);
@@ -326,7 +326,7 @@ test('every showcase entry matches a current P8 confirmation and the landing pag
   const showcase = JSON.parse(
     await readFile(join(root, 'src/content/provider-showcase.json'), 'utf8'),
   );
-  assert.equal(p8.length, 33, 'the P8 record lists 33 current providers');
+  assert.equal(p8.length, 31, 'the P8 record lists 31 current providers');
   assert.deepEqual(
     withdrawn.map(({ name, withdrawal }) => [name, withdrawal]),
     [['Perplexity', 'Withdrawn 2026-11-25 (founder)']],
@@ -405,11 +405,10 @@ test('every showcase entry matches a current P8 confirmation and the landing pag
     }
   }
   assert.equal([...section[1].matchAll(/<img\b/gu)].length, 31);
+  // The founder withdrew in-game currency on 2026-12-03.
   for (const name of ['World of Warcraft', 'AION2']) {
-    const entry = p8.find((provider) => provider.name === name);
-    assert.ok(entry);
-    assert.ok(!body.includes(entry.logo), `${name} has no landing logo`);
-    assert.ok(!body.includes(`alt="${name}"`), `${name} has no tile`);
+    assert.ok(!providers.some((provider) => provider.name === name), name);
+    assert.ok(!body.includes(name), `${name} is not on the landing`);
   }
   const logos = new Set(
     [...body.matchAll(/\/images\/providers\/[a-z0-9-]+\.(?:svg|webp)/gu)].map(
@@ -423,89 +422,97 @@ test('every showcase entry matches a current P8 confirmation and the landing pag
     'every rendered logo is a confirmed P8 file',
   );
   assert.doesNotMatch(body, /data-final-banner=|class="[^"]*landing-final__/u);
-  const heroBanners = [...body.matchAll(/data-hero-banner="([^"]+)"/gu)];
-  assert.ok(heroBanners.length > 0, 'hero banners render');
-  for (const [, name] of heroBanners)
+  const heroProducts = [...body.matchAll(/data-hero-product="([^"]+)"/gu)];
+  assert.ok(heroProducts.length > 0, 'hero products render');
+  for (const [, name] of heroProducts)
     assert.ok(
       p8.some((provider) => provider.name === name.replaceAll('&amp;', '&')),
-      `hero banner ${name} is a confirmed provider`,
+      `hero product ${name} is a confirmed provider`,
     );
 });
 
-// E11.9-04: the hero's price cards publish prices and savings claims. Each
-// card's list price is the plan's published list price for its market, in
-// that market's currency; a Valstara price and its saving appear only with
-// `prices.valstara_comparison` on and equal the price page's own comparison;
-// and with the flag off no Valstara price, saving or "up to" line renders.
-test('E11.9-04: every hero price card figure matches the published price data, in its market and currency, with no saving while the flag is off', async () => {
+// The hero (founder, 2026-12-03) publishes prices and discounts. A product
+// with a Valstara price compares it with the plan's published US list price
+// for the same number of months, and its percentage follows from the two.
+// The other percentages are the founder's, read from landing-hero.json. With
+// `landing.offers` off, no price or percentage renders in the hero.
+test('every hero price and discount matches the published price data or the founder record, and none shows with landing.offers off', async () => {
   const { readPriceSiteInputs } = await import('../src/server/prices/files.ts');
   const { createPriceSite } = await import('../src/server/prices/site.ts');
   const inputs = await readPriceSiteInputs(root);
   const site = createPriceSite(inputs);
+  const record = JSON.parse(
+    await readFile(join(root, 'src/content/landing-hero.json'), 'utf8'),
+  );
+  const market = inputs.markets.markets.find(
+    ({ code }) => code === record.market,
+  );
   const attribute = (tag, name) =>
     new RegExp(`\\b${name}="([^"]*)"`, 'u').exec(tag)?.[1] ?? null;
-  for (const comparisonOn of [false, true]) {
-    const { body } = await renderLanding({
-      flags: comparisonOn
-        ? [{ key: 'prices.valstara_comparison', enabled: true }]
-        : [],
-    });
-    const cards = [
-      ...body.matchAll(/(<li\b[^>]*\bhero-card\b[^>]*>)([\s\S]*?)<\/li>/gu),
-    ];
-    assert.equal(cards.length, 3, 'three hero price cards');
-    let savings = 0;
-    for (const [, tag, html] of cards) {
-      const service = attribute(tag, 'data-hero-service');
-      const plan = attribute(tag, 'data-hero-plan');
-      const term = Number(attribute(tag, 'data-hero-term'));
-      const market = inputs.markets.markets.find(
-        (item) => item.code === attribute(tag, 'data-hero-market'),
-      );
-      assert.ok(market, `${service} names a configured market`);
-      const route = site.route(`/prices/${service}/${market.slug}`);
-      assert.ok(route?.kind === 'generated', `${service} is published`);
-      const row = route.rows.find((item) => item.planId === plan);
-      assert.ok(row, `${service} ${plan} has a published list price`);
-      assert.equal(row.currency, market.currency);
-      assert.match(
-        html,
-        new RegExp(`>${market.name} list price<`, 'u'),
-        `${service} names its market`,
-      );
-      assert.ok(
-        html.includes(`data-list-amount="${row.amount}"`) &&
-          html.includes(`${row.priceText}<`),
-        `${service} shows its published list price, ${row.priceText}`,
-      );
-      const valstara = /data-valstara-amount="([^"]+)"/u.exec(html);
-      if (valstara === null) {
-        assert.doesNotMatch(html, /data-below-percent=/u);
-        assert.ok(html.includes(landingCopy.hero.cards.delivered));
-        assert.ok(html.includes(landingCopy.hero.cards.guarantee));
-        continue;
-      }
-      savings += 1;
-      assert.ok(comparisonOn, 'a saving shows only with the flag on');
-      const comparison = route.valstara?.rows.find(
-        (item) => item.planId === plan && item.termMonths === term,
-      );
-      assert.ok(comparison, `${service}'s saving is the page's comparison`);
-      assert.equal(valstara[1], comparison.valstaraAmount);
-      assert.ok(
-        html.includes(`data-below-percent="${comparison.belowPercent}"`),
-      );
+  const dollars = (text) => Number(/\$([\d,.]+)/u.exec(text)[1]);
+  const hero = (body) => {
+    const start = body.search(/<section\b[^>]*\bid="join"/u);
+    const end = body.search(/<section\b[^>]*\bid="products"/u);
+    assert.ok(start > 0 && end > start, 'the hero renders');
+    return body.slice(start, end);
+  };
+  const { body } = await renderLanding();
+  const products = [
+    ...hero(body).matchAll(
+      /(<li\b[^>]*\bhero-product\b[^>]*>)([\s\S]*?)<\/li>/gu,
+    ),
+  ];
+  const entries = record.cards.flat();
+  assert.equal(entries.length, 9);
+  assert.equal(products.length, entries.length);
+  for (const [index, [, tag, html]] of products.entries()) {
+    const entry = entries[index];
+    const label = `${entry.service_id} ${entry.plan_id}`;
+    assert.equal(attribute(tag, 'data-hero-service'), entry.service_id, label);
+    assert.equal(attribute(tag, 'data-hero-plan'), entry.plan_id, label);
+    const percent = Number(attribute(tag, 'data-hero-percent'));
+    assert.ok(html.includes(`${percent}% off`), label);
+    assert.ok(
+      percent >= record.discount.minimum && percent <= record.discount.maximum,
+      `${label} is inside the stated range`,
+    );
+    if (entry.valstara_price === undefined) {
+      assert.equal(percent, entry.percent, label);
+      assert.doesNotMatch(html, /\$/u, `${label} shows no price`);
+      continue;
     }
-    if (!comparisonOn) {
-      assert.equal(savings, 0);
-      assert.doesNotMatch(
-        body,
-        /data-valstara-amount=|data-below-percent=|data-hero-up-to=/u,
-        'no Valstara price, saving or "up to" line with the flag off',
-      );
-    }
-    if (savings < 2) assert.doesNotMatch(body, /data-hero-up-to=/u);
+    const route = site.route(`/prices/${entry.service_id}/${market.slug}`);
+    assert.ok(route?.kind === 'generated', `${label} is published`);
+    const row = route.rows.find(({ planId }) => planId === entry.plan_id);
+    assert.ok(row, `${label} has a published list price`);
+    assert.equal(row.currency, 'USD', label);
+    const cents = (amount) => Math.round(Number(amount) * 100);
+    const list = (cents(row.amount) * entry.term_months) / 100;
+    const valstara = Number(entry.valstara_price);
+    const text = html.replace(/<[^>]+>/gu, ' ');
+    assert.equal(
+      dollars(text.split(landingCopy.hero.cards.listPrice)[1]),
+      list,
+      label,
+    );
+    assert.equal(
+      dollars(text.split(landingCopy.hero.cards.valstaraPrice)[1]),
+      valstara,
+      label,
+    );
+    const saved = cents(list) - cents(valstara);
+    assert.equal(percent, Math.floor((saved * 100) / cents(list)), label);
   }
+  const off = await renderLanding({
+    flags: [{ key: 'landing.offers', enabled: false }],
+  });
+  assert.doesNotMatch(
+    hero(off.body)
+      .replace(/<(style|script)\b[\s\S]*?<\/\1>/gu, ' ')
+      .replace(/<[^>]+>/gu, ' '),
+    /\$\d|\d% off|\d+–\d+%/u,
+    'no price or discount in the hero with landing.offers off',
+  );
 });
 
 test('E11.5-12: every rendered reward figure matches the referral configuration and its documented source', async () => {
@@ -579,60 +586,41 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
   const access = row('access');
   const waveOne = accessWindowBands.find(({ window }) => window === 'wave-1');
   assert.equal(waveOne?.maximumVerificationOrder, 1_000);
+  // Either way gets in; no wave is named to a visitor.
   assert.ok(
     access.includes(
-      `The first ${waveOne.maximumVerificationOrder.toLocaleString('en-US')} verified members are in.`,
+      `Be one of the first ${waveOne.maximumVerificationOrder.toLocaleString('en-US')} members`,
     ),
   );
-  assert.ok(
-    access.includes(
-      `After that, ${waveOneReferralThreshold} confirmed referrals get you in.`,
-    ),
-  );
-  assert.ok(
-    access.includes(
-      `First ${waveOne.maximumVerificationOrder.toLocaleString('en-US')} verified`,
-    ),
-  );
-  assert.ok(access.includes('Wave 1 · Early access'));
-  assert.ok(access.includes('After handover'));
-  assert.ok(
-    access.includes(
-      'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
-    ),
-  );
+  assert.ok(access.includes(`Refer ${waveOneReferralThreshold} friends`));
+  assert.ok(access.includes('You only need one of these.'));
+  assert.doesNotMatch(visible, /\bwave[ -]1\b/iu);
 
+  // The card names the most a coupon is worth and its first-order condition;
+  // the question states every step.
   const coupon = row('referral');
   const ladder = landingLadder();
-  for (const sentence of [ladder.steps, ladder.moreCoupons, ladder.held]) {
-    assert.ok(coupon.includes(sentence), sentence);
-  }
-  assert.ok(coupon.includes(`Coupons up to ${couponLadder.maximumPercent}%`));
+  assert.ok(coupon.includes(ladder.held), ladder.held);
+  assert.ok(coupon.includes(`Up to ${couponLadder.maximumPercent}% extra off`));
+  assert.ok(coupon.includes('already discounted prices'));
+  for (const sentence of [ladder.steps, ladder.moreCoupons, ladder.held])
+    assert.ok(visible.includes(sentence), sentence);
   assert.ok(
-    coupon.includes(
+    visible.includes(
+      `${first} confirmed referrals unlock Coupon 1: ${couponLadder.stepPercent}% extra off.`,
+    ),
+  );
+  assert.ok(
+    visible.includes(
       `${couponLadder.stepPercent}% every ${couponLadder.stepReferrals} more confirmed referrals, up to ${couponLadder.maximumPercent}%`,
     ),
   );
-  assert.ok(coupon.includes(`at ${second} and ${third}`));
+  assert.ok(visible.includes(`at ${second} and ${third}`));
   assert.ok(
-    coupon.includes(
+    visible.includes(
       `first order, for ${couponLadder.expiryYears} years after launch`,
     ),
   );
-  const levels = Math.ceil(
-    couponLadder.maximumPercent / couponLadder.stepPercent,
-  );
-  assert.equal([...coupon.matchAll(/data-coupon-step/gu)].length, levels);
-  for (let level = 0; level < levels; level += 1) {
-    const count = first + level * couponLadder.stepReferrals;
-    const percent = Math.min(
-      (level + 1) * couponLadder.stepPercent,
-      couponLadder.maximumPercent,
-    );
-    assert.ok(coupon.includes(`${percent}% at ${count} confirmed referrals`));
-  }
-  for (const count of [second, third])
-    assert.ok(coupon.includes(`${count} referrals`));
   // The retired reward is stated nowhere a reader can see.
   assert.doesNotMatch(
     visible,

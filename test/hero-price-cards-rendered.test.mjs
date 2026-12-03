@@ -7,7 +7,6 @@ import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
 import { Pool } from 'pg';
-import { chromium } from 'playwright';
 
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import {
@@ -16,9 +15,7 @@ import {
   settlePage,
 } from '../scripts/design/layout-checks.mjs';
 import { landingCopy } from '../src/copy/landing.ts';
-import { pricesCopy } from '../src/copy/prices.ts';
 import { flagCacheTtlMilliseconds } from '../src/server/flags/service.ts';
-import { createPriceSite } from '../src/server/prices/site.ts';
 import {
   containerOwnerArguments,
   removeOrphanedContainers,
@@ -27,21 +24,14 @@ import { renderLanding } from './helpers/landing-render.mjs';
 import { publishedPort } from './helpers/listen-port.mjs';
 import { entranceEnded } from './helpers/motion.mjs';
 import { startPriceAuditServer } from './helpers/price-audit.mjs';
-import {
-  priceFixtureInputs,
-  priceFixtureSite,
-} from './helpers/price-fixture-site.mjs';
+import { priceFixtureSite } from './helpers/price-fixture-site.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
-// E11.9-04: the hero's price cards as the landing page renders them, over the
-// price-page fixture dataset with three positioned entries
-// (test/fixtures/price-index/pages/): Spotify Premium Individual at 118.95
-// SEK against 149.00 SEK (20.167% below, floored 20.1, where rounding would
-// say 20.2), Netflix Premium (4K) at 199.00 SEK against 229.00 SEK (13.1%),
-// and Apple Music Individual at 128.90 SEK against 129.00 SEK (0.077%, under
-// the 0.1% minimum). The two savings average 16.6%; "up to" must be 20.1%.
-// With `prices.valstara_comparison` off, or with no qualifying entry, no
-// Valstara price, saving or "up to" line renders anywhere on the page. Axe's
-// WCAG 2.2 AA rules run on both forms at every design width in both themes.
+// The hero's three cards of three products as the landing page renders them
+// (founder, 2026-12-03), over the price-page fixture dataset and its own
+// landing-hero.json (test/fixtures/price-index/pages/). With `landing.offers`
+// off no price, percentage or range renders anywhere on the page. Axe's WCAG
+// 2.2 AA rules run on both forms at every design width in both themes.
 
 const execFileAsync = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -49,47 +39,18 @@ const browserContainer = `valstara-hero-cards-playwright-${process.pid}`;
 const playwrightImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 const wcag22aaTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const comparisonOn = { key: 'prices.valstara_comparison', enabled: true };
-
-function entry(hero, serviceId, planId, price) {
-  return {
-    service_id: serviceId,
-    plan_id: planId,
-    market: 'SE',
-    term_months: 1,
-    price_local: price,
-    currency: 'SEK',
-    hero,
-  };
-}
-
-const heroPrices = {
-  prices: [
-    entry(1, 'spotify', 'individual', '118.95'),
-    entry(2, 'netflix', 'premium', '199.00'),
-    entry(3, 'apple-music', 'individual', '128.90'),
-  ],
-};
-
-// The price pages' own comparison for the same data: the figures every card
-// must repeat.
-const inputs = await priceFixtureInputs();
-const site = createPriceSite({ ...inputs, valstaraPrices: heroPrices });
-const marketCurrency = new Map(
-  inputs.markets.markets.map((market) => [market.code, market.currency]),
-);
+const offersOff = { key: 'landing.offers', enabled: false };
 
 let fixtureRoot;
-let flagOff;
-let flagOn;
+let withOffers;
+let withoutOffers;
 
 before(async () => {
-  ({ root: fixtureRoot } = await priceFixtureSite({
-    'valstara-prices.json': heroPrices,
-  }));
-  flagOff = (await renderLanding({ root: fixtureRoot })).body;
-  flagOn = (await renderLanding({ root: fixtureRoot, flags: [comparisonOn] }))
-    .body;
+  ({ root: fixtureRoot } = await priceFixtureSite());
+  withOffers = (await renderLanding({ root: fixtureRoot })).body;
+  withoutOffers = (
+    await renderLanding({ root: fixtureRoot, flags: [offersOff] })
+  ).body;
 });
 
 const decode = (text) =>
@@ -113,213 +74,123 @@ function attribute(tag, name) {
   return new RegExp(`\\b${name}="([^"]*)"`, 'u').exec(tag)?.[1] ?? null;
 }
 
-/** Each rendered card, in source order, as a reader and the tests see it. */
-function renderedCards(body) {
+// The price span holds its own hidden label span.
+const pricePattern =
+  /<span\b[^>]*class="hero-product__price"[^>]*>([\s\S]*?<\/span>[\s\S]*?)<\/span>/u;
+
+/** Each rendered product, in source order, as a reader sees it. */
+function renderedProducts(body) {
   return [
-    ...body.matchAll(/(<li\b[^>]*\bhero-card\b[^>]*>)([\s\S]*?)<\/li>/gu),
+    ...body.matchAll(/(<li\b[^>]*\bhero-product\b[^>]*>)([\s\S]*?)<\/li>/gu),
   ].map(([, tag, html]) => ({
-    position: Number(attribute(tag, 'data-hero-position')),
-    source: attribute(tag, 'data-hero-source'),
-    provider: attribute(tag, 'data-hero-banner'),
-    service: attribute(tag, 'data-hero-service'),
-    plan: attribute(tag, 'data-hero-plan'),
-    market: attribute(tag, 'data-hero-market'),
-    name: textOf(html, 'hero-card__label'),
-    marketLabel: textOf(html, 'hero-card__market'),
-    list: textOf(html, 'hero-card__list') ?? textOf(html, 'hero-card__price'),
-    struck: /<s\b[^>]*hero-card__list/u.test(html),
-    listAmount: /data-list-amount="([^"]+)"/u.exec(html)?.[1] ?? null,
-    valstaraAmount: /data-valstara-amount="([^"]+)"/u.exec(html)?.[1] ?? null,
-    // The Valstara price as read aloud: its hidden label, then the figure.
-    valstaraRead:
-      /data-valstara-amount="[^"]+"[^>]*>([\s\S]*?)<\/span>\s*<\/p>/u.exec(
-        html,
-      )?.[1] ?? null,
-    valstaraLabel: textOf(html, 'hero-card__hidden'),
-    belowPercent: /data-below-percent="([^"]+)"/u.exec(html)?.[1] ?? null,
-    // The pill's text, its tabular figure span included.
-    pill:
-      /class="[^"]*\bhero-card__pill\b[^"]*"[^>]*>((?:<span\b[^>]*>[^<]*<\/span>|[^<])*)<\/span>/u.exec(
-        html,
-      )?.[1] ?? null,
-    facts: [...html.matchAll(/class="hero-card__fact"[^>]*>([^<]*)</gu)].map(
-      ([, text]) => decode(text),
-    ),
+    provider: attribute(tag, 'data-hero-product'),
+    percent: attribute(tag, 'data-hero-percent'),
+    logo: attribute(/<img\b[^>]*>/u.exec(html)[0], 'src'),
+    alt: attribute(/<img\b[^>]*>/u.exec(html)[0], 'alt'),
+    name: textOf(html, 'hero-product__name'),
+    term: textOf(html, 'hero-product__term'),
+    discount: textOf(html, 'hero-product__discount'),
+    list: decode(/<s\b[^>]*>([\s\S]*?)<\/s>/u.exec(html)?.[1] ?? ''),
+    price: pricePattern.test(html) ? decode(pricePattern.exec(html)[1]) : null,
   }));
 }
 
-/** Nothing on the page is a Valstara price, a saving or an "up to" line. */
-function assertNoSavingAnywhere(body, where) {
-  assert.doesNotMatch(body, /data-valstara-amount=/u, `${where}: price`);
-  assert.doesNotMatch(body, /data-below-percent=/u, `${where}: saving`);
-  assert.doesNotMatch(body, /data-hero-up-to=/u, `${where}: up to`);
-  const text = decode(
+/** The visible text of the page, with scripts and styles left out. */
+function pageText(body) {
+  return decode(
     body
       .replace(/<script\b[\s\S]*?<\/script>/gu, ' ')
       .replace(/<style\b[\s\S]*?<\/style>/gu, ' '),
   );
-  assert.doesNotMatch(text, /\d+(?:\.\d+)?% below list price/u, where);
-  assert.doesNotMatch(text, /Up to \d/u, where);
-  assert.ok(
-    !text.includes(pricesCopy.page.valstara.columns.valstara),
-    `${where}: no "${pricesCopy.page.valstara.columns.valstara}" label`,
-  );
 }
 
-/** Every card names its market and is priced in that market's currency. */
-function assertMarketAndCurrency(cards, where) {
-  for (const card of cards) {
-    const market = inputs.markets.markets.find(
-      (item) => item.code === card.market,
-    );
-    assert.equal(
-      card.marketLabel,
-      landingCopy.hero.cards.marketList(market.name),
-      `${where}: position ${card.position} names its market`,
-    );
-    const currency = marketCurrency.get(card.market);
-    const valstara =
-      card.valstaraRead === null
-        ? null
-        : decode(
-            card.valstaraRead.replace(
-              /<span\b[^>]*hero-card__hidden[\s\S]*?<\/span>/u,
-              '',
-            ),
-          );
-    for (const figure of [card.list, valstara].filter(Boolean))
-      assert.match(
-        decode(figure),
-        new RegExp(`^\\d+\\.\\d{2} ${currency}$`, 'u'),
-        `${where}: position ${card.position} in ${currency}`,
-      );
-  }
-}
-
-/** The flag-off form: the list price, unstruck, and the two lines. */
-function assertListForm(card, where) {
-  assert.equal(card.struck, false, where);
-  assert.equal(card.valstaraAmount, null, where);
-  assert.equal(card.belowPercent, null, where);
-  assert.equal(card.pill, null, where);
+test('the hero lists nine products in three cards, with their names, terms and discounts', () => {
+  assert.equal([...withOffers.matchAll(/data-hero-card="/gu)].length, 3);
   assert.deepEqual(
-    card.facts,
-    [landingCopy.hero.cards.delivered, landingCopy.hero.cards.guarantee],
-    where,
-  );
-}
-
-test('with prices.valstara_comparison off, the positioned entries render in the flag-off form and no Valstara price, saving or "up to" line renders anywhere', () => {
-  const cards = renderedCards(flagOff);
-  assert.deepEqual(
-    cards.map(({ position, source, provider }) => ({
-      position,
-      source,
+    renderedProducts(withOffers).map(({ provider, name, term, discount }) => [
       provider,
-    })),
+      name,
+      term,
+      discount,
+    ]),
     [
-      { position: 1, source: 'entry', provider: 'Spotify' },
-      { position: 2, source: 'entry', provider: 'Netflix' },
-      { position: 3, source: 'entry', provider: 'Apple Music' },
+      ['ChatGPT', 'ChatGPT Plus', '1 month', '40% off'],
+      ['Netflix', 'Netflix Standard', '1 month', '44% off'],
+      ['Spotify', 'Spotify Premium Individual', '3 months', '48% off'],
+      ['Netflix', 'Netflix Standard', '12 months', '58% off'],
+      ['Spotify', 'Spotify Premium Individual', '12 months', '62% off'],
+      ['Apple Music', 'Apple Music Individual', '12 months', '66% off'],
+      ['Duolingo', 'Duolingo Max', '12 months', '71% off'],
+      ['Duolingo', 'Duolingo Super', '12 months', '73% off'],
+      ['ChatGPT', 'ChatGPT Plus', '24 months', '78% off'],
     ],
   );
-  for (const card of cards) {
-    const route = site.route(`/prices/${card.service}/sweden`);
-    assert.ok(route?.kind === 'generated');
-    const row = route.rows.find((item) => item.planId === card.plan);
-    assert.equal(card.list, row.priceText, `position ${card.position} list`);
-    assert.equal(card.listAmount, row.amount);
-    assertListForm(card, `flag off, position ${card.position}`);
+  for (const product of renderedProducts(withOffers)) {
+    assert.match(product.logo, /^\/images\/providers\/[a-z0-9-]+\.svg$/u);
+    assert.equal(product.alt, '', 'the name is in text');
   }
-  assertMarketAndCurrency(cards, 'flag off');
-  assertNoSavingAnywhere(flagOff, 'flag off');
-});
-
-test('with the flag on, each card repeats the comparison rules’ own figures, the pill is floored, and a price under 0.1% below list keeps the flag-off form', () => {
-  const cards = renderedCards(flagOn);
   assert.deepEqual(
-    cards.map((card) => card.position),
-    [1, 2, 3],
-  );
-  for (const card of cards.slice(0, 2)) {
-    const route = site.route(`/prices/${card.service}/sweden`);
-    assert.ok(route?.kind === 'generated' && route.valstara !== null);
-    const row = route.valstara.rows.find(
-      (item) => item.planId === card.plan && item.termMonths === 1,
-    );
-    assert.ok(row, `${card.service} has a comparison row`);
-    assert.deepEqual(
-      {
-        list: card.list,
-        listAmount: card.listAmount,
-        struck: card.struck,
-        valstaraAmount: card.valstaraAmount,
-        belowPercent: card.belowPercent,
-        pill: card.pill === null ? null : decode(card.pill),
-      },
-      {
-        list: row.listText,
-        listAmount: row.listAmount,
-        struck: true,
-        valstaraAmount: row.valstaraAmount,
-        belowPercent: row.belowPercent,
-        pill: row.belowText,
-      },
-      `position ${card.position}`,
-    );
-    // The visually hidden label, then the price.
-    assert.equal(card.valstaraLabel, pricesCopy.page.valstara.columns.valstara);
-    assert.equal(
-      decode(card.valstaraRead),
-      `${pricesCopy.page.valstara.columns.valstara} ${row.valstaraText}`,
-    );
-    assert.equal(card.facts.length, 0, 'no flag-off lines beside a saving');
-  }
-  // Floored, not rounded: (149.00 - 118.95) / 149.00 is 20.167%.
-  assert.equal(cards[0].belowPercent, '20.1');
-  assert.equal(decode(cards[0].pill), '20.1% below list price');
-  assert.match(
-    cards[0].pill,
-    /<span class="tabular-figure"[^>]*>20\.1%<\/span>/u,
-  );
-  assert.equal(cards[1].belowPercent, '13.1');
-  // 128.90 against 129.00 SEK is 0.077% below: the flag-off form.
-  assert.equal(cards[2].list, '129.00 SEK');
-  assertListForm(cards[2], 'flag on, position 3');
-  assertMarketAndCurrency(cards, 'flag on');
-});
-
-test('"up to" is the largest card saving, never the average', () => {
-  const upTo = /data-hero-up-to="([^"]+)"[^>]*>([^<]*)</u.exec(flagOn);
-  assert.ok(upTo, 'the "up to" line renders over two savings');
-  const percents = renderedCards(flagOn)
-    .map((card) => card.belowPercent)
-    .filter(Boolean)
-    .map(Number);
-  assert.deepEqual(percents, [20.1, 13.1]);
-  const average = percents.reduce((sum, value) => sum + value, 0) / 2;
-  assert.notEqual(Number(upTo[1]), average);
-  assert.equal(Number(upTo[1]), Math.max(...percents));
-  assert.equal(decode(upTo[2]), landingCopy.hero.cards.upTo('20.1'));
-  assert.equal(
-    [...flagOn.matchAll(/data-hero-up-to=/gu)].length,
-    1,
-    'one "up to" line',
+    ['40–48% off', '58–66% off', '71–78% off'].filter(
+      (range) => !pageText(withOffers).includes(range),
+    ),
+    [],
   );
 });
 
-test('with the flag on and no qualifying entry, the repository’s own landing page shows only list prices', async () => {
+test('a priced product reads its list price and Valstara price by name; the others show no price', () => {
+  const products = renderedProducts(withOffers);
+  assert.deepEqual(
+    products
+      .filter(({ price }) => price !== null)
+      .map(({ name, list, price }) => [name, list, price]),
+    [
+      ['Netflix Standard', 'List price $17.99', 'Valstara price $9.99'],
+      [
+        'Spotify Premium Individual',
+        'List price $38.97',
+        'Valstara price $19.99',
+      ],
+    ],
+  );
+  assert.equal(products.filter(({ list }) => list !== '').length, 2);
+});
+
+test('with landing.offers off no price, percentage or range renders in the hero, and every product stays', () => {
+  const on = renderedProducts(withOffers);
+  const off = renderedProducts(withoutOffers);
+  assert.deepEqual(
+    off.map(({ name, term }) => [name, term]),
+    on.map(({ name, term }) => [name, term]),
+  );
+  for (const { percent, discount, list, price } of off)
+    assert.deepEqual([percent, discount, list, price], [null, null, '', null]);
+  const hero = /<section\b[^>]*id="join"[\s\S]*?<\/section>/u.exec(
+    withoutOffers,
+  )?.[0];
+  assert.ok(hero, 'the hero renders');
+  assert.doesNotMatch(pageText(hero), /\d% off|\d–\d+%|\$\d/u);
+  assert.doesNotMatch(pageText(withoutOffers), /40–80%|List price \$/u);
+});
+
+test('the repository’s own landing page shows the founder’s nine products', async () => {
   await ensureAppBuild();
-  const { body } = await renderLanding({ flags: [comparisonOn] });
-  const cards = renderedCards(body);
-  assert.equal(cards.length, 3);
-  for (const card of cards)
-    assertListForm(card, `repository data, position ${card.position}`);
-  assertNoSavingAnywhere(body, 'flag on, no qualifying entry');
+  const { body } = await renderLanding();
+  const products = renderedProducts(body);
+  assert.equal(products.length, 9);
+  for (const { name, percent } of products)
+    assert.ok(Number(percent) >= 40 && Number(percent) <= 80, name);
+  assert.ok(
+    decode(body).includes(
+      landingCopy.hero.lead(landingCopy.hero.leadProviders, 30, {
+        minimum: 40,
+        maximum: 80,
+      }),
+    ),
+  );
 });
 
-// The browser: axe on both forms in both themes at every design width, and
-// below 64rem only position 1 and no "up to" line, both display: none.
+// The browser: axe on both forms in both themes at every design width, with
+// every product shown and the page never wider than the screen.
 
 let browser;
 let browserServer;
@@ -401,8 +272,8 @@ async function axeViolations(page) {
   );
 }
 
-/** Axe and the cards' visibility at every design width, in one theme. */
-async function checkWidths(origin, colorScheme, saving) {
+/** Axe and the cards' layout at every design width, in one theme. */
+async function checkWidths(origin, colorScheme, offers) {
   const context = await browser.newContext({
     colorScheme,
     viewport: { width: designWidths[0], height: 900 },
@@ -417,34 +288,41 @@ async function checkWidths(origin, colorScheme, saving) {
     const found = [];
     for (const width of designWidths) {
       await page.setViewportSize({ width, height: 900 });
-      const where = `${width}px, ${colorScheme}, ${saving ? 'flag on' : 'flag off'}`;
+      const where = `${width}px, ${colorScheme}, ${offers ? 'offers on' : 'offers off'}`;
       const shown = await page.evaluate(() => {
-        const { document, getComputedStyle } = globalThis;
-        const upTo = document.querySelector('.hero-offers__up-to');
+        const { document } = globalThis;
+        const visible = (selector) =>
+          [...document.querySelectorAll(selector)].filter(
+            (element) => element.getClientRects().length > 0,
+          );
         return {
-          cards: [...document.querySelectorAll('.hero-card')].map((card) => ({
-            position: Number(card.dataset.heroPosition),
-            display: getComputedStyle(card).display,
-          })),
-          upTo: upTo === null ? null : getComputedStyle(upTo).display,
-          pills: document.querySelectorAll('.hero-card [data-below-percent]')
-            .length,
+          products: visible('.hero-product').length,
+          discounts: visible('.hero-product__discount').length,
+          // Side by side, the cards share a top edge; stacked, none does.
+          tops: new Set(
+            visible('.hero-card').map((card) =>
+              Math.round(card.getBoundingClientRect().top),
+            ),
+          ).size,
+          clipped: visible('.hero-product').some(
+            (row) => row.scrollWidth > row.clientWidth + 1,
+          ),
+          wide:
+            document.documentElement.scrollWidth >
+            document.documentElement.clientWidth,
         };
       });
       assert.deepEqual(
-        shown.cards
-          .filter((card) => card.display !== 'none')
-          .map((card) => card.position),
-        width >= 1024 ? [1, 2, 3] : [1],
-        `cards shown at ${where}`,
+        shown,
+        {
+          products: 9,
+          discounts: offers ? 9 : 0,
+          tops: width >= 1024 ? 1 : 3,
+          clipped: false,
+          wide: false,
+        },
+        where,
       );
-      if (saving) {
-        assert.equal(shown.pills, 2, where);
-        assert.equal(shown.upTo, width >= 1024 ? 'block' : 'none', where);
-      } else {
-        assert.equal(shown.pills, 0, where);
-        assert.equal(shown.upTo, null, where);
-      }
       const violations = await axeViolations(page);
       if (violations.length > 0) found.push({ where, violations });
     }
@@ -455,24 +333,24 @@ async function checkWidths(origin, colorScheme, saving) {
 }
 
 test(
-  'both card forms pass WCAG 2.2 AA axe at every design width in both themes, and below 1024px only position 1 shows, with no "up to" line',
+  'both forms show all nine products and pass WCAG 2.2 AA axe at every design width in both themes',
   { timeout: 600_000 },
   async () => {
     const server = await startPriceAuditServer({
-      label: 'E11.9-04 hero price cards',
+      label: 'hero price cards',
       host: '0.0.0.0',
       root: fixtureRoot,
     });
     try {
-      browser = await chromium.connect(await startBrowserServer());
+      browser = await connectBrowser(await startBrowserServer());
       const origin = `http://host.docker.internal:${server.port}/`;
       const found = [];
       for (const colorScheme of designThemes)
-        found.push(...(await checkWidths(origin, colorScheme, false)));
+        found.push(...(await checkWidths(origin, colorScheme, true)));
       const database = new Pool({ connectionString: server.ownerDatabaseUrl });
       try {
         await database.query(
-          "INSERT INTO campaign_flag (key, enabled, updated_by) VALUES ('prices.valstara_comparison', true, 'hero-price-cards-rendered-test')",
+          "INSERT INTO campaign_flag (key, enabled, updated_by) VALUES ('landing.offers', false, 'hero-price-cards-rendered-test')",
         );
       } finally {
         await database.end();
@@ -482,7 +360,7 @@ test(
         globalThis.setTimeout(resolve, flagCacheTtlMilliseconds + 250),
       );
       for (const colorScheme of designThemes)
-        found.push(...(await checkWidths(origin, colorScheme, true)));
+        found.push(...(await checkWidths(origin, colorScheme, false)));
       assert.deepEqual(found, [], JSON.stringify(found));
     } finally {
       await server.dispose();

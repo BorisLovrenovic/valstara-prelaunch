@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
-import { chromium } from 'playwright';
 import axe from 'axe-core';
 
 import { landingCopy } from '../src/copy/landing.ts';
@@ -13,11 +12,11 @@ import { layoutCopy } from '../src/copy/layout.ts';
 import { accessWindowBands } from '../src/server/referral/config.ts';
 import {
   landingFaq,
-  landingFooterLine,
+  landingHeroNote,
+  landingLaunchLine,
 } from '../src/server/referral/ladder-presentation.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded, scrollSettled } from './helpers/motion.mjs';
-import { momentIssues } from './helpers/redesign-motion.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import {
   checkRegionLayout,
@@ -27,9 +26,10 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // The Guarantee follows the redesign prototype and D-127. #faq still uses
-// the E11.9-11 split and the final call to action sits in the footer.
+// the E11.9-11 split and the final call to action is the closing signup above the footer.
 const execFileAsync = promisify(execFile);
 const browserContainer = `valstara-landing-closing-playwright-${process.pid}`;
 const playwrightImage =
@@ -41,8 +41,9 @@ const memberLimit = accessWindowBands.find(
   ({ window }) => window === 'wave-1',
 ).maximumVerificationOrder;
 const closeCopy = {
-  heading: 'Join the Valstara waitlist',
-  intro: `Free, with early access for the first ${memberLimit.toLocaleString('en-US')} verified members`,
+  heading: landingCopy.final.heading,
+  launch: landingLaunchLine(),
+  note: `Free to join. No credit card needed. The first ${memberLimit.toLocaleString('en-US')} members get early access.`,
   action: 'Join the waitlist',
 };
 
@@ -192,7 +193,7 @@ before(async () => {
     }),
   });
   browserOrigin = `http://host.docker.internal:${app.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {
@@ -293,7 +294,8 @@ function assertGuaranteeGeometry(g, width, where) {
   near(g.band.width, width, where);
   near(g.container.left, gutter, where);
   near(g.container.right, width - gutter, where);
-  near(g.heading.top - g.band.top, padding, where);
+  // The content is centred when the screen is taller than it needs.
+  assert.ok(g.heading.top - g.band.top >= padding - tolerance, where);
   near(g.heading.left, gutter, where);
   near(g.list.left, gutter, where);
   near(g.list.right, width - gutter, where);
@@ -549,9 +551,10 @@ function styles(page) {
       summary: read('#faq summary'),
       answer: read('#faq .accordion__content'),
       footer: read('.site-footer'),
-      ctaHeading: read('.site-footer__close-title'),
-      ctaIntro: read('.site-footer__close-intro'),
-      ctaButton: read('.site-footer__join'),
+      close: read('#join-close'),
+      ctaHeading: read('#close-title'),
+      ctaNote: read('.close__note'),
+      ctaButton: read('#join-close [data-submit]'),
     };
   });
 }
@@ -677,38 +680,43 @@ test('the closing sections and footer close match their designs at 1440, 1024, 7
       assert.equal(css.summary.font, '16px/24px 500', where);
       assert.equal(css.answer.color, tokens.ink600, where);
       assert.equal(css.footer.background, tokens.midnight, where);
-      assert.equal(css.ctaHeading.color, tokens.onMidnight, where);
-      assert.equal(css.ctaIntro.color, tokens.onMidnight600, where);
+      // The close stands on the page's own ground, above the midnight footer.
+      assert.equal(css.close.background, 'rgba(0, 0, 0, 0)', where);
+      assert.equal(css.ctaHeading.color, tokens.ink, where);
+      assert.equal(css.ctaHeading.fontSize, tokens.display2, where);
+      assert.equal(css.ctaNote.color, tokens.ink600, where);
       assert.equal(css.ctaButton.background, tokens.coral, where);
-      const footer = page.locator('.site-footer__inner');
-      const close = page.locator('.site-footer__close');
-      const wrap = await footer.boundingBox();
-      const action = await close.getByRole('link').boundingBox();
-      near(action.x, wrap.x, `${where}: close starts at the footer gutter`);
-      near(action.width, wrap.width, `${where}: action spans the footer track`);
       await context.close();
     }
   }
 });
 
-test('the landing has one footer close and the old card and decorative banners are absent', async () => {
+test('the landing closes with one form section above the footer, and the footer has no close of its own', async () => {
   for (const width of [1440, 768, 390]) {
     const { context, page } = await openLanding({ width });
     assert.equal(
-      await page.locator('.landing-final, [data-final-banner]').count(),
+      await page
+        .locator('.landing-final, [data-final-banner], .site-footer__close')
+        .count(),
       0,
     );
-    const close = page.locator('footer .site-footer__close');
+    const close = page.locator('#join-close');
     assert.equal(await close.count(), 1);
-    const links = close.getByRole('link');
-    assert.equal(await links.count(), 1);
+    assert.equal(await close.locator('form').count(), 1);
     assert.equal(
       await close
-        .getByRole('link', { name: closeCopy.action, exact: true })
-        .getAttribute('href'),
-      '#join',
+        .getByRole('button', { name: closeCopy.action, exact: true })
+        .count(),
+      1,
     );
     assert.equal(await close.getByRole('img').count(), 0);
+    const bottom = await close.evaluate(
+      (section) => section.getBoundingClientRect().bottom,
+    );
+    const footerTop = await page
+      .locator('.site-footer')
+      .evaluate((footer) => footer.getBoundingClientRect().top);
+    assert.ok(bottom <= footerTop);
     await context.close();
   }
 });
@@ -775,7 +783,7 @@ test('the decorative numerals are hidden from assistive technology, and each pro
       );
       assert.deepEqual(prefixes, [true, true, true], where);
       assert.doesNotMatch(
-        await page.locator('.site-footer__close').ariaSnapshot(),
+        await page.locator('#join-close').ariaSnapshot(),
         /img|graphics/u,
         where,
       );
@@ -945,7 +953,7 @@ test('primary coral appears four times at small widths and three times at medium
                 ? 'header'
                 : button.closest('#join')
                   ? 'hero'
-                  : button.closest('.site-footer__close')
+                  : button.closest('#join-close')
                     ? 'final'
                     : 'other',
             background: globalThis.getComputedStyle(button).backgroundColor,
@@ -967,12 +975,13 @@ test('primary coral appears four times at small widths and three times at medium
   }
 });
 
-test('the final call to action scrolls to #join and focuses the email field, and works as an anchor without JavaScript', async () => {
+test('the header Join scrolls up to #join and focuses the email field, and works as an anchor without JavaScript', async () => {
   for (const width of [1440, 390]) {
     const { context, page } = await openLanding({ width, motion: true });
-    const action = page.locator('.site-footer__join');
+    const action = page.locator('.site-header__join');
     assert.equal(await action.getAttribute('href'), '#join');
-    assert.equal((await action.textContent()).trim(), closeCopy.action);
+    assert.equal((await action.textContent()).trim(), layoutCopy.joinLabel);
+    await scrollToEnd(page);
     await action.click();
     await page.waitForFunction(
       () => globalThis.document.activeElement?.id === 'signup-email',
@@ -990,7 +999,13 @@ test('the final call to action scrolls to #join and focuses the email field, and
     width: 390,
     javaScriptEnabled: false,
   });
-  await page.locator('.site-footer__join').click();
+  await page.evaluate(() =>
+    globalThis.scrollTo({
+      top: globalThis.document.documentElement.scrollHeight,
+      behavior: 'instant',
+    }),
+  );
+  await page.locator('.site-header__join').click();
   // E11.5-11i named rewrite: anchors scroll smoothly, so the read waits for
   // the scroll to end (polled from outside: JavaScript is disabled here).
   await scrollSettled(page);
@@ -1008,10 +1023,10 @@ test('the final call to action scrolls to #join and focuses the email field, and
   await context.close();
 });
 
-test('the closing action waits for a delayed anchor scroll and focuses immediately when already at the form', async () => {
+test('the header Join waits for a delayed anchor scroll and focuses immediately when already at the form', async () => {
   const { context, page } = await openLanding({ width: 390, motion: true });
   try {
-    const action = page.locator('.site-footer__join');
+    const action = page.locator('.site-header__join');
     const email = page.locator('#signup-email');
     const emailState = () =>
       email.evaluate((field) => {
@@ -1022,7 +1037,7 @@ test('the closing action waits for a delayed anchor scroll and focuses immediate
         };
       });
 
-    await action.scrollIntoViewIfNeeded();
+    await scrollToEnd(page);
     await scrollSettled(page);
     await action.evaluate((link) =>
       link.addEventListener('click', (event) => event.preventDefault(), {
@@ -1062,11 +1077,12 @@ test('the closing action waits for a delayed anchor scroll and focuses immediate
   }
 });
 
-test('the closing action ignores a wheel scrollend before the fragment reaches #join', async () => {
+test('the header Join ignores a wheel scrollend before the fragment reaches #join', async () => {
   const { context, page } = await openLanding({ width: 390, motion: true });
   try {
-    const action = page.locator('.site-footer__join');
-    await action.scrollIntoViewIfNeeded();
+    const action = page.locator('.site-header__join');
+    // Above the page's end, so the wheel can still scroll down.
+    await scrollToTop(page, '#faq', 0);
     await scrollSettled(page);
     const trace = await page.evaluateHandle(() => {
       const { document } = globalThis;
@@ -1137,7 +1153,7 @@ test('the closing action ignores a wheel scrollend before the fragment reaches #
   }
 });
 
-test('the closing action focuses the email after scrolling to #join on a short viewport', async () => {
+test('the header Join focuses the email after scrolling to #join on a short viewport', async () => {
   for (const motion of [true, false]) {
     const { context, page } = await openLanding({
       width: 390,
@@ -1145,8 +1161,8 @@ test('the closing action focuses the email after scrolling to #join on a short v
       motion,
     });
     try {
-      const action = page.locator('.site-footer__join');
-      await action.scrollIntoViewIfNeeded();
+      const action = page.locator('.site-header__join');
+      await scrollToEnd(page);
       await scrollSettled(page);
       const from = await page.evaluate(() => globalThis.scrollY);
       await action.click();
@@ -1227,8 +1243,8 @@ test('every closing string matches the approved designs and comes from the copy 
     frameCopy.faqQuestions,
   );
   assert.equal(landingCopy.final.heading, closeCopy.heading);
-  assert.equal(landingCopy.final.action, closeCopy.action);
-  assert.equal(landingFooterLine(), closeCopy.intro);
+  assert.equal(landingCopy.form.submit, closeCopy.action);
+  assert.equal(landingHeroNote(), closeCopy.note);
 
   // The page renders the approved legacy copy and the configured footer copy.
   const { context, page } = await openLanding({ width: 1440 });
@@ -1265,12 +1281,8 @@ test('every closing string matches the approved designs and comes from the copy 
       faqLinks: all('#faq .faq__link'),
       questions: all('#faq summary'),
       answers: all('#faq .accordion__content'),
-      ctaHeading: text(document.querySelector('.site-footer__close-title')),
-      ctaIntro: text(document.querySelector('.site-footer__close-intro')),
-      ctaAction: text(document.querySelector('.site-footer__join')),
-      ctaText: text(document.querySelector('.site-footer__close')).replace(
-        /\s+/gu,
-        '',
+      closeText: all(
+        '#join-close :is(#close-title, .close__launch, .close__note)',
       ),
     };
   });
@@ -1292,14 +1304,7 @@ test('every closing string matches the approved designs and comes from the copy 
     faqLinks: frameCopy.faqLinks.map(([, label]) => label),
     questions: renderedFaq.map(({ question }) => question),
     answers: renderedFaq.map(({ answer }) => answer),
-    ctaHeading: closeCopy.heading,
-    ctaIntro: closeCopy.intro,
-    ctaAction: closeCopy.action,
-    ctaText:
-      `${closeCopy.heading}${closeCopy.intro}${closeCopy.action}`.replace(
-        /\s+/gu,
-        '',
-      ),
+    closeText: [closeCopy.heading, closeCopy.launch, closeCopy.note],
   });
   await context.close();
 });
@@ -1354,23 +1359,13 @@ function readMotion(page) {
     };
     const all = (selector) =>
       [...document.querySelectorAll(selector)].map(state);
-    const band = document.querySelector('#guarantee');
-    const painted = (selector) =>
-      [...band.querySelectorAll(selector)].filter((element) => {
-        const { width, height } = element.getBoundingClientRect();
-        return (
-          width > 0 && height > 0 && getComputedStyle(element).opacity === '1'
-        );
-      }).length;
     return {
-      blocks: all('#guarantee .guarantee__block'),
+      blocks: all('#guarantee [data-reveal]'),
       copy: all(
         '#guarantee h2, #guarantee .landing-promise__numeral, #guarantee h3, #guarantee p, #guarantee .guarantee__panel li, #guarantee a',
       ),
-      covers: painted('.guarantee-sweep__cover'),
-      lines: painted('.guarantee-sweep__travel'),
       faq: all('#faq h2, #faq .faq__panel, #faq .faq__list'),
-      close: all('.site-footer__close, .site-footer__close > *'),
+      close: all('#join-close, #join-close :is(h2, p)'),
     };
   });
 }
@@ -1382,10 +1377,9 @@ const still = (element) =>
   ['none', '0deg'].includes(element.rotate);
 
 function assertAtRest(m, label) {
-  assert.equal(m.blocks.length, 5, label);
+  // The heading and the three cards.
+  assert.equal(m.blocks.length, 4, label);
   assert.equal(m.copy.length, 20, label);
-  assert.equal(m.covers, 0, `${label}: cover inactive`);
-  assert.equal(m.lines, 0, `${label}: line inactive`);
   for (const key of ['blocks', 'copy', 'faq', 'close'])
     m[key].forEach((element, index) =>
       assert.ok(still(element), `${label}: ${key} ${index + 1} at rest`),
@@ -1425,7 +1419,7 @@ async function assertGuaranteeVisible(page, where) {
 
 // E11.9-11 named rewrite (founder-authorised 2026-12-01): the trust row is
 // gone, and #faq carries no data-reveal (design rule 5).
-test('the Guarantee and FAQ have no legacy reveal and the footer close stays still', async () => {
+test('only the Guarantee heading and cards reveal, and the FAQ and the close stay still', async () => {
   const { context, page } = await openLanding({ width: 1440, motion: true });
   const reveals = await page.evaluate(() => {
     const { document } = globalThis;
@@ -1439,158 +1433,84 @@ test('the Guarantee and FAQ have no legacy reveal and the footer close stays sti
           .join(),
       ]);
     return {
-      band: document.querySelectorAll(
-        '#guarantee[data-reveal], #guarantee [data-reveal], #guarantee [style*="--reveal-index"]',
-      ).length,
+      band: [...document.querySelectorAll('#guarantee [data-reveal]')].map(
+        (element) => element.className,
+      ),
       faq: document.querySelectorAll('#faq[data-reveal], #faq [data-reveal]')
         .length,
       faqAnimations: document
         .getAnimations()
         .filter((animation) => animation.effect.target.closest('#faq'))
         .map((animation) => animation.animationName),
-      close: read('.site-footer__close, .site-footer__close *'),
+      close: read('#join-close, #join-close :is(h2, p, form)'),
     };
   });
   assert.deepEqual(reveals, {
-    band: 0,
+    band: [
+      'guarantee__heading',
+      'guarantee__card',
+      'guarantee__card',
+      'guarantee__card',
+    ],
     faq: 0,
     faqAnimations: [],
-    close: Array(4).fill([false, '', '']),
+    close: reveals.close.map(() => [false, '', '']),
   });
+  assert.ok(reveals.close.length >= 4);
 
   // #faq is at rest as it enters, as well as at 70%.
   await scrollToTop(page, '#faq', 0.95);
   const entering = (await readMotion(page)).faq;
   assert.equal(entering.length, 3);
   assert.ok(entering.every(still), 'the FAQ stays at rest when entering');
-  await scrollToTop(page, '.site-footer__close', 0.92);
+  await scrollToTop(page, '#join-close', 0.92);
   assert.ok(
     (await readMotion(page)).close.every(still),
     'the close stays at rest when entering',
   );
-  // The button has the primary press state: it moves down 1px while held.
-  const button = page.locator('.site-footer__join');
-  await button.hover();
-  await page.mouse.down();
-  await page.waitForTimeout(250);
-  assert.equal(
-    await button.evaluate(
-      (element) =>
-        new globalThis.DOMMatrixReadOnly(
-          globalThis.getComputedStyle(element).transform,
-        ).m42,
-    ),
-    1,
-  );
-  await page.mouse.move(0, 0);
-  await page.mouse.up();
   await context.close();
 });
 
-test('the cover and coral line travel together and reveal whole blocks at every design width in both themes', async () => {
+test('the Guarantee is solid midnight from its first pixel, and its heading and cards rise in order and never go back', async () => {
   for (const colorScheme of themes) {
-    for (const width of designWidths) {
+    for (const width of [1440, 768, 390]) {
       const { context, page } = await openLanding({
         width,
         colorScheme,
         motion: true,
       });
       const where = `${width} ${colorScheme}`;
-      assert.deepEqual(await momentIssues(page), [], where);
-      const samples = await page
-        .locator('#guarantee')
-        .evaluate(async (band) => {
-          const { getComputedStyle, innerHeight } = globalThis;
-          const start =
-            band.getBoundingClientRect().top + globalThis.scrollY - innerHeight;
-          const blocks = [...band.querySelectorAll('.guarantee__block')];
-          const tracks = [...band.querySelectorAll('.guarantee-sweep__travel')];
-          const style = (element) => getComputedStyle(element);
-          const bounds = (element) => element.getBoundingClientRect();
-          const samples = [];
-          for (let step = 1; step < 38; step += 1) {
-            globalThis.scrollTo({
-              top: start + (innerHeight * step) / 50,
-              behavior: 'instant',
-            });
-            await new Promise((resolve) =>
-              globalThis.requestAnimationFrame(() =>
-                globalThis.requestAnimationFrame(resolve),
-              ),
-            );
-            const active = tracks.filter(
-              (track) =>
-                style(track).opacity === '1' && bounds(track).width > 0,
-            );
-            const line = active[0];
-            const cover = line?.previousElementSibling;
-            samples.push({
-              count: active.length,
-              line: line && {
-                y: bounds(line).top - bounds(band).top,
-                height: bounds(line.firstElementChild).height,
-                width: bounds(line).width,
-                left: bounds(line).left - bounds(band).left,
-                coverWidth: bounds(cover).width,
-                color: style(line.firstElementChild).backgroundColor,
-                transform: style(line).transform,
-                coverBottom: bounds(cover).bottom - bounds(band).top,
-                coverColor: style(cover).backgroundColor,
-                coverTransform: style(cover).transform,
-              },
-              blocks: blocks.map((block) => ({
-                top: bounds(block).top - bounds(band).top,
-                opacity: style(block).opacity,
-                transform: style(block).transform,
-              })),
-              sellerGround: style(globalThis.document.body).backgroundColor,
-              coral: style(band.querySelector('.landing-promise__numeral'))
-                .color,
-            });
-          }
-          return samples;
-        });
-      let lastLine = Infinity;
-      let lastVisible = 0;
-      for (const { count, line, blocks, sellerGround, coral } of samples) {
-        // A phase boundary can land between two device pixels. Every
-        // sampled active line must still coincide with the cover's edge.
-        assert.ok(count <= 1, where);
-        if (!line) continue;
-        assert.equal(line.height, 1, where);
-        near(line.left, 16, where);
-        near(line.width, width - 32, where);
-        near(line.coverWidth, line.width, where);
-        assert.equal(line.color, coral, where);
-        assert.equal(line.coverColor, sellerGround, where);
-        assert.match(line.transform, /^matrix\(1, 0, 0, 1, 0, /u, where);
-        assert.match(line.coverTransform, /^matrix\(1, 0, 0, /u, where);
-        near(line.y, line.coverBottom, where);
-        assert.ok(line.y < lastLine, where);
-        lastLine = line.y;
-        const visible = blocks.filter(({ opacity }) => opacity === '1');
-        for (const block of blocks) {
-          assert.ok(['0', '1'].includes(block.opacity), where);
-          assert.equal(block.transform, 'none', where);
+      const tokens = await resolveTokens(page);
+      let previous = null;
+      for (const at of [0.98, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.22]) {
+        await scrollToTop(page, '#guarantee', at);
+        const { band, opacities } = await page
+          .locator('#guarantee')
+          .evaluate((section) => ({
+            band: globalThis.getComputedStyle(section).backgroundColor,
+            opacities: [...section.querySelectorAll('[data-reveal]')].map(
+              (element) => Number(globalThis.getComputedStyle(element).opacity),
+            ),
+          }));
+        assert.equal(band, tokens.midnight, `${where} at ${at}`);
+        if (width >= 1024) {
+          // The heading first, then the cards from left to right.
+          opacities.forEach((opacity, index) =>
+            assert.ok(
+              index === 0 || opacity <= opacities[index - 1] + 0.01,
+              `${where} at ${at}: in reading order`,
+            ),
+          );
         }
-        for (const block of visible) assert.ok(line.y <= block.top, where);
-        assert.ok(visible.length >= lastVisible, where);
-        lastVisible = visible.length;
+        if (previous !== null)
+          opacities.forEach((opacity, index) =>
+            assert.ok(
+              opacity >= previous[index] - 0.01,
+              `${where} at ${at}: block ${index + 1} never fades out`,
+            ),
+          );
+        previous = opacities;
       }
-      assert.ok(samples.filter(({ line }) => line).length >= 30, where);
-      const cardStates = new Set(
-        samples.map(({ blocks }) =>
-          blocks
-            .slice(1, 4)
-            .map(({ opacity }) => opacity)
-            .join(''),
-        ),
-      );
-      assert.deepEqual(
-        [...cardStates],
-        width >= 1024 ? ['000', '111'] : ['000', '001', '011', '111'],
-        where,
-      );
       await context.close();
     }
   }
@@ -1623,17 +1543,12 @@ test('the Guarantee link stays keyboard-visible and navigates without JavaScript
     });
   });
   await scrollSettled(page);
-  assert.ok(
-    (await readMotion(page)).covers > 0,
-    'the sweep is active before focus',
-  );
   const read = page.getByRole('link', {
     name: frameCopy.bandLink,
     exact: true,
   });
   assert.equal(await read.getAttribute('href'), '/guarantee');
   await read.evaluate((link) => link.focus({ preventScroll: true }));
-  assertAtRest(await readMotion(page), 'Guarantee keyboard focus');
   const css = await read.evaluate((element) => {
     const { outlineColor, outlineStyle, outlineWidth } =
       globalThis.getComputedStyle(element);
@@ -1651,7 +1566,7 @@ test('the Guarantee link stays keyboard-visible and navigates without JavaScript
   await context.close();
 });
 
-test('the Guarantee finishes before 20%, and the Guarantee, FAQ and footer close are at rest at the page end at every design width in both themes', async () => {
+test('each Guarantee block is at rest by 70%, and the Guarantee, FAQ and close are at rest at the page end at every design width in both themes', async () => {
   for (const colorScheme of themes) {
     for (const width of designWidths) {
       const { context, page } = await openLanding({
@@ -1660,8 +1575,25 @@ test('the Guarantee finishes before 20%, and the Guarantee, FAQ and footer close
         motion: true,
       });
       const where = `${width} ${colorScheme}`;
-      await scrollToTop(page, '#guarantee', 0.22);
-      assertAtRest(await readMotion(page), `22%, ${where}`);
+      // Each block is whole once its own top reaches 70% of the screen.
+      for (const index of [0, 1, 2, 3]) {
+        await page
+          .locator('#guarantee [data-reveal]')
+          .nth(index)
+          .evaluate((element) => {
+            const top =
+              element.getBoundingClientRect().top + globalThis.scrollY;
+            globalThis.scrollTo({
+              top: top - globalThis.innerHeight * 0.65,
+              behavior: 'instant',
+            });
+          });
+        await frames(page);
+        assert.ok(
+          still((await readMotion(page)).blocks[index]),
+          `block ${index + 1}, ${where}`,
+        );
+      }
       for (const [index, owner] of [
         '#faq h2',
         '#faq .faq__panel',
@@ -1673,7 +1605,7 @@ test('the Guarantee finishes before 20%, and the Guarantee, FAQ and footer close
           `${owner} at 70%, ${where}`,
         );
       }
-      await scrollToTop(page, '.site-footer__close', 0.7);
+      await scrollToTop(page, '#join-close', 0.7);
       assert.ok(
         (await readMotion(page)).close.every(still),
         `close at 70%, ${where}`,
@@ -1685,7 +1617,7 @@ test('the Guarantee finishes before 20%, and the Guarantee, FAQ and footer close
   }
 });
 
-test('the sticky bar still hides when the footer comes into view, and shows over the closing sections', async () => {
+test('the sticky bar shows over the questions, and hides once the closing form comes into view', async () => {
   const { context, page } = await openLanding({
     width: 390,
     height: 844,
@@ -1745,7 +1677,7 @@ test('with reduced motion the Guarantee, FAQ and footer close are still, with al
         await scrollToTop(page, '#guarantee', at);
         assertAtRest(await readMotion(page), `${where} at ${at}`);
         await assertGuaranteeVisible(page, `${where} at ${at}`);
-        await scrollToTop(page, '.site-footer__close', at);
+        await scrollToTop(page, '#join-close', at);
         assertAtRest(await readMotion(page), `${where} at ${at}`);
       }
       const animations = await page.evaluate(
@@ -1753,9 +1685,7 @@ test('with reduced motion the Guarantee, FAQ and footer close are still, with al
           globalThis.document
             .getAnimations()
             .filter((animation) =>
-              animation.effect.target.closest(
-                '#guarantee, #faq, .site-footer__close',
-              ),
+              animation.effect.target.closest('#guarantee, #faq, #join-close'),
             ).length,
       );
       assert.equal(animations, 0, where);
@@ -1786,16 +1716,14 @@ test('without scroll-driven animation support the Guarantee, FAQ and footer clos
         await scrollToTop(page, '#guarantee', at);
         assertAtRest(await readMotion(page), `${width} at ${at}`);
         await assertGuaranteeVisible(page, `${width} ${colorScheme} at ${at}`);
-        await scrollToTop(page, '.site-footer__close', at);
+        await scrollToTop(page, '#join-close', at);
         assertAtRest(await readMotion(page), `${width} at ${at}`);
       }
       const animated = await page.evaluate(() =>
         globalThis.document
           .getAnimations()
           .filter((animation) =>
-            animation.effect.target.closest(
-              '#guarantee, #faq, .site-footer__close',
-            ),
+            animation.effect.target.closest('#guarantee, #faq, #join-close'),
           )
           .map((animation) => animation.animationName),
       );
@@ -1827,7 +1755,7 @@ test('the four closing sections pass the layout checks at every design width, in
 async function closingAxe(page) {
   await page.addScriptTag({ content: axe.source });
   const violations = [];
-  for (const selector of ['#guarantee', '#faq', '.site-footer__close']) {
+  for (const selector of ['#guarantee', '#faq', '#join-close']) {
     const found = await page.evaluate(
       async (scope) =>
         (

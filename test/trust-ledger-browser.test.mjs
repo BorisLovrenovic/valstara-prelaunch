@@ -8,7 +8,6 @@ import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
 import { Pool } from 'pg';
-import { chromium } from 'playwright';
 
 import {
   atRestContext,
@@ -25,6 +24,7 @@ import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded } from './helpers/motion.mjs';
 import { scrollRevealCount } from './helpers/redesigned-routes.mjs';
 import { trustLedgerFixtureSite } from './helpers/trust-ledger-fixture-site.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // E11.8-01: the third-party and storage gates and the accessibility and
 // layout checks on `/trust-ledger`, served by the real built app with the
@@ -168,7 +168,7 @@ before(async () => {
     }),
   });
   origin = `http://host.docker.internal:${server.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {

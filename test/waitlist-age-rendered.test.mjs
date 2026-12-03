@@ -45,6 +45,8 @@ const appPassword =
   process.env.VALSTARA_APP_DB_PASSWORD ?? 'valstara-app-local-only';
 const thirteen = signupFormCopy.ageThirteen;
 const signupPlacements = ['/', '/prices/spotify/sweden'];
+// The hero form and the sticky bar; the landing also closes with the form.
+const formLines = (path) => (path === '/' ? 3 : 2);
 
 let admin;
 let database;
@@ -222,14 +224,14 @@ const fact = (html) => {
         .trim();
 };
 
-test('flag off: every signup placement is the 18+ form it was, with no giveaway box and no age field', async () => {
+test('flag off: every signup placement states the 18+ age of the giveaway alone, with no giveaway box and no age field', async () => {
   await setFlags({ 'giveaway.open': true });
   for (const path of signupPlacements) {
     const html = await page(path);
     const lines = ageLines(html);
-    assert.equal(lines.length, 2, `${path}: the hero and the bar`);
+    assert.equal(lines.length, formLines(path), path);
     for (const line of lines) {
-      assert.ok(line.startsWith(signupFormCopy.ageStatement), line);
+      assert.ok(line.startsWith(signupFormCopy.giveawayAgeStatement), line);
       assert.doesNotMatch(line, /13 and over/u);
     }
     const fields = inputs(html);
@@ -242,10 +244,10 @@ test('flag off: every signup placement is the 18+ form it was, with no giveaway 
       0,
     );
     assert.ok(
-      fields.some((tag) => /name="marketing_opt_in"[^>]*value="v1"/u.test(tag)),
+      fields.some((tag) => /name="marketing_opt_in"[^>]*value="v3"/u.test(tag)),
     );
     assert.ok(
-      decode(html).includes(marketingOptInWordingByVersion.v1),
+      decode(html).includes(marketingOptInWordingByVersion.v3),
       `${path}: the 18+ marketing wording`,
     );
     assert.doesNotMatch(decode(html), /16 or over/u);
@@ -360,11 +362,11 @@ test('flag on: every signup placement says 13 and over, says the giveaway is 18 
   for (const path of signupPlacements) {
     const html = await page(path);
     const lines = ageLines(html);
-    assert.equal(lines.length, 2, `${path}: the hero and the bar`);
+    assert.equal(lines.length, formLines(path), path);
     for (const line of lines) {
       assert.ok(
         line.startsWith(
-          `${thirteen.ageStatement} ${thirteen.giveawayAgeStatement}`,
+          `${thirteen.ageStatement} ${signupFormCopy.giveawayAgeStatement}`,
         ),
         line,
       );
@@ -393,7 +395,7 @@ test('flag on: every signup placement says 13 and over, says the giveaway is 18 
     const text = decode(html);
     assert.ok(text.includes(thirteen.giveawayOptIn), `${path}: the box label`);
     assert.ok(text.includes(marketingOptInWordingByVersion.v2), path);
-    assert.ok(!text.includes(marketingOptInWordingByVersion.v1), path);
+    assert.ok(!text.includes(marketingOptInWordingByVersion.v3), path);
     assert.doesNotMatch(text, /Open to people aged 18 and over/u);
   }
   // The landing's giveaway card still says 18 and over.

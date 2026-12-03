@@ -7,7 +7,6 @@ import { promisify } from 'node:util';
 import test from 'node:test';
 
 import axe from 'axe-core';
-import { chromium } from 'playwright';
 import { Pool } from 'pg';
 
 import {
@@ -40,6 +39,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const executeFile = promisify(execFile);
 const databaseUrl =
@@ -241,7 +241,7 @@ async function startBrowser() {
     return {
       server,
       browserEndpoint,
-      browser: await chromium.connect(browserEndpoint),
+      browser: await connectBrowser(browserEndpoint),
     };
   } catch (error) {
     // A browser that fails to start must not outlive the test: its running
@@ -488,7 +488,7 @@ test('the member page and the leaderboard render every state from their sources,
     );
     assert.match(
       earlyAccessText,
-      /1 more confirmed referral to qualify for wave 1\.\s+Early access opens after the giveaway awards are resolved and we verify the handover to the store\./u,
+      /1 more confirmed referral to get early access\.\s+Early access opens after the giveaway awards are resolved and we verify the handover to the store\./u,
     );
     // E11.5-11r named rewrite (founder-authorised 2026-11-11, decision 2):
     // the link is /verify's wrapping box, a paragraph, so it is read from its

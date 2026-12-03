@@ -69,19 +69,14 @@ So the rule is stronger than "use tokens":
 
 **The light palette is the base, always** — every token is defined on bare `:root`. A token whose *only* definition lives inside a media query or a theme block is a defect, because a viewer whose theme resolves neither way then gets nothing.
 
-Dark values redefine those same names in **two** places, and both are required:
+Dark values redefine those same names in **one** place:
 
 ```css
 :root { /* light — every token defined here */ }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) { /* dark — for a visitor who has expressed no preference */ }
-}
-:root[data-theme="dark"] { /* dark — for a visitor who has toggled */ }
+:root[data-theme="dark"] { /* dark — for a visitor who chose it */ }
 ```
 
-The media block exists because **the site must render the system-preferred theme with JavaScript disabled**, and nothing can set `data-theme` without JavaScript. The attribute block exists because an explicit choice must beat the system preference. The `:not([data-theme])` guard is what keeps them from fighting: once a visitor has chosen, the media query stops applying.
-
-**The two dark blocks must declare the identical set of token names** — a token redefined in one and not the other is a defect, and E2-01 asserts it rather than leaving it to review.
+**The site is light unless the visitor switches to dark (founder, 2026-12-03).** The device's own dark setting does not decide, so there is no `prefers-color-scheme` block. Without JavaScript the site is light, because nothing can set `data-theme`. A saved choice is applied before the first paint by the small inline script in `BaseLayout.astro`, on every page that has the switch. The trust and legal pages run no such script, so they are always light.
 
 **E11.5-01 foundation (founder-authorised 2026-10-19).** `--on-midnight` is the foreground role for all text and icons on a `midnight` surface. Its light value is locked `paper` (`#FAFAFA`); its dark value is locked dark `ink` (`#F0F0EE`) in both dark blocks. The role adds no palette colour. The contrast gate checks this pairing at body-text AA in each theme, and `coral` on `midnight` at large-text/graphic AA for accents only.
 
@@ -295,9 +290,7 @@ The font transfer set is all six files in `public/fonts/` (the Instrument Sans a
 | `--redesign-container-max` | `80rem`, the redesign container cap used by Products and the site shell |
 | `--section-min` | Resolves to `0px` below 64rem and `100svh` from 64rem through `--section-min-at-width` |
 | `--seller-stagger-range`, `--seller-travel-range` | The seller letters start in reading order over `40svh` and travel for `30svh` on the section’s view timeline |
-| `--guarantee-travel-range` | The Guarantee line travels over `75svh` on the band's view timeline |
-| `--guarantee-reveal-ease` | `step-end` shows each Guarantee block whole when its cover clears |
-| `--loop-cycle` | 3.2s for the pausable Steps arrows |
+| `--steps-first-range`, `--steps-second-range` | When each Steps arrow fills as the section scrolls into view (founder, 2026-12-03) |
 | `--button-tone`, `--button-tone-hover` | Ink at 8% and 14% for tonal controls |
 | `--overlay-active` | The primary press uses ink at 12% so the label on coral clears AA in both themes |
 
@@ -314,10 +307,4 @@ The font transfer set is all six files in `public/fonts/` (the Instrument Sans a
 
 In the pinned test image Chrome hints Liberation Sans to whole-pixel sizes, so `size-adjust` alone snaps 14px text to 13, 14, 15 or 16px. The four centred regular-weight lines (the lead, the field hint, the note and the hero form's microline, D-111) therefore also render with `text-rendering: geometricPrecision`, in their component styles ([page design, the hero](./page-design.md#the-hero-e119-03)). With both, the guard scores exactly 0 in `mcr.microsoft.com/playwright:v1.62.1-noble`.
 
-### Hero frame token (E11.9-03)
-
-| Token | Value and use |
-| --- | --- |
-| `--hero-frame-min` | `15rem`, on bare `:root` only: the landing hero frame's least height: one E11.9-04 price card, 162px tall alone (156px with a saving), with the frame's 24px padding above and below. Below it the hero runs past the screen rather than squeeze the frame (D-106 Q5 B) |
-
-**E11.9-01 port checklist.** Copy `src/styles/tokens.css` verbatim. Both dark blocks carry the same names and values. The storefront continues to use its locked §6.1 type scale. The redesign display sizes and section and loop tokens are waitlist roles.
+**E11.9-01 port checklist.** Copy `src/styles/tokens.css` verbatim. The dark block redefines names the light block declares. The storefront continues to use its locked §6.1 type scale. The redesign display sizes and section and loop tokens are waitlist roles.

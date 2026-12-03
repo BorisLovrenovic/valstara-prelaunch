@@ -1,6 +1,7 @@
 ---
 import Container from '../components/container.astro';
 import Icon from '../components/icon.astro';
+import CloseSection from '../components/landing/close-section.astro';
 import FaqSection from '../components/landing/faq-section.astro';
 import HeroPriceCards from '../components/landing/hero-price-cards.astro';
 import ProductsSection from '../components/landing/products-section.astro';
@@ -10,7 +11,7 @@ import StepsSection from '../components/landing/steps-section.astro';
 import RewardsSection from '../components/landing/rewards-section.astro';
 import landingHeroContent from '../content/landing-hero.json';
 import { svgIntrinsicSize } from '../components/provider-banner.ts';
-import { heroLead, parseLandingHero } from '../content/landing-hero.ts';
+import { checkHeroLead, parseLandingHero } from '../content/landing-hero.ts';
 import { resolveSupportPhoto } from '../content/support-photo.ts';
 import providerData from '../content/provider-showcase.json';
 import type { Provider } from '../content/provider-showcase.ts';
@@ -34,7 +35,7 @@ import { resolveHeroCards } from '../server/prices/hero.ts';
 import {
   landingFaq,
   landingHeroNote,
-  landingHeroPill,
+  landingLaunchLine,
   landingRewardLadder,
   landingReferralProgress,
 } from '../server/referral/ladder-presentation.ts';
@@ -60,27 +61,32 @@ const logoSources = import.meta.glob<string>('/public/images/providers/*.svg', {
   import: 'default',
   eager: true,
 });
-// E11.9-04: the three price cards. No Valstara price, saving or "up to" line
-// renders while prices.valstara_comparison is off.
+// The three cards of three products. No price, discount or discount range
+// renders while landing.offers is off.
+const offersOn = enabled('landing.offers');
+const heroContent = parseLandingHero(landingHeroContent, providers);
 const heroCards = resolveHeroCards({
   site: bundledPriceSite(),
-  content: parseLandingHero(landingHeroContent, providers),
+  content: heroContent,
   providers,
-  comparisonOn: enabled('prices.valstara_comparison'),
+  offersOn,
   logoSize: (logo) => {
     const source = logoSources[`/public${logo}`];
     return source === undefined ? null : svgIntrinsicSize(source);
   },
 });
-// The hero's figures (E11.9-03): the launch date and the wave-1 member
-// limit from configuration, and "{n} more" from the showcase.
-const heroPill = landingHeroPill();
 const heroNote = landingHeroNote();
-const heroLeadLine = heroLead(
-  landingCopy.hero.leadProviders,
-  providers,
-  landingCopy.hero.lead,
-);
+checkHeroLead(landingCopy.hero.leadProviders, providers);
+const heroLeadLine = offersOn
+  ? landingCopy.hero.lead(
+      landingCopy.hero.leadProviders,
+      heroContent.moreProducts,
+      heroContent.discount,
+    )
+  : landingCopy.hero.leadWithoutOffers(
+      landingCopy.hero.leadProviders,
+      heroContent.moreProducts,
+    );
 const rewards = landingRewardLadder();
 const boxPolicy =
   rules &&
@@ -142,40 +148,34 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
         <div class="landing-hero__copy">
           {
             /*
-            The centred hero (E11.9-03) and its first-paint entrance, on
-            E11.5-11i's data-enter rules: the pill (0), the H1 (1), the lead
-            (2), then the form (3). The H1 and the form only rise, so they are
-            visible and usable from first paint. The note and the frame never
-            wait. The pill and the lead keep the positioning line's and the
-            supporting line's hooks.
+            The centred hero and its first-paint entrance, on E11.5-11i's
+            data-enter rules: the H1 (0), the lead (1), the note (2), then the
+            form (3). The H1 and the form only rise, so they are visible and
+            usable from first paint. The frame never waits.
           */
           }
-          <a
-            class="landing-eyebrow"
-            href="#rewards"
-            data-enter
-            style="--enter-index: 0"
-            ><span class="landing-eyebrow__text"
-              ><span>{heroPill.launch}</span>
-              <span class="landing-eyebrow__muted">{heroPill.wave}</span></span
-            ></a
-          >
-          <h1 id="landing-title" data-enter="shift" style="--enter-index: 1">
+          <h1 id="landing-title" data-enter="shift" style="--enter-index: 0">
             {landingCopy.hero.heading}
           </h1>
-          <p class="landing-hero__body" data-enter style="--enter-index: 2">
+          <p class="landing-hero__body" data-enter style="--enter-index: 1">
             {heroLeadLine}
           </p>
           {
             signupEnabled ? (
               <>
+                <p
+                  class="landing-hero__note"
+                  data-enter
+                  style="--enter-index: 2"
+                >
+                  {heroNote}
+                </p>
                 <SignupForm
                   signedReferralCapture={signedReferralCapture}
                   referralPrefill={prefill}
                   giveawayEnabled={giveawayEnabled}
                   ageThirteen={ageThirteen}
                 />
-                <p class="landing-hero__note">{heroNote}</p>
               </>
             ) : (
               <div class="landing-paused" role="status">
@@ -192,10 +192,8 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
         </div>
         {
           /*
-            The picture frame (E11.9-03, D-106 Q3 A): a midnight panel with a
-            soft coral-lift glow, filling the rest of the screen from 64rem.
-            It holds E11.9-04's price cards, live text in a list: three from
-            64rem, position 1 alone below (D-113 Q1 A and Q2 A).
+            The frame: a midnight panel with a soft coral-lift glow, holding
+            the three cards of products and the line under them.
           */
         }
         <div class="landing-hero__frame">
@@ -220,6 +218,20 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     />
 
     <FaqSection items={faqItems} photo={supportPhoto} />
+
+    {
+      signupEnabled && (
+        <CloseSection launch={landingLaunchLine()} note={heroNote}>
+          <SignupForm
+            variant="close"
+            signedReferralCapture={signedReferralCapture}
+            referralPrefill={prefill}
+            giveawayEnabled={giveawayEnabled}
+            ageThirteen={ageThirteen}
+          />
+        </CloseSection>
+      )
+    }
   </div>
 </BaseLayout>
 
@@ -249,14 +261,10 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     line-height: var(--leading-3);
   }
   /*
-    The centred hero (E11.9-03, decision 4) on the redesign container (at
-    most 1280px, 24px gutters). The pill, the H1, the lead, the form and its
-    note stand centred in one column; the picture frame spans the container
-    under them. Below 64rem the hero takes its natural height. From 64rem it
-    fills the screen under the fixed header exactly: the frame takes what the
-    text leaves, never less than --hero-frame-min, and past that the hero
-    grows rather than squeeze the frame (D-106 Q5 B). The hero's 24px bottom
-    padding, then the section gap, separate the frame from Products.
+    The centred hero on the redesign container (at most 1280px, 24px gutters).
+    The H1, the lead, the note and the form stand centred in one column; the
+    frame of product cards spans the container under them. The hero takes its
+    natural height.
   */
   .landing-hero {
     --container-max: var(--redesign-container-max);
@@ -281,43 +289,6 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     align-items: center;
     min-width: 0;
   }
-  /*
-    The pill (E11.9-03), linking to the rewards: a surface pill with an
-    inset line, the dated half in ink and the wave-1 half in ink-600, which
-    hides below 64rem. A 44px target below 64rem.
-  */
-  .landing-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    max-inline-size: 100%;
-    min-block-size: var(--tap-min);
-    padding-inline: var(--space-2);
-    color: var(--ink);
-    font-size: var(--step-1);
-    font-weight: var(--weight-medium);
-    line-height: var(--leading-1);
-    text-decoration: none;
-    background-color: var(--surface);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--inset-line), var(--edge);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .landing-eyebrow {
-      transition: box-shadow var(--duration-fast) var(--ease-out);
-    }
-  }
-  .landing-eyebrow:hover {
-    box-shadow: var(--inset-strong), var(--edge);
-  }
-  .landing-eyebrow:focus-visible {
-    outline: var(--focus-width) solid var(--coral);
-    outline-offset: var(--focus-offset);
-  }
-  .landing-eyebrow__muted {
-    display: none;
-    margin-inline-start: var(--space-0-5);
-    color: var(--ink-600);
-  }
   .landing-hero h1,
   .landing-hero :global(p) {
     margin-block-end: var(--space-0);
@@ -329,7 +300,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     its box.
   */
   .landing-hero h1 {
-    margin-block-start: var(--space-2);
+    margin-block-start: var(--space-1);
     padding-block-end: calc(var(--text-display-1) / 10);
     font-size: var(--text-display-1);
     font-weight: var(--weight-semibold);
@@ -352,7 +323,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
   .landing-paused {
     inline-size: 100%;
     max-inline-size: calc(var(--space-10) * 7);
-    margin-block-start: var(--space-3);
+    margin-block-start: var(--space-1-5);
   }
   /*
     The lead, the note and the field hint render at their exact scaled size,
@@ -360,7 +331,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     when the web font swaps in (D-108).
   */
   .landing-hero .landing-hero__note {
-    margin-block-start: var(--space-1-5);
+    margin-block-start: var(--space-3);
     color: var(--ink-600);
     font-size: var(--step-1);
     line-height: var(--leading-1);
@@ -368,17 +339,12 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     text-rendering: geometricPrecision;
   }
   /*
-    The frame (D-106 Q3 A): a midnight panel, radius 12, with a soft glow
-    between coral-lift and midnight rising behind the price cards (E11.9-04),
-    holding position 1's card below 64rem and all three from 64rem.
+    The frame: a midnight panel, radius 12, with a soft glow between
+    coral-lift and midnight rising behind the product cards.
   */
   .landing-hero__frame {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-block-size: var(--hero-frame-min);
     margin-block-start: var(--space-3);
-    padding: var(--space-3);
+    padding: var(--space-1);
     box-sizing: border-box;
     background-color: var(--midnight);
     background-image: radial-gradient(
@@ -441,6 +407,11 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     font-size: var(--step-2);
     line-height: var(--leading-2);
   }
+  @media (min-width: 22.5rem) {
+    .landing-hero__frame {
+      padding: var(--space-2);
+    }
+  }
   @media (min-width: 48rem) {
     .landing-hero .landing-hero__body {
       font-size: var(--step-3);
@@ -451,23 +422,8 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     }
   }
   @media (min-width: 64rem) {
-    /*
-      Large: one screen under the fixed header. The frame takes the rest of
-      it, never less than --hero-frame-min, and holds the three price cards
-      in one row (E11.9-04).
-    */
-    .landing-hero {
-      box-sizing: border-box;
-      min-block-size: calc(var(--section-min) - var(--site-header-height));
-    }
-    .landing-eyebrow {
-      min-block-size: var(--space-4);
-    }
-    .landing-eyebrow__muted {
-      display: inline;
-    }
     .landing-hero__frame {
-      flex: 1 1 auto;
+      padding: var(--space-3);
     }
   }
 </style>

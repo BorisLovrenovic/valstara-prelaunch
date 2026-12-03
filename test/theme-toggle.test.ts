@@ -30,12 +30,12 @@ function withLocalStorage<Result>(
   }
 }
 
-test('the three stored-preference states resolve against the system theme', () => {
-  assert.equal(resolveTheme(null, false), 'light');
-  assert.equal(resolveTheme(null, true), 'dark');
-  assert.equal(resolveTheme('light', true), 'light');
-  assert.equal(resolveTheme('dark', false), 'dark');
-  assert.equal(resolveTheme('unsupported', true), 'dark');
+test('the theme is light unless the visitor chose dark', () => {
+  // Founder, 2026-12-03: the device's own dark setting does not decide.
+  assert.equal(resolveTheme(null), 'light');
+  assert.equal(resolveTheme('light'), 'light');
+  assert.equal(resolveTheme('dark'), 'dark');
+  assert.equal(resolveTheme('unsupported'), 'light');
 });
 
 test('the theme preference reads only supported values and fails safely', () => {

@@ -8,8 +8,6 @@ import test, { after, before } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
-import { chromium } from 'playwright';
-
 import { primitivesCopy } from '../src/copy/primitives.ts';
 import { themeToggleCopy } from '../src/copy/theme-toggle.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
@@ -17,6 +15,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser, markDark } from './helpers/site-theme.mjs';
 
 const executeFile = promisify(execFile);
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -181,7 +180,14 @@ before(async () => {
   browserOrigin = `http://host.docker.internal:${server.port}`;
   fixtureOrigin = `http://127.0.0.1:${server.port}`;
   const browserServerEndpoint = await startBrowserServer();
-  browser = await chromium.connect(browserServerEndpoint);
+  browser = await connectBrowser(browserServerEndpoint);
+  // The fixture pages have no theme script, so a dark context marks them.
+  const newContext = browser.newContext;
+  browser.newContext = async (options = {}) => {
+    const context = await newContext(options);
+    if (options.colorScheme === 'dark') await markDark(context);
+    return context;
+  };
 });
 
 after(async () => {

@@ -4,8 +4,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { sellerLetters } from '../src/components/landing/seller-letters.ts';
-import { heroLead } from '../src/content/landing-hero.ts';
-import providerShowcase from '../src/content/provider-showcase.json' with { type: 'json' };
+import landingHero from '../src/content/landing-hero.json' with { type: 'json' };
 import { landingCopy } from '../src/copy/landing.ts';
 import { landingGiveaway } from '../src/server/giveaway/landing-presentation.ts';
 import { resendVerificationCopy } from '../src/copy/resend-verification.ts';
@@ -15,9 +14,8 @@ import {
   ladderPresentationConfiguration,
   landingFaq,
   landingHeroNote,
-  landingHeroPill,
+  landingLaunchLine,
   landingRewardLadder,
-  landingFooterLine,
 } from '../src/server/referral/ladder-presentation.ts';
 
 const words = (value: string): number => value.trim().split(/\s+/u).length;
@@ -58,16 +56,19 @@ const rewardEntryLines = [
   rewards.friendOptInRequired,
   rewards.friendOptInOptional,
 ];
-const accessLines = {
-  'landingRewardLadder().access.members': rewardLadder.access.members,
-  'landingRewardLadder().access.withReferrals': `${rewardLadder.access.members} ${rewardLadder.access.referrals}`,
-};
 const rewardLines = {
-  ...accessLines,
-  'landingRewardLadder().coupon.steps': rewardLadder.coupon.steps,
-  'landingRewardLadder().coupon.moreCoupons':
-    rewardLadder.coupon.moreCoupons ?? '',
+  'landingRewardLadder().access.members': rewardLadder.access.members,
+  'landingRewardLadder().access.referrals': rewardLadder.access.referrals,
+  'landingRewardLadder().coupon.line': rewardLadder.coupon.line,
+  'landingRewardLadder().coupon.equation': rewardLadder.coupon.equation,
   'landingRewardLadder().coupon.held': rewardLadder.coupon.held,
+  'Rewards access': rewards.accessLine,
+  'Rewards access alone': rewards.accessLineAlone,
+  'Rewards access timing': rewards.accessTiming,
+  'Rewards first members': rewards.firstMembersLine,
+  'Rewards referral access': rewards.referralAccessLine,
+  'Rewards price term': rewards.couponEquation.price,
+  'Rewards total term': rewards.couponEquation.total,
   ...Object.fromEntries(
     rewardEntryLines.map((line, index) => [`giveaway entry ${index}`, line]),
   ),
@@ -78,20 +79,15 @@ const rewardLines = {
 };
 
 // The landing card, step and badge text, by key, under the 15-word card
-// budget. E11.9-03 named rewrite (founder-authorised 2026-12-01): the hero's
-// trust facts left the hero, and its pill is badge text.
+// budget, with no exception (founder, 2026-12-03: the long early-access
+// sentence left the page).
 function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
-  const pill = landingHeroPill();
   return [
-    ['landingHeroPill()', `${pill.launch} ${pill.wave}`],
     ...landingCopy.how.steps.map(
       (step, index) => [`landingCopy.how.steps[${index}]`, step] as const,
     ),
+    ['landingCopy.how.shareLine()', landingCopy.how.shareLine(3)],
     ...Object.entries(rewardLines),
-    ['landingRewardLadder().access.timing', rewardLadder.access.timing],
-    ['Rewards pass', rewards.pass],
-    ['Rewards pass member threshold', rewardLadder.access.passMembers],
-    ['Rewards pass referral threshold', rewardLadder.access.passReferrals],
     ['Rewards coupon scale', rewards.couponScale],
     ...rewardLadder.coupon.firstSteps.map(
       ({ count, percent }) =>
@@ -109,14 +105,10 @@ function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
     ['landingCopy.faq.card.responseTime', landingCopy.faq.card.responseTime],
   ];
 }
-// Founder-authorised 2026-11-29 (E11.8-05 decision 5, D-091 Q1): the
-// referral card's early-access sentence is 17 words. It is the only
-// exception, and only to the card budget.
-const landingCardBudgetExceptions = ['landingRewardLadder().access.timing'];
 
-function landingCardsOverBudget(exceptions: readonly string[]): string[] {
+function landingCardsOverBudget(): string[] {
   return landingCards()
-    .filter(([key, text]) => words(text) > 15 && !exceptions.includes(key))
+    .filter(([, text]) => words(text) > 15)
     .map(([key]) => key);
 }
 
@@ -127,10 +119,10 @@ const landingLineBudgetExceptions = [sellerLineKey, promiseThreeKey];
 
 function landingLinesOverBudget(exceptions: readonly string[]): string[] {
   const lines = {
-    'heroLead()': heroLead(
+    'landingCopy.hero.lead()': landingCopy.hero.lead(
       landingCopy.hero.leadProviders,
-      providerShowcase,
-      landingCopy.hero.lead,
+      landingHero.more_products,
+      landingHero.discount,
     ),
     'landingHeroNote()': landingHeroNote(),
     'landingCopy.paused.body': landingCopy.paused.body,
@@ -144,7 +136,7 @@ function landingLinesOverBudget(exceptions: readonly string[]): string[] {
       ]),
     ),
     'landingCopy.trust.intro': landingCopy.trust.intro,
-    'landingFooterLine()': landingFooterLine(),
+    'landingLaunchLine()': landingLaunchLine(),
     ...Object.fromEntries(
       landingCopy.trust.promises.map((promise, index) => [
         `landingCopy.trust.promises[${index}].line`,
@@ -167,18 +159,6 @@ function landingLinesOverBudget(exceptions: readonly string[]): string[] {
     .map(([key]) => key);
 }
 
-test('the footer close formats the verification-order limit for wave 1', () => {
-  const bands = ladderPresentationConfiguration.bands.map((band) =>
-    band.window === 'wave-1'
-      ? { ...band, maximumVerificationOrder: 1_250 }
-      : band,
-  );
-  assert.equal(
-    landingFooterLine({ ...ladderPresentationConfiguration, bands }),
-    'Free, with early access for the first 1,250 verified members',
-  );
-});
-
 test('landing marketing copy stays inside its heading, line, card and FAQ budgets', () => {
   const headings = [
     landingCopy.hero.heading,
@@ -199,8 +179,7 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
 
   assert.deepEqual(landingLinesOverBudget(landingLineBudgetExceptions), []);
 
-  assert.deepEqual(landingCardsOverBudget(landingCardBudgetExceptions), []);
-  assert.equal(words(rewardLadder.access.timing), 17);
+  assert.deepEqual(landingCardsOverBudget(), []);
   // All ten questions, with every flag on.
   const faq = landingFaq({
     referralEnabled: true,
@@ -225,9 +204,9 @@ test('only the named seller and Promise III supporting lines exceed the line bud
   ]);
   assert.equal(
     landingCopy.seller.supportingLine,
-    'On a marketplace, the site steps back and you chase a stranger. Valstara is the seller, so a problem with your order is ours to put right.',
+    "You buy from Valstara, not from a stranger on a marketplace. If something goes wrong with your order, it's on us to fix it.",
   );
-  assert.equal(words(landingCopy.seller.supportingLine), 27);
+  assert.equal(words(landingCopy.seller.supportingLine), 24);
   assert.deepEqual(landingLinesOverBudget([promiseThreeKey]), [sellerLineKey]);
   assert.equal(
     landingCopy.trust.promises[2].line,
@@ -257,16 +236,6 @@ test('the fixed seed gives the seller letters bounded, staggered offsets in read
     assert.ok(y >= 0.4 && y <= 1.6);
     assert.ok(Math.abs(turn) <= 16);
   }
-});
-
-test('the landing card copy-budget exception is narrow: without it the early-access sentence fails', () => {
-  assert.deepEqual(landingCardBudgetExceptions, [
-    'landingRewardLadder().access.timing',
-  ]);
-  assert.equal(words(rewardLadder.access.timing), 17);
-  assert.deepEqual(landingCardsOverBudget([]), [
-    'landingRewardLadder().access.timing',
-  ]);
 });
 
 // E11.5-11g: the signup states' copy, by key, under the marketing-surface
@@ -330,15 +299,14 @@ test('referral and prize copy derives its figures from injected source values', 
     },
     waveOneReferrals: 7,
   });
-  assert.equal(
-    changed.access.referrals,
-    'After that, 7 confirmed referrals get you in.',
-  );
-  assert.equal(changed.access.timing, rewardLadder.access.timing);
+  assert.equal(changed.access.referrals, 'Refer 7 friends');
   assert.equal(changed.coupon.firstSteps[0]?.count, 4);
   assert.equal(changed.coupon.firstSteps[0]?.percent, '6%');
-  assert.match(changed.coupon.steps, /6% every 4 more.*up to 24%/u);
-  assert.match(changed.coupon.moreCoupons ?? '', /at 25 and 46/u);
+  assert.equal(changed.coupon.heading, 'Up to 24% extra off');
+  assert.deepEqual(
+    changed.coupon.laterCoupons.map(({ count }) => count),
+    ['25 referrals', '46 referrals'],
+  );
   assert.match(changed.coupon.held, /first order, for 6 years/u);
   const policy = {
     boxRequiredForEveryone: false,

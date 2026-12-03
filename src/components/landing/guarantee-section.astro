@@ -2,59 +2,45 @@
 import Container from '../container.astro';
 import TextLink from '../text-link.astro';
 import GuaranteePromise from './guarantee-promise.astro';
-import GuaranteeSweep from './guarantee-sweep.astro';
 import { landingCopy } from '../../copy/landing.ts';
 
 const { heading, intro, promises, link } = landingCopy.trust;
 ---
 
-<section
-  id="guarantee"
-  data-moment="line-carries-colour"
-  aria-labelledby="guarantee-title"
->
+{
+  /*
+  The section is solid midnight from its first pixel. The heading, then the
+  cards in order, rise as they enter (motion.css), so it reads top to bottom.
+*/
+}
+<section id="guarantee" aria-labelledby="guarantee-title">
   <Container class="wrap guarantee__layout">
-    <div class="guarantee__heading guarantee__track">
-      <h2 class="guarantee__block" id="guarantee-title">
-        <span class="guarantee__name">{heading}</span>{' '}
-        <span class="guarantee__intro">{intro}</span>
-      </h2>
-      <GuaranteeSweep />
-    </div>
-    <div class="guarantee__cards guarantee__track">
-      <ol class="landing-guarantee" role="list">
-        {
-          promises.map((_promise, index) => (
-            <li
-              class="guarantee__card-track guarantee__track"
-              style={`--card-stage: ${4 - index}`}
-            >
-              <GuaranteePromise
-                class="guarantee__block"
-                index={index}
-                heading
-              />
-              <div class="guarantee__stack-sweep">
-                <GuaranteeSweep />
-              </div>
-            </li>
-          ))
-        }
-      </ol>
-      <div class="guarantee__row-sweep"><GuaranteeSweep /></div>
-    </div>
-    <div class="guarantee__action guarantee__track">
-      <div class="guarantee__block">
-        <TextLink
-          href="/guarantee"
-          variant="on-midnight"
-          class="landing-guarantee__link"
-          arrow
-        >
-          {link}
-        </TextLink>
-      </div>
-      <GuaranteeSweep />
+    <h2 class="guarantee__heading" id="guarantee-title" data-reveal>
+      <span class="guarantee__name">{heading}</span>{' '}
+      <span class="guarantee__intro">{intro}</span>
+    </h2>
+    <ol class="landing-guarantee" role="list">
+      {
+        promises.map((_promise, index) => (
+          <li
+            class="guarantee__card"
+            data-reveal
+            style={`--reveal-index: ${index}`}
+          >
+            <GuaranteePromise index={index} heading />
+          </li>
+        ))
+      }
+    </ol>
+    <div class="guarantee__action">
+      <TextLink
+        href="/guarantee"
+        variant="on-midnight"
+        class="landing-guarantee__link"
+        arrow
+      >
+        {link}
+      </TextLink>
     </div>
   </Container>
 </section>
@@ -64,38 +50,23 @@ const { heading, intro, promises, link } = landingCopy.trust;
     --container-max: var(--redesign-container-max);
     --gutter: var(--space-3);
     --gutter-wide: var(--space-3);
-    --sweep-gutter: var(--space-2);
 
+    box-sizing: border-box;
     display: grid;
+    align-items: center;
     overflow: clip;
-    container-type: inline-size;
     min-block-size: var(--section-min);
+    padding-block: var(--section-gap);
     color: var(--on-midnight);
     background: var(--midnight);
   }
 
-  .guarantee__layout {
+  #guarantee :global(.guarantee__layout) {
     display: grid;
-    grid-template-rows: auto auto 1fr;
+    gap: var(--space-4);
   }
 
-  .guarantee__track {
-    --sweep-inset-start: var(--space-0);
-    --sweep-inset-end: var(--space-0);
-    --sweep-radius-start: var(--space-0);
-    --sweep-radius-end: var(--space-0);
-
-    position: relative;
-  }
-
-  .guarantee__heading {
-    --sweep-inset-start: var(--sweep-gutter);
-    --sweep-radius-start: var(--radius-card);
-
-    padding-block: var(--section-gap) var(--space-4);
-  }
-
-  .guarantee__heading h2 {
+  #guarantee .guarantee__heading {
     max-inline-size: calc(var(--space-10) * 10);
     margin: var(--space-0);
     padding-block-end: var(--space-0-5);
@@ -112,21 +83,14 @@ const { heading, intro, promises, link } = landingCopy.trust;
 
   .landing-guarantee {
     display: grid;
+    gap: var(--space-3);
     margin: var(--space-0);
     padding: var(--space-0);
     list-style: none;
   }
 
-  .guarantee__card-track {
-    min-inline-size: 0;
-    padding-block-end: var(--space-3);
-  }
-
-  .guarantee__action {
-    --sweep-inset-end: var(--sweep-gutter);
-    --sweep-radius-end: var(--radius-card);
-
-    padding-block: var(--space-1) var(--section-gap);
+  .guarantee__card {
+    min-inline-size: var(--space-0);
   }
 
   .guarantee__action :global(.landing-guarantee__link) {
@@ -135,88 +99,13 @@ const { heading, intro, promises, link } = landingCopy.trust;
     line-height: var(--leading-2);
   }
 
-  .guarantee__row-sweep {
-    display: none;
-  }
-
   @media (min-width: 64rem) {
-    .guarantee__heading {
-      padding-block-start: var(--section-gap-wide);
+    #guarantee {
+      padding-block: var(--section-gap-wide);
     }
 
     .landing-guarantee {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      column-gap: var(--space-3);
-    }
-
-    .guarantee__stack-sweep {
-      display: none;
-    }
-
-    .guarantee__row-sweep {
-      display: block;
-    }
-  }
-
-  @supports (animation-timeline: view()) and
-    (view-timeline-name: --guarantee-view) and
-    (animation-range: cover 0px cover 100px) and (width: 1cqi) {
-    @media (prefers-reduced-motion: no-preference) {
-      #guarantee {
-        --stages: 5;
-        view-timeline-name: --guarantee-view;
-        view-timeline-inset: 0;
-      }
-
-      /* A continuous cover uses the actual height of each track. This lets
-         each block switch on at the exact boundary, even when copy reflows.
-         The link is first to clear, then the cards, then the heading. */
-      .guarantee__track {
-        --sweep-start: calc(
-          var(--guarantee-travel-range) * (var(--stage) - 1) / var(--stages)
-        );
-        --sweep-end: calc(
-          var(--guarantee-travel-range) * var(--stage) / var(--stages)
-        );
-      }
-
-      .guarantee__heading {
-        --stage: var(--stages);
-      }
-      .guarantee__action {
-        --stage: 1;
-      }
-      .guarantee__card-track {
-        --stage: var(--card-stage);
-      }
-
-      #guarantee:not(:focus-within) .guarantee__block {
-        animation-name: guarantee-show-block;
-        animation-duration: auto;
-        animation-timing-function: var(--guarantee-reveal-ease);
-        animation-fill-mode: both;
-        animation-timeline: --guarantee-view;
-        animation-range: cover var(--sweep-start) cover var(--sweep-end);
-      }
-
-      @media (min-width: 64rem) {
-        #guarantee {
-          --stages: 3;
-        }
-        .guarantee__cards,
-        .guarantee__card-track {
-          --stage: 2;
-        }
-      }
-    }
-  }
-
-  @keyframes guarantee-show-block {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
     }
   }
 </style>

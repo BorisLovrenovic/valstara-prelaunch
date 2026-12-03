@@ -481,35 +481,5 @@
       "kind": "founder-supplied",
       "date": "2026-10-25"
     }
-  },
-  {
-    "name": "World of Warcraft",
-    "category": "in_game_currency",
-    "landingGroup": null,
-    "logo": "/images/providers/world-of-warcraft.svg",
-    "brandColor": "#efd11a",
-    "confirmation": {
-      "name": "Boris Lovrenovic",
-      "date": "2026-10-25"
-    },
-    "source": {
-      "kind": "founder-supplied",
-      "date": "2026-10-25"
-    }
-  },
-  {
-    "name": "AION2",
-    "category": "in_game_currency",
-    "landingGroup": null,
-    "logo": "/images/providers/aion2.webp",
-    "brandColor": "#c7daff",
-    "confirmation": {
-      "name": "Boris Lovrenovic",
-      "date": "2026-10-25"
-    },
-    "source": {
-      "kind": "founder-supplied",
-      "date": "2026-10-25"
-    }
   }
 ]

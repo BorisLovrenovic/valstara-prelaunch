@@ -14,11 +14,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
-import { setTimeout as delay } from 'node:timers/promises';
 
-import { chromium } from 'playwright';
 import axe from 'axe-core';
-import sharp from 'sharp';
 
 import { landingCopy } from '../src/copy/landing.ts';
 import { waveOneReferralThreshold } from '../src/server/referral/config.ts';
@@ -37,6 +34,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // Products follows E11.9-06. Steps follows E11.9-09 and D-121.
 const execFileAsync = promisify(execFile);
@@ -130,7 +128,7 @@ before(async () => {
     }),
   });
   browserOrigin = `http://host.docker.internal:${app.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {
@@ -231,10 +229,11 @@ function measureSteps(page) {
           arrow: arrow && rect(arrow),
           outline:
             arrow &&
-            getComputedStyle(arrow.querySelector('.steps__outline')).stroke,
+            getComputedStyle(arrow.querySelector('.steps__line'))
+              .backgroundColor,
           coral:
             arrow &&
-            getComputedStyle(arrow.querySelector('.steps__coral')).stroke,
+            getComputedStyle(arrow.querySelector('.steps__head')).color,
         };
       }),
       tokens: {
@@ -428,7 +427,7 @@ test('Products stays visible at rest with motion enabled', async () => {
   await context.close();
 });
 
-test('keyboard traversal reaches the footer and finds only the visible pause control in Steps', async () => {
+test('keyboard traversal reaches the footer, with no stop in Products or Steps', async () => {
   for (const [width, motion] of [
     [1440, true],
     [1440, false],
@@ -458,10 +457,9 @@ test('keyboard traversal reaches the footer and finds only the visible pause con
       stops.every(({ inProducts }) => !inProducts),
       `${width}px Products has no tab stop`,
     );
-    assert.deepEqual(
-      stops.filter(({ inSteps }) => inSteps).map(({ id }) => id),
-      width >= 1024 && motion ? ['pause-steps'] : [],
-      `${width}px Steps focus order with motion ${motion}`,
+    assert.ok(
+      stops.every(({ inSteps }) => !inSteps),
+      `${width}px Steps has no tab stop with motion ${motion}`,
     );
     await context.close();
   }
@@ -481,7 +479,6 @@ test('Steps uses the redesign grid at every ticket width in both themes', async 
       assert.equal(cards.length, 3, where);
       near(heading.x, (width - content) / 2, where);
       near(heading.y, section.y, where);
-      if (desktop) assert.ok(section.height >= 900, where);
       near(list.x, heading.x, where);
       near(list.y, heading.bottom + 32, where);
       near(list.width, content, where);
@@ -586,7 +583,7 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
   assert.deepEqual(await cards.locator('p').allTextContents(), [
     'One field, nothing else. No card and no password.',
     'Your waitlist place counts once you confirm',
-    `${waveOneReferralThreshold} confirmed referrals qualify you for wave 1.`,
+    `Refer ${waveOneReferralThreshold} friends who confirm and you get early access.`,
   ]);
   const meter = steps.locator('meter');
   assert.equal(
@@ -622,8 +619,8 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
     section,
     /<meter\b|confirmed referrals|Share your referral link/u,
   );
-  assert.equal([...section.matchAll(/<svg class="steps__arrow"/gu)].length, 1);
-  assert.match(section, /id="pause-steps"/u);
+  // No looping motion, so no pause control (founder, 2026-12-03).
+  assert.doesNotMatch(section, /pause/iu);
 
   // Build an isolated copy so the route imports the changed configuration.
   const projectRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -681,7 +678,7 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
     assert.ok(changedSteps, 'Steps renders with the changed configuration');
     assert.deepEqual(
       {
-        qualification: /<p\b[^>]*>([^<]*qualif[^<]*)<\/p>/u
+        qualification: /<p\b[^>]*>([^<]*who confirm[^<]*)<\/p>/u
           .exec(changedSteps)?.[1]
           ?.trim(),
         label:
@@ -692,7 +689,7 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
         value: /<meter\b[^>]*\svalue="([^"]*)"/u.exec(changedSteps)?.[1],
       },
       {
-        qualification: `${fixtureThreshold} confirmed referrals qualify you for wave 1.`,
+        qualification: `Refer ${fixtureThreshold} friends who confirm and you get early access.`,
         label: `${fixtureCount} of ${fixtureThreshold} confirmed referrals`,
         maximum: String(fixtureThreshold),
         value: String(fixtureCount),
@@ -707,13 +704,13 @@ test('illustrative progress follows a changed wave 1 threshold in both places', 
   assert.deepEqual(landingReferralProgress({ waveOneReferrals: 7 }), {
     count: 6,
     target: 7,
-    line: '7 confirmed referrals qualify you for wave 1.',
+    line: 'Refer 7 friends who confirm and you get early access.',
     label: '6 of 7 confirmed referrals',
   });
   assert.deepEqual(landingReferralProgress({ waveOneReferrals: 1 }), {
     count: 0,
     target: 1,
-    line: '1 confirmed referral qualifies you for wave 1.',
+    line: 'Refer 1 friend who confirms and you get early access.',
     label: '0 of 1 confirmed referrals',
   });
 });
@@ -779,55 +776,28 @@ async function scrollToTop(page, selector, fraction) {
 const atRestState = (element) =>
   element.opacity === 1 && element.translate === 'none';
 
-async function arrowPaint(page) {
-  const arrows = await page.locator('#how .steps__arrow:visible').all();
-  return Promise.all(
-    arrows.map(async (arrow) => {
-      const stroke = await arrow
-        .locator('.steps__coral')
-        .evaluate((path) =>
-          globalThis
-            .getComputedStyle(path)
-            .stroke.match(/\d+/gu)
-            .slice(0, 3)
-            .map(Number),
-        );
-      const image = await arrow.screenshot({ scale: 'css' });
-      const { data, info } = await sharp(image)
-        .removeAlpha()
-        .raw()
-        .toBuffer({ resolveWithObject: true });
-      let left = 0;
-      let right = 0;
-      let head = 0;
-      for (let y = 0; y < info.height; y += 1) {
-        for (let x = 0; x < info.width; x += 1) {
-          const at = (y * info.width + x) * info.channels;
-          if (
-            stroke.some(
-              (channel, index) => Math.abs(channel - data[at + index]) > 24,
-            )
-          )
-            continue;
-          if (x < info.width / 2) left += 1;
-          else right += 1;
-          if (x > info.width * 0.85 && Math.abs(y - info.height / 2) > 3)
-            head += 1;
-        }
-      }
-      return { left, right, head };
+/** How far each visible arrow's line is filled, 0 to 1, and its head's opacity. */
+function arrowFill(page) {
+  return page.locator('#how .steps__arrow:visible').evaluateAll((arrows) =>
+    arrows.map((arrow) => {
+      const { getComputedStyle } = globalThis;
+      const { transform } = getComputedStyle(
+        arrow.querySelector('.steps__line'),
+        '::after',
+      );
+      return {
+        line: transform === 'none' ? 1 : new globalThis.DOMMatrix(transform).a,
+        head: Number(
+          getComputedStyle(arrow.querySelector('.steps__head')).opacity,
+        ),
+      };
     }),
   );
 }
 
-function assertFilled({ left, right, head }) {
-  assert.ok(
-    left > 0 && right > 0 && head > 0,
-    'coral stem and head paint across the arrow',
-  );
-}
+const filled = { line: 1, head: 1 };
 
-test('only the two arrows move as the three cards stay at rest at each scroll position', async () => {
+test('only the two arrows follow the scroll as the three cards stay at rest', async () => {
   for (const width of [1440, 1024, 1023, 768, 390, 320]) {
     const { context, page } = await openLanding({ width, motion: true });
     for (const fraction of [1.1, 0.98, 0.7, 0.2, 0, -1]) {
@@ -847,165 +817,49 @@ test('only the two arrows move as the three cards stay at rest at each scroll po
       );
       assert.equal(await page.locator('#how [data-reveal]').count(), 0);
     }
+    // Each animation is tied to the scroll, so nothing loops or plays alone.
     const animations = await page.locator('#how').evaluate((section) =>
-      section.getAnimations({ subtree: true }).map(({ effect }) => ({
-        target: effect.target.classList.contains('steps__fill'),
+      section.getAnimations({ subtree: true }).map(({ effect, timeline }) => ({
+        arrow: effect.target.closest('.steps__arrow') !== null,
+        scrolled: timeline instanceof globalThis.ViewTimeline,
         iterations: effect.getTiming().iterations,
-        duration: effect.getTiming().duration,
-        properties: [
-          ...new Set(
-            effect
-              .getKeyframes()
-              .flatMap((frame) =>
-                Object.keys(frame).filter(
-                  (key) =>
-                    ![
-                      'composite',
-                      'computedOffset',
-                      'easing',
-                      'offset',
-                    ].includes(key),
-                ),
-              ),
-          ),
-        ].sort(),
       })),
     );
     assert.deepEqual(
       animations,
-      width >= 1024
-        ? Array.from({ length: 2 }, () => ({
-            target: true,
-            iterations: Infinity,
-            duration: 3200,
-            properties: ['strokeDashoffset'],
-          }))
-        : [],
+      Array.from({ length: width >= 1024 ? 4 : 0 }, () => ({
+        arrow: true,
+        scrolled: true,
+        iterations: 1,
+      })),
+      `${width}`,
     );
     assert.deepEqual(await loopIssues(page), []);
     await context.close();
   }
 });
 
-test('the arrows cycle left to right, hold together and restart', async () => {
+test('the first arrow fills before the second, and both stay filled', async () => {
   const { context, page } = await openLanding({ width: 1440, motion: true });
-  await scrollToTop(page, '#how ol', 0.2);
-  async function paintAt(fraction) {
-    await page.locator('#how').evaluate((section, progress) => {
-      for (const animation of section.getAnimations({ subtree: true })) {
-        animation.pause();
-        animation.currentTime =
-          animation.effect.getTiming().duration * progress;
-      }
-    }, fraction);
-    return arrowPaint(page);
-  }
-  const none = { left: 0, right: 0, head: 0 };
-  assert.deepEqual(await paintAt(0), [none, none]);
-  const [firstDrawing, secondWaiting] = await paintAt(0.12);
-  assert.ok(firstDrawing.left > 0);
-  assert.equal(firstDrawing.right, 0);
-  assert.equal(firstDrawing.head, 0);
-  assert.deepEqual(secondWaiting, none);
-  const [firstDone, secondDrawing] = await paintAt(0.42);
-  assertFilled(firstDone);
-  assert.ok(secondDrawing.left > 0);
-  assert.equal(secondDrawing.right, 0);
-  assert.equal(secondDrawing.head, 0);
-  const held = await paintAt(0.7);
-  held.forEach(assertFilled);
-  assert.deepEqual(await paintAt(0.99), held);
-  assert.deepEqual(await paintAt(1), [none, none]);
-  await context.close();
-});
-
-test('the native 44px pause control pauses and resumes via keyboard and pointer without JavaScript', async () => {
-  const { context, page } = await openLanding({
-    width: 1440,
-    motion: true,
-    javaScriptEnabled: false,
-  });
-  const pause = page.getByRole('checkbox', { name: 'Pause animation' });
-  const label = page.locator('label[for="pause-steps"]');
-  assert.ok((await label.boundingBox()).height >= 44);
-  assert.ok((await pause.boundingBox()).height >= 44);
-  const arrowTime = () =>
-    page.locator('#how .steps__fill').evaluateAll((fills) =>
-      fills.map((fill) => {
-        const [animation] = fill.getAnimations();
-        return {
-          time: animation.currentTime,
-          state: animation.playState,
-          pending: animation.pending,
-        };
-      }),
-    );
-  async function settledArrows(state) {
-    // The browser settles a pending play or pause at its next rendering
-    // tick. The context disables scripts, so poll from the test process.
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      const arrows = await arrowTime();
-      assert.equal(arrows.length, 2);
-      if (arrows.every((arrow) => arrow.state === state && !arrow.pending))
-        return arrows;
-      await delay(25);
-    }
-    assert.fail(`arrows did not settle in the ${state} state`);
-  }
-  async function verifyPaused() {
-    assert.equal(await pause.isChecked(), true);
-    const values = await settledArrows('paused');
-    await delay(50);
-    assert.deepEqual(await arrowTime(), values);
-    return values;
-  }
-  async function verifyResumed(previous) {
-    assert.equal(await pause.isChecked(), false);
-    const resumed = await settledArrows('running');
-    assert.ok(resumed.every(({ time }, index) => time >= previous[index].time));
-    await delay(50);
+  await scrollToTop(page, '#how ol', 0.98);
+  assert.deepEqual(
+    (await arrowFill(page)).map(({ line }) => line),
+    [0, 0],
+  );
+  let previous = [0, 0];
+  for (const fraction of [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]) {
+    await scrollToTop(page, '#how ol', fraction);
+    const lines = (await arrowFill(page)).map(({ line }) => line);
+    assert.ok(lines[0] >= lines[1], `${fraction}: left to right`);
     assert.ok(
-      (await arrowTime()).every(
-        ({ time }, index) => time > resumed[index].time,
-      ),
+      lines.every((line, index) => line >= previous[index]),
+      `${fraction}: never empties on the way down`,
     );
+    previous = lines;
   }
-  // Reach it from the previous focusable element and use native Space.
-  await pause.focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  assert.equal(
-    await pause.evaluate((input) => input.matches(':focus-visible')),
-    true,
-  );
-  const { shadow, focusRing } = await label
-    .locator('.checkbox__box')
-    .evaluate(async (box) => {
-      const { document, getComputedStyle } = globalThis;
-      await Promise.all(
-        box.getAnimations().map((animation) => animation.finished),
-      );
-      const probe = document.createElement('span');
-      probe.style.boxShadow = 'var(--ring-focus)';
-      box.after(probe);
-      const focusRing = getComputedStyle(probe).boxShadow;
-      probe.remove();
-      return { shadow: getComputedStyle(box).boxShadow, focusRing };
-    });
-  assert.notEqual(focusRing, 'none', 'shared focus shadow is visible');
-  assert.equal(
-    shadow,
-    focusRing,
-    'focused checkbox box uses the shared focus shadow',
-  );
-  await page.keyboard.press('Space');
-  const pausedByKeyboard = await verifyPaused();
-  await page.keyboard.press('Space');
-  await verifyResumed(pausedByKeyboard);
-  await label.locator('.checkbox__text').click();
-  const pausedByPointer = await verifyPaused();
-  await label.locator('.checkbox__text').click();
-  await verifyResumed(pausedByPointer);
+  assert.deepEqual(await arrowFill(page), [filled, filled]);
+  await scrollToTop(page, '#how', -0.2);
+  assert.deepEqual(await arrowFill(page), [filled, filled]);
   await context.close();
 });
 
@@ -1028,15 +882,12 @@ test('under reduced motion nothing in Products or "How it works" moves, and ever
       for (const element of [...motion.products, ...motion.steps])
         assert.ok(atRestState(element), `${width} at rest`);
     }
-    assert.equal(
-      await page.getByRole('checkbox', { name: 'Pause animation' }).count(),
-      0,
-    );
     // And the screen shows each one whole.
     await scrollToTop(page, '#how ol', 0.2);
-    const arrows = await arrowPaint(page);
-    assert.equal(arrows.length, width >= 1024 ? 2 : 0);
-    arrows.forEach(assertFilled);
+    assert.deepEqual(
+      await arrowFill(page),
+      width >= 1024 ? [filled, filled] : [],
+    );
     await context.close();
   }
 });
@@ -1055,9 +906,10 @@ test('with animations unsupported, Products and "How it works" are at rest and e
     }
     // And the screen shows each one whole.
     await scrollToTop(page, '#how ol', 0.2);
-    const arrows = await arrowPaint(page);
-    assert.equal(arrows.length, width >= 1024 ? 2 : 0);
-    arrows.forEach(assertFilled);
+    assert.deepEqual(
+      await arrowFill(page),
+      width >= 1024 ? [filled, filled] : [],
+    );
     await context.close();
   }
 });

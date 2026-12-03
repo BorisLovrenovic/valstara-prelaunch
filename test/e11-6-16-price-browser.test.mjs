@@ -7,7 +7,6 @@ import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
 import { Pool } from 'pg';
-import { chromium } from 'playwright';
 
 import {
   cumulativeLayoutShiftBudget,
@@ -40,6 +39,7 @@ import {
   priceFixtureInputs,
   priceFixtureSite,
 } from './helpers/price-fixture-site.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // E11.6-16: the accessibility gate and the lab performance run over the
 // price routes of the committed data (the founder's first monthly run,
@@ -132,7 +132,7 @@ before(async () => {
     host: '0.0.0.0',
   });
   origin = `http://host.docker.internal:${server.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {

@@ -16,6 +16,8 @@ export const redesignedRoutes = Object.freeze([
   trustLedgerRoute,
 ]);
 
+// The landing's Triple Guarantee rises into view (founder, 2026-12-03). No
+// other redesigned section reveals on scroll.
 export async function scrollRevealCount(page) {
-  return page.locator('[data-reveal]').count();
+  return page.locator('[data-reveal]:not(#guarantee [data-reveal])').count();
 }

@@ -4,7 +4,6 @@ import Icon from '../icon.astro';
 import TextLink from '../text-link.astro';
 
 import { landingCopy } from '../../copy/landing.ts';
-import { referralLadderCopy } from '../../copy/referral-ladder.ts';
 import type { landingGiveaway } from '../../server/giveaway/landing-presentation.ts';
 import type { landingRewardLadder } from '../../server/referral/ladder-presentation.ts';
 
@@ -42,23 +41,27 @@ const supporting = referralEnabled
       <article class="rewards__row" data-reward-row="access">
         <div class="rewards__copy">
           <h3>{copy.accessHeading}</h3>
-          <p>{access.members} {referralEnabled && access.referrals}</p>
-          <p data-reward-timing>{access.timing}</p>
+          <p>{referralEnabled ? copy.accessLine : copy.accessLineAlone}</p>
+          <p data-reward-timing>{copy.accessTiming}</p>
         </div>
-        <div class="rewards__picture rewards__pass" aria-hidden="true">
-          <div class="rewards__pass-ways">
-            <span>{access.passMembers}</span>
-            {
-              referralEnabled && (
-                <span data-pass-referrals>{access.passReferrals}</span>
-              )
-            }
+        <div class="rewards__ways">
+          <div class="rewards__way" data-access-way="members">
+            <Icon name="person" size="md" />
+            <strong>{access.members}</strong>
+            <span>{copy.firstMembersLine}</span>
           </div>
-          <Icon name="arrow-right" size="base" />
-          <div class="rewards__ticket">
-            <strong>{copy.pass}</strong>
-            <span>{referralLadderCopy.afterHandover}</span>
-          </div>
+          {
+            referralEnabled && (
+              <>
+                <span class="rewards__or">{copy.or}</span>
+                <div class="rewards__way" data-access-way="referrals">
+                  <Icon name="people" size="md" />
+                  <strong>{access.referrals}</strong>
+                  <span>{copy.referralAccessLine}</span>
+                </div>
+              </>
+            )
+          }
         </div>
       </article>
 
@@ -71,37 +74,17 @@ const supporting = referralEnabled
           >
             <div class="rewards__copy">
               <h3>{coupon.heading}</h3>
-              <p>{coupon.steps}</p>
-              {coupon.moreCoupons && <p>{coupon.moreCoupons}</p>}
+              <p>{coupon.line}</p>
               <p>{coupon.held}</p>
             </div>
-            <div class="rewards__picture rewards__coupon">
-              <strong>{coupon.firstName}</strong>
-              <ul class="rewards__ladder" role="list">
-                {coupon.firstSteps.map(({ count, percent, fraction }) => (
-                  <li
-                    data-coupon-step
-                    aria-label={copy.couponStep(count, percent)}
-                    style={`--coupon-fraction: ${fraction}`}
-                  >
-                    <span aria-hidden="true">{percent}</span>
-                    <span class="rewards__bar" aria-hidden="true" />
-                    <span aria-hidden="true">{count}</span>
-                  </li>
-                ))}
-              </ul>
-              <p class="rewards__scale" aria-hidden="true">
-                {copy.couponScale}
-              </p>
-              {coupon.laterCoupons.length > 0 && (
-                <ul class="rewards__coupon-unlocks" role="list">
-                  {coupon.laterCoupons.map(({ name, count }) => (
-                    <li data-coupon-unlock>
-                      <strong>{name}</strong> {count}
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <div class="rewards__picture rewards__sum" aria-hidden="true">
+              <span class="rewards__term">{copy.couponEquation.price}</span>
+              <span class="rewards__minus">−</span>
+              <span class="rewards__term rewards__term--coupon">
+                {coupon.equation}
+              </span>
+              <span class="rewards__minus">=</span>
+              <strong class="rewards__term">{copy.couponEquation.total}</strong>
             </div>
           </article>
         )
@@ -237,79 +220,82 @@ const supporting = referralEnabled
     line-height: var(--leading-1);
   }
 
-  .rewards__pass {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
+  /* The two ways in, side by side with "or" between them. */
+  .rewards__ways {
+    display: grid;
+    gap: var(--space-1);
+    align-items: stretch;
   }
 
-  .rewards__pass-ways,
-  .rewards__ticket {
+  .rewards__way {
     display: grid;
     gap: var(--space-0-5);
-  }
-
-  .rewards__pass-ways span,
-  .rewards__ticket,
-  .rewards__coupon-unlocks li,
-  .rewards__prize-tiles span {
-    padding: var(--space-1);
-    border: var(--border-thin) solid var(--line);
-    border-radius: var(--radius-control);
-    background: var(--surface);
-  }
-
-  .rewards__ticket {
-    border-inline-start: var(--space-0-5) solid var(--coral);
-  }
-
-  .rewards__ladder,
-  .rewards__coupon-unlocks {
-    display: grid;
-    margin: var(--space-0);
-    padding: var(--space-0);
-    list-style: none;
-  }
-
-  .rewards__ladder {
-    grid-template-columns: repeat(
-      auto-fit,
-      minmax(min(100%, var(--space-4)), 1fr)
-    );
-    gap: var(--space-0-5);
-  }
-
-  .rewards__ladder li {
-    display: grid;
-    grid-template-rows: auto var(--space-5) auto;
-    gap: var(--space-0-5);
-    justify-items: center;
+    align-content: start;
     min-inline-size: var(--space-0);
-    font-variant-numeric: tabular-nums;
+    padding: var(--space-2-5);
+    background: var(--surface);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-button);
   }
 
-  .rewards__bar {
-    align-self: end;
-    inline-size: 65%;
-    block-size: calc(100% * var(--coupon-fraction));
-    border-radius: var(--radius-control) var(--radius-control) var(--space-0)
-      var(--space-0);
-    background: var(--coral);
+  .rewards__way :global(.icon) {
+    margin-block-end: var(--space-0-5);
+    color: var(--coral);
   }
 
-  .rewards__scale {
+  .rewards__way strong {
+    font-size: var(--step-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-2);
+    text-wrap: balance;
+  }
+
+  .rewards__way span {
+    color: var(--ink-600);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+  }
+
+  .rewards__or {
+    align-self: center;
+    justify-self: center;
+    color: var(--ink);
+    font-size: var(--step-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-2);
+  }
+
+  /* The coupon sum: our price, less the coupon. */
+  .rewards__sum {
+    justify-items: center;
     text-align: center;
   }
 
-  .rewards__coupon-unlocks {
-    grid-template-columns: repeat(
-      auto-fit,
-      minmax(min(100%, calc(var(--space-10) * 1.5)), 1fr)
-    );
-    gap: var(--space-1);
+  .rewards__term {
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: var(--space-1-5);
+    background: var(--surface);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius-control);
   }
 
-  .rewards__coupon-unlocks strong {
-    display: block;
+  .rewards__term--coupon {
+    border: var(--border-check) dashed var(--coral);
+  }
+
+  .rewards__minus {
+    color: var(--ink-600);
+    font-size: var(--step-3);
+    line-height: var(--leading-3);
+  }
+
+  .rewards__prize-tiles span {
+    padding: var(--space-1);
+    background: var(--surface);
+    border: var(--border-thin) solid var(--line);
+    border-radius: var(--radius-control);
   }
 
   .rewards__prize {
@@ -353,16 +339,37 @@ const supporting = referralEnabled
     box-sizing: border-box;
   }
 
+  @media (min-width: 48rem) {
+    .rewards__ways:has(.rewards__or) {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: var(--space-2);
+    }
+
+    .rewards__sum {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(
+          0,
+          1fr
+        );
+      align-items: center;
+    }
+
+    .rewards__term {
+      display: grid;
+      align-content: center;
+      block-size: 100%;
+    }
+  }
+
   @media (min-width: 64rem) {
     .rewards {
       box-sizing: border-box;
-      min-block-size: var(--section-min);
-      padding-block: var(--space-3) var(--space-4);
+      padding-block: var(--section-gap-wide) var(--space-4);
     }
 
     .rewards__row {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: var(--grid-gap-wide);
+      align-items: center;
     }
   }
 </style>
