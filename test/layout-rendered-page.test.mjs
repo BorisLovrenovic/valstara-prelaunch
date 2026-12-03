@@ -8,6 +8,7 @@ import test, { after, before } from 'node:test';
 
 import { chromium, firefox } from 'playwright';
 import axe from 'axe-core';
+import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { checkShellLayout } from '../scripts/design/layout-checks.mjs';
@@ -48,6 +49,11 @@ const products = [
     ['microsoft', 'nordvpn', 'norton'],
   ],
 ];
+const landingProducts = products.map(([href, label, logos]) => [
+  href.slice(1),
+  label,
+  logos,
+]);
 const company = [
   ['/guarantee', 'Guarantee'],
   ['/about', 'About'],
@@ -69,7 +75,7 @@ const footerUrls = [
 ];
 const designWidths = [320, 360, 390, 768, 1024, 1280, 1440, 1920];
 const sectionLinks = [
-  ['/#products', 'Products'],
+  ['#products', 'Products'],
   ['#guarantee', 'Guarantee'],
   ['#how', 'Steps'],
   ['#rewards', 'Rewards'],
@@ -198,6 +204,7 @@ after(async () => {
 test('the shell exposes one main landmark and a skip link as the first focusable element', async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.goto(browserOrigin);
 
   // Exactly one main, and the banner/contentinfo landmarks are present.
@@ -240,6 +247,7 @@ test('the shell exposes one main landmark and a skip link as the first focusable
 test('the landing page ships only the theme toggle and signup form islands', async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.goto(browserOrigin);
 
   // The shell itself adds only the theme toggle; the landing page adds the one
@@ -307,12 +315,16 @@ test('the midnight footer carries Products, Company and the legal row', async ()
     const { context, page } = await openSettled(1280, colorScheme);
     const footer = page.getByRole('contentinfo');
     const hrefs = (await linkInventory(footer)).map(([href]) => href);
-    assert.deepEqual(hrefs, ['#join', ...footerUrls]);
+    assert.deepEqual(hrefs, [
+      '#join',
+      '/',
+      ...[...landingProducts, ...company, ...legal].map(([href]) => href),
+    ]);
     for (const permanent of permanentFooterUrls) {
       assert.ok(hrefs.includes(permanent), `footer links ${permanent}`);
     }
     for (const [heading, expected] of [
-      ['Products', products],
+      ['Products', landingProducts],
       ['Company', company],
     ]) {
       const list = footer.getByRole('list', { name: heading });
@@ -365,6 +377,7 @@ test('the header shows the correct controls and section links at each breakpoint
         viewport: { width, height: 900 },
       });
       const page = await context.newPage();
+      await stubTurnstileScript(page);
       for (const [path, prefix] of [
         ['/', ''],
         ['/verify', '/'],
@@ -385,10 +398,7 @@ test('the header shows the correct controls and section links at each breakpoint
           [
             ['/', 'Valstara'],
             ...(width >= 1024
-              ? sectionLinks.map(([href, label]) => [
-                  href.startsWith('/') ? href : `${prefix}${href}`,
-                  label,
-                ])
+              ? sectionLinks.map(([href, label]) => [`${prefix}${href}`, label])
               : []),
             [`${prefix}#join`, 'Join the waitlist'],
           ],
@@ -440,6 +450,7 @@ test('the small-width menu uses plain rows and adds no script', async () => {
     viewport: { width: 320, height: 900 },
   });
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.goto(browserOrigin);
   const header = page.getByRole('banner');
 
@@ -466,7 +477,7 @@ test('the small-width menu uses plain rows and adds no script', async () => {
   assert.equal(await menu.locator('img').count(), 0);
   assert.deepEqual(
     await linkInventory(menu.getByRole('list')),
-    products.map(([href, label]) => [href, label]),
+    landingProducts.map(([href, label]) => [href, label]),
   );
   await page.keyboard.press('Escape');
   assert.equal(await menu.isVisible(), false);
@@ -515,7 +526,7 @@ async function assertProductCards(menu) {
           return [href, label, logos.map(({ src }) => src)];
         }),
       ),
-    products.map(([href, label, files]) => [
+    landingProducts.map(([href, label, files]) => [
       href,
       label,
       files.map((file) => `/images/providers/${file}.svg`),
@@ -576,7 +587,7 @@ test('native Products interest opens after its pointer delay and retains keyboar
       true,
     );
     await menu.waitFor();
-    for (const [href] of products) {
+    for (const [href] of landingProducts) {
       await page.keyboard.press('Tab');
       assert.equal(
         await menu.locator(`a[href="${href}"]:focus-visible`).count(),
@@ -644,7 +655,7 @@ test('the Products activation fallback toggles and light-dismisses with JavaScri
     await page.keyboard.press('Tab');
     assert.equal(
       await menu.locator('a:focus-visible').getAttribute('href'),
-      '/#ai',
+      '#ai',
     );
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'hidden' });
@@ -662,15 +673,13 @@ test('the Products activation fallback toggles and light-dismisses with JavaScri
     await menu.waitFor({ state: 'hidden' });
     await link.click();
     assert.equal(new URL(page.url()).hash, '#products');
-    for (const [href, label] of products) {
+    for (const [href, label] of landingProducts) {
       await page.goto(browserOrigin);
       await trigger.press('Enter');
       await menu.waitFor();
       await menu.locator(`a[href="${href}"]`).press('Enter');
-      assert.equal(new URL(page.url()).hash, href.slice(1));
-      const heading = page
-        .locator(href.slice(1))
-        .getByRole('heading', { name: label });
+      assert.equal(new URL(page.url()).hash, href);
+      const heading = page.locator(href).getByRole('heading', { name: label });
       assert.equal(
         await heading.evaluate((element) => {
           const box = element.getBoundingClientRect();
@@ -714,7 +723,7 @@ test('the mobile Products rows link to all four destinations with JavaScript off
       assert.equal(await menu.locator('img').count(), 0);
       assert.deepEqual(
         await linkInventory(menu.getByRole('list')),
-        products.map(([href, label]) => [href, label]),
+        landingProducts.map(([href, label]) => [href, label]),
       );
       for (const link of await menu.getByRole('link').all()) {
         const box = await link.boundingBox();
@@ -760,6 +769,90 @@ test('the mobile Products rows link to all four destinations with JavaScript off
   }
 });
 
+test('landing section clicks preserve the referral query, signed field and typed email', async (t) => {
+  const query = '?ref=ABCDEF123456&utm_source=launch';
+  const address = 'guest@example.com';
+  const targets = [
+    { surface: 'hero', label: 'Launch pill', fragment: '#rewards' },
+    { surface: 'desktop', label: 'Products', fragment: '#products' },
+    { surface: 'compact', label: 'Products', fragment: '#products' },
+    ...['cards', 'compact', 'footer'].flatMap((surface) =>
+      landingProducts.map(([fragment, label]) => ({
+        surface,
+        label,
+        fragment,
+      })),
+    ),
+  ];
+
+  for (const { surface, label, fragment } of targets) {
+    await t.test(`${surface}: ${label}`, async () => {
+      const context = await browser.newContext({
+        viewport: { width: surface === 'compact' ? 390 : 1440, height: 900 },
+        reducedMotion: 'reduce',
+      });
+      try {
+        const page = await context.newPage();
+        await stubTurnstileScript(page);
+        await page.goto(`${browserOrigin}/${query}`);
+        const email = page.locator('#signup-email');
+        const signedField = page.locator('input[name="referral_capture"]');
+        const signed = await signedField.inputValue();
+        assert.ok(signed, 'the server rendered a signed referral field');
+        await email.fill(address);
+
+        const header = page.getByRole('banner');
+        const productsLink = header.getByRole('link', {
+          name: 'Products',
+          exact: true,
+        });
+        let link;
+        if (surface === 'hero') {
+          link = page.locator('.landing-eyebrow');
+        } else if (surface === 'desktop') {
+          link = productsLink;
+        } else if (surface === 'cards') {
+          await productsLink.hover();
+          link = header
+            .locator('#site-products-menu')
+            .getByRole('link', { name: label });
+        } else if (surface === 'compact') {
+          await header
+            .getByRole('button', { name: 'Menu', exact: true })
+            .click();
+          link = header
+            .locator('#site-mobile-menu')
+            .getByRole('link', { name: label, exact: true });
+        } else {
+          link = page
+            .getByRole('contentinfo')
+            .getByRole('list', { name: 'Products' })
+            .getByRole('link', { name: label, exact: true });
+        }
+
+        let documentRequests = 0;
+        page.on('request', (request) => {
+          if (
+            request.isNavigationRequest() &&
+            request.frame() === page.mainFrame()
+          ) {
+            documentRequests += 1;
+          }
+        });
+        await link.click();
+        const url = new URL(page.url());
+        assert.equal(documentRequests, 0, 'no new document request');
+        assert.equal(url.hash, fragment);
+        assert.equal(url.search, query);
+        assert.equal(await signedField.inputValue(), signed);
+        assert.equal(await email.inputValue(), address);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+});
+
 test('resizing an open compact menu keeps the theme toggle inside the desktop header', async () => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -768,6 +861,7 @@ test('resizing an open compact menu keeps the theme toggle inside the desktop he
   });
   try {
     const page = await context.newPage();
+    await stubTurnstileScript(page);
     await page.goto(browserOrigin);
     const header = page.getByRole('banner');
     const menu = header.locator('#site-mobile-menu');
@@ -887,6 +981,7 @@ test('the page never scrolls horizontally from 320px upward', async () => {
   const breakpoints = [320, 375, 414, 768, 1024, 1440];
   const context = await browser.newContext();
   const page = await context.newPage();
+  await stubTurnstileScript(page);
 
   for (const width of breakpoints) {
     await page.setViewportSize({ width, height: 900 });
@@ -929,6 +1024,7 @@ async function openSettled(
     viewport: { width, height: 900 },
   });
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.goto(`${browserOrigin}${path}`);
   await page.evaluate(() => globalThis.document.fonts.ready);
   return { context, page };

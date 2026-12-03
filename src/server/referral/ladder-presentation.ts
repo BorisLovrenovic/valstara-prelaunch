@@ -15,6 +15,7 @@ import {
   type LadderCoupon,
 } from './config.ts';
 import type { RulesRevision } from '../giveaway/rules.ts';
+import type { GiveawayBoxPolicy } from '../giveaway/age-policy.ts';
 import type { PartnerWaveReason } from './status.ts';
 
 /**
@@ -421,6 +422,8 @@ export interface LandingFaqState {
     RulesRevision,
     'prizeCount' | 'prizeApproxRetailValueEur'
   > | null;
+  /** The policy the Rewards row uses, or null while the giveaway is off. */
+  readonly boxPolicy: GiveawayBoxPolicy | null;
 }
 
 /**
@@ -436,6 +439,9 @@ export function landingFaq(
   const { questions, answers } = landingCopy.faq;
   if (state.giveawayOpen && state.rules === null) {
     throw new RangeError('The open giveaway requires its rules revision.');
+  }
+  if (state.giveawayOpen && state.boxPolicy === null) {
+    throw new RangeError('The open giveaway requires its giveaway box policy.');
   }
   const members = waveOneMemberLimit(configuration);
   if (members === null) {
@@ -472,11 +478,14 @@ export function landingFaq(
           ),
         ]
       : []),
-    ...(state.giveawayOpen && state.rules !== null
+    ...(state.giveawayOpen && state.rules !== null && state.boxPolicy !== null
       ? [
           item(
             questions.giveaway,
             answers.giveaway(
+              state.boxPolicy.boxRequiredForEveryone
+                ? landingCopy.rewards.optInEntry
+                : `${landingCopy.rewards.legacyOwnEntry} ${landingCopy.rewards.legacyOwnEntryCondition}`,
               state.rules.prizeCount,
               state.rules.prizeApproxRetailValueEur,
             ),

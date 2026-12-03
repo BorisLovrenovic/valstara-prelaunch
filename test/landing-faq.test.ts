@@ -5,6 +5,7 @@ import test from 'node:test';
 import { landingCopy } from '../src/copy/landing.ts';
 import { layoutCopy } from '../src/copy/layout.ts';
 import { resolveSupportPhoto } from '../src/content/support-photo.ts';
+import { giveawayBoxPolicy } from '../src/server/giveaway/age-policy.ts';
 import {
   ladderPresentationConfiguration,
   landingFaq,
@@ -54,22 +55,50 @@ function currentRulesFigures(): {
   };
 }
 const rules = currentRulesFigures();
+const legacyPolicy = {
+  boxRequiredForEveryone: false,
+  referralEntryWithoutGiveawayBox: false,
+};
 
 const states: ReadonlyArray<readonly [string, LandingFaqState, string[]]> = [
-  ['both flags on', { referralEnabled: true, giveawayOpen: true, rules }, ten],
+  [
+    'both flags on',
+    {
+      referralEnabled: true,
+      giveawayOpen: true,
+      rules,
+      boxPolicy: legacyPolicy,
+    },
+    ten,
+  ],
   [
     'giveaway.open off (the default)',
-    { referralEnabled: true, giveawayOpen: false, rules: null },
+    {
+      referralEnabled: true,
+      giveawayOpen: false,
+      rules: null,
+      boxPolicy: null,
+    },
     ten.filter((question) => question !== giveaway),
   ],
   [
     'referral.enabled off',
-    { referralEnabled: false, giveawayOpen: true, rules },
+    {
+      referralEnabled: false,
+      giveawayOpen: true,
+      rules,
+      boxPolicy: legacyPolicy,
+    },
     ten.filter((question) => question !== coupons),
   ],
   [
     'both flags off',
-    { referralEnabled: false, giveawayOpen: false, rules: null },
+    {
+      referralEnabled: false,
+      giveawayOpen: false,
+      rules: null,
+      boxPolicy: null,
+    },
     ten.filter((question) => question !== coupons && question !== giveaway),
   ],
 ];
@@ -118,12 +147,63 @@ test('question 4 states the referral way in only while referral.enabled is on', 
   }
 });
 
-test('the open giveaway without its rules revision is refused, not shown with a hole', () => {
+test('the open giveaway requires both its rules revision and its box policy', () => {
   assert.throws(
     () =>
-      landingFaq({ referralEnabled: true, giveawayOpen: true, rules: null }),
+      landingFaq({
+        referralEnabled: true,
+        giveawayOpen: true,
+        rules: null,
+        boxPolicy: null,
+      }),
     /requires its rules revision/u,
   );
+  assert.throws(
+    () =>
+      landingFaq({
+        referralEnabled: true,
+        giveawayOpen: true,
+        rules,
+        boxPolicy: null,
+      }),
+    /requires its giveaway box policy/u,
+  );
+});
+
+test('the giveaway FAQ matches the box requirement in each policy state', async () => {
+  const required = 'Verify and tick the separate giveaway box to get 1 entry.';
+  const legacy =
+    '1 entry when you verify. Members who joined under the 13+ policy also need a giveaway opt-in.';
+  const cases = [
+    {
+      label: 'box required by the age flag',
+      age13: true,
+      ruleBox: false,
+      entry: required,
+    },
+    { label: 'legacy rules', age13: false, ruleBox: false, entry: legacy },
+    {
+      label: 'rollback with rules requiring the box',
+      age13: false,
+      ruleBox: true,
+      entry: required,
+    },
+  ];
+  for (const { label, age13, ruleBox, entry } of cases) {
+    const boxPolicy = await giveawayBoxPolicy(
+      { isEnabled: async () => age13 },
+      { entryRequiresGiveawayBox: ruleBox },
+    );
+    const state = {
+      referralEnabled: true,
+      giveawayOpen: true,
+      rules,
+      boxPolicy,
+    };
+    const answer = answerTo(landingFaq(state), giveaway) ?? '';
+    assert.ok(answer.startsWith(`${entry} `), `${label}: ${answer}`);
+    assert.ok(answer.split(/\s+/u).length <= 45, label);
+  }
 });
 
 test('every figure is derived: the ladder, wave 1, the launch date, the rules revision and the guarantee', () => {
@@ -131,6 +211,7 @@ test('every figure is derived: the ladder, wave 1, the launch date, the rules re
     referralEnabled: true,
     giveawayOpen: true,
     rules,
+    boxPolicy: legacyPolicy,
   };
   const baseline = landingFaq(on);
   assert.equal(
@@ -139,7 +220,7 @@ test('every figure is derived: the ladder, wave 1, the launch date, the rules re
   );
   assert.equal(
     answerTo(baseline, giveaway),
-    'Join and verify your email for one entry. There are 5 prizes, each a bundle of digital goods worth approximately €300. No purchase necessary, 18 and over, one prize per person. The giveaway rules give every detail.',
+    '1 entry when you verify. Members who joined under the 13+ policy also need a giveaway opt-in. There are 5 prizes, each a bundle of digital goods worth approximately €300. No purchase necessary, 18 and over, one prize per person. See the giveaway rules.',
   );
   assert.equal(
     answerTo(baseline, 'How fast is delivery after launch?'),
@@ -193,7 +274,12 @@ test('every figure is derived: the ladder, wave 1, the launch date, the rules re
 
 test('every coupon answer carries the first-order condition', () => {
   const answer = answerTo(
-    landingFaq({ referralEnabled: true, giveawayOpen: false, rules: null }),
+    landingFaq({
+      referralEnabled: true,
+      giveawayOpen: false,
+      rules: null,
+      boxPolicy: null,
+    }),
     coupons,
   );
   assert.match(answer ?? '', /once a referred friend places a first order/u);

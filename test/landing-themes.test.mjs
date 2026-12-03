@@ -16,6 +16,7 @@ import {
   enforcedPages,
 } from '../scripts/design/layout-checks.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
+import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import {
   containerOwnerArguments,
@@ -105,6 +106,7 @@ async function waitForBrowserAppServer() {
   const deadline =
     globalThis.performance.now() + appServerStartupTimeoutMilliseconds;
   const context = await browser.newContext();
+  await stubTurnstileScript(context);
   const page = await context.newPage();
   let lastError;
   try {
@@ -189,6 +191,7 @@ test('the landing page renders every section, in light and dark, at both extreme
     const context = await browser.newContext({ colorScheme });
     const page = await context.newPage();
 
+    await stubTurnstileScript(page);
     for (const width of [320, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(browserOrigin);
@@ -281,6 +284,7 @@ test('the landing hero keeps its positioning, email field and submit visible abo
   ]) {
     const context = await browser.newContext({ viewport: { width, height } });
     const page = await context.newPage();
+    await stubTurnstileScript(page);
     await page.goto(browserOrigin);
     for (const selector of [
       '.landing-eyebrow',
@@ -303,6 +307,7 @@ test('header Join retains the signup email focus from below the hero', async () 
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   try {
     const page = await context.newPage();
+    await stubTurnstileScript(page);
     await page.goto(browserOrigin);
     await page.evaluate(() =>
       globalThis.customElements.whenDefined('valstara-signup-form'),
@@ -393,6 +398,7 @@ test('header Join retains the signup email focus from below the hero', async () 
 test('the final call to action focuses the hero email with the island and remains an anchor without script', async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.goto(browserOrigin);
   await page.evaluate(() =>
     globalThis.customElements.whenDefined('valstara-signup-form'),
@@ -420,6 +426,7 @@ test('the landing joins layout enforcement and passes WCAG axe in both themes', 
   for (const colorScheme of ['light', 'dark']) {
     const context = await browser.newContext({ colorScheme });
     const page = await context.newPage();
+    await stubTurnstileScript(page);
     for (const width of designWidths) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(browserOrigin);

@@ -19,6 +19,7 @@ import {
   enforcedPages,
 } from '../scripts/design/layout-checks.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
+import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import {
   containerOwnerArguments,
@@ -643,6 +644,9 @@ test('task pages, 404 and 500 render every state on the task card, with honest s
                 body: globalThis.Buffer.from(await response.arrayBuffer()),
               });
             });
+            // Register after the catch-all route so the live widget cannot
+            // hold the load event for the award and DSR task cards.
+            await stubTurnstileScript(page);
             await page.goto(target);
             assert.equal(
               await page

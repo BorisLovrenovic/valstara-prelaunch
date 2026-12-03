@@ -107,6 +107,7 @@ const renderedFaq = landingFaq({
   referralEnabled: true,
   giveawayOpen: false,
   rules: null,
+  boxPolicy: null,
 });
 
 let app;
@@ -1218,6 +1219,10 @@ test('every closing string matches the approved designs and comes from the copy 
       giveawayOpen: true,
       // Only the questions are compared; any revision's figures will do.
       rules: { prizeCount: 5, prizeApproxRetailValueEur: 300 },
+      boxPolicy: {
+        boxRequiredForEveryone: false,
+        referralEntryWithoutGiveawayBox: false,
+      },
     }).map((item) => item.question),
     frameCopy.faqQuestions,
   );

@@ -14,6 +14,7 @@ import { landingCopy } from '../src/copy/landing.ts';
 import { pricesCopy } from '../src/copy/prices.ts';
 import { signupFormCopy } from '../src/copy/signup.ts';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
+import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import { entranceEnded } from './helpers/motion.mjs';
 import { renderLanding } from './helpers/landing-render.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
@@ -155,6 +156,7 @@ async function waitForBrowserAppServer() {
   const deadline =
     globalThis.performance.now() + appServerStartupTimeoutMilliseconds;
   const context = await browser.newContext();
+  await stubTurnstileScript(context);
   const page = await context.newPage();
   let lastError;
   try {

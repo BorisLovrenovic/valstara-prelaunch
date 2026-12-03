@@ -256,6 +256,12 @@ CI run 47028375220 timed out after 30 seconds in the member layout and axe matri
 
 The matrix and its contact-sheet captures answer the Turnstile script with empty JavaScript in Playwright. Both still wait for the page to load and check the same states. The separate request and cookie assertions still use the live script.
 
+### g. Award task layout navigation waits on Turnstile
+
+**Seen.** The Gate 9 main run stalled at the award form's document load in `test/task-pages-redesign.test.mjs`. The coverage job then stopped because that shard had failed. Holding only the award page's Turnstile script for 32 seconds in the test's existing request handler reproduced the 30-second timeout while same-origin resources were answered normally. [Main run 47043955710](https://github.com/BorisLovrenovic/valstara-prelaunch/actions/runs/47043955710)
+
+The test now answers the exact script request with empty JavaScript before the catch-all handler can send it to the network. The same fixture applies to the shell and task layout sweeps, the verification recovery view, and the other affected landing/signup navigation probes. They still wait for the load event and exercise their original assertions. The widget behaviour fixtures and the executing privacy inventory retain their own Turnstile handling.
+
 ### Known environmental causes, out of scope
 
 Interference from another project's test run on the same Docker host is a known environmental cause, not a flake of this suite. Examples are `skinwhale-prelaunch`'s Playwright containers and app servers (eleven of its servers from 17–18 November were still listening, orphaned, on 2026-11-20), and the Docker daemon that stopped answering on 2026-11-12 while both projects' browser suites ran. It belongs to the local-concurrency question, which the founder has deferred, and E11.6-11a builds nothing for it.

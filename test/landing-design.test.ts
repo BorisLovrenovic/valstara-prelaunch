@@ -206,6 +206,10 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
     referralEnabled: true,
     giveawayOpen: true,
     rules: landingRulesFigures(),
+    boxPolicy: {
+      boxRequiredForEveryone: false,
+      referralEntryWithoutGiveawayBox: false,
+    },
   });
   assert.equal(faq.length, 10);
   for (const item of faq) {

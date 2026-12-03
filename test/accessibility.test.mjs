@@ -20,6 +20,7 @@ import {
   openRoute,
 } from '../scripts/design/layout-checks.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
+import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import { entranceEnded, motionUnderReducedMotion } from './helpers/motion.mjs';
 import { sourcePagePaths } from './helpers/page-inventory.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
@@ -368,6 +369,7 @@ test('every built page has zero WCAG 2.2 AA violations in both themes', async ()
     for (const colorScheme of themes) {
       const context = await browser.newContext({ colorScheme });
       const page = await context.newPage();
+      await stubTurnstileScript(page);
       if (route === '/me') {
         await page.goto(
           `${browserOrigin}/me?t=${encodeURIComponent(authenticatedStatusToken)}`,
@@ -647,6 +649,7 @@ test('every animation is disabled under prefers-reduced-motion', async () => {
   for (const route of await renderedRoutes()) {
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
+    await stubTurnstileScript(page);
     await page.goto(`${browserOrigin}${route}`, { waitUntil: 'load' });
 
     // Over every element, not only the decorative ones: with reduced motion
@@ -693,6 +696,7 @@ test('every animation is disabled under prefers-reduced-motion', async () => {
 
 test('under reduced motion no route has a scroll-driven animation, a live animation or a view transition', async () => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
+  await stubTurnstileScript(context);
   // The outgoing page reports whether its navigation runs a view transition;
   // the report survives the navigation in the test browser's session storage.
   await context.addInitScript(() => {
@@ -783,6 +787,7 @@ test('the extended reduced-motion check fails on a planted unguarded scroll-driv
 test('tab order follows the visual reading order with no focus trap', async () => {
   const context = await browser.newContext({ colorScheme: 'light' });
   const page = await context.newPage();
+  await stubTurnstileScript(page);
   await page.goto(browserOrigin, { waitUntil: 'load' });
 
   // The theme toggle enables its button once hydrated; wait so the focus order
@@ -818,12 +823,7 @@ test('tab order follows the visual reading order with no focus trap', async () =
   const products = page.locator('a[interestfor="site-products-menu"]');
   const menu = page.locator('#site-products-menu');
   const cards = '#site-products-menu .site-products-menu__card';
-  const groupLinks = [
-    '/#ai',
-    '/#streaming',
-    '/#creative',
-    '/#microsoft-security',
-  ];
+  const groupLinks = ['#ai', '#streaming', '#creative', '#microsoft-security'];
   assert.equal(
     await page.evaluate(() =>
       globalThis.CSS.supports('selector(:interest-source)'),
@@ -1324,6 +1324,7 @@ test('signup and verification text clears AA contrast at rendered font sizes in 
   for (const colorScheme of themes) {
     const context = await browser.newContext({ colorScheme });
     const page = await context.newPage();
+    await stubTurnstileScript(page);
     for (const [route, selectors] of [
       [
         '/',
@@ -1860,6 +1861,7 @@ test('E11.5-12: text on midnight bands and provider banners clears AA contrast a
         reducedMotion: 'reduce',
       });
       const page = await context.newPage();
+      await stubTurnstileScript(page);
       try {
         await page.goto(browserOrigin);
         await page.evaluate(() => globalThis.document.fonts.ready);

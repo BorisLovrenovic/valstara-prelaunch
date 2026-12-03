@@ -159,6 +159,18 @@ The primitives need these values beyond the delta, under final-design rule 6:
 
 The arrow, error, spinner, star, enter-scale, tone-shift, draw-range and sequence values sit with the motion tokens on bare `:root`, with no dark redefinition.
 
+### Tokens retained after the redesign (G9-1-I3)
+
+`tokens.css` remains the portable design token contract. The exact light and dark name sets in `test/tokens.test.mjs` guard the storefront port. These names have no rendered waitlist consumer and stay in that contract:
+
+- `--warning` carries the approved semantic warning colour.
+- `--grid-columns` and `--grid-gap` carry the narrow grid settings paired with the wide grid tokens.
+- `--on-midnight-disabled`, `--inset-on-midnight` and `--inset-on-midnight-disabled` carry the disabled label and control edges in the midnight control system.
+- `--banner-edge-hover` carries the documented third banner edge in the dark depth scale. `--banner-sheen` records the archived canvas treatment as noted above.
+- `--ring-badge`, `--connector-dash` and `--draw-range` carry the original E11.5-11n step badge and connector settings from the port record.
+- `--star-turn` and `--star-scale` carry the E11.5-11l entrance settings from the same record.
+- `--wave-bar-width`, `--wave-bar-gap`, `--wave-bar-radius` and `--stagger-row` retain their E11.9-12 and E11.9-13 storefront-port dispositions.
+
 ### Motion tokens (E11.5-11i)
 
 Founder-authorised 2026-10-30, with design rule 12 as amended. The motion tokens sit on bare `:root` only and have no dark redefinition, because motion does not change with the theme. They are starting values: the founder reviews them in motion at E11.5-12, and a change is a token edit. How they are used is in the [page-design motion section](page-design.md#motion-e115-11i).

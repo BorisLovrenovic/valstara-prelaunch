@@ -1,5 +1,6 @@
 /* global document, window, getComputedStyle */
 import { readFile } from 'node:fs/promises';
+import { stubTurnstileScript } from './turnstile-script.mjs';
 
 export const designWidths = Object.freeze([
   320, 360, 390, 768, 1024, 1280, 1440, 1920,
@@ -322,6 +323,7 @@ export async function assertEnforcedPages(browser, origin) {
         });
         try {
           const page = await context.newPage();
+          await stubTurnstileScript(page);
           await openRoute(page, route, origin);
           const issues = await checkPageLayout(page);
           if (issues.length)
@@ -347,6 +349,7 @@ export async function assertShellLayout(browser, origin, routes) {
         });
         try {
           const page = await context.newPage();
+          await stubTurnstileScript(page);
           await openRoute(page, route, origin);
           const issues = await checkShellLayout(page);
           if (issues.length)
