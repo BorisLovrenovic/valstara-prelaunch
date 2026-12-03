@@ -14,6 +14,7 @@ const lowestCandidate = 10_000;
 const maximumProbes = 64;
 const appServerStartAttempts = 3;
 const appServerOutputLimit = 16_384;
+const windowsCommandTimeoutMilliseconds = 15_000;
 // The Astro Node entry logs this once its own listen() succeeds, followed by
 // the bound address (`http://127.0.0.1:<port>`, or `local: http://localhost:
 // <port>` for a wildcard host).
@@ -105,7 +106,7 @@ async function runWindows(command, args) {
     try {
       const { stdout } = await execFileAsync(executable, args, {
         maxBuffer: 16 * 1024 * 1024,
-        timeout: 15_000,
+        timeout: windowsCommandTimeoutMilliseconds,
       });
       return stdout;
     } catch (error) {
@@ -144,8 +145,12 @@ export async function windowsPortView({
       ports.has(port) ||
       ranges.some(([start, end]) => port >= start && port <= end);
   } catch (error) {
+    const reason =
+      error.killed && error.signal === 'SIGTERM'
+        ? `cmd.exe did not finish within ${windowsCommandTimeoutMilliseconds / 1_000} seconds while reading the TCP port inventory through WSL interop. Verify interop with node --test test/listen-port.test.mjs before rerunning the browser test. ${error.message}`
+        : error.message;
     throw new Error(
-      `On WSL a test server's port must also be free on the Windows side, which the browser container reaches it through, but Windows' port use could not be read: ${error.message}`,
+      `On WSL a test server's port must also be free on the Windows side, which the browser container reaches it through, but Windows' port use could not be read: ${reason}`,
       { cause: error },
     );
   }

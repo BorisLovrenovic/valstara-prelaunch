@@ -14,6 +14,7 @@ import {
   createFraudReviewService,
   fraudReviewBatchMaximum,
 } from '../src/server/fraud/review.ts';
+import type { Alert } from '../src/server/verification-rate/p1-webhook.ts';
 
 const defaultDatabaseUrl =
   'postgresql://valstara:valstara-local-only@127.0.0.1:5434/postgres';
@@ -163,7 +164,7 @@ test('E5-05 permits exactly one disqualification assignment: the actor-audited u
   const assignments = disqualificationAssignments(sources);
   assert.deepEqual(
     assignments.map(({ path }) => path),
-    ['src/server/fraud/review.ts'],
+    ['src/server/db/fraud-review.ts'],
   );
 
   const reviewSource = sources.find(
@@ -181,7 +182,14 @@ test('E5-05 permits exactly one disqualification assignment: the actor-audited u
   assert.ok(upheldTransition?.groups?.body, 'the upheld transition must exist');
   assert.match(
     upheldTransition.groups.body,
-    /UPDATE\s+subscriber\s+SET[\s\S]*?status\s*=\s*'disqualified'/u,
+    /repository\.disqualifySubscriber\(\s*existing\.subscriber_id,\s*flagId,?\s*\)/u,
+  );
+  assert.deepEqual(
+    sources.flatMap(({ contents, path }) =>
+      [...contents.matchAll(/\.disqualifySubscriber\(/gu)].map(() => path),
+    ),
+    ['src/server/fraud/review.ts'],
+    'the disqualification repository method has exactly one caller',
   );
   assert.match(
     upheldTransition.groups.body,
@@ -361,11 +369,38 @@ test('E5-05 upholding disqualifies only through review, isolates referred people
       });
     }
 
-    await createFraudReviewService(fixture.applicationDatabase).review(
-      referrer.flagId,
-      'upheld',
-      adminActor,
-    );
+    const occurredAt = new Date('2026-12-03T00:00:00Z');
+    const alerts: {
+      alert: Alert;
+      committed: { status: string } | null;
+    }[] = [];
+    const review = createFraudReviewService(fixture.applicationDatabase, {
+      clock: () => occurredAt,
+      alerts: {
+        async send(alert) {
+          const committed = await fixture.database.readOne<{
+            status: string;
+          }>({
+            text: 'SELECT status FROM subscriber WHERE id = $1',
+            values: [referrer.subscriberId],
+          });
+          alerts.push({ alert, committed });
+        },
+      },
+    });
+    await review.review(referrer.flagId, 'upheld', adminActor);
+    await review.review(referrer.flagId, 'upheld', adminActor);
+    assert.deepEqual(alerts, [
+      {
+        alert: {
+          detail: { rejected_edges: 1, voided_entries: 1 },
+          event: 'referrer_disqualified',
+          occurredAt,
+          severity: 'P2',
+        },
+        committed: { status: 'disqualified' },
+      },
+    ]);
 
     assert.deepEqual(
       await fixture.database.readOne({
@@ -514,9 +549,18 @@ test('E5-05 reversing an upheld review restores the recorded state and audits th
              VALUES ($1, $2, 'referral', 1, 'test-rules', decode(repeat('ab', 32), 'hex'), $3)`,
       values: [entryId, flag.subscriberId, edgeId],
     });
-    const review = createFraudReviewService(fixture.applicationDatabase);
+    const alerts: Alert[] = [];
+    const review = createFraudReviewService(fixture.applicationDatabase, {
+      alerts: {
+        send(alert) {
+          alerts.push(alert);
+          return Promise.resolve();
+        },
+      },
+    });
     await review.review(flag.flagId, 'upheld', adminActor);
     await review.review(flag.flagId, 'dismissed', adminActor);
+    assert.equal(alerts.length, 1, 'reversal sends no disqualification alert');
 
     assert.deepEqual(
       await fixture.database.readOne({

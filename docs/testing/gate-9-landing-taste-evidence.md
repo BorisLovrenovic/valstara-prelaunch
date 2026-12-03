@@ -13,6 +13,15 @@ The integrated baseline is `landing-prices-off` from E11.9-18. Both finish-gate 
 - The two standalone `nav-labels` warnings are on the desktop and compact Products links at 1440. D-138 keeps the approved Products label and section heading while making the links fragment-only to preserve signup state. [D-138 shell decision](../plan/development-plan.md#e119-02--the-site-shell-the-header-with-its-products-menu-and-the-midnight-footer)
 - Copy lint reports two failing checks and one warning. It prints two `unlock` excerpts. The integrated table has those same excerpts plus one repeated coupon sentence. The five two-fragment headings and the em-dash warning have the same approved-copy disposition. [Baseline copy rows](../design/redesign-2026-11/e11-9-18-audit.md#landing-prices-off) · [Copy-lint warnings](../design/redesign-2026-11/e11-9-18-audit.md#copy-lint-warnings)
 
+## Giveaway-off review (R1-N1)
+
+The separate pre-PR run with the giveaway and price comparison off ended at `GATE: FAIL 62 (round 1 of 3)`. Signup, referrals and the public leaderboard were on. The local rerun reproduced both finish-gate findings below and the same final line. With the giveaway open, the standalone consistency check reported the Products-to-Seller gap as a warning. These dispositions follow D-135 and preserve the result reported by the gate. [D-135](../plan/development-plan.md#e119-18--design-qa-the-re-audits-and-founder-sign-off)
+
+| Check and target | Viewport | Disposition and evidence |
+| --- | --- | --- |
+| `section-gaps` on `#products` / `#seller` | 1440 × 900 and 1024 × 768 | **Repository conflict.** Taste asks for uniform gaps. With the giveaway off, it reports 57px against a 215px median at 1440 in the finish gate and 58px against a 147px median at 1024 in standalone consistency. In the built page the section boxes meet at both widths. Each is 900px tall at 1440. At 1024 Products grows to fit its cards and Seller is 768px tall. The Seller heading starts 64px below the boundary at both widths, using `--section-gap`. Design rule 2 and E11.9-07 specify the screen-height floor and the Seller composition. [Redesign layout](../brand/page-design.md#the-redesign-e119) · [Seller statement](../brand/page-design.md#seller-statement-e119-07) · [Disposition 18](../design/redesign-2026-11/e11-9-18-audit.md#taste-disposition-18) |
+| `focus-visible` on `#rewards a[href="/leaderboard"]` | 1440 × 900 | **Checker misreading.** In Chromium, Tab reached “See the leaderboard” with a solid 2px coral outline offset by 2px, and the link scrolled fully into view. This held in both themes with normal and reduced motion. Temporarily suppressing the outline in the browser made the same keyboard probe fail its outline assertion. [Rewards footer](../brand/page-design.md#rewards-e119-10-d-129) · [Disposition 4](../design/redesign-2026-11/e11-9-18-audit.md#taste-disposition-4) |
+
 ## Raw output
 
 ### Copy lint

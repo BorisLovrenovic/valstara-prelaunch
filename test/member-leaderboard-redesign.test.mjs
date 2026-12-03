@@ -31,6 +31,7 @@ import {
   enforcedPages,
 } from '../scripts/design/layout-checks.mjs';
 import { captureContactSheet } from '../scripts/design/contact-sheet.mjs';
+import { stubTurnstileScript } from '../scripts/design/turnstile-script.mjs';
 import { seedGiveawayEntryRows } from './helpers/giveaway-entry-rows.ts';
 import { entranceEnded } from './helpers/motion.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
@@ -50,13 +51,6 @@ const browserImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 const browserContainer = 'valstara-member-design-' + process.pid;
 const turnstileHost = 'challenges.cloudflare.com';
-
-// A slow Turnstile download can hold the load event for the visual checks.
-async function stubTurnstileScript(context) {
-  await context.route(`https://${turnstileHost}/turnstile/v0/api.js`, (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: '' }),
-  );
-}
 
 async function insertStatusToken(database, subscriberId, expiresAt) {
   const tokenId = randomUUID();
@@ -413,6 +407,7 @@ test('the member page and the leaderboard render every state from their sources,
     assert.ok(!freshHtml.includes('MEMBER234567'));
 
     const page = await remote.browser.newPage();
+    await stubTurnstileScript(page);
     const requests = [];
     // Only network requests matter; Turnstile's frame also loads about: and
     // blob: documents, which reach no host.

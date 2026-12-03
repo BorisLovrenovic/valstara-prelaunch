@@ -57,13 +57,14 @@ interface FraudService {
   `mx_lookup_timeout` reason; a definitive no-MX rejection creates no subscriber
   row and therefore no flag row.
 - **`review(_, 'upheld')` is the only path to `disqualified`**, and it requires an actor and writes an audit record. `review(_, 'dismissed')` reverses an upheld decision by the same flag, restoring the recorded subscriber, edge and referral-entry state with its own audit record.
+- When an upheld review rejects a referrer's edges, it sends a P2 notification after the audit and disqualification commit. The alert detail contains the counts of rejected edges and voided entries. A failed delivery records a sanitised operational log event. [Fallback matrix](../architecture/fallbacks.md#referral-leaderboard-and-giveaway)
 - At the signup request boundary, **`hashIpPrefix()` truncates before hashing** — IPv4 to /24, IPv6 to /64 — with a server-side pepper held outside the database. Fraud receives only the hash. **A full IP address is never returned, stored or logged.**
 - **`purgeIpHashes()` runs daily and its failure is a compliance alert**, not a hygiene one.
 - **The site runs no device-fingerprinting API.** No canvas, font, WebGL or timing entropy collection is invoked by site code. Cloudflare's disclosed server-side IP/TLS/UA security processing under its processor role is separate.
 - A velocity flag on a shared network is expected. That is why it is a flag.
 
 ## Dependencies
-`db`, `audit`, `subscriber`, `referral` (rejecting edges on an upheld flag).
+`db`, `audit`, `subscriber`, `referral` (rejecting edges on an upheld flag) and the shared alert webhook transport.
 
 ## Contract tests
 Blocklist hit rejects · allow override wins and is audited with its actor · MX absent rejects · **MX timeout accepts and flags** · MX timeout is bounded and results are cached per domain · cross-domain normalised local-part matches raise a bounded, complete `duplicate_identity` flag without changing subscriber status · dismiss and uphold both record the authenticated actor and an append-only audit entry · the open queue honours its 50-row cap and priority order · fraud responses redact tokens and raw IP addresses · no write path sets `disqualified` outside `review()` · IP hashing is truncated and peppered, and the raw value never appears in any output · purge honours its limit · a repository-wide scan finds no fingerprinting API usage.
