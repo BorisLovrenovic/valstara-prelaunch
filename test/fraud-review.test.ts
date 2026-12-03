@@ -484,6 +484,82 @@ test('E5-05 upholding disqualifies only through review, isolates referred people
   }
 });
 
+test('a failed referrer_disqualified alert leaves the audited decision in effect and logs only a fixed event', async (t) => {
+  const fixture = await createDatabaseFixture();
+  try {
+    const referrer = await insertOpenFlag(fixture.database);
+    const referredId = randomUUID();
+    const edgeId = randomUUID();
+    const email = `${referredId}@referred.example`;
+    await fixture.database.execute({
+      text: `
+        INSERT INTO subscriber (id, email, email_normalised, email_domain, status)
+        VALUES ($1, $2, $2, 'referred.example', 'verified')
+      `,
+      values: [referredId, email],
+    });
+    await fixture.database.execute({
+      text: `
+        INSERT INTO referral_edge (id, referrer_id, referred_id, state, reward_state)
+        VALUES ($1, $2, $3, 'confirmed', 'settled')
+      `,
+      values: [edgeId, referrer.subscriberId, referredId],
+    });
+
+    const logged: string[] = [];
+    const stderr = t.mock.method(process.stderr, 'write', (chunk: unknown) => {
+      logged.push(String(chunk));
+      return true;
+    });
+    let attempts = 0;
+    try {
+      await createFraudReviewService(fixture.applicationDatabase, {
+        alerts: {
+          send() {
+            attempts += 1;
+            return Promise.reject(
+              new Error(`webhook refused ${email} with secret-token`),
+            );
+          },
+        },
+      }).review(referrer.flagId, 'upheld', adminActor);
+    } finally {
+      stderr.mock.restore();
+    }
+
+    assert.equal(attempts, 1);
+    assert.deepEqual(
+      logged.filter((line) => line.includes('referrer_disqualified')),
+      [
+        `${JSON.stringify({ event: 'referrer_disqualified_alert_failed', code: 'alert_unavailable' })}\n`,
+      ],
+    );
+    assert.doesNotMatch(logged.join(''), /secret-token|referred\.example/u);
+    assert.deepEqual(
+      await fixture.database.readOne({
+        text: `
+          SELECT
+            (SELECT status FROM subscriber WHERE id = $1) AS referrer,
+            (SELECT status FROM subscriber WHERE id = $2) AS referred,
+            (SELECT state FROM referral_edge WHERE id = $3) AS edge,
+            (SELECT count(*)::int FROM audit_log
+              WHERE action = 'subscriber.disqualified'
+                AND actor = $4 AND subject_id = $1::uuid::text) AS audits
+        `,
+        values: [referrer.subscriberId, referredId, edgeId, adminActor],
+      }),
+      {
+        audits: 1,
+        edge: 'rejected',
+        referred: 'verified',
+        referrer: 'disqualified',
+      },
+    );
+  } finally {
+    await fixture.dispose();
+  }
+});
+
 test('E5-05 requires an actor and rolls back a disqualification when its audit cannot be written', async () => {
   const fixture = await createDatabaseFixture();
   try {
