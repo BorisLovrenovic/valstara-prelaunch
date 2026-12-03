@@ -51,6 +51,13 @@ const browserImage =
 const browserContainer = 'valstara-member-design-' + process.pid;
 const turnstileHost = 'challenges.cloudflare.com';
 
+// A slow Turnstile download can hold the load event for the visual checks.
+async function stubTurnstileScript(context) {
+  await context.route(`https://${turnstileHost}/turnstile/v0/api.js`, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: '' }),
+  );
+}
+
 async function insertStatusToken(database, subscriberId, expiresAt) {
   const tokenId = randomUUID();
   const token = deriveEmailToken(tokenId, process.env.EMAIL_TOKEN_SECRET);
@@ -712,6 +719,7 @@ test('the member page and the leaderboard render every state from their sources,
               colorScheme: theme,
             });
             try {
+              await stubTurnstileScript(context);
               if (label === 'member-share')
                 await context.addInitScript(() => {
                   globalThis.navigator.share = async () => {};
@@ -783,7 +791,7 @@ test('the member page and the leaderboard render every state from their sources,
             { action: 'waitFor', selector: '.leaderboard-entry:first-child' },
           ],
         },
-      ],
+      ].map((entry) => ({ ...entry, setup: stubTurnstileScript })),
     });
     assert.equal(
       captures.length,

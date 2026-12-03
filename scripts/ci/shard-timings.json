@@ -241,6 +241,7 @@
   "test/rate-limit-window.test.ts": 0.9,
   "test/ratelimit-ip-prefix.test.ts": 0.3,
   "test/redesign-snapshot.test.mjs": 0.4,
+  "test/redesigned-routes.test.mjs": 0.4,
   "test/referral-attribution-health.test.ts": 2.2,
   "test/referral-attribution.test.ts": 3,
   "test/referral-capture-client-path.test.mjs": 0.4,
