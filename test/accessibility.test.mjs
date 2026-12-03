@@ -1271,6 +1271,55 @@ function contrastRatio(first, second) {
   return (values[0] + 0.05) / (values[1] + 0.05);
 }
 
+test('the archived giveaway notice link has a 3:1 keyboard focus indicator in both themes', async () => {
+  for (const colorScheme of themes) {
+    const context = await browser.newContext({
+      colorScheme,
+      reducedMotion: 'reduce',
+    });
+    try {
+      const page = await context.newPage();
+      const selector = '.rules-archived-notice a';
+      await page.goto(
+        `${browserOrigin}/giveaway/rules/VAL-GW-LAUNCH-20260925-r1`,
+      );
+      await tabTo(page, selector);
+      const { visible, width, outline, background } = await page
+        .locator(selector)
+        .evaluate((link) => {
+          const style = globalThis.getComputedStyle(link);
+          const canvas = globalThis.document.createElement('canvas');
+          const pixel = canvas.getContext('2d');
+          pixel.fillStyle = globalThis.getComputedStyle(
+            globalThis.document.body,
+          ).backgroundColor;
+          pixel.fillRect(0, 0, 1, 1);
+          pixel.fillStyle = globalThis.getComputedStyle(
+            link.closest('.rules-archived-notice'),
+          ).backgroundColor;
+          pixel.fillRect(0, 0, 1, 1);
+          const [red, green, blue] = pixel.getImageData(0, 0, 1, 1).data;
+          return {
+            visible:
+              link.matches(':focus-visible') && style.outlineStyle === 'solid',
+            width: style.outlineWidth,
+            outline: style.outlineColor,
+            background: `rgb(${red}, ${green}, ${blue})`,
+          };
+        });
+      assert.ok(visible, colorScheme);
+      assert.equal(width, '2px', colorScheme);
+      const ratio = contrastRatio(outline, background);
+      assert.ok(
+        ratio >= 3,
+        `${colorScheme} focus contrast: ${ratio.toFixed(2)}:1`,
+      );
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test('signup and verification text clears AA contrast at rendered font sizes in both themes', async () => {
   for (const colorScheme of themes) {
     const context = await browser.newContext({ colorScheme });

@@ -1061,6 +1061,46 @@ test('the closing action waits for a delayed anchor scroll and focuses immediate
   }
 });
 
+test('the closing action focuses the email after scrolling to #join on a short viewport', async () => {
+  for (const motion of [true, false]) {
+    const { context, page } = await openLanding({
+      width: 390,
+      height: 360,
+      motion,
+    });
+    try {
+      const action = page.locator('.site-footer__join');
+      await action.scrollIntoViewIfNeeded();
+      await scrollSettled(page);
+      const from = await page.evaluate(() => globalThis.scrollY);
+      await action.click();
+      await page.waitForFunction((start) => globalThis.scrollY < start, from);
+      await scrollSettled(page);
+
+      const state = await page.locator('#signup-email').evaluate((field) => ({
+        active: globalThis.document.activeElement?.id,
+        bottom: field.getBoundingClientRect().bottom,
+        viewport: globalThis.innerHeight,
+        joinTop: globalThis.document
+          .querySelector('#join')
+          .getBoundingClientRect().top,
+        headerHeight: globalThis.document
+          .querySelector('.site-header')
+          .getBoundingClientRect().height,
+      }));
+      assert.equal(new URL(page.url()).hash, '#join');
+      assert.ok(state.bottom > state.viewport, 'the field is below the fold');
+      assert.ok(
+        Math.abs(state.joinTop - state.headerHeight) <= tolerance,
+        'focus must preserve the fragment scroll position',
+      );
+      assert.equal(state.active, 'signup-email', motion ? 'smooth' : 'instant');
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test('every closing string matches the approved designs and comes from the copy layer', async () => {
   // The copy layer holds the canvas's strings.
   assert.equal(landingCopy.trust.heading, frameCopy.bandHeading);
