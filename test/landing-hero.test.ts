@@ -78,7 +78,6 @@ test('the hero shows the founder’s nine products and discounts', () => {
   // United States list prices; cards 2 and 3 carry the founder's discounts.
   const view = resolve(hero).cards.map((card) => [
     card.heading,
-    card.discount,
     ...card.products.map(
       ({ name, term, discount }) => `${name}, ${term}, ${discount}`,
     ),
@@ -86,21 +85,18 @@ test('the hero shows the founder’s nine products and discounts', () => {
   assert.deepEqual(view, [
     [
       '1–3 months',
-      '40–48% off',
       'ChatGPT Plus, 1 month, 40% off',
       'Netflix Premium (4K), 1 month, 40% off',
       'Spotify Premium Individual, 3 months, 48% off',
     ],
     [
       '12 months',
-      '58–66% off',
       'Netflix Premium (4K), 12 months, 58% off',
       'Spotify Premium Individual, 12 months, 62% off',
       'LinkedIn Premium Business, 12 months, 66% off',
     ],
     [
       '12–24 months',
-      '71–78% off',
       'Duolingo Max, 12 months, 71% off',
       'Notion Plus, 12 months, 73% off',
       'Figma Professional, 24 months, 78% off',
@@ -314,22 +310,36 @@ test('swapping a product changes the resolved card', () => {
   );
 });
 
-test('the hero lead names its providers, the founder’s product count and the discount range', () => {
+test('the hero names the discount range, its providers, the founder’s counts and the guarantee', () => {
   const { hero: copy } = landingCopy;
   assert.deepEqual(copy.leadProviders, ['ChatGPT', 'Netflix', 'Spotify']);
   assert.equal(
-    copy.lead(copy.leadProviders, hero.moreProducts, hero.discount),
-    'ChatGPT, Netflix, Spotify and 30+ other products at 40–80% off.',
+    copy.heading(hero.discount),
+    '40–80% off subscriptions and AI tools',
   );
   assert.equal(
-    copy.lead(copy.leadProviders, 25, { minimum: 30, maximum: 70 }),
-    'ChatGPT, Netflix, Spotify and 25+ other products at 30–70% off.',
+    copy.heading({ minimum: 30, maximum: 70 }),
+    '30–70% off subscriptions and AI tools',
   );
   // With offers off, no discount figure.
+  assert.doesNotMatch(copy.headingWithoutOffers, /%/u);
   assert.equal(
-    copy.leadWithoutOffers(copy.leadProviders, hero.moreProducts),
-    'ChatGPT, Netflix, Spotify and 30+ other products, below list price.',
+    copy.lead(copy.leadProviders, hero.moreProducts),
+    'ChatGPT, Netflix, Spotify and 30+ more products below retail price, all\u00a0covered by our Triple Guarantee. We fix it, replace it, or refund you.',
   );
+  assert.match(copy.lead(copy.leadProviders, 25), /25\+ more products/u);
+  // "Over 30 brands" stays true of the confirmed launch providers.
+  assert.equal(
+    copy.cards.more(hero.moreProducts, hero.discount),
+    'Over 30 brands at 40–\u206080% off retail prices',
+  );
+  assert.ok(providers.length > hero.moreProducts);
+  // The closing heading follows the same range.
+  assert.equal(
+    landingCopy.final.heading(hero.discount),
+    'Get 40–\u206080% off retail prices when we open',
+  );
+  assert.doesNotMatch(landingCopy.final.headingWithoutOffers, /%/u);
 });
 
 test('the hero lead names only distinct launch providers', () => {
@@ -378,8 +388,13 @@ test('the prebuild check fails the build on a hero lead provider the showcase la
 
 test('the form note and the launch line read the member limit and the launch date from configuration', () => {
   assert.equal(
-    landingHeroNote(),
-    'Free to join. No credit card needed. The first 1,000 members get early access.',
+    landingHeroNote(true),
+    'Free to join. No credit card needed. Early\u00a0access for the first 1,000 members, or anyone who gets 3 friends to join.',
+  );
+  // Without referrals the note offers only the member limit.
+  assert.equal(
+    landingHeroNote(false),
+    'Free to join. No credit card needed. Early\u00a0access for the first 1,000 members.',
   );
   assert.equal(landingLaunchLine(), landingCopy.final.launch('1 October 2027'));
   assert.match(landingLaunchLine(), /1 October 2027/u);
@@ -406,12 +421,16 @@ test('the form note and the launch line read the member limit and the launch dat
       : band,
   );
   assert.match(
-    landingHeroNote({ ...ladderPresentationConfiguration, bands }),
-    /The first 2,500 members get early access\./u,
+    landingHeroNote(true, {
+      ...ladderPresentationConfiguration,
+      bands,
+      waveOneReferrals: 7,
+    }),
+    /the first 2,500 members, or anyone who gets 7 friends to join\./u,
   );
   assert.throws(
     () =>
-      landingHeroNote({
+      landingHeroNote(true, {
         ...ladderPresentationConfiguration,
         bands: ladderPresentationConfiguration.bands.filter(
           ({ window }) => window !== 'wave-1',

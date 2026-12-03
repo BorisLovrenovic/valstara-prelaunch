@@ -72,7 +72,7 @@ test('the landing FAQ answer follows the configured dates', () => {
 test('the other FAQ answers are unchanged by the dates', () => {
   const questions = landingFaq(bothFlagsOn).map(({ question }) => question);
   assert.deepEqual(questions, [
-    'How is it below list price?',
+    'How can you sell below retail price?',
     'Is Valstara a real company?',
     launchQuestion,
     'Who gets early access?',

@@ -18,7 +18,7 @@ import {
 // referral.enabled; question 3's answer is word for word under every flag.
 
 const ten = [
-  'How is it below list price?',
+  'How can you sell below retail price?',
   'Is Valstara a real company?',
   'When does Valstara open?',
   'Who gets early access?',
@@ -217,7 +217,7 @@ test('every figure is derived: the ladder, wave 1, the launch date, the rules re
   const baseline = landingFaq(on);
   assert.equal(
     answerTo(baseline, coupons),
-    '3 confirmed referrals unlock Coupon 1: 5% extra off. Each coupon rises 5% every 3 more confirmed referrals, up to 30%. Coupons 2 and 3 unlock at 21 and 39. Coupons apply once a referred friend places a first order, for 5 years after launch.',
+    '3 confirmed referrals earn Coupon 1: 5% extra off. Each coupon rises 5% every 3 more confirmed referrals, up to 30%. Coupons 2 and 3 start at 21 and 39. Coupons apply once a referred friend places a first order, for 5 years after launch.',
   );
   assert.equal(
     answerTo(baseline, giveaway),
@@ -257,7 +257,7 @@ test('every figure is derived: the ladder, wave 1, the launch date, the rules re
   );
   assert.equal(
     answerTo(revised, coupons),
-    '4 confirmed referrals unlock Coupon 1: 10% extra off. Each coupon rises 10% every 2 more confirmed referrals, up to 40%. Coupon 2 unlocks at 20. Coupons apply once a referred friend places a first order, for 3 years after launch.',
+    '4 confirmed referrals earn Coupon 1: 10% extra off. Each coupon rises 10% every 2 more confirmed referrals, up to 40%. Coupon 2 starts at 20. Coupons apply once a referred friend places a first order, for 3 years after launch.',
   );
   assert.equal(
     answerTo(revised, 'Who gets early access?'),

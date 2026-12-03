@@ -75,7 +75,7 @@ test('the access and coupon rewards read independent configured member, referral
     { count: 16, percent: '20%', fraction: 1 },
   ]);
   assert.deepEqual(changed.coupon.laterCoupons, []);
-  assert.match(changed.coupon.held, /first order, for 6 years after launch/u);
+  assert.match(changed.coupon.condition, /their first order/u);
   assert.throws(
     () => landingRewardLadder({ ...configuration, bands: [] }),
     /wave 1/iu,

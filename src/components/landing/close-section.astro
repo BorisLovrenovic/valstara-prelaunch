@@ -1,13 +1,13 @@
 ---
 import Container from '../container.astro';
-import { landingCopy } from '../../copy/landing.ts';
 
 interface Props {
+  heading: string;
   launch: string;
   note: string;
 }
 
-const { launch, note } = Astro.props;
+const { heading, launch, note } = Astro.props;
 ---
 
 {
@@ -18,7 +18,7 @@ const { launch, note } = Astro.props;
 }
 <section id="join-close" class="close" aria-labelledby="close-title">
   <Container class="wrap close__inner">
-    <h2 id="close-title">{landingCopy.final.heading}</h2>
+    <h2 id="close-title">{heading}</h2>
     <p class="close__launch">{launch}</p>
     <p class="close__note">{note}</p>
     <slot />

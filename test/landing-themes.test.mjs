@@ -201,7 +201,10 @@ test('the landing page renders every section, in light and dark, at both extreme
       // present and their copy is on the page.
       await assert.doesNotReject(
         page
-          .getByRole('heading', { level: 1, name: landingCopy.hero.heading })
+          .getByRole('heading', {
+            level: 1,
+            name: landingCopy.hero.headingWithoutOffers,
+          })
           .waitFor({ state: 'visible' }),
         `hero heading in ${colorScheme} at ${width}px`,
       );

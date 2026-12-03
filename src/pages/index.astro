@@ -6,6 +6,7 @@ import FaqSection from '../components/landing/faq-section.astro';
 import HeroPriceCards from '../components/landing/hero-price-cards.astro';
 import ProductsSection from '../components/landing/products-section.astro';
 import GuaranteeSection from '../components/landing/guarantee-section.astro';
+import GuaranteeText from '../components/landing/guarantee-text.astro';
 import SellerSection from '../components/landing/seller-section.astro';
 import StepsSection from '../components/landing/steps-section.astro';
 import RewardsSection from '../components/landing/rewards-section.astro';
@@ -75,18 +76,18 @@ const heroCards = resolveHeroCards({
     return source === undefined ? null : svgIntrinsicSize(source);
   },
 });
-const heroNote = landingHeroNote();
+const heroNote = landingHeroNote(referralEnabled);
 checkHeroLead(landingCopy.hero.leadProviders, providers);
-const heroLeadLine = offersOn
-  ? landingCopy.hero.lead(
-      landingCopy.hero.leadProviders,
-      heroContent.moreProducts,
-      heroContent.discount,
-    )
-  : landingCopy.hero.leadWithoutOffers(
-      landingCopy.hero.leadProviders,
-      heroContent.moreProducts,
-    );
+const heroHeading = offersOn
+  ? landingCopy.hero.heading(heroContent.discount)
+  : landingCopy.hero.headingWithoutOffers;
+const heroLeadLine = landingCopy.hero.lead(
+  landingCopy.hero.leadProviders,
+  heroContent.moreProducts,
+);
+const closeHeading = offersOn
+  ? landingCopy.final.heading(heroContent.discount)
+  : landingCopy.final.headingWithoutOffers;
 const rewards = landingRewardLadder();
 const boxPolicy =
   rules &&
@@ -155,10 +156,10 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
           */
           }
           <h1 id="landing-title" data-enter="shift" style="--enter-index: 0">
-            {landingCopy.hero.heading}
+            {heroHeading}
           </h1>
           <p class="landing-hero__body" data-enter style="--enter-index: 1">
-            {heroLeadLine}
+            <GuaranteeText text={heroLeadLine} />
           </p>
           {
             signupEnabled ? (
@@ -215,13 +216,18 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
       {giveaway}
       {referralEnabled}
       {leaderboardEnabled}
+      discount={offersOn ? heroContent.discount : null}
     />
 
     <FaqSection items={faqItems} photo={supportPhoto} />
 
     {
       signupEnabled && (
-        <CloseSection launch={landingLaunchLine()} note={heroNote}>
+        <CloseSection
+          heading={closeHeading}
+          launch={landingLaunchLine()}
+          note={heroNote}
+        >
           <SignupForm
             variant="close"
             signedReferralCapture={signedReferralCapture}

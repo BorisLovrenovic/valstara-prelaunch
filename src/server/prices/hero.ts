@@ -51,8 +51,6 @@ export interface HeroCard {
   readonly position: number;
   /** "1–3 months". */
   readonly heading: string;
-  /** "40–48% off", or null while offers are off. */
-  readonly discount: string | null;
   readonly products: readonly HeroProduct[];
 }
 
@@ -124,7 +122,7 @@ function product(
   inputs: HeroCardInputs,
   offer: HeroOffer,
   label: string,
-): { readonly item: HeroProduct; readonly percent: number } {
+): HeroProduct {
   const { content, providers, offersOn, logoSize } = inputs;
   const plan = launchPlan(inputs, offer, label);
   const { percent, price } =
@@ -144,20 +142,17 @@ function product(
   const size = logoSize(provider.logo) ?? { width: 1, height: 1 };
   const copy = landingCopy.hero.cards;
   return {
-    percent,
-    item: {
-      serviceId: plan.serviceId,
-      planId: plan.planId,
-      termMonths: plan.termMonths,
-      provider,
-      logoWidth: size.width,
-      logoHeight: size.height,
-      name: copy.name(plan.serviceName, plan.planName),
-      term: plan.termText,
-      percent: offersOn ? percent : null,
-      discount: offersOn ? copy.discount(percent) : null,
-      price: offersOn ? price : null,
-    },
+    serviceId: plan.serviceId,
+    planId: plan.planId,
+    termMonths: plan.termMonths,
+    provider,
+    logoWidth: size.width,
+    logoHeight: size.height,
+    name: copy.name(plan.serviceName, plan.planName),
+    term: plan.termText,
+    percent: offersOn ? percent : null,
+    discount: offersOn ? copy.discount(percent) : null,
+    price: offersOn ? price : null,
   };
 }
 
@@ -178,12 +173,9 @@ export function resolveHeroCards(inputs: HeroCardInputs): HeroCards {
       return {
         position,
         heading: copy.terms(
-          ...range(products.map(({ item }) => item.termMonths)),
+          ...range(products.map(({ termMonths }) => termMonths)),
         ),
-        discount: offersOn
-          ? copy.discountRange(...range(products.map(({ percent }) => percent)))
-          : null,
-        products: products.map(({ item }) => item),
+        products,
       };
     }),
     more: offersOn

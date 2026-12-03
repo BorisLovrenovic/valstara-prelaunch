@@ -6,8 +6,8 @@ export const layoutCopy = {
   productsMenuLabel: 'Browse product groups',
   headerLinks: [
     { anchor: '#products', label: 'Products' },
-    { anchor: '#guarantee', label: 'Guarantee' },
-    { anchor: '#how', label: 'Steps' },
+    { anchor: '#guarantee', label: 'Triple Guarantee' },
+    { anchor: '#how', label: 'How to join' },
     { anchor: '#rewards', label: 'Rewards' },
     { anchor: '#faq', label: 'Questions' },
   ],

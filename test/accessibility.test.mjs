@@ -996,7 +996,11 @@ async function focusLayout(page, selector) {
     ({ focusable, columnSelector }) => {
       const elements = [
         ...globalThis.document.querySelectorAll(focusable),
-      ].filter((element) => element.getClientRects().length > 0);
+      ].filter(
+        // A link in a closed answer keeps its boxes but takes no focus.
+        (element) =>
+          element.getClientRects().length > 0 && element.checkVisibility(),
+      );
       const lists = [];
       const columns = [];
       const indexOf = (seen, element) => {

@@ -1,4 +1,5 @@
 ---
+import GuaranteeText from './guarantee-text.astro';
 import { landingCopy } from '../../copy/landing.ts';
 import type { HeroCards } from '../../server/prices/hero.ts';
 
@@ -22,12 +23,7 @@ const copy = landingCopy.hero.cards;
     {
       hero.cards.map((card) => (
         <li class="hero-card" data-hero-card={card.position}>
-          <p class="hero-card__head">
-            <span class="hero-card__terms">{card.heading}</span>
-            {card.discount !== null && (
-              <span class="hero-card__range">{card.discount}</span>
-            )}
-          </p>
+          <p class="hero-card__head">{card.heading}</p>
           <ul class="hero-card__products" role="list">
             {card.products.map((product) => (
               <li
@@ -69,7 +65,7 @@ const copy = landingCopy.hero.cards;
                     <span class="hero-product__prices">
                       <s>
                         <span class="hero-product__hidden">
-                          {copy.listPrice}
+                          {copy.retailPrice}
                         </span>{' '}
                         {product.price.list}
                       </s>{' '}
@@ -91,7 +87,9 @@ const copy = landingCopy.hero.cards;
   </ul>
   <p class="hero-offers__more">
     <strong>{hero.more}</strong>
-    <span>{copy.guarantee}</span>
+    <span>
+      <GuaranteeText text={copy.guarantee} variant="on-midnight" />
+    </span>
   </p>
 </div>
 
@@ -124,25 +122,13 @@ const copy = landingCopy.hero.cards;
   }
 
   .hero-card__head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-0-5) var(--space-1);
-    align-items: baseline;
-    justify-content: space-between;
     margin: var(--space-0);
     padding-block-end: var(--space-1-5);
+    color: var(--ink-600);
     font-size: var(--step-1);
     font-weight: var(--weight-semibold);
     line-height: var(--leading-1);
     border-block-end: var(--border-thin) solid var(--line);
-  }
-
-  .hero-card__terms {
-    color: var(--ink-600);
-  }
-
-  .hero-card__range {
-    font-variant-numeric: tabular-nums;
   }
 
   /* The last row's spare height takes back part of the card's padding. */
@@ -219,15 +205,11 @@ const copy = landingCopy.hero.cards;
   }
 
   .hero-product__discount {
-    padding-inline: var(--space-1);
-    color: var(--on-coral);
     font-size: var(--step-1);
     font-weight: var(--weight-semibold);
-    line-height: var(--leading-3);
+    line-height: var(--leading-1);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    background-color: var(--coral);
-    border-radius: var(--radius-pill);
   }
 
   .hero-product__prices {
@@ -272,6 +254,17 @@ const copy = landingCopy.hero.cards;
     font-size: var(--step-2);
     font-weight: var(--weight-semibold);
     line-height: var(--leading-2);
+  }
+
+  /* The guarantee link's hit area reaches past its line on small screens. */
+  .hero-offers__more > span {
+    padding-block-end: var(--space-2);
+  }
+
+  @media (min-width: 48rem) {
+    .hero-offers__more > span {
+      padding-block-end: var(--space-0);
+    }
   }
 
   /* The two prices share a line once the product name has room beside it. */

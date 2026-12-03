@@ -19,7 +19,10 @@ import axe from 'axe-core';
 
 import { landingCopy } from '../src/copy/landing.ts';
 import { waveOneReferralThreshold } from '../src/server/referral/config.ts';
-import { landingReferralProgress } from '../src/server/referral/ladder-presentation.ts';
+import {
+  ladderPresentationConfiguration,
+  landingReferralProgress,
+} from '../src/server/referral/ladder-presentation.ts';
 import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
@@ -572,18 +575,18 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
       .getByRole('heading', { level: 2 })
       .innerText()
       .then((text) => text.replace(/\s+/gu, ' ')),
-    'Join in 3 steps. Free, with a one-click unsubscribe in every email.',
+    'Join in two steps. Then share your link to earn rewards.',
   );
   const cards = steps.locator('li');
   assert.deepEqual(await cards.locator('h3').allTextContents(), [
-    'Join with your email address',
-    'Confirm the email link',
-    'Share your referral link',
+    'Enter your email address',
+    'Confirm your email',
+    'Share your link',
   ]);
   assert.deepEqual(await cards.locator('p').allTextContents(), [
-    'One field, nothing else. No card and no password.',
-    'Your waitlist place counts once you confirm',
-    `Refer ${waveOneReferralThreshold} friends who confirm and you get early access.`,
+    'Joining is free. No credit card and no password.',
+    'Follow the link in our email to confirm your place.',
+    `Not in the first 1,000? Refer ${waveOneReferralThreshold} friends who confirm and you get early access too.`,
   ]);
   const meter = steps.locator('meter');
   assert.equal(
@@ -596,7 +599,7 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
   );
   assert.equal(
     await steps.locator('li').last().locator('.steps__subject').textContent(),
-    `${waveOneReferralThreshold - 1} of ${waveOneReferralThreshold} confirmed referrals`,
+    `${waveOneReferralThreshold - 1} of ${waveOneReferralThreshold} friends confirmed`,
   );
   await context.close();
 
@@ -611,14 +614,14 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
   )?.[0];
   assert.ok(section, 'Steps renders with referrals off');
   assert.equal([...section.matchAll(/<li\b/gu)].length, 3);
-  assert.match(section, /Your waitlist place counts once you confirm/u);
+  assert.match(
+    section,
+    /Follow the link in our email to confirm your place\./u,
+  );
   assert.match(section, /Watch your inbox/u);
   assert.match(section, /We email you when early access opens\./u);
   assert.match(section, /Early access is open/u);
-  assert.doesNotMatch(
-    section,
-    /<meter\b|confirmed referrals|Share your referral link/u,
-  );
+  assert.doesNotMatch(section, /<meter\b|friends confirmed|Share your link/u);
   // No looping motion, so no pause control (founder, 2026-12-03).
   assert.doesNotMatch(section, /pause/iu);
 
@@ -682,15 +685,15 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
           .exec(changedSteps)?.[1]
           ?.trim(),
         label:
-          /<span class="steps__subject"[^>]*>([^<]*confirmed referrals[^<]*)<\/span>/u
+          /<span class="steps__subject"[^>]*>([^<]*friends confirmed[^<]*)<\/span>/u
             .exec(changedSteps)?.[1]
             ?.trim(),
         maximum: /<meter\b[^>]*\smax="([^"]*)"/u.exec(changedSteps)?.[1],
         value: /<meter\b[^>]*\svalue="([^"]*)"/u.exec(changedSteps)?.[1],
       },
       {
-        qualification: `Refer ${fixtureThreshold} friends who confirm and you get early access.`,
-        label: `${fixtureCount} of ${fixtureThreshold} confirmed referrals`,
+        qualification: `Not in the first 1,000? Refer ${fixtureThreshold} friends who confirm and you get early access too.`,
+        label: `${fixtureCount} of ${fixtureThreshold} friends confirmed`,
         maximum: String(fixtureThreshold),
         value: String(fixtureCount),
       },
@@ -701,18 +704,30 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
 });
 
 test('illustrative progress follows a changed wave 1 threshold in both places', () => {
-  assert.deepEqual(landingReferralProgress({ waveOneReferrals: 7 }), {
-    count: 6,
-    target: 7,
-    line: 'Refer 7 friends who confirm and you get early access.',
-    label: '6 of 7 confirmed referrals',
-  });
-  assert.deepEqual(landingReferralProgress({ waveOneReferrals: 1 }), {
-    count: 0,
-    target: 1,
-    line: 'Refer 1 friend who confirms and you get early access.',
-    label: '0 of 1 confirmed referrals',
-  });
+  assert.deepEqual(
+    landingReferralProgress({
+      ...ladderPresentationConfiguration,
+      waveOneReferrals: 7,
+    }),
+    {
+      count: 6,
+      target: 7,
+      line: 'Not in the first 1,000? Refer 7 friends who confirm and you get early access too.',
+      label: '6 of 7 friends confirmed',
+    },
+  );
+  assert.deepEqual(
+    landingReferralProgress({
+      ...ladderPresentationConfiguration,
+      waveOneReferrals: 1,
+    }),
+    {
+      count: 0,
+      target: 1,
+      line: 'Not in the first 1,000? Refer 1 friend who confirms and you get early access too.',
+      label: '0 of 1 friends confirmed',
+    },
+  );
 });
 
 // The rest state of Products and the Steps cards.

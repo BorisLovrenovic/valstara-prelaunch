@@ -38,30 +38,27 @@ export const ladderPresentationConfiguration: LadderPresentationConfiguration =
 
 /** Illustrative progress, one confirmed referral short of wave 1. */
 export function landingReferralProgress(
-  configuration: Pick<
-    LadderPresentationConfiguration,
-    'waveOneReferrals'
-  > = ladderPresentationConfiguration,
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ) {
   const target = configuration.waveOneReferrals;
   const count = target - 1;
   return {
     count,
     target,
-    line: landingCopy.how.shareLine(target),
+    line: landingCopy.how.shareLine(target, waveOneMembers(configuration)),
     label: landingCopy.how.illustration.progress(count, target),
   };
 }
 
 /** The reassurance line above both signup forms. */
 export function landingHeroNote(
+  referralEnabled: boolean,
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): string {
-  const limit = waveOneMemberLimit(configuration);
-  if (limit === null) {
-    throw new RangeError('Wave 1 requires a verification-order limit.');
-  }
-  return landingCopy.hero.note(limit);
+  const members = waveOneMembers(configuration);
+  return referralEnabled
+    ? landingCopy.hero.note(members, configuration.waveOneReferrals)
+    : landingCopy.hero.noteWithoutReferrals(members);
 }
 
 /** The closing signup's launch line, from the configured public-launch date. */
@@ -78,6 +75,17 @@ function waveOneMemberLimit(
     configuration.bands.find(({ window }) => window === 'wave-1')
       ?.maximumVerificationOrder ?? null
   );
+}
+
+/** Wave 1's member limit as the landing page writes it: "1,000". */
+function waveOneMembers(
+  configuration: LadderPresentationConfiguration,
+): string {
+  const limit = waveOneMemberLimit(configuration);
+  if (limit === null) {
+    throw new RangeError('Wave 1 requires a verification-order limit.');
+  }
+  return limit.toLocaleString('en-US');
 }
 
 /** Every count at which the ladder changes, ascending. */
@@ -291,23 +299,19 @@ export function landingLadder(
 export function landingRewardLadder(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ) {
-  const firstMembers = waveOneMemberLimit(configuration);
-  if (firstMembers === null) {
-    throw new RangeError('Wave 1 requires a verification-order limit.');
-  }
   const { ladder, waveOneReferrals } = configuration;
   const labels = landingCopy.rewards;
   const presentation = landingLadder(configuration);
   return {
     access: {
-      members: labels.firstMembers(firstMembers.toLocaleString('en-US')),
+      members: labels.firstMembers(waveOneMembers(configuration)),
       referrals: labels.referralAccess(waveOneReferrals),
     },
     coupon: {
       heading: labels.couponHeading(ladder.maximumPercent),
       line: labels.couponLine,
       equation: labels.couponEquation.coupon(ladder.maximumPercent),
-      held: presentation.held,
+      condition: referralLadderCopy.landing.condition,
       firstName: referralLadderCopy.couponName(1),
       firstSteps: Array.from(
         { length: Math.ceil(ladder.maximumPercent / ladder.stepPercent) },

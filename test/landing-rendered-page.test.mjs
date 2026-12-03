@@ -72,19 +72,18 @@ test('with signup.enabled on, the landing page renders the signup form and every
       'utf8',
     ),
   );
-  assert.ok(rendersCopy(body, landingCopy.hero.heading));
+  assert.ok(rendersCopy(body, landingCopy.hero.heading(hero.discount)));
+  // The guarantee's name is a link in a sentence, so sentences that may name
+  // it are compared without their links.
+  const withoutLinks = body.replaceAll(/<\/?a\b[^>]*>/gu, '');
   assert.ok(
     rendersCopy(
-      body,
-      landingCopy.hero.lead(
-        landingCopy.hero.leadProviders,
-        hero.more_products,
-        hero.discount,
-      ),
+      withoutLinks,
+      landingCopy.hero.lead(landingCopy.hero.leadProviders, hero.more_products),
     ),
   );
   // The note stands above both forms, and the launch date beside the second.
-  assert.equal(body.split(landingHeroNote()).length - 1, 2);
+  assert.equal(body.split(landingHeroNote(true)).length - 1, 2);
   assert.ok(rendersCopy(body, landingLaunchLine()));
   assert.ok(rendersCopy(body, landingCopy.form.submit));
   assert.ok(rendersCopy(body, landingCopy.catalogue.heading));
@@ -106,7 +105,7 @@ test('with signup.enabled on, the landing page renders the signup form and every
     boxPolicy: null,
   })) {
     assert.ok(rendersCopy(body, item.question));
-    assert.ok(rendersCopy(body, item.answer));
+    assert.ok(rendersCopy(withoutLinks, item.answer));
   }
 
   // The paused message is absent while signups are open.
@@ -155,7 +154,7 @@ test('sections and header targets follow the landing brief in DOM order', async 
   // The closing form is the last section, above the footer.
   const footer = body.indexOf('<footer class="site-footer"');
   assert.ok(footer > positions.at(-1));
-  assert.ok(!body.slice(footer).includes(landingCopy.final.heading));
+  assert.ok(!body.slice(footer).includes('id="join-close"'));
 });
 
 function rewardRow(body, kind) {
@@ -181,7 +180,10 @@ test('the four read-only flags remove only their own landing surfaces', async ()
     /No purchase necessary · 18 and over/u,
   );
   assert.match(allOn.body, /href="\/leaderboard"/u);
-  assert.match(allOn.body, /Early access, extra discounts and a giveaway\./u);
+  assert.match(
+    allOn.body,
+    /Everyone gets 40–\u206080% off retail prices\. Refer friends to get even more\./u,
+  );
 
   const referralOff = await renderLanding({
     flags: [giveawayOn, { key: 'referral.enabled', enabled: false }],
@@ -366,7 +368,7 @@ test(
         /Up to 25% extra off[\s\S]*Coupon, up to 25% off/u,
       );
       // The coupon question carries the ladder's own figures.
-      assert.match(changed.body, /4 confirmed referrals unlock Coupon 1/u);
+      assert.match(changed.body, /4 confirmed referrals earn Coupon 1/u);
       assert.ok(
         changed.body.includes(
           'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',

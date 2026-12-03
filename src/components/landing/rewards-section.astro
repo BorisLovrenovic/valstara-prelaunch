@@ -12,6 +12,8 @@ interface Props {
   giveaway: ReturnType<typeof landingGiveaway> | null;
   referralEnabled: boolean;
   leaderboardEnabled: boolean;
+  /** The discount range, or null while landing.offers is off. */
+  discount: { readonly minimum: number; readonly maximum: number } | null;
 }
 
 const {
@@ -19,12 +21,13 @@ const {
   giveaway,
   referralEnabled,
   leaderboardEnabled,
+  discount,
 } = Astro.props;
 const copy = landingCopy.rewards;
 const supporting = referralEnabled
-  ? giveaway
-    ? copy.supporting.all
-    : copy.supporting.coupons
+  ? discount
+    ? copy.supporting.referrals(discount)
+    : copy.supporting.referralsWithoutOffers
   : giveaway
     ? copy.supporting.giveaway
     : copy.supporting.access;
@@ -42,7 +45,6 @@ const supporting = referralEnabled
         <div class="rewards__copy">
           <h3>{copy.accessHeading}</h3>
           <p>{referralEnabled ? copy.accessLine : copy.accessLineAlone}</p>
-          <p data-reward-timing>{copy.accessTiming}</p>
         </div>
         <div class="rewards__ways">
           <div class="rewards__way" data-access-way="members">
@@ -75,7 +77,7 @@ const supporting = referralEnabled
             <div class="rewards__copy">
               <h3>{coupon.heading}</h3>
               <p>{coupon.line}</p>
-              <p>{coupon.held}</p>
+              <p>{coupon.condition}</p>
             </div>
             <div class="rewards__picture rewards__sum" aria-hidden="true">
               <span class="rewards__term">{copy.couponEquation.price}</span>

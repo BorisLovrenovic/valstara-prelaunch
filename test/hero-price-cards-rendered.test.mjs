@@ -129,25 +129,21 @@ test('the hero lists nine products in three cards, with their names, terms and d
     assert.match(product.logo, /^\/images\/providers\/[a-z0-9-]+\.svg$/u);
     assert.equal(product.alt, '', 'the name is in text');
   }
-  assert.deepEqual(
-    ['40–48% off', '58–66% off', '71–78% off'].filter(
-      (range) => !pageText(withOffers).includes(range),
-    ),
-    [],
-  );
+  // A card carries no range of its own.
+  assert.doesNotMatch(pageText(withOffers), /40–48%|58–66%|71–78%/u);
 });
 
-test('a priced product reads its list price and Valstara price by name; the others show no price', () => {
+test('a priced product reads its retail price and Valstara price by name; the others show no price', () => {
   const products = renderedProducts(withOffers);
   assert.deepEqual(
     products
       .filter(({ price }) => price !== null)
       .map(({ name, list, price }) => [name, list, price]),
     [
-      ['Netflix Standard', 'List price $17.99', 'Valstara price $9.99'],
+      ['Netflix Standard', 'Retail price $17.99', 'Valstara price $9.99'],
       [
         'Spotify Premium Individual',
-        'List price $38.97',
+        'Retail price $38.97',
         'Valstara price $19.99',
       ],
     ],
@@ -169,7 +165,10 @@ test('with landing.offers off no price, percentage or range renders in the hero,
   )?.[0];
   assert.ok(hero, 'the hero renders');
   assert.doesNotMatch(pageText(hero), /\d% off|\d–\d+%|\$\d/u);
-  assert.doesNotMatch(pageText(withoutOffers), /40–80%|List price \$/u);
+  assert.doesNotMatch(
+    pageText(withoutOffers),
+    /40–\u2060?80%|Retail price \$/u,
+  );
 });
 
 test('the repository’s own landing page shows the founder’s nine products', async () => {
@@ -181,10 +180,7 @@ test('the repository’s own landing page shows the founder’s nine products', 
     assert.ok(Number(percent) >= 40 && Number(percent) <= 80, name);
   assert.ok(
     decode(body).includes(
-      landingCopy.hero.lead(landingCopy.hero.leadProviders, 30, {
-        minimum: 40,
-        maximum: 80,
-      }),
+      landingCopy.hero.heading({ minimum: 40, maximum: 80 }),
     ),
   );
 });

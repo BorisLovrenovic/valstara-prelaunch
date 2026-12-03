@@ -10,6 +10,8 @@ interface Props {
 
 const { referralProgress } = Astro.props;
 const { how } = landingCopy;
+const headingLine =
+  referralProgress === null ? how.headingLineWithoutReferrals : how.headingLine;
 const steps = [
   { title: how.steps[0], line: how.joinLine, kind: 'join', arrow: true },
   {
@@ -29,7 +31,7 @@ const steps = [
 
 <section id="how" class="steps" aria-labelledby="how-title">
   <Container class="wrap">
-    <h2 id="how-title">{how.heading}{' '}<span>{how.headingLine}</span></h2>
+    <h2 id="how-title">{how.heading}{' '}<span>{headingLine}</span></h2>
     <div>
       <ol class="steps__list" role="list">
         {

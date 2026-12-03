@@ -77,8 +77,8 @@ const footerUrls = [
 const designWidths = [320, 360, 390, 768, 1024, 1280, 1440, 1920];
 const sectionLinks = [
   ['#products', 'Products'],
-  ['#guarantee', 'Guarantee'],
-  ['#how', 'Steps'],
+  ['#guarantee', 'Triple Guarantee'],
+  ['#how', 'How to join'],
   ['#rewards', 'Rewards'],
   ['#faq', 'Questions'],
 ];
@@ -598,7 +598,7 @@ test('native Products interest opens after its pointer delay and retains keyboar
     await page.keyboard.press('Tab');
     assert.equal(
       await page.getByRole('banner').locator('a:focus-visible').textContent(),
-      'Guarantee',
+      'Triple Guarantee',
     );
     await menu.waitFor({ state: 'hidden' });
     await page.reload();
@@ -744,7 +744,8 @@ test('the mobile Products rows link to all four destinations with JavaScript off
         true,
       );
       await trigger.press('Enter');
-      for (let stop = 0; stop < 11; stop += 1) {
+      // The menu's links, then the guarantee link in the hero lead.
+      for (let stop = 0; stop < 12; stop += 1) {
         await page.keyboard.press('Tab');
       }
       await menu.waitFor();

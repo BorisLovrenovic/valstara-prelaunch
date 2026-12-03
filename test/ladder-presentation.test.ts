@@ -238,7 +238,7 @@ test('the landing ladder states the first unlock, the steps and wave 1 from conf
     qualifiesForWaveOne: true,
     sentence: '3 confirmed referrals → early access and a 5% coupon',
     steps: 'Each coupon rises 5% every 3 more confirmed referrals, up to 30%.',
-    moreCoupons: 'Coupons 2 and 3 unlock at 21 and 39.',
+    moreCoupons: 'Coupons 2 and 3 start at 21 and 39.',
     waveOne:
       'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
     held: 'Coupons apply once a referred friend places a first order, for 5 years after launch.',

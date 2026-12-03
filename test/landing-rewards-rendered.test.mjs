@@ -54,6 +54,9 @@ const referralOff = { key: 'referral.enabled', enabled: false };
 const leaderboardOff = { key: 'leaderboard.public', enabled: false };
 const age13On = { key: 'waitlist.age_13', enabled: true };
 
+const memberLine =
+  'Everyone gets 40–\u206080% off retail prices. Refer friends to get even more.';
+
 // Keep the original Switches.dc.html scenarios and check both opt-in settings
 // through the real route. F is a rollback: waitlist.age_13 stays off and the
 // changed current rules still require the box.
@@ -62,13 +65,13 @@ const variants = {
     flags: [giveawayOn],
     rows: ['access', 'referral', 'giveaway'],
     leaderboard: true,
-    line: 'Early access, extra discounts and a giveaway.',
+    line: memberLine,
   },
   B: {
     flags: [],
     rows: ['access', 'referral'],
     leaderboard: true,
-    line: 'Early access and extra discounts.',
+    line: memberLine,
   },
   C: {
     flags: [giveawayOn, referralOff],
@@ -80,7 +83,7 @@ const variants = {
     flags: [giveawayOn, leaderboardOff],
     rows: ['access', 'referral', 'giveaway'],
     leaderboard: false,
-    line: 'Early access, extra discounts and a giveaway.',
+    line: memberLine,
   },
   E: {
     flags: [referralOff, leaderboardOff],
@@ -92,7 +95,7 @@ const variants = {
     flags: [giveawayOn],
     rows: ['access', 'referral', 'giveaway'],
     leaderboard: true,
-    line: 'Early access, extra discounts and a giveaway.',
+    line: memberLine,
   },
   G: {
     flags: [referralOff],
@@ -104,7 +107,7 @@ const variants = {
     flags: [giveawayOn, age13On],
     rows: ['access', 'referral', 'giveaway'],
     leaderboard: true,
-    line: 'Early access, extra discounts and a giveaway.',
+    line: memberLine,
   },
   I: {
     flags: [giveawayOn, age13On, referralOff],
@@ -395,8 +398,6 @@ async function openVariant(
   return { context, page };
 }
 
-const approvedTiming = 'We email you when it opens.';
-
 test('all flag variants show their ordered rows, supporting line and leaderboard link', async () => {
   for (const [name, variant] of Object.entries(variants)) {
     const { context, page } = await openVariant(name, { width: 1440 });
@@ -404,7 +405,7 @@ test('all flag variants show their ordered rows, supporting line and leaderboard
       const section = page.locator('#rewards');
       assert.equal(
         await section.locator('h2').innerText(),
-        'Rewards for joining.',
+        'Rewards for members.',
       );
       assert.equal(
         await section.locator('[data-rewards-supporting]').innerText(),
@@ -428,10 +429,6 @@ test('all flag variants show their ordered rows, supporting line and leaderboard
         await access.innerText(),
         /Be one of the first 1,000 members/u,
       );
-      assert.equal(
-        await access.locator('[data-reward-timing]').innerText(),
-        approvedTiming,
-      );
       // Either way in is enough: two cards with "or" between them.
       const referrals = variant.rows.includes('referral');
       assert.equal(
@@ -443,7 +440,7 @@ test('all flag variants show their ordered rows, supporting line and leaderboard
         Number(referrals),
       );
       assert.equal(
-        (await access.innerText()).includes('You only need one of these.'),
+        (await access.innerText()).includes('You only need one.'),
         referrals,
       );
       assert.equal(
@@ -454,7 +451,7 @@ test('all flag variants show their ordered rows, supporting line and leaderboard
       );
       assert.equal(
         await section
-          .getByText('Only friends who confirm their email count.')
+          .getByText('A referral counts once your friend confirms their email.')
           .count(),
         Number(variant.leaderboard || variant.rows.includes('referral')),
       );
@@ -566,6 +563,11 @@ test('the visible pictures reflect the initial and changed ladder and rules fixt
       );
       assert.match(
         await coupon.innerText(),
+        /Coupons unlock after your referral places their first order\./u,
+      );
+      // The expiry is in the coupon question.
+      assert.match(
+        await page.locator('#faq').evaluate((faq) => faq.textContent),
         new RegExp(
           `first order, for ${expected.period} years after launch`,
           'u',

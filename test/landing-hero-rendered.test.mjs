@@ -941,6 +941,8 @@ test('the enabled referral disclosure fits the hero collapsed and expanded at al
           // --space-1, --tap-min, then (when open) --space-1 + the
           // Field label's --leading-1, --space-1 and --control-height.
           const extra = 8 + 44 + (expanded ? 8 + 20 + 8 + 48 : 0);
+          // The note also names the referral way in, so it can take more lines.
+          const noteGrowth = hero.note.height - baseline.note.height;
           near(
             hero.card.height,
             baseline.card.height + extra,
@@ -964,7 +966,7 @@ test('the enabled referral disclosure fits the hero collapsed and expanded at al
           near(hero.note.top, baseline.note.top, `note position, ${where}`);
           near(
             hero.frame.top - baseline.frame.top,
-            extra,
+            extra + noteGrowth,
             `frame position, ${where}`,
           );
           near(
@@ -974,7 +976,7 @@ test('the enabled referral disclosure fits the hero collapsed and expanded at al
           );
           near(
             hero.productsHeading.top - baseline.productsHeading.top,
-            extra,
+            extra + noteGrowth,
             `Products position, ${where}`,
           );
           assert.ok(

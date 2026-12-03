@@ -71,8 +71,10 @@ export const referralLadderCopy = {
     ) =>
       `Each coupon rises ${stepPercent}% every ${stepReferrals} more confirmed referrals, up to ${maximumPercent}%.`,
     moreCoupons: (numbers: readonly number[], unlocks: readonly number[]) =>
-      `Coupon${numbers.length === 1 ? '' : 's'} ${list(numbers)} ${numbers.length === 1 ? 'unlocks' : 'unlock'} at ${list(unlocks)}.`,
+      `Coupon${numbers.length === 1 ? '' : 's'} ${list(numbers)} ${numbers.length === 1 ? 'starts' : 'start'} at ${list(unlocks)}.`,
     /** The card's own, shorter statement of ADR-012's condition. */
+    condition: 'Coupons unlock after your referral places their first order.',
+    /** The condition and the expiry, in the questions. */
     held: (expiryYears: number) =>
       `Coupons apply once a referred friend places a first order, for ${expiryYears} years after launch.`,
     waveOne: (threshold: number) =>

@@ -7,9 +7,13 @@ import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
 
+import landingHero from '../src/content/landing-hero.json' with { type: 'json' };
 import { landingCopy } from '../src/copy/landing.ts';
 import { layoutCopy } from '../src/copy/layout.ts';
-import { accessWindowBands } from '../src/server/referral/config.ts';
+import {
+  accessWindowBands,
+  waveOneReferralThreshold,
+} from '../src/server/referral/config.ts';
 import {
   landingFaq,
   landingHeroNote,
@@ -41,41 +45,42 @@ const memberLimit = accessWindowBands.find(
   ({ window }) => window === 'wave-1',
 ).maximumVerificationOrder;
 const closeCopy = {
-  heading: landingCopy.final.heading,
+  // This suite's app has no database, so landing.offers is off.
+  heading: landingCopy.final.headingWithoutOffers,
   launch: landingLaunchLine(),
-  note: `Free to join. No credit card needed. The first ${memberLimit.toLocaleString('en-US')} members get early access.`,
+  note: `Free to join. No credit card needed. Early\u00a0access for the first ${memberLimit.toLocaleString('en-US')} members, or anyone who gets ${waveOneReferralThreshold} friends to join.`,
   action: 'Join the waitlist',
 };
 
 const frameCopy = {
   bandHeading: 'The Triple Guarantee.',
-  bandIntro: 'Every order at launch is covered by three promises.',
+  bandIntro: 'Three promises on every order.',
   promises: [
     [
       'I',
       'Delivered within 24 hours.',
-      'Every order is fulfilled by hand, Monday to Friday, within 24 hours of purchase.',
+      'We prepare every order by hand, Monday to Friday, and deliver it within 24 hours of purchase.',
     ],
     [
       'II',
-      'Protected, start to finish.',
-      '256-bit encryption throughout. PCI-compliant payment handling. Your data is never sold.',
+      'Your payment and data, protected.',
+      '256-bit encryption throughout. PCI-compliant payment handling. We never sell your data.',
     ],
     [
       'III',
       'Resolved, replaced, or refunded.',
-      'If anything goes wrong at any point during your subscription period, we resolve it. If it cannot be resolved, we replace it. If it cannot be replaced, we refund you. In that order, without argument.',
+      "If anything goes wrong at any point in your subscription period, we fix it. If we can't fix it, we replace it. If we can't replace it, we refund you. In that order, without argument.",
     ],
   ],
-  bandLink: 'Read the guarantee',
+  bandLink: 'Read the full guarantee',
   interfaces: [
-    ['Order paid', 'Fulfilled by hand', 'Delivered within 24 hours'],
+    ['Order paid', 'Prepared by hand', 'Delivered within 24 hours'],
     ['256-bit encryption', 'PCI-compliant payments', 'Your data is never sold'],
     ['Resolved', 'Replaced', 'Refunded'],
   ],
   // E11.9-11: the questions section, from the copy layer.
-  faqHeading: 'Questions',
-  faqLine: 'Something else on your mind? We read every message.',
+  faqHeading: 'Questions before you join',
+  faqLine: "Can't find your answer? Email us. We read every message.",
   faqEmail: ['mailto:support@valstara.com', 'Email support'],
   faqReply: [
     'Valstara support',
@@ -88,7 +93,7 @@ const frameCopy = {
   ],
   // The Build's ten questions, in order, with every flag on.
   faqQuestions: [
-    'How is it below list price?',
+    'How can you sell below retail price?',
     'Is Valstara a real company?',
     'When does Valstara open?',
     'Who gets early access?',
@@ -1242,9 +1247,13 @@ test('every closing string matches the approved designs and comes from the copy 
     }).map((item) => item.question),
     frameCopy.faqQuestions,
   );
-  assert.equal(landingCopy.final.heading, closeCopy.heading);
+  assert.equal(closeCopy.heading, 'Join the Valstara waitlist');
+  assert.equal(
+    landingCopy.final.heading(landingHero.discount).replaceAll('\u2060', ''),
+    'Get 40–80% off retail prices when we open',
+  );
   assert.equal(landingCopy.form.submit, closeCopy.action);
-  assert.equal(landingHeroNote(), closeCopy.note);
+  assert.equal(landingHeroNote(true), closeCopy.note);
 
   // The page renders the approved legacy copy and the configured footer copy.
   const { context, page } = await openLanding({ width: 1440 });
@@ -1304,7 +1313,11 @@ test('every closing string matches the approved designs and comes from the copy 
     faqLinks: frameCopy.faqLinks.map(([, label]) => label),
     questions: renderedFaq.map(({ question }) => question),
     answers: renderedFaq.map(({ answer }) => answer),
-    closeText: [closeCopy.heading, closeCopy.launch, closeCopy.note],
+    closeText: [
+      closeCopy.heading,
+      closeCopy.launch,
+      closeCopy.note.replace('\u00a0', ' '),
+    ],
   });
   await context.close();
 });

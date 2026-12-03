@@ -6,6 +6,7 @@ import test, { before } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
 import { landingCopy } from '../src/copy/landing.ts';
+import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { giveawayCard, renderLanding } from './helpers/landing-render.mjs';
 
@@ -491,7 +492,7 @@ test('every hero price and discount matches the published price data or the foun
     const valstara = Number(entry.valstara_price);
     const text = html.replace(/<[^>]+>/gu, ' ');
     assert.equal(
-      dollars(text.split(landingCopy.hero.cards.listPrice)[1]),
+      dollars(text.split(landingCopy.hero.cards.retailPrice)[1]),
       list,
       label,
     );
@@ -593,21 +594,24 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
     ),
   );
   assert.ok(access.includes(`Refer ${waveOneReferralThreshold} friends`));
-  assert.ok(access.includes('You only need one of these.'));
+  assert.ok(access.includes('You only need one.'));
   assert.doesNotMatch(visible, /\bwave[ -]1\b/iu);
 
   // The card names the most a coupon is worth and its first-order condition;
-  // the question states every step.
+  // the question states every step and the expiry.
   const coupon = row('referral');
   const ladder = landingLadder();
-  assert.ok(coupon.includes(ladder.held), ladder.held);
+  assert.ok(
+    coupon.includes(referralLadderCopy.landing.condition),
+    referralLadderCopy.landing.condition,
+  );
   assert.ok(coupon.includes(`Up to ${couponLadder.maximumPercent}% extra off`));
   assert.ok(coupon.includes('already discounted prices'));
   for (const sentence of [ladder.steps, ladder.moreCoupons, ladder.held])
     assert.ok(visible.includes(sentence), sentence);
   assert.ok(
     visible.includes(
-      `${first} confirmed referrals unlock Coupon 1: ${couponLadder.stepPercent}% extra off.`,
+      `${first} confirmed referrals earn Coupon 1: ${couponLadder.stepPercent}% extra off.`,
     ),
   );
   assert.ok(

@@ -61,10 +61,9 @@ const rewardLines = {
   'landingRewardLadder().access.referrals': rewardLadder.access.referrals,
   'landingRewardLadder().coupon.line': rewardLadder.coupon.line,
   'landingRewardLadder().coupon.equation': rewardLadder.coupon.equation,
-  'landingRewardLadder().coupon.held': rewardLadder.coupon.held,
+  'landingRewardLadder().coupon.condition': rewardLadder.coupon.condition,
   'Rewards access': rewards.accessLine,
   'Rewards access alone': rewards.accessLineAlone,
-  'Rewards access timing': rewards.accessTiming,
   'Rewards first members': rewards.firstMembersLine,
   'Rewards referral access': rewards.referralAccessLine,
   'Rewards price term': rewards.couponEquation.price,
@@ -79,14 +78,15 @@ const rewardLines = {
 };
 
 // The landing card, step and badge text, by key, under the 15-word card
-// budget, with no exception (founder, 2026-12-03: the long early-access
-// sentence left the page).
+// budget, with the founder's third step as the only exception
+// (2026-12-04).
+const shareLineKey = 'landingCopy.how.shareLine()';
 function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
   return [
     ...landingCopy.how.steps.map(
       (step, index) => [`landingCopy.how.steps[${index}]`, step] as const,
     ),
-    ['landingCopy.how.shareLine()', landingCopy.how.shareLine(3)],
+    [shareLineKey, landingCopy.how.shareLine(3, '1,000')],
     ...Object.entries(rewardLines),
     ['Rewards coupon scale', rewards.couponScale],
     ...rewardLadder.coupon.firstSteps.map(
@@ -106,25 +106,33 @@ function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
   ];
 }
 
-function landingCardsOverBudget(): string[] {
+function landingCardsOverBudget(exceptions: readonly string[]): string[] {
   return landingCards()
-    .filter(([, text]) => words(text) > 15)
+    .filter(([key, text]) => words(text) > 15 && !exceptions.includes(key))
     .map(([key]) => key);
 }
 
-// D-116 and D-127 name the only two supporting lines over 20 words.
+// D-116 and D-127 name two supporting lines over 20 words; the founder's
+// hero lead and form note of 2026-12-04 are the other two.
+const heroLeadKey = 'landingCopy.hero.lead()';
+const heroNoteKey = 'landingHeroNote()';
 const sellerLineKey = 'landingCopy.seller.supportingLine';
 const promiseThreeKey = 'landingCopy.trust.promises[2].line';
-const landingLineBudgetExceptions = [sellerLineKey, promiseThreeKey];
+const landingLineBudgetExceptions = [
+  heroLeadKey,
+  heroNoteKey,
+  sellerLineKey,
+  promiseThreeKey,
+];
 
 function landingLinesOverBudget(exceptions: readonly string[]): string[] {
   const lines = {
-    'landingCopy.hero.lead()': landingCopy.hero.lead(
+    [heroLeadKey]: landingCopy.hero.lead(
       landingCopy.hero.leadProviders,
       landingHero.more_products,
-      landingHero.discount,
     ),
-    'landingHeroNote()': landingHeroNote(),
+    [heroNoteKey]: landingHeroNote(true),
+    'landingHeroNote() without referrals': landingHeroNote(false),
     'landingCopy.paused.body': landingCopy.paused.body,
     'landingCopy.catalogue.body': landingCopy.catalogue.body,
     [sellerLineKey]: landingCopy.seller.supportingLine,
@@ -132,7 +140,7 @@ function landingLinesOverBudget(exceptions: readonly string[]): string[] {
     ...Object.fromEntries(
       Object.entries(rewards.supporting).map(([key, line]) => [
         `Rewards supporting line ${key}`,
-        line,
+        typeof line === 'function' ? line(landingHero.discount) : line,
       ]),
     ),
     'landingCopy.trust.intro': landingCopy.trust.intro,
@@ -161,7 +169,8 @@ function landingLinesOverBudget(exceptions: readonly string[]): string[] {
 
 test('landing marketing copy stays inside its heading, line, card and FAQ budgets', () => {
   const headings = [
-    landingCopy.hero.heading,
+    landingCopy.hero.heading(landingHero.discount),
+    landingCopy.hero.headingWithoutOffers,
     landingCopy.paused.heading,
     landingCopy.catalogue.heading,
     landingCopy.seller.heading,
@@ -172,14 +181,17 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
     rewards.prize(giveawayRules),
     landingCopy.trust.heading,
     landingCopy.faq.heading,
-    landingCopy.final.heading,
+    landingCopy.final.headingWithoutOffers,
     ...landingCopy.trust.promises.map((promise) => promise.title),
   ];
   for (const heading of headings) assert.ok(words(heading) <= 7, heading);
+  // The founder's closing heading (2026-12-04), one word over.
+  assert.equal(words(landingCopy.final.heading(landingHero.discount)), 8);
 
   assert.deepEqual(landingLinesOverBudget(landingLineBudgetExceptions), []);
 
-  assert.deepEqual(landingCardsOverBudget(), []);
+  assert.deepEqual(landingCardsOverBudget([shareLineKey]), []);
+  assert.deepEqual(landingCardsOverBudget([]), [shareLineKey]);
   // All ten questions, with every flag on.
   const faq = landingFaq({
     referralEnabled: true,
@@ -197,27 +209,27 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
   }
 });
 
-test('only the named seller and Promise III supporting lines exceed the line budget', () => {
+test('only the named hero, seller and Promise III supporting lines exceed the line budget', () => {
   assert.deepEqual(landingLineBudgetExceptions, [
+    'landingCopy.hero.lead()',
+    'landingHeroNote()',
     'landingCopy.seller.supportingLine',
     'landingCopy.trust.promises[2].line',
   ]);
   assert.equal(
     landingCopy.seller.supportingLine,
-    "You buy from Valstara, not from a stranger on a marketplace. If something goes wrong with your order, it's on us to fix it.",
+    "Marketplaces connect you with sellers you don't know. Here, Valstara is the seller. You pay us, we deliver your order, and if something goes wrong, we fix it.",
   );
-  assert.equal(words(landingCopy.seller.supportingLine), 24);
-  assert.deepEqual(landingLinesOverBudget([promiseThreeKey]), [sellerLineKey]);
+  assert.equal(words(landingCopy.seller.supportingLine), 28);
   assert.equal(
     landingCopy.trust.promises[2].line,
-    'If anything goes wrong at any point during your subscription period, we resolve it. If it cannot be resolved, we replace it. If it cannot be replaced, we refund you. In that order, without argument.',
+    "If anything goes wrong at any point in your subscription period, we fix it. If we can't fix it, we replace it. If we can't replace it, we refund you. In that order, without argument.",
   );
   assert.equal(words(landingCopy.trust.promises[2].line), 35);
-  assert.deepEqual(landingLinesOverBudget([sellerLineKey]), [promiseThreeKey]);
-  assert.deepEqual(landingLinesOverBudget([]).sort(), [
-    sellerLineKey,
-    promiseThreeKey,
-  ]);
+  assert.deepEqual(
+    landingLinesOverBudget([]).sort(),
+    [...landingLineBudgetExceptions].sort(),
+  );
 });
 
 test('the fixed seed gives the seller letters bounded, staggered offsets in reading order', () => {
@@ -307,7 +319,7 @@ test('referral and prize copy derives its figures from injected source values', 
     changed.coupon.laterCoupons.map(({ count }) => count),
     ['25 referrals', '46 referrals'],
   );
-  assert.match(changed.coupon.held, /first order, for 6 years/u);
+  assert.match(changed.coupon.condition, /their first order/u);
   const policy = {
     boxRequiredForEveryone: false,
     referralEntryWithoutGiveawayBox: false,

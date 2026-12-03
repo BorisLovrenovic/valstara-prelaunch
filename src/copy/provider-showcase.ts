@@ -8,19 +8,19 @@ export const providerShowcaseCopy = {
   groups: {
     ai: {
       label: 'AI tools',
-      description: 'Assistants, coding tools and workflow automation.',
+      description: 'Chat assistants, app builders and automation.',
     },
     streaming: {
       label: 'Streaming and subscriptions',
-      description: 'Music, video and other subscription services.',
+      description: 'Music, TV, gaming, language learning and more.',
     },
     creative: {
       label: 'Design and productivity',
-      description: 'Tools for design, editing and collaboration.',
+      description: 'Design, video editing, notes and file storage.',
     },
     microsoft_security: {
       label: 'Microsoft, security and VPN',
-      description: 'Microsoft software, antivirus and VPN services.',
+      description: 'Microsoft apps, antivirus and VPNs.',
     },
   },
   trademark:

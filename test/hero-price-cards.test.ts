@@ -78,10 +78,9 @@ const netflix = (valstaraPrice: string, months = 1, plan = 'standard') => ({
 test('three cards of three products, each with its name, term and discount', () => {
   const hero = cards();
   assert.deepEqual(
-    hero.cards.map(({ position, heading, discount, products }) => ({
+    hero.cards.map(({ position, heading, products }) => ({
       position,
       heading,
-      discount,
       products: products.map(({ name, term, percent, discount: text }) => [
         name,
         term,
@@ -93,7 +92,6 @@ test('three cards of three products, each with its name, term and discount', () 
       {
         position: 1,
         heading: '1–3 months',
-        discount: '40–48% off',
         products: [
           ['ChatGPT Plus', '1 month', 40, '40% off'],
           // 17.99 against 9.99 is 44.47%, floored.
@@ -105,7 +103,6 @@ test('three cards of three products, each with its name, term and discount', () 
       {
         position: 2,
         heading: '12 months',
-        discount: '58–66% off',
         products: [
           ['Netflix Standard', '12 months', 58, '58% off'],
           ['Spotify Premium Individual', '12 months', 62, '62% off'],
@@ -115,7 +112,6 @@ test('three cards of three products, each with its name, term and discount', () 
       {
         position: 3,
         heading: '12–24 months',
-        discount: '71–78% off',
         products: [
           ['Duolingo Max', '12 months', 71, '71% off'],
           ['Duolingo Super', '12 months', 73, '73% off'],
@@ -124,7 +120,7 @@ test('three cards of three products, each with its name, term and discount', () 
       },
     ],
   );
-  assert.equal(hero.more, 'And 30+ more products at 40–80% off');
+  assert.equal(hero.more, 'Over 30 brands at 40–\u206080% off retail prices');
 });
 
 test('a priced product shows both prices for its whole term; a discount-only product shows none', () => {
@@ -167,7 +163,6 @@ test('with offers off no price and no discount shows, and every product stays', 
   const on = cards(true);
   const off = cards(false);
   for (const card of off.cards) {
-    assert.equal(card.discount, null);
     for (const product of card.products) {
       assert.equal(product.percent, null);
       assert.equal(product.discount, null);
@@ -180,7 +175,7 @@ test('with offers off no price and no discount shows, and every product stays', 
       ...card.products.map(({ name, term }) => `${name} ${term}`),
     ]);
   assert.deepEqual(names(off), names(on));
-  assert.equal(off.more, 'And 30+ more products');
+  assert.equal(off.more, 'Over 30 brands');
   assert.doesNotMatch(JSON.stringify(off), /%|\$/u);
 });
 

@@ -2,6 +2,7 @@
 import Accordion from '../accordion.astro';
 import Container from '../container.astro';
 import TextLink from '../text-link.astro';
+import GuaranteeText from './guarantee-text.astro';
 import { landingCopy } from '../../copy/landing.ts';
 import { layoutCopy } from '../../copy/layout.ts';
 import type { SupportPhoto } from '../../content/support-photo.ts';
@@ -69,7 +70,9 @@ const copy = landingCopy.faq;
       <div class="faq__list">
         {
           items.map((item) => (
-            <Accordion summary={item.question}>{item.answer}</Accordion>
+            <Accordion summary={item.question}>
+              <GuaranteeText text={item.answer} />
+            </Accordion>
           ))
         }
       </div>

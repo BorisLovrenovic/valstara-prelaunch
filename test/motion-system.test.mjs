@@ -1549,7 +1549,7 @@ async function sellerFrame(page, offset) {
 function assertSellerAtRest(letters, progress = null, label = 'seller') {
   assert.equal(
     letters.map(({ glyph }) => glyph).join(''),
-    'Soldandguaranteedbyus',
+    'Youbuydirectlyfromus',
     label,
   );
   for (const [index, letter] of letters.entries()) {
@@ -1768,7 +1768,7 @@ test('seller has one accessible statement and passes WCAG axe in both themes', a
       for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: viewportHeight });
         const { heading, supportingLine } = landingCopy.seller;
-        assert.equal(heading, 'Sold and guaranteed by us');
+        assert.equal(heading, 'You buy directly from us');
         assert.equal(
           await seller
             .getByRole('heading', { name: heading, level: 2, exact: true })

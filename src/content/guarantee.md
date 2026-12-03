@@ -1,7 +1,7 @@
 ---
 portTarget: /guarantee
 title: The Triple Guarantee
-description: Every Valstara order is covered by three promises. Delivered within 24 hours, protected start to finish, and resolved, replaced or refunded.
+description: Every Valstara order is covered by three promises. Delivered within 24 hours, your payment and data protected, and resolved, replaced or refunded.
 ---
 
 # The Triple Guarantee
@@ -12,19 +12,19 @@ The store is not open yet. We are publishing the guarantee in full before we tak
 
 ## I. Delivered within 24 hours.
 
-Every order is fulfilled by hand, Monday to Friday, within 24 hours of purchase.
+We prepare every order by hand, Monday to Friday, and deliver it within 24 hours of purchase.
 
 We state the real number because a timeframe we keep every weekday is worth more to you than a faster one you have reason to doubt.
 
-## II. Protected, start to finish.
+## II. Your payment and data, protected.
 
-256-bit encryption throughout. PCI-compliant payment handling. Your data is never sold.
+256-bit encryption throughout. PCI-compliant payment handling. We never sell your data.
 
 We chose those words with care. To send you email at all, we have to pass your address to the companies that deliver it for us, and we would rather tell you so than claim otherwise.
 
 ## III. Resolved, replaced, or refunded.
 
-If anything goes wrong at any point during your subscription period, we resolve it. If it cannot be resolved, we replace it. If it cannot be replaced, we refund you. In that order, without argument.
+If anything goes wrong at any point in your subscription period, we fix it. If we can't fix it, we replace it. If we can't replace it, we refund you. In that order, without argument.
 
 The order is the promise. Plenty of sellers offer a replacement or a refund and then make you fight for it. We set out the sequence now so that you never have to argue for it later.
 
