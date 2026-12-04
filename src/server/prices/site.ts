@@ -222,6 +222,7 @@ export interface ValstaraComparison {
 /** A page that passes the generation rule. */
 export interface GeneratedPriceRoute extends RouteBase {
   readonly kind: 'generated';
+  readonly cardTitle: string;
   readonly tableCaption: string;
   readonly rows: readonly PlanRow[];
   readonly verifiedLine: string;
@@ -314,6 +315,7 @@ export interface MarketHubCategory {
 
 interface HubBase {
   readonly path: string;
+  readonly cardTitle: string;
   readonly meta: PriceMeta;
   readonly heading: string;
   readonly breadcrumbs: readonly PriceBreadcrumb[];
@@ -353,6 +355,7 @@ export interface HubLinkGroup {
 export interface PriceIndex {
   readonly kind: 'index';
   readonly path: '/prices';
+  readonly cardTitle: string;
   readonly meta: PriceMeta;
   readonly heading: string;
   readonly intro: string;
@@ -405,6 +408,7 @@ export interface MonthlyChangeRow {
 export interface MonthlyReportPage {
   readonly kind: 'monthly';
   readonly path: string;
+  readonly cardTitle: string;
   /** `YYYY-MM`. */
   readonly month: string;
   readonly meta: PriceMeta;
@@ -1068,6 +1072,7 @@ function generatedRoute(
   return {
     kind: 'generated',
     path: page.path,
+    cardTitle: pricesCopy.page.cardTitle(service.name, marketName, newest),
     serviceId: page.service_id,
     market: page.market,
     serviceName: service.name,
@@ -1294,6 +1299,7 @@ function serviceHub(
   return {
     kind: 'service-hub',
     path,
+    cardTitle: pricesCopy.hubs.service.cardTitle(service.name, span.newest),
     serviceId,
     serviceName: service.name,
     meta: {
@@ -1386,6 +1392,7 @@ function marketHub(
   return {
     kind: 'market-hub',
     path,
+    cardTitle: pricesCopy.hubs.market.cardTitle(marketName, span.newest),
     market: first.market,
     marketName,
     meta: {
@@ -1445,6 +1452,7 @@ function priceIndex(
   return {
     kind: 'index',
     path: '/prices',
+    cardTitle: copy.cardTitle,
     meta: { title: copy.title, description: copy.description },
     heading: copy.heading,
     intro: copy.intro,
@@ -1667,6 +1675,7 @@ function monthlyReportPage(
   return {
     kind: 'monthly',
     path,
+    cardTitle: copy.cardTitle(report.month),
     month: report.month,
     meta: {
       title: copy.title(report.month),

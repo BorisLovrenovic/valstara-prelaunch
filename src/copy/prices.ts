@@ -100,6 +100,8 @@ export const pricesCopy = {
       `${service} price in ${market} (${monthText(newest)})`,
     title: (service: string, market: string, newest: string) =>
       `${service} price in ${market} (${monthText(newest)}) — Valstara`,
+    cardTitle: (service: string, market: string, newest: string) =>
+      `${service} price in ${market} (${monthText(newest)})`,
     description: (service: string, market: string, newest: string) =>
       `${service} list prices in ${market}, shown in local currency and last verified on ${dayText(newest)}.`,
     /** The breadcrumb and structured-data name of the page. */
@@ -277,6 +279,7 @@ export const pricesCopy = {
     index: {
       heading: 'Subscription prices by service and country',
       title: 'Subscription prices by service and country — Valstara',
+      cardTitle: 'Subscription prices by service and country',
       description:
         'List prices of the subscriptions Valstara tracks, by service and by country, in local currency.',
       intro:
@@ -291,6 +294,8 @@ export const pricesCopy = {
         `${service} prices by country (${monthText(newest)})`,
       title: (service: string, newest: string) =>
         `${service} prices by country (${monthText(newest)}) — Valstara`,
+      cardTitle: (service: string, newest: string) =>
+        `${service} prices by country (${monthText(newest)})`,
       description: (service: string, newest: string) =>
         `${service} list prices in each of our markets, in local currency, last verified on ${dayText(newest)}.`,
       /** The hub's name: its breadcrumb, and the link to it from a page. */
@@ -303,6 +308,8 @@ export const pricesCopy = {
         `Subscription prices in ${market} (${monthText(newest)})`,
       title: (market: string, newest: string) =>
         `Subscription prices in ${market} (${monthText(newest)}) — Valstara`,
+      cardTitle: (market: string, newest: string) =>
+        `Subscription prices in ${market} (${monthText(newest)})`,
       description: (market: string, newest: string) =>
         `List prices of the subscriptions we track in ${market}, in local currency, last verified on ${dayText(newest)}.`,
       /** The hub's name: its breadcrumb, and the link to it from a page. */
@@ -343,6 +350,8 @@ export const pricesCopy = {
     name: (month: string) => `Price index report: ${monthText(`${month}-01`)}`,
     title: (month: string) =>
       `Price index report: ${monthText(`${month}-01`)} — Valstara`,
+    cardTitle: (month: string) =>
+      `Price index report: ${monthText(`${month}-01`)}`,
     description: (month: string) =>
       `The list price changes in our price index for ${monthText(`${month}-01`)}, and the most and least expensive of our markets, in local currency.`,
     intro: (markets: number, builtOn: string) =>

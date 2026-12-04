@@ -32,6 +32,7 @@ import { readPriceSiteInputs } from '../../src/server/prices/files.ts';
 import {
   createPriceSite,
   type PriceRoute,
+  type PriceSite,
 } from '../../src/server/prices/site.ts';
 import {
   childSitemaps,
@@ -113,6 +114,92 @@ export async function priceSeoPages(root: string): Promise<PageMetadata[]> {
       ...route.meta,
     }),
   );
+}
+
+export interface PriceSearchPage extends PageMetadata {
+  kind: 'generated' | 'service-hub' | 'market-hub' | 'index' | 'monthly';
+  serviceName?: string;
+  heading?: string;
+  intro?: string;
+}
+
+/** The price views covered by E11.10-03. */
+export function priceSearchPages(site: PriceSite): PriceSearchPage[] {
+  return [
+    ...site.routes.filter((route) => route.kind === 'generated'),
+    ...site.hubs,
+    site.index,
+    ...site.monthlyReports,
+  ].map((view) => ({
+    pathname: view.path,
+    kind: view.kind,
+    ...view.meta,
+    ...('serviceName' in view ? { serviceName: view.serviceName } : {}),
+    ...(view.kind === 'monthly' ? {} : { heading: view.heading }),
+    ...(view.kind === 'index' ? { intro: view.intro } : {}),
+  }));
+}
+
+function opensWithService(text: string, serviceName: string): boolean {
+  return (
+    text.startsWith(serviceName) &&
+    !/^[\p{L}\p{M}\p{N}]/u.test(text.slice(serviceName.length))
+  );
+}
+
+export function checkPriceSearchCopy(pages: readonly PriceSearchPage[]): void {
+  const descriptions = new Map<string, string>();
+  const intros = new Map<string, string>();
+  for (const {
+    kind,
+    pathname,
+    title,
+    description,
+    heading,
+    intro,
+    serviceName,
+  } of pages) {
+    // FOUNDER-INPUT P-020, FOUNDER-INPUT P-024 and FOUNDER-INPUT P-028: enforce the cap on these three kinds once the founder picks their titles.
+    const titleLengthDeferred =
+      kind === 'generated' || kind === 'service-hub' || kind === 'market-hub';
+    if (!titleLengthDeferred && Array.from(title).length > 60) {
+      throw new Error(`SEO price title exceeds 60 characters for ${pathname}`);
+    }
+    if (Array.from(description).length > 155) {
+      throw new Error(
+        `SEO price description exceeds 155 characters for ${pathname}`,
+      );
+    }
+    if (
+      (kind === 'generated' || kind === 'service-hub') &&
+      (!serviceName ||
+        !opensWithService(title, serviceName) ||
+        !opensWithService(heading ?? '', serviceName))
+    ) {
+      throw new Error(
+        `SEO price title and H1 must open with the catalogue service name for ${pathname}`,
+      );
+    }
+    const descriptionText = description.replace(/\s+/gu, ' ').trim();
+    const sameDescription = descriptions.get(descriptionText);
+    if (sameDescription !== undefined) {
+      throw new Error(
+        `SEO price description is shared by ${sameDescription} and ${pathname}`,
+      );
+    }
+    descriptions.set(descriptionText, pathname);
+
+    const introText = intro?.replace(/\s+/gu, ' ').trim();
+    if (kind !== 'monthly' && introText) {
+      const sameIntro = intros.get(introText);
+      if (sameIntro !== undefined) {
+        throw new Error(
+          `SEO price intro is shared by ${sameIntro} and ${pathname}`,
+        );
+      }
+      intros.set(introText, pathname);
+    }
+  }
 }
 
 function frontmatterField(source: string, name: string): string {
@@ -309,10 +396,9 @@ const titleFirstBaseline = 252;
 const titleLastBaseline = titleFirstBaseline + 2 * titleLineStep;
 
 /**
- * A price card's title (D-039 Q1): the page's SEO title without its
- * trailing brand suffix, because the card's wordmark carries the brand.
+ * The methodology card still uses its front-matter title without the brand.
  */
-export function priceCardTitle(seoTitle: string): string {
+function methodologyCardTitle(seoTitle: string): string {
   const suffix = ` — ${seoCopy.organisationName}`;
   return seoTitle.endsWith(suffix)
     ? seoTitle.slice(0, -suffix.length)
@@ -469,17 +555,16 @@ export interface SocialCard {
 }
 
 /**
- * A price page's card (D-039 Q1): the SEO title without its brand suffix,
- * wrapped into at most four lines.
+ * A price page's card: its own title, wrapped into at most four lines.
  */
 export function priceSocialCard(
   output: string,
-  seoTitle: string,
+  title: string,
   priceLine: string | null,
 ): SocialCard {
   return {
     output,
-    title: priceCardTitle(seoTitle),
+    title,
     priceLine,
     priceCard: true,
   };
@@ -680,28 +765,31 @@ export async function socialCardsFor(root: string): Promise<SocialCard[]> {
   const files = (
     await readdir(join(root, 'src/pages'), { recursive: true })
   ).filter((file) => file.endsWith('.astro'));
-  const priceRoutes = files.includes('prices/[service]/[country].astro')
-    ? createPriceSite(await readPriceSiteInputs(root)).routes
-    : [];
-  const routes = new Map(priceRoutes.map((route) => [route.path, route]));
+  const site = files.includes('prices/[service]/[country].astro')
+    ? createPriceSite(await readPriceSiteInputs(root))
+    : null;
+  const views =
+    site === null
+      ? []
+      : [...site.routes, ...site.hubs, site.index, ...site.monthlyReports];
+  const prices = new Map(views.map((view) => [view.path, view]));
   const cards: SocialCard[] = [];
   const kinds = new Set<string>();
   for (const page of pages) {
-    const route = routes.get(page.pathname);
+    const view = prices.get(page.pathname);
     // E11.6-14: a ledger URL that publishes no page keeps the typed prices
     // card, copied to its card URL at postbuild (D-038 Q1).
-    if (route?.kind === 'unavailable') continue;
+    if (view?.kind === 'unavailable') continue;
     const output = new URL(socialImageUrl(page.pathname)).pathname.slice(1);
     const kind = socialPageKind(page.pathname);
-    // D-039 Q1: every price page's card (service × market, hubs, `/prices`,
-    // `/price-index`, reports) drops the brand suffix and may take four
-    // lines; E9-07's cards are unchanged.
+    // D-144 Q2: use the price view's card copy. The methodology still
+    // takes its card title from its front matter (D-039 Q1).
     cards.push(
       kind === 'prices'
         ? priceSocialCard(
             output,
-            page.title,
-            route === undefined ? null : priceCardLine(route),
+            view?.cardTitle ?? methodologyCardTitle(page.title),
+            view?.kind === 'generated' ? priceCardLine(view) : null,
           )
         : { output, title: page.title, priceLine: null },
     );
@@ -851,6 +939,11 @@ export async function checkSeoBuild(
     ) {
       throw new Error(`SEO layout metadata binding is missing in ${file}`);
     }
+  }
+
+  if (files.includes('prices/[service]/[country].astro')) {
+    const site = createPriceSite(await readPriceSiteInputs(root));
+    checkPriceSearchCopy(priceSearchPages(site));
   }
 
   if (checkRendered) {

@@ -16,10 +16,10 @@ import {
 } from '../packages/price-index/src/publish/index.ts';
 import {
   checkRenderedHead,
-  priceCardTitle,
   socialCardCacheDirectory,
   socialCardManifestFile,
 } from '../scripts/ci/seo-build-check.ts';
+import { pricesCopy } from '../src/copy/prices.ts';
 import { createPriceSite } from '../src/server/prices/site.ts';
 import { pricesPausedRetryAfterSeconds } from '../src/server/prices/route.ts';
 import { createReferralCaptureService } from '../src/server/referral/capture.ts';
@@ -777,13 +777,15 @@ test('the price on a card equals the first plan row of the served page, and the 
     const card = manifest.cards[output];
     assert.ok(card, `${route.path} has a card in the manifest`);
     assert.equal(card.priceLine, `${plan} · ${price} ${period}`, route.path);
-    // D-039 Q1: the card title is the page's SEO title without its brand
-    // suffix; the card's wordmark carries the brand.
-    assert.ok(route.meta.title.endsWith(' — Valstara'), route.path);
-    assert.equal(card.title, priceCardTitle(route.meta.title), route.path);
+    // D-144 Q2: the card uses its own title with the full market name.
+    assert.equal(card.title.includes(' — Valstara'), false, route.path);
     assert.equal(
       card.title,
-      route.meta.title.slice(0, -' — Valstara'.length),
+      pricesCopy.page.cardTitle(
+        route.serviceName,
+        route.marketName,
+        route.lastmod,
+      ),
       route.path,
     );
     const served = await getImage(socialImageUrl(route.path));

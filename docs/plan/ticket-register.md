@@ -212,7 +212,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 190 | GATE-9 | QA gate 9 — E11.9 | E11.9 | done | auto |
 | 191 | E11.10-01 | The /guarantee copy, written three ways and picked by section | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 192 | E11.10-02 | The /about copy, written three ways and picked by section | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
-| 193 | E11.10-03 | Search copy for the English price pages | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 193 | E11.10-03 | Search copy for the English price pages | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 194 | E11.10-04 | Local-language price pages: the language layer and German | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
 | 195 | E11.10-05 | French and Polish price pages | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
 | 196 | GATE-10 | QA gate 10 — E11.10 | E11.10 | todo | auto |

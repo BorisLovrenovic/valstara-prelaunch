@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
-import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -30,7 +29,6 @@ import {
 
 const executeFile = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
-const browserContainer = `valstara-e1105-playwright-${process.pid}`;
 const playwrightImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 const adminUrl =
@@ -100,14 +98,15 @@ function expectedProtectedFormCount(url) {
 
 async function startBrowser() {
   await removeOrphanedContainers();
-  const child = spawn(
+  // Finish any cold image pull before timing browser readiness, and use the
+  // resulting container ID for both startup and cleanup.
+  const { stdout } = await executeFile(
     'docker',
     [
-      'run',
+      'create',
+      '--quiet',
       ...containerOwnerArguments(),
       '--rm',
-      '--name',
-      browserContainer,
       '--add-host',
       'host.docker.internal:host-gateway',
       '--publish',
@@ -124,9 +123,24 @@ async function startBrowser() {
       '--port',
       '3000',
     ],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
+    { timeout: 180_000 },
   );
+  const container = stdout.trim();
+  const child = spawn('docker', ['start', '--attach', container], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const closed = new Promise((resolve) => child.once('close', resolve));
+  async function stopContainer() {
+    await executeFile('docker', ['rm', '--force', container]).catch(() => {});
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await closed;
+  }
+
   let output = '';
+  let launchError;
+  child.once('error', (error) => {
+    launchError = error;
+  });
   child.stdout.on('data', (chunk) => {
     output += chunk;
   });
@@ -135,29 +149,29 @@ async function startBrowser() {
   });
   try {
     for (let attempt = 0; attempt < 240; attempt += 1) {
+      if (launchError) throw launchError;
       if (output.includes('Listening on')) {
+        const browser = await chromium.connect(
+          `ws://127.0.0.1:${await publishedPort(container, 3000)}/`,
+        );
         return {
-          browser: await chromium.connect(
-            `ws://127.0.0.1:${await publishedPort(browserContainer, 3000)}/`,
-          ),
-          child,
+          browser,
+          async close() {
+            try {
+              await browser.close();
+            } finally {
+              await stopContainer();
+            }
+          },
         };
       }
-      if (child.exitCode !== null) throw new Error(output);
+      if (child.exitCode !== null || child.signalCode !== null)
+        throw new Error(output);
       await new Promise((resolve) => globalThis.setTimeout(resolve, 250));
     }
     throw new Error(`Playwright container did not start: ${output}`);
   } catch (error) {
-    // A browser that fails to start must not outlive the test: its running
-    // `docker run` client would keep this file's process, and the run, alive.
-    await executeFile('docker', ['rm', '--force', browserContainer]).catch(
-      () => {},
-    );
-    if (child.exitCode === null) {
-      const exited = once(child, 'exit');
-      child.kill();
-      await exited;
-    }
+    await stopContainer();
     throw error;
   }
 }
@@ -993,15 +1007,7 @@ test(
         });
       });
     } finally {
-      await remote.browser.close();
-      await executeFile('docker', ['rm', '--force', browserContainer]).catch(
-        () => {},
-      );
-      if (remote.child.exitCode === null) {
-        const exited = once(remote.child, 'exit');
-        remote.child.kill();
-        await exited;
-      }
+      await remote.close();
     }
   },
 );
@@ -1080,15 +1086,7 @@ test(
       });
     } finally {
       pricePagePaths.clear();
-      await remote.browser.close();
-      await executeFile('docker', ['rm', '--force', browserContainer]).catch(
-        () => {},
-      );
-      if (remote.child.exitCode === null) {
-        const exited = once(remote.child, 'exit');
-        remote.child.kill();
-        await exited;
-      }
+      await remote.close();
     }
   },
 );
@@ -1140,15 +1138,7 @@ test(
       });
     } finally {
       pricePagePaths.clear();
-      await remote.browser.close();
-      await executeFile('docker', ['rm', '--force', browserContainer]).catch(
-        () => {},
-      );
-      if (remote.child.exitCode === null) {
-        const exited = once(remote.child, 'exit');
-        remote.child.kill();
-        await exited;
-      }
+      await remote.close();
     }
   },
 );
@@ -1227,15 +1217,7 @@ test(
         });
       });
     } finally {
-      await remote.browser.close();
-      await executeFile('docker', ['rm', '--force', browserContainer]).catch(
-        () => {},
-      );
-      if (remote.child.exitCode === null) {
-        const exited = once(remote.child, 'exit');
-        remote.child.kill();
-        await exited;
-      }
+      await remote.close();
     }
   },
 );
