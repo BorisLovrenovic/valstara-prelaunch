@@ -14,7 +14,9 @@ The pages and `/legit` Reviews profile link have no flag. They remain available 
 3. **From email** — linked in the welcome mail, where the recipient is deciding whether to stay.
 
 ## Content sourcing — a named dependency
-**The prose is a founder input, not an engineering decision.** The guarantee's terms, the sourcing explanation and the company details come from the brand and store documentation, and this repository must not invent them. The build delivers: the content pipeline, the routes, the schema markup, the styling and the porting contract. **A page shell with placeholder prose is a blocker, not a deliverable** — see the founder prerequisites in the development plan.
+**The prose is a founder input, not an engineering decision.** The guarantee's terms and the company details come from the brand and store documentation, and this repository must not invent them. The build delivers: the content pipeline, the routes, the schema markup, the styling and the porting contract. **A page shell with placeholder prose is a blocker, not a deliverable** — see the founder prerequisites in the development plan.
+
+E11.10-02 removed the goods-sourcing explanation from `/about`. The landing FAQ's price answer carries the explanation in the founder's approved wording of 2026-12-04. [Brand identity guidelines §1.7](../brand/identity-guidelines.md#17-business-model)
 
 The founder-approved page copy and claim-by-claim source notes are in `docs/prerequisites/p3b-trust-pages-copy.md`. E9-02 transcribes the page sections into `src/content/legit.md`, `guarantee.md` and `about.md`; E9-08 keeps the plain Reviews profile link. The source notes remain in the prerequisite so visitors see only page copy. The pre-launch sentence on `/guarantee` is retained without its editorial label and is removed at the storefront port. The 2026-10-01 founder revision makes these pages independent of the later privacy notice and Trustpilot link tickets.
 
