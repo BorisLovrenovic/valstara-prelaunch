@@ -32,6 +32,7 @@ import { readPriceSiteInputs } from '../../src/server/prices/files.ts';
 import {
   createPriceSite,
   type PriceRoute,
+  type PriceSite,
 } from '../../src/server/prices/site.ts';
 import {
   childSitemaps,
@@ -113,6 +114,92 @@ export async function priceSeoPages(root: string): Promise<PageMetadata[]> {
       ...route.meta,
     }),
   );
+}
+
+export interface PriceSearchPage extends PageMetadata {
+  kind: 'generated' | 'service-hub' | 'market-hub' | 'index' | 'monthly';
+  serviceName?: string;
+  heading?: string;
+  intro?: string;
+}
+
+/** The price views covered by E11.10-03. */
+export function priceSearchPages(site: PriceSite): PriceSearchPage[] {
+  return [
+    ...site.routes.filter((route) => route.kind === 'generated'),
+    ...site.hubs,
+    site.index,
+    ...site.monthlyReports,
+  ].map((view) => ({
+    pathname: view.path,
+    kind: view.kind,
+    ...view.meta,
+    ...('serviceName' in view ? { serviceName: view.serviceName } : {}),
+    ...(view.kind === 'monthly' ? {} : { heading: view.heading }),
+    ...(view.kind === 'index' ? { intro: view.intro } : {}),
+  }));
+}
+
+function opensWithService(text: string, serviceName: string): boolean {
+  return (
+    text.startsWith(serviceName) &&
+    !/^[\p{L}\p{M}\p{N}]/u.test(text.slice(serviceName.length))
+  );
+}
+
+export function checkPriceSearchCopy(pages: readonly PriceSearchPage[]): void {
+  const descriptions = new Map<string, string>();
+  const intros = new Map<string, string>();
+  for (const {
+    kind,
+    pathname,
+    title,
+    description,
+    heading,
+    intro,
+    serviceName,
+  } of pages) {
+    // FOUNDER-INPUT P-020, FOUNDER-INPUT P-024 and FOUNDER-INPUT P-028: enforce the cap on these three kinds once the founder picks their titles.
+    const titleLengthDeferred =
+      kind === 'generated' || kind === 'service-hub' || kind === 'market-hub';
+    if (!titleLengthDeferred && Array.from(title).length > 60) {
+      throw new Error(`SEO price title exceeds 60 characters for ${pathname}`);
+    }
+    if (Array.from(description).length > 155) {
+      throw new Error(
+        `SEO price description exceeds 155 characters for ${pathname}`,
+      );
+    }
+    if (
+      (kind === 'generated' || kind === 'service-hub') &&
+      (!serviceName ||
+        !opensWithService(title, serviceName) ||
+        !opensWithService(heading ?? '', serviceName))
+    ) {
+      throw new Error(
+        `SEO price title and H1 must open with the catalogue service name for ${pathname}`,
+      );
+    }
+    const descriptionText = description.replace(/\s+/gu, ' ').trim();
+    const sameDescription = descriptions.get(descriptionText);
+    if (sameDescription !== undefined) {
+      throw new Error(
+        `SEO price description is shared by ${sameDescription} and ${pathname}`,
+      );
+    }
+    descriptions.set(descriptionText, pathname);
+
+    const introText = intro?.replace(/\s+/gu, ' ').trim();
+    if (kind !== 'monthly' && introText) {
+      const sameIntro = intros.get(introText);
+      if (sameIntro !== undefined) {
+        throw new Error(
+          `SEO price intro is shared by ${sameIntro} and ${pathname}`,
+        );
+      }
+      intros.set(introText, pathname);
+    }
+  }
 }
 
 function frontmatterField(source: string, name: string): string {
@@ -852,6 +939,11 @@ export async function checkSeoBuild(
     ) {
       throw new Error(`SEO layout metadata binding is missing in ${file}`);
     }
+  }
+
+  if (files.includes('prices/[service]/[country].astro')) {
+    const site = createPriceSite(await readPriceSiteInputs(root));
+    checkPriceSearchCopy(priceSearchPages(site));
   }
 
   if (checkRendered) {

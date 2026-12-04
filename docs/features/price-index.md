@@ -245,6 +245,8 @@ A **real change** is a published value replaced by a different published value f
 
 **These URLs are permanent. They will be ported to the storefront at launch.** The slugs come from the catalogue and markets config, and a slug never changes once published (the ledger enforces it).
 
+E11.10-03 validates titles, descriptions and applicable H1s and intros against the [English price search copy rules](seo.md#edge-cases-and-error-states). The copy uses the existing templates under D-145 while the founder's picks are pending.
+
 **The service × market page** carries data specific to that page, so it is never thin content:
 
 - The H1 and title, e.g. "Spotify Premium price in Sweden (November 2026)", dated from the last verification.

@@ -15,13 +15,16 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import {
+  checkPriceSearchCopy,
   checkRenderedHead,
   checkSeoBuild,
   collectSeoPages,
   copyMissingCardsFromFallback,
   generateOpenGraphImages,
   generateSitemap,
+  priceSearchPages,
   socialCardSvg,
+  type PriceSearchPage,
 } from '../scripts/ci/seo-build-check.ts';
 import {
   canonicalUrl,
@@ -648,6 +651,165 @@ async function priceFixture(): Promise<string> {
   await copyPriceData(fixture, 'price-fixture');
   return fixture;
 }
+
+const searchIndex: PriceSearchPage = {
+  pathname: '/prices',
+  kind: 'index',
+  title: 'Subscription prices by service and country — Valstara',
+  description: 'Find list prices for the subscriptions we track.',
+  heading: 'Subscription prices by service and country',
+  intro: 'Choose a service or country to see prices.',
+};
+const searchMarket: PriceSearchPage = {
+  pathname: '/prices/countries/sweden',
+  kind: 'market-hub',
+  title: 'Subscription prices in Sweden — Valstara',
+  description: 'Find subscription list prices in Sweden.',
+  heading: 'Subscription prices in Sweden',
+};
+const searchService: PriceSearchPage = {
+  pathname: '/prices/netflix',
+  kind: 'service-hub',
+  title: 'Netflix prices by country — Valstara',
+  description: 'Find Netflix list prices in each market.',
+  heading: 'Netflix prices by country',
+  serviceName: 'Netflix',
+};
+const searchPair: PriceSearchPage = {
+  pathname: '/prices/netflix/sweden',
+  kind: 'generated',
+  title: 'Netflix price in Sweden — Valstara',
+  description: 'Find Netflix list prices in Sweden.',
+  heading: 'Netflix price in Sweden',
+  serviceName: 'Netflix',
+};
+const searchReport: PriceSearchPage = {
+  pathname: '/price-index/2026-11',
+  kind: 'monthly',
+  title: 'Price index report: November 2026 — Valstara',
+  description: 'See which list prices changed in November.',
+};
+
+test('price search titles fit 60 characters including the brand suffix where the cap applies', () => {
+  const suffix = ' — Valstara';
+  const limit = `${'x'.repeat(49)}${suffix}`;
+  for (const page of [searchIndex, searchReport]) {
+    checkPriceSearchCopy([{ ...page, title: limit }]);
+    assert.throws(
+      () => checkPriceSearchCopy([{ ...page, title: `x${limit}` }]),
+      /title exceeds 60 characters/u,
+      page.pathname,
+    );
+  }
+});
+
+test('only the service × market, service hub and market hub kinds defer the price title cap', () => {
+  const longTitle = `Netflix ${'x'.repeat(60)} — Valstara`;
+  for (const page of [searchPair, searchService, searchMarket]) {
+    checkPriceSearchCopy([{ ...page, title: longTitle }]);
+    assert.throws(
+      () =>
+        checkPriceSearchCopy([
+          { ...page, title: longTitle, description: 'x'.repeat(156) },
+        ]),
+      /description exceeds 155 characters/u,
+      page.pathname,
+    );
+  }
+  for (const page of [searchIndex, searchReport]) {
+    assert.throws(
+      () => checkPriceSearchCopy([{ ...page, title: longTitle }]),
+      /title exceeds 60 characters/u,
+      page.pathname,
+    );
+  }
+});
+
+test('price search descriptions fit 155 characters', () => {
+  const description = 'x'.repeat(155);
+  checkPriceSearchCopy([{ ...searchReport, description }]);
+  assert.throws(
+    () =>
+      checkPriceSearchCopy([
+        { ...searchReport, description: `${description}x` },
+      ]),
+    /description exceeds 155 characters/u,
+  );
+});
+
+test('single-service price titles and H1s both open with the catalogue name', () => {
+  checkPriceSearchCopy([
+    searchPair,
+    searchService,
+    searchMarket,
+    searchIndex,
+    searchReport,
+  ]);
+  for (const page of [searchPair, searchService]) {
+    assert.throws(
+      () => checkPriceSearchCopy([{ ...page, title: 'Prices for Netflix' }]),
+      /title and H1 must open with the catalogue service name/u,
+      page.pathname,
+    );
+    assert.throws(
+      () => checkPriceSearchCopy([{ ...page, heading: 'Netflixish prices' }]),
+      /title and H1 must open with the catalogue service name/u,
+      page.pathname,
+    );
+  }
+});
+
+test('descriptions and present intros are unique across measured price pages', () => {
+  const marketWithIntro = {
+    ...searchMarket,
+    intro: 'Prices in local currency.',
+  };
+  const reportWithIntro = { ...searchReport, intro: searchIndex.intro };
+  checkPriceSearchCopy([
+    searchIndex,
+    marketWithIntro,
+    reportWithIntro,
+    searchService,
+    searchPair,
+  ]);
+  assert.throws(
+    () =>
+      checkPriceSearchCopy([
+        searchPair,
+        { ...searchReport, description: searchPair.description },
+      ]),
+    /description is shared by \/prices\/netflix\/sweden and \/price-index\/2026-11/u,
+  );
+  assert.throws(
+    () =>
+      checkPriceSearchCopy([
+        searchIndex,
+        { ...searchService, intro: searchIndex.intro },
+      ]),
+    /intro is shared by \/prices and \/prices\/netflix/u,
+  );
+});
+
+test('the price search set includes publishing routes, all hubs and reports', async () => {
+  const fixture = await priceFixture();
+  try {
+    const site = createPriceSite(await readPriceSiteInputs(fixture));
+    const pages = priceSearchPages(site);
+    assert.deepEqual(
+      pages.map(({ pathname }) => pathname),
+      [
+        ...site.sitemap.map(({ path }) => path),
+        ...site.hubs.map(({ path }) => path),
+        '/prices',
+        '/price-index/2026-10',
+        '/price-index/2026-09',
+      ],
+    );
+    await checkSeoBuild(fixture);
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
 
 test('the build writes the price sitemap from the data: generated pages only, each with its verification date', async () => {
   const fixture = await priceFixture();

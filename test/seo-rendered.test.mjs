@@ -4,7 +4,20 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { DomUtils } from 'htmlparser2';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
+import {
+  checkPriceSearchCopy,
+  priceSearchPages,
+} from '../scripts/ci/seo-build-check.ts';
+import {
+  committedPriceData,
+  documentOf,
+  elements,
+  elementWith,
+  inPool,
+  startPriceAuditServer,
+} from './helpers/price-audit.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
@@ -131,4 +144,48 @@ test('built pages emit unique metadata, permanent canonicals and valid organisat
   }
   assert.ok(!sitemap.includes('<loc>https://valstara.com/me</loc>'));
   assert.ok(!sitemap.includes('<loc>https://valstara.com/verify</loc>'));
+});
+
+test('every measured price page served by the build passes the search copy checks', async (t) => {
+  const { site } = await committedPriceData();
+  const { port, dispose } = await startPriceAuditServer({ label: 'Price SEO' });
+  t.after(dispose);
+  const served = await inPool(priceSearchPages(site), 8, async (page) => {
+    const response = await globalThis.fetch(
+      `http://127.0.0.1:${port}${page.pathname}`,
+      { redirect: 'manual', signal: globalThis.AbortSignal.timeout(20_000) },
+    );
+    const html = await response.text();
+    assert.equal(response.status, 200, page.pathname);
+    const document = documentOf(html);
+    const head = elementWith(document, 'head');
+    assert.ok(head, page.pathname);
+    const title = elementWith(head, 'title');
+    const [description] = elements(
+      head,
+      (element) =>
+        element.name === 'meta' && element.attribs.name === 'description',
+    );
+    assert.ok(title && description?.attribs.content, page.pathname);
+    const main = elementWith(document, 'main');
+    assert.ok(main, page.pathname);
+    const h1 = page.kind === 'monthly' ? null : elementWith(main, 'h1');
+    const [intro] = elements(
+      main,
+      (element) =>
+        element.name === 'p' &&
+        element.parent === h1?.parent &&
+        element.attribs.class?.split(/\s+/u).includes('price-hub__note'),
+    );
+    if (page.intro !== undefined) assert.ok(intro, page.pathname);
+    return {
+      ...page,
+      title: DomUtils.textContent(title),
+      description: description.attribs.content,
+      heading: h1 ? DomUtils.textContent(h1) : undefined,
+      intro: intro ? DomUtils.textContent(intro) : undefined,
+    };
+  });
+  checkPriceSearchCopy(served);
+  t.diagnostic(`Checked search copy on ${served.length} served price pages.`);
 });
