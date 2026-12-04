@@ -309,10 +309,9 @@ const titleFirstBaseline = 252;
 const titleLastBaseline = titleFirstBaseline + 2 * titleLineStep;
 
 /**
- * A price card's title (D-039 Q1): the page's SEO title without its
- * trailing brand suffix, because the card's wordmark carries the brand.
+ * The methodology card still uses its front-matter title without the brand.
  */
-export function priceCardTitle(seoTitle: string): string {
+function methodologyCardTitle(seoTitle: string): string {
   const suffix = ` — ${seoCopy.organisationName}`;
   return seoTitle.endsWith(suffix)
     ? seoTitle.slice(0, -suffix.length)
@@ -469,17 +468,16 @@ export interface SocialCard {
 }
 
 /**
- * A price page's card (D-039 Q1): the SEO title without its brand suffix,
- * wrapped into at most four lines.
+ * A price page's card: its own title, wrapped into at most four lines.
  */
 export function priceSocialCard(
   output: string,
-  seoTitle: string,
+  title: string,
   priceLine: string | null,
 ): SocialCard {
   return {
     output,
-    title: priceCardTitle(seoTitle),
+    title,
     priceLine,
     priceCard: true,
   };
@@ -680,28 +678,31 @@ export async function socialCardsFor(root: string): Promise<SocialCard[]> {
   const files = (
     await readdir(join(root, 'src/pages'), { recursive: true })
   ).filter((file) => file.endsWith('.astro'));
-  const priceRoutes = files.includes('prices/[service]/[country].astro')
-    ? createPriceSite(await readPriceSiteInputs(root)).routes
-    : [];
-  const routes = new Map(priceRoutes.map((route) => [route.path, route]));
+  const site = files.includes('prices/[service]/[country].astro')
+    ? createPriceSite(await readPriceSiteInputs(root))
+    : null;
+  const views =
+    site === null
+      ? []
+      : [...site.routes, ...site.hubs, site.index, ...site.monthlyReports];
+  const prices = new Map(views.map((view) => [view.path, view]));
   const cards: SocialCard[] = [];
   const kinds = new Set<string>();
   for (const page of pages) {
-    const route = routes.get(page.pathname);
+    const view = prices.get(page.pathname);
     // E11.6-14: a ledger URL that publishes no page keeps the typed prices
     // card, copied to its card URL at postbuild (D-038 Q1).
-    if (route?.kind === 'unavailable') continue;
+    if (view?.kind === 'unavailable') continue;
     const output = new URL(socialImageUrl(page.pathname)).pathname.slice(1);
     const kind = socialPageKind(page.pathname);
-    // D-039 Q1: every price page's card (service × market, hubs, `/prices`,
-    // `/price-index`, reports) drops the brand suffix and may take four
-    // lines; E9-07's cards are unchanged.
+    // D-144 Q2: use the price view's card copy. The methodology still
+    // takes its card title from its front matter (D-039 Q1).
     cards.push(
       kind === 'prices'
         ? priceSocialCard(
             output,
-            page.title,
-            route === undefined ? null : priceCardLine(route),
+            view?.cardTitle ?? methodologyCardTitle(page.title),
+            view?.kind === 'generated' ? priceCardLine(view) : null,
           )
         : { output, title: page.title, priceLine: null },
     );

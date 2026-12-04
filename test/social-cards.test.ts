@@ -412,7 +412,7 @@ async function fullScaleEntries(
       entries.push({
         card: priceSocialCard(
           outputOf(`/prices/${service.service_id}/${market.slug}`),
-          pricesCopy.page.title(service.name, marketName, newest),
+          pricesCopy.page.cardTitle(service.name, marketName, newest),
           pricesCopy.page.socialCardLine(
             plan.name,
             pricesCopy.page.price('1299.99', market.currency),
@@ -425,7 +425,7 @@ async function fullScaleEntries(
     entries.push({
       card: priceSocialCard(
         outputOf(`/prices/${service.service_id}`),
-        pricesCopy.hubs.service.title(service.name, newest),
+        pricesCopy.hubs.service.cardTitle(service.name, newest),
         null,
       ),
       shows: [service.name, month],
@@ -437,7 +437,7 @@ async function fullScaleEntries(
     entries.push({
       card: priceSocialCard(
         outputOf(`/prices/countries/${market.slug}`),
-        pricesCopy.hubs.market.title(marketName, newest),
+        pricesCopy.hubs.market.cardTitle(marketName, newest),
         null,
       ),
       shows: [marketName, month],
@@ -447,7 +447,7 @@ async function fullScaleEntries(
     {
       card: priceSocialCard(
         outputOf('/prices'),
-        pricesCopy.hubs.index.title,
+        pricesCopy.hubs.index.cardTitle,
         null,
       ),
       shows: [],
@@ -455,7 +455,7 @@ async function fullScaleEntries(
     {
       card: priceSocialCard(
         outputOf('/price-index'),
-        'How the price index works — Valstara',
+        'How the price index works',
         null,
       ),
       shows: [],
@@ -466,7 +466,7 @@ async function fullScaleEntries(
     entries.push({
       card: priceSocialCard(
         outputOf(`/price-index/${key}`),
-        pricesCopy.monthly.title(key),
+        pricesCopy.monthly.cardTitle(key),
         null,
       ),
       shows: [monthOf(`${key}-01`)],
@@ -551,10 +551,14 @@ test('every price card title shows its service, market and month in full, in eve
   assert.ok(fourLineCards > 0, 'the set holds four-line price cards');
 });
 
-test('a price card is the SEO title without its brand suffix; other cards keep theirs', () => {
+test('a price card draws its card-title template in full; other cards keep their brand suffix', () => {
   const card = priceSocialCard(
     outputOf('/prices/amazon-prime/gb'),
-    'Amazon Prime / Prime Video price in the United Kingdom (September 2026) — Valstara',
+    pricesCopy.page.cardTitle(
+      'Amazon Prime / Prime Video',
+      'the United Kingdom',
+      '2026-09-01',
+    ),
     'Monthly · 8.99 GBP per month',
   );
   assert.equal(
