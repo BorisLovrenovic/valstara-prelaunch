@@ -811,6 +811,29 @@ test('the price search set includes publishing routes, all hubs and reports', as
   }
 });
 
+test('the SEO build check rejects a price page with an overlong description', async () => {
+  const fixture = await priceFixture();
+  try {
+    const cataloguePath = join(fixture, 'config/catalogue.json');
+    const catalogue = JSON.parse(await readFile(cataloguePath, 'utf8')) as {
+      services: { service_id: string; name: string }[];
+    };
+    const service = catalogue.services.find(
+      ({ service_id }) => service_id === 'apple-music',
+    );
+    assert.ok(service);
+    service.name = `Apple Music ${'x'.repeat(70)}`;
+    await writeFile(cataloguePath, JSON.stringify(catalogue));
+
+    await assert.rejects(checkSeoBuild(fixture), {
+      message:
+        'SEO price description exceeds 155 characters for /prices/apple-music/sweden',
+    });
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
+
 test('the build writes the price sitemap from the data: generated pages only, each with its verification date', async () => {
   const fixture = await priceFixture();
   try {

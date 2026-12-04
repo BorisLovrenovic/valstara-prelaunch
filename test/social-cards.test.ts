@@ -179,6 +179,32 @@ test('the price line is set in the monospace token and makes no external referen
   assert.ok(priceLineFontSize(long) * 0.6 * long.length <= 830);
 });
 
+test('the card generator uses the price card title when the SEO title differs', async (context) => {
+  const fixture = await priceCardRoot();
+  try {
+    const seoTitle = pricesCopy.page.title;
+    context.mock.method(
+      pricesCopy.page,
+      'title',
+      (...args: Parameters<typeof seoTitle>) => `Search: ${seoTitle(...args)}`,
+    );
+
+    await generateOpenGraphImages(fixture);
+    const manifest = JSON.parse(
+      await readFile(
+        join(fixture, socialCardCacheDirectory, socialCardManifestFile),
+        'utf8',
+      ),
+    ) as { cards: Record<string, { title: string }> };
+    assert.equal(
+      manifest.cards[outputOf('/prices/apple-music/sweden')]?.title,
+      'Apple Music price in Sweden (November 2026)',
+    );
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
+
 test('a rebuild with unchanged data renders no card, and a change renders only what it changes', async () => {
   const fixture = await priceCardRoot();
   try {
