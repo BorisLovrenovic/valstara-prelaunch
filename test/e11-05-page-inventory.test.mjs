@@ -75,7 +75,9 @@ const protectedPages = new Set([
 ]);
 
 function expectedProtectedFormCount(url) {
-  if (url.pathname === '/') return 1;
+  // The landing page has two signup forms: the hero's, and the closing
+  // section's (founder, 2026-12-03), each with its own Turnstile widget.
+  if (url.pathname === '/') return 2;
   if (pricePagePaths.has(url.pathname)) return 1;
   if (url.pathname === '/dsr') return url.searchParams.has('t') ? 0 : 1;
   // The emailed link's confirmation is token-authenticated, with no widget.
