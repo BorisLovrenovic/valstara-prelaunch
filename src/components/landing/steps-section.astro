@@ -9,25 +9,20 @@ interface Props {
 }
 
 const { referralProgress } = Astro.props;
-// A short, heavy arrow: a shaft and an open head, drawn twice so the coral
-// copy, uncovered by its mask, fills over the grey one.
-const arrowPath = 'M3 12h48M42 4l9 8-9 8';
 const { how } = landingCopy;
 const headingLine =
   referralProgress === null ? how.headingLineWithoutReferrals : how.headingLine;
 const steps = [
-  { title: how.steps[0], line: how.joinLine, kind: 'join', arrow: true },
+  { title: how.steps[0], line: how.joinLine, kind: 'join' },
   {
     title: how.steps[1],
     line: how.confirmLine,
     kind: 'confirm',
-    arrow: referralProgress !== null,
   },
   {
     title: referralProgress === null ? how.inboxHeading : how.steps[2],
     line: referralProgress?.line ?? how.inboxLine,
     kind: referralProgress === null ? 'inbox' : 'share',
-    arrow: false,
   },
 ];
 ---
@@ -38,38 +33,10 @@ const steps = [
     <div>
       <ol class="steps__list" role="list">
         {
-          steps.map(({ title, line, kind, arrow }, index) => (
+          steps.map(({ title, line, kind }, index) => (
             <li class="steps__card">
               <div class="steps__track" aria-hidden="true">
                 <span class="steps__disc">{index + 1}</span>
-                {arrow && (
-                  <svg
-                    class="steps__arrow"
-                    viewBox="0 0 56 24"
-                    width="56"
-                    height="24"
-                    focusable="false"
-                  >
-                    <defs>
-                      <mask
-                        id={`steps-fill-${index}`}
-                        maskUnits="userSpaceOnUse"
-                        x="0"
-                        y="0"
-                        width="56"
-                        height="24"
-                      >
-                        <path class="steps__wipe" d="M0 12H56" pathLength="1" />
-                      </mask>
-                    </defs>
-                    <path class="steps__base" d={arrowPath} />
-                    <path
-                      class="steps__fill"
-                      d={arrowPath}
-                      mask={`url(#steps-fill-${index})`}
-                    />
-                  </svg>
-                )}
               </div>
               <h3>{title}</h3>
               <p>{line}</p>
@@ -301,10 +268,6 @@ const steps = [
     background: var(--coral);
   }
 
-  .steps__arrow {
-    display: none;
-  }
-
   @media (min-width: 64rem) {
     .steps {
       margin-block-start: var(--section-gap-wide);
@@ -323,73 +286,6 @@ const steps = [
 
     .steps__panel {
       padding-inline: var(--space-3);
-    }
-
-    /* A short, heavy arrow after the step's number. The coral copy fills
-       over the grey one, the first arrow and then the second, again and
-       again for 30 seconds, then both stay filled (founder, 2026-12-04). */
-    .steps__arrow {
-      display: block;
-      flex: none;
-      inline-size: var(--steps-arrow-width);
-      block-size: auto;
-    }
-
-    .steps__base,
-    .steps__fill {
-      fill: none;
-      stroke-width: var(--steps-arrow-stroke);
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .steps__base {
-      stroke: var(--ink-300);
-    }
-
-    .steps__fill {
-      stroke: var(--coral);
-    }
-
-    /* The mask's wide stroke draws left to right, uncovering the coral
-       arrow over the grey one. */
-    .steps__wipe {
-      fill: none;
-      stroke: var(--banner-white);
-      stroke-width: var(--space-3);
-      stroke-dasharray: 1;
-    }
-  }
-
-  @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
-    .steps__wipe {
-      animation: steps-fill-first var(--steps-loop-cycle) linear
-        var(--steps-loop-count) both;
-    }
-
-    .steps__card:nth-child(2) .steps__wipe {
-      animation-name: steps-fill-second;
-    }
-  }
-
-  @keyframes steps-fill-first {
-    from {
-      stroke-dashoffset: 1;
-    }
-    30%,
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-
-  @keyframes steps-fill-second {
-    from,
-    30% {
-      stroke-dashoffset: 1;
-    }
-    60%,
-    to {
-      stroke-dashoffset: 0;
     }
   }
 </style>

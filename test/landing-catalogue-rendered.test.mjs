@@ -213,7 +213,6 @@ function measureSteps(page) {
         const line = card.querySelector('p');
         const panel = card.querySelector('.steps__panel');
         const mock = card.querySelector('.steps__mock');
-        const arrow = card.querySelector('.steps__arrow');
         return {
           box: rect(card),
           disc: rect(disc),
@@ -229,13 +228,9 @@ function measureSteps(page) {
           panelHidden: panel.getAttribute('aria-hidden'),
           panelStyle: surface(panel),
           mockStyle: surface(mock),
-          arrow: arrow && rect(arrow),
-          outline:
-            arrow &&
-            getComputedStyle(arrow.querySelector('.steps__base')).stroke,
-          coral:
-            arrow &&
-            getComputedStyle(arrow.querySelector('.steps__fill')).stroke,
+          arrows: card
+            .querySelector('.steps__track')
+            .querySelectorAll('svg, .steps__arrow').length,
         };
       }),
       tokens: {
@@ -516,27 +511,17 @@ test('Steps uses the redesign grid at every ticket width in both themes', async 
           card.panel.y + card.panel.height / 2,
           label,
         );
-        if (desktop) {
-          near(card.panel.y, cards[0].panel.y, label);
-          if (index < 2) {
-            near(card.arrow.x, card.disc.right + 12, label);
-            near(card.arrow.y + card.arrow.height / 2, card.disc.y + 16, label);
-            // A short arrow (founder, 2026-12-04).
-            near(card.arrow.width, 64, label);
-          }
-        } else if (index < 2) {
-          assert.equal(card.arrow.width, 0, label);
-          assert.equal(card.arrow.height, 0, label);
-        }
+        if (desktop) near(card.panel.y, cards[0].panel.y, label);
+        // The number alone, with no arrow (founder, 2026-12-04).
+        assert.equal(card.arrows, 0, label);
       }
-      assert.equal(cards[2].arrow, null, where);
       assert.deepEqual(await checkRegionLayout(page, ['#how']), [], where);
       await context.close();
     }
   }
 });
 
-test('Steps uses the brand tokens for its discs, cards, illustrations and arrows in both themes', async () => {
+test('Steps uses the brand tokens for its discs, cards and illustrations in both themes', async () => {
   for (const width of [1440, 1024, 768, 390]) {
     for (const colorScheme of themes) {
       const { context, page } = await openLanding({ width, colorScheme });
@@ -557,10 +542,6 @@ test('Steps uses the brand tokens for its discs, cards, illustrations and arrows
         assert.equal(card.mockStyle.background, tokens.surface, label);
         assert.equal(card.mockStyle.radius, '12px', label);
         assert.equal(card.mockStyle.shadow, tokens.mock, label);
-        if (width >= 1024 && index < 2) {
-          assert.equal(card.outline, tokens.outline, label);
-          assert.equal(card.coral, tokens.coral, label);
-        }
       }
       await context.close();
     }
@@ -791,35 +772,7 @@ async function scrollToTop(page, selector, fraction) {
 const atRestState = (element) =>
   element.opacity === 1 && element.translate === 'none';
 
-/** How far each visible arrow's coral copy is uncovered, 0 to 1. */
-function arrowFill(page) {
-  return page
-    .locator('#how .steps__arrow:visible')
-    .evaluateAll((arrows) =>
-      arrows.map(
-        (arrow) =>
-          1 -
-          Number.parseFloat(
-            globalThis.getComputedStyle(arrow.querySelector('.steps__wipe'))
-              .strokeDashoffset,
-          ),
-      ),
-    );
-}
-
-/** Holds both arrow loops at one moment, in milliseconds. */
-function holdArrows(page, time) {
-  return page.locator('#how').evaluate((section, at) => {
-    for (const animation of section.getAnimations({ subtree: true })) {
-      animation.pause();
-      animation.currentTime = at;
-    }
-  }, time);
-}
-
-const filled = 1;
-
-test('only the two arrows move: they loop for 30 seconds and the cards stay at rest', async () => {
+test('nothing in "How it works" moves, and the three cards stay at rest as the page scrolls', async () => {
   for (const width of [1440, 1024, 1023, 768, 390, 320]) {
     const { context, page } = await openLanding({ width, motion: true });
     for (const fraction of [1.1, 0.98, 0.7, 0.2, 0, -1]) {
@@ -839,24 +792,12 @@ test('only the two arrows move: they loop for 30 seconds and the cards stay at r
       );
       assert.equal(await page.locator('#how [data-reveal]').count(), 0);
     }
-    // The founder's loop (2026-12-04): a 3-second cycle, ten times, on the
-    // clock rather than the scroll, so it ends after 30 seconds.
-    const animations = await page.locator('#how').evaluate((section) =>
-      section.getAnimations({ subtree: true }).map(({ effect, timeline }) => ({
-        arrow: effect.target.closest('.steps__arrow') !== null,
-        scrolled: timeline instanceof globalThis.ViewTimeline,
-        iterations: effect.getTiming().iterations,
-        duration: effect.getComputedTiming().duration,
-      })),
-    );
-    assert.deepEqual(
-      animations,
-      Array.from({ length: width >= 1024 ? 2 : 0 }, () => ({
-        arrow: true,
-        scrolled: false,
-        iterations: 10,
-        duration: 3000,
-      })),
+    // No arrow and no animation (founder, 2026-12-04).
+    assert.equal(
+      await page
+        .locator('#how')
+        .evaluate((section) => section.getAnimations({ subtree: true }).length),
+      0,
       `${width}`,
     );
     assert.deepEqual(await loopIssues(page), []);
@@ -864,36 +805,7 @@ test('only the two arrows move: they loop for 30 seconds and the cards stay at r
   }
 });
 
-test('each cycle fills the first arrow, then the second, and both end filled', async () => {
-  const { context, page } = await openLanding({ width: 1440, motion: true });
-  await scrollToTop(page, '#how ol', 0.5);
-  for (const cycle of [0, 4, 9]) {
-    const start = cycle * 3000;
-    await holdArrows(page, start);
-    assert.deepEqual(await arrowFill(page), [0, 0], `cycle ${cycle} starts`);
-    let previous = [0, 0];
-    for (const at of [300, 600, 900, 1200, 1500, 1800, 2400, 2999]) {
-      await holdArrows(page, start + at);
-      const lines = await arrowFill(page);
-      assert.ok(lines[0] >= lines[1], `${start + at}: left to right`);
-      assert.ok(
-        lines.every((line, index) => line >= previous[index] - 0.001),
-        `${start + at}: never empties within a cycle`,
-      );
-      if (at < 900) assert.equal(lines[1], 0, `${start + at}: second waits`);
-      previous = lines;
-    }
-    assert.deepEqual(previous, [filled, filled], `cycle ${cycle} ends`);
-  }
-  // After the tenth cycle both stay filled.
-  await holdArrows(page, 30_000);
-  assert.deepEqual(await arrowFill(page), [filled, filled]);
-  await holdArrows(page, 60_000);
-  assert.deepEqual(await arrowFill(page), [filled, filled]);
-  await context.close();
-});
-
-test('under reduced motion nothing in Products or "How it works" moves, and every connector is drawn', async () => {
+test('under reduced motion nothing in Products or "How it works" moves', async () => {
   for (const width of [1440, 390]) {
     const { context, page } = await openLanding({ width });
     for (const fraction of [0.98, 0.7]) {
@@ -912,17 +824,11 @@ test('under reduced motion nothing in Products or "How it works" moves, and ever
       for (const element of [...motion.products, ...motion.steps])
         assert.ok(atRestState(element), `${width} at rest`);
     }
-    // And the screen shows each one whole.
-    await scrollToTop(page, '#how ol', 0.2);
-    assert.deepEqual(
-      await arrowFill(page),
-      width >= 1024 ? [filled, filled] : [],
-    );
     await context.close();
   }
 });
 
-test('with animations unsupported, Products and "How it works" are at rest and every connector is drawn', async () => {
+test('with animations unsupported, Products and "How it works" are at rest', async () => {
   for (const width of [1440, 390]) {
     const { context, page } = await openLanding({ width, motion: true });
     await page.addStyleTag({
@@ -934,12 +840,6 @@ test('with animations unsupported, Products and "How it works" are at rest and e
       for (const element of [...motion.products, ...motion.steps])
         assert.ok(atRestState(element), `${width} at rest`);
     }
-    // And the screen shows each one whole.
-    await scrollToTop(page, '#how ol', 0.2);
-    assert.deepEqual(
-      await arrowFill(page),
-      width >= 1024 ? [filled, filled] : [],
-    );
     await context.close();
   }
 });
