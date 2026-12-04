@@ -5722,6 +5722,9 @@ The picked text replaces the `/guarantee` section of `docs/prerequisites/p3b-tru
 **Tests:** `test/e11-04-claims-audit.test.mjs` · `test/document-pages-rendered.test.mjs` · `test/content-pipeline.test.mjs` · the copy-rules scan in `npm run check`.
 **Named test rewrites:** `test/document-pages-rendered.test.mjs`: the recorded content hash of `src/content/guarantee.md` only. `test/e11-04-claims-audit.test.mjs`: the expected `/guarantee` wording only.
 
+**Founder decisions (2026-12-05):**
+1. **The Trust Ledger sentence is not part of the three-way selection; registered stand-in P-003 keeps it as approved (D-140 Q1).** PLACEHOLDER P-003: Keep P11 Part 3's sentence word for word in src/copy/trust-ledger.ts, in the shared side card under its existing conditions. Leave it out of src/content/guarantee.md and out of the three-way selection, and do not change that file, the layout or any Ledger test. Put the FOUNDER-INPUT marker only in the plan entry or the PR description, never in a page or any code file. The founder supplies later: Confirm that the line linking to the Trust Ledger ('We publish our real numbers every month, the bad ones included, in the Trust Ledger.') stays exactly as you approved it on the guarantee and partner pages. Or say that you want it reworded too, which would be a separate change. "Why we can promise this" in the Build therefore means that section of `src/content/guarantee.md` only: its prose, including the `/legit` line, is written three ways and picked like every other section (E11.8-01 Build and decisions 1 and 4; `docs/prerequisites/p11-trust-ledger-text.md`). FOUNDER-INPUT P-003 *(decided by the tech lead under the founder's standing rule of 2026-12-02)*
+
 **Docs:** `docs/prerequisites/p3b-trust-pages-copy.md` · `docs/features/trust-pages.md` · `docs/brand/copy-rules.md` · `docs/features/trust-ledger.md`
 
 ### E11.10-02 — The /about copy, written three ways and picked by section
