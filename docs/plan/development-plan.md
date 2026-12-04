@@ -5655,7 +5655,7 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **Why this epic exists.** On 2026-12-03 the landing page's copy was rewritten by having three copywriting skill sets write every section, scoring each version the same way, and letting the founder pick per section. The founder judged the result clearly better than the old text. `/guarantee` and `/about` never had that pass: their text is still the P3b prose. The price pages' titles, headings and descriptions were written from the price data alone (E11.6-10, E11.6-12), not from what people search for. The founder's keyword research (Semrush, November 2026) now shows what they type: "netflix prices", "n8n pricing", "netflix price increase", and in local languages "netflix cena", "netflix prix", "chatgpt kosten". This epic gives the two trust pages the same three-way pass. It then rewrites the price pages' search copy from the keyword data: in English first, then, if the founder decides so (P15), in the local languages with the most demand.
 
-**Prerequisite:** GATE-9 at GO, and the founder's landing changes of 2026-12-03 and 2026-12-04 merged to `main` (branch `feat/landing-redesign-2`, which also edits `src/content/guarantee.md` and the P3b source). E11.10-01 starts from that text.
+**Prerequisite:** GATE-9 at GO, and the founder's landing changes of 2026-12-03 and 2026-12-04 merged to `main`. Those changes ship in the same pull request as this epic. They also edit `src/content/guarantee.md` and the P3b source, and E11.10-01 starts from that text.
 
 **Founder decisions recorded with this epic (2026-12-04):**
 
