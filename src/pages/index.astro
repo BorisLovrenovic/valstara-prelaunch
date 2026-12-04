@@ -305,8 +305,13 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     box; the H1's own bottom padding holds them, so its text never overflows
     its box.
   */
+  /*
+    The hero's vertical rhythm (founder, 2026-12-04): each step down the
+    column, title, lead, note and form, has room of its own, and the
+    widths from 48rem take the larger steps.
+  */
   .landing-hero h1 {
-    margin-block-start: var(--space-1);
+    margin-block-start: var(--space-2);
     padding-block-end: calc(var(--text-display-1) / 10);
     font-size: var(--text-display-1);
     font-weight: var(--weight-semibold);
@@ -317,7 +322,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
   /* Under .landing-hero so it outranks the page's paragraph reset. */
   .landing-hero .landing-hero__body {
     max-inline-size: calc(var(--space-10) * 9);
-    margin-block-start: var(--space-1-5);
+    margin-block-start: var(--space-2);
     color: var(--ink-600);
     font-size: var(--step-2);
     line-height: var(--leading-2);
@@ -329,7 +334,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
   .landing-paused {
     inline-size: 100%;
     max-inline-size: calc(var(--space-10) * 7);
-    margin-block-start: var(--space-1-5);
+    margin-block-start: var(--space-2);
   }
   /*
     The lead, the note and the field hint render at their exact scaled size,
@@ -337,7 +342,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     when the web font swaps in (D-108).
   */
   .landing-hero .landing-hero__note {
-    margin-block-start: var(--space-3);
+    margin-block-start: var(--space-4);
     color: var(--ink-600);
     font-size: var(--step-1);
     line-height: var(--leading-1);
@@ -349,7 +354,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     coral-lift and midnight rising behind the product cards.
   */
   .landing-hero__frame {
-    margin-block-start: var(--space-3);
+    margin-block-start: var(--space-4);
     padding: var(--space-1);
     box-sizing: border-box;
     background-color: var(--midnight);
@@ -419,7 +424,17 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     }
   }
   @media (min-width: 48rem) {
+    .landing-hero h1 {
+      margin-block-start: var(--space-4);
+    }
+    .landing-hero__frame {
+      margin-block-start: var(--space-6);
+    }
+    .landing-hero .landing-hero__note {
+      margin-block-start: var(--space-5);
+    }
     .landing-hero .landing-hero__body {
+      margin-block-start: var(--space-3);
       font-size: var(--step-3);
       line-height: var(--leading-3);
     }

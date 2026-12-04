@@ -515,6 +515,7 @@ The [founder-reviewed prototype and renders](../design/redesign-2026-11/README.m
 
 - **Theme.** Light for everyone. The switch to dark stays, and a saved choice applies on every page that has the switch. The trust and legal pages have none, so they stay light.
 - **Hero.** The H1 sits straight under the header, with no pill. The launch date is in the closing section and the questions instead. Three cards hold three products each: short plans at the low end of the discount range, then longer plans. All nine products show at every width, side by side from 64rem and stacked below. "Over 30 brands at 40–80% off retail prices" and the guarantee line stand under them. A card carries no range, and each product's discount is plain text, not a badge (2026-12-04). The hero is not forced to one screen.
+- **Spacing (founder, 2026-12-04).** Each part of the hero column has room of its own. Below 48rem: 40px from the header to the H1, 16px to the lead, 32px to the note, 16px to the form and 32px to the frame. From 48rem: 56px, 24px, 40px, 16px and 48px.
 - **Form.** The note stands above the field. There is no visible label, hint, age line or Optional badge. The label stays for screen readers.
 - **Products.** One sentence in place of the old second sentence.
 - **Guarantee links (2026-12-04).** Where the hero, the cards line or a question names the Triple Guarantee, `guarantee-text.astro` links the name to `#guarantee`. The header menu says "Triple Guarantee" and "How to join".

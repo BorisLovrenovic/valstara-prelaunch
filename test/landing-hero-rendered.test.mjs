@@ -419,13 +419,23 @@ test('the hero reads H1, lead, note, form, cards in one centred column, at every
       assert.equal(hero.heroStyle.textAlign, 'center', where);
       for (const key of ['h1', 'lead', 'note', 'card', 'frame'])
         near(centre(hero[key]), middle, `${key} centred, ${where}`);
-      // 24px section padding and the H1's own 8px: nothing stands above it.
-      near(hero.h1.top - hero.header.bottom, 32, `H1 at the top, ${where}`);
-      near(hero.lead.top - hero.h1.bottom, 12, `lead, ${where}`);
-      near(hero.note.top - hero.lead.bottom, 24, `note, ${where}`);
-      near(hero.card.top - hero.note.bottom, 12, `form, ${where}`);
+      // The founder's rhythm (2026-12-04), larger from 48rem: 24px section
+      // padding and the H1's own margin, then a step to each part.
+      const wide = width >= 768;
+      near(
+        hero.h1.top - hero.header.bottom,
+        wide ? 56 : 40,
+        `H1 at the top, ${where}`,
+      );
+      near(hero.lead.top - hero.h1.bottom, wide ? 24 : 16, `lead, ${where}`);
+      near(hero.note.top - hero.lead.bottom, wide ? 40 : 32, `note, ${where}`);
+      near(hero.card.top - hero.note.bottom, 16, `form, ${where}`);
       near(hero.input.top, hero.card.top, `the field opens the form, ${where}`);
-      near(hero.frame.top - hero.card.bottom, 24, `frame, ${where}`);
+      near(
+        hero.frame.top - hero.card.bottom,
+        wide ? 48 : 32,
+        `frame, ${where}`,
+      );
       near(hero.hero.bottom - hero.frame.bottom, 24, `the end, ${where}`);
       near(hero.frame.left, hero.container.left, where);
       near(hero.frame.width, hero.container.width, where);
@@ -1137,8 +1147,8 @@ test('the paused panel takes the form’s place, centred and at most 560px wide'
       );
       near(panel.width, width === 1440 ? 560 : 342, where);
       near(panel.x + panel.width / 2, width / 2, where);
-      near(panel.y - (lead.y + lead.height), 12, where);
-      near(frame.y - (panel.y + panel.height), 24, where);
+      near(panel.y - (lead.y + lead.height), 16, where);
+      near(frame.y - (panel.y + panel.height), width === 1440 ? 48 : 32, where);
       await context.close();
     }
   }
