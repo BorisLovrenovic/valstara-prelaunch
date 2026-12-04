@@ -12,13 +12,13 @@ Valstara sells digital goods with a guarantee. We sell subscriptions, software l
 
 Most people who buy digital goods below list price do it through marketplaces. A marketplace connects buyers with sellers and disclaims everything in between, so when something goes wrong the buyer is left chasing a stranger. People who shop in this category have learned to expect the worst, and the category has given them reasons to.
 
-Valstara works differently. We are the seller, not a listing board. The goods we sell are sourced from verified suppliers or acquired directly, then sold under our own name at our own prices, and we carry full responsibility for fulfilment and support. When something goes wrong, we put it right, because there is nobody else to point at.
+Valstara works differently. We are the seller, not a listing board. When something goes wrong, we put it right, because there is nobody else to point at.
 
 ## What we are, and what we are not
 
 We will not always have the lowest price on the internet. On marketplaces where sellers undercut each other down to nothing, someone will sometimes beat us. What we offer is a price well below list from a seller that states its terms and keeps them.
 
-We sell every product under its provider's own name, so you always know exactly what you are buying. We start with subscriptions for entertainment and for AI tools, and we will add further categories over time. A category goes on sale only when we can state its delivery time and a warranty we are able to honour.
+We sell every product under its provider's own name, so you always know exactly what you are buying. A category goes on sale only when we can state its delivery time and a warranty we are able to honour.
 
 We will not rush you. You will not find countdown timers on this site, or invented scarcity, or figures inflated to look bigger than they are. When we tell you where you stand on the waitlist, it is the real figure from our records.
 
