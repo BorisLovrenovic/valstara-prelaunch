@@ -63,7 +63,7 @@ const recordedContent = new Map([
   ],
   [
     'src/content/about.md',
-    'b6cf7fc1e43069b8ba3be6b28234402cdd4839d96f8db6b92ad44cd98aafebbc',
+    'db78d32d78388ff6b8f83745d928b179dbe17997d2b5aa92a9fe1505c1b96b8d',
   ],
   [
     'src/content/giveaway-award-catalog.json',

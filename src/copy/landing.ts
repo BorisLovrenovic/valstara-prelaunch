@@ -224,8 +224,8 @@ export const landingCopy = {
       leave: 'Can I leave the waitlist?',
     },
     answers: {
-      // The About page's sourcing sentence (src/content/about.md, "Why we
-      // exist"), then the guarantee.
+      // Sourcing in the founder's approved words of 2026-12-04 (brand
+      // guidelines §1.7), then the guarantee.
       price:
         "We buy from verified suppliers or acquire products directly. We won't always be the lowest price on the internet, but every order is covered by our Triple Guarantee: we fix it, replace it, or refund you.",
       // The legal line, then the About page's pointer to /legit.
