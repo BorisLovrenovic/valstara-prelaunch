@@ -562,6 +562,12 @@ async function crawl(
             ?.noValidate,
       );
       await page.locator('#signup-email').fill('privacy-probe@example.test');
+      // Each form starts its own Turnstile widget on its first typed input,
+      // so the landing page's closing form is typed into too.
+      if (pageUrl.pathname === '/')
+        await page
+          .locator('#signup-close-email')
+          .fill('privacy-probe@example.test');
     }
     if (protectedFormCount > 0) {
       const siteKeys = await protectedForms.evaluateAll((forms) =>
