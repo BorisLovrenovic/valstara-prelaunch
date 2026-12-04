@@ -266,6 +266,14 @@ The award probe answers the exact script request with empty JavaScript before th
 
 With JavaScript off and Turnstile blocked, the hero form still runs its CSS entrance. In a controlled replay with the animation at half speed, the disclosure moved vertically between samples and Playwright's actionability check reported `element is not stable`. The test now waits for fonts and the existing bounded entrance check before it clicks the disclosure and submits the form natively.
 
+### i. "did not start within 30 seconds" on port 10080
+
+**Symptom (PR #242, 2026-12-04).** Two CI runs on the same shard each failed one test that starts the app through `startAppServer()`: first `test/landing-rendered-page.test.mjs`, then `test/e11-04-claims-audit.test.mjs`. Each failed with "Landing rendered-page test server did not start within 30 seconds", although the server's own log said `Server listening on http://127.0.0.1:10080`.
+
+**Cause.** `reserveListenPort()` draws from 10000 up to the start of the ephemeral range, and 10080 is in that span. The Fetch standard blocks port 10080, so Node's `fetch` refuses it at once ("fetch failed", cause "bad port"). The readiness probe treated that refusal as "still starting" and retried until the 30-second timeout. Re-running the job could not help, because the code would keep handing out the port.
+
+**Fix.** `reserveListenPort()` skips every Fetch-standard blocked port at or above its lowest candidate (`fetchBlockedPorts`, today only 10080). `startAppServer()` fails at once, with the reason, if a probe is refused as a bad port, instead of waiting out the timeout. **Tests:** "a port fetch refuses is never reserved" and "a server on a port fetch refuses fails at once with the reason, not after the timeout" in `test/listen-port.test.mjs`. Without the skip, the first gets 10080 back; without the fast failure, the second times out with "did not start".
+
 ### Known environmental causes, out of scope
 
 Interference from another project's test run on the same Docker host is a known environmental cause, not a flake of this suite. Examples are `skinwhale-prelaunch`'s Playwright containers and app servers (eleven of its servers from 17–18 November were still listening, orphaned, on 2026-11-20), and the Docker daemon that stopped answering on 2026-11-12 while both projects' browser suites ran. It belongs to the local-concurrency question, which the founder has deferred, and E11.6-11a builds nothing for it.
