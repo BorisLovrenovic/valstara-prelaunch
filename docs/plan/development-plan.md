@@ -64,6 +64,7 @@ Items no agent can complete. Each gates something, and the gate is stated so it 
 | **P10** | **Partner asset kit files** — the images and PDFs partners download (committed under `public/partners/kit/`), and the links to any videos, each with the right to share it (founder-authorised 2026-11-17) | Founder input | **Nothing.** E11.7-11 ships without them, and the founder adds files and video links later as a content change (founder, 2026-11-24, amending D-068). No placeholder file ever ships | Any time |
 | **P13** | **Valstara launch prices for the hero's products** — for each product the founder wants in the landing hero (up to three), its Valstara launch price for one market, plan and term, in that market's currency, entered in `config/valstara-prices.json` with its `hero` position (founder-authorised 2026-11-29) | Founder input | **Only switching `prices.valstara_comparison` on.** E11.9-04 builds and tests the cards with fixtures; with no entries the hero shows its no-saving form. No Valstara price is ever invented | Before `prices.valstara_comparison` is switched on |
 | **P14** | **A photograph of the person who answers Valstara support** — a real, recent photograph the founder has the right to publish, with the person's consent, for the questions section (founder-authorised 2026-11-29) | Founder input | **Nothing.** E11.9-11 ships the support card alone until it is supplied; adding it later is a content change. No stock photograph stands in | Any time |
+| **P15** | **Local-language price pages: yes or no, and on what terms** (founder-authorised 2026-12-04). (a) Whether price pages are published in German, French and Polish, the three languages with the most search demand after English for the services Valstara tracks (Italian, Spanish, Swedish, Dutch and Danish follow, well behind). (b) Whether one copy module per language, with no i18n library, falls inside `AGENTS.md`'s "no i18n framework" rule, or the rule changes; either answer is recorded in ADR-034. (c) What stays English on a local-language page. The recommendation: the price content is translated, and the site shell, the signup form and its emails stay English, because translating signup means translating the emails, the giveaway rules and the privacy pages. (d) A fluent reviewer for each language | Founder decision | **E11.10-04 and E11.10-05** only. A no removes both tickets | Before E11.10-03 merges, so E12 does not wait on it |
 
 **A ticket blocked on one of these reports `BLOCKED:` and stops.** It does not invent a placeholder and it does not build around it. **The one exception is a registered stand-in** (founder-authorised 2026-12-02; `AGENTS.md`, "Stop and ask"): the ticket then carries on, and what is missing is listed for the founder.
 
@@ -141,7 +142,8 @@ flowchart TD
   E116 --> E117[E11.7 Pre-launch partner programme]
   E117 --> E118[E11.8 Trust Ledger, reporting and pre-launch revisions]
   E118 --> E119[E11.9 The redesign]
-  E119 --> E12[E12 Production bring-up]
+  E119 --> E1110[E11.10 Trust-page copy and price-page search copy]
+  E1110 --> E12[E12 Production bring-up]
 ```
 
 **E11.5 runs after E11 and before E12 (founder-authorised 2026-10-19).** It redesigns every surface a visitor sees without changing behaviour, then re-runs E11's accessibility, claims and privacy audits on the new surfaces, so E12 deploys and measures the final build.
@@ -157,6 +159,8 @@ flowchart TD
 **E11.9 runs after GATE-8 and before E12, with its own gate, GATE-9 (founder-authorised 2026-11-29).** It rebuilds every surface a visitor can reach to the redesign the founder accepted on 2026-11-29, so E12 deploys, load-tests and gates the final design. P13 (the hero's prices) and P14 (the support photograph) gate no development.
 
 **E11.9-06 runs immediately after E11.9-01 and merges before E11.9-02 resumes (founder-authorised 2026-11-30, D-098 Q1 A).** The Products section and its four group anchors are prerequisites for the shell links. The other tickets keep their relative order.
+
+**E11.10 runs after GATE-9 and before E12, with its own gate, GATE-10 (founder-authorised 2026-12-04).** It rewrites `/guarantee` and `/about` by the landing page's three-way copy method, then the price pages' search copy from the founder's keyword research, in English and, if the founder answers P15 yes, in German, French and Polish. It changes words and the price pages' search metadata, not the design or what the system does. If P15 is answered no, E11.10-04 and E11.10-05 are removed and E12 follows GATE-10 on the first three tickets.
 
 **Everything through E11 is built and verified locally.** The VPS is provisioned once, at the end, and **E12 collects every piece of evidence that needs real infrastructure** — the rollback RTO, a restore from R2, capacity on the actual box (founder decision, 2026-08-27).
 
@@ -183,8 +187,9 @@ A gate runs after the listed epics, in a fresh session on `main`, using the inte
 | 7 | E11 + E11.5 | Opus 5.5 — Extra High |
 | 8 | E11.6 + E11.7 + E11.8 | Opus 5.5 — Extra High |
 | 9 | E11.9 | Opus 5.5 — High |
+| 10 | E11.10 | Opus 5.5 — High |
 
-**Gates 2, 3, 4, 5, 7 and 8 run at Extra High because each covers something unrecoverable**: the privacy properties, the fraud invariants, the prize draw, the sending reputation, the launch surface with its privacy re-audit, and, in gate 8, hundreds of new public pages carrying the signup island and published price claims (E11.6) together with partners' personal data and the rewritten reward rules under the reward-gating invariant (E11.7) (founder-authorised 2026-11-17). **Gate 8 runs once, after E11.8, and audits E11.6, E11.7 and E11.8 together** (founder-authorised 2026-11-17; E11.8 added 2026-11-24); it replaces the separate gates 8 and 9 first planned for them. **Gate 9 audits E11.9 at High** (founder-authorised 2026-11-29; level changed 2026-12-02): it is the launch surface again, with the signup island restyled, savings claims published in the hero, and the privacy and accessibility re-audits on every route. It also confirms that every E11.9 pull request carries the Taste Skill report its design rule 8 requires. A gate added with new epics names its model here, at High.
+**Gates 2, 3, 4, 5, 7 and 8 run at Extra High because each covers something unrecoverable**: the privacy properties, the fraud invariants, the prize draw, the sending reputation, the launch surface with its privacy re-audit, and, in gate 8, hundreds of new public pages carrying the signup island and published price claims (E11.6) together with partners' personal data and the rewritten reward rules under the reward-gating invariant (E11.7) (founder-authorised 2026-11-17). **Gate 8 runs once, after E11.8, and audits E11.6, E11.7 and E11.8 together** (founder-authorised 2026-11-17; E11.8 added 2026-11-24); it replaces the separate gates 8 and 9 first planned for them. **Gate 9 audits E11.9 at High** (founder-authorised 2026-11-29; level changed 2026-12-02): it is the launch surface again, with the signup island restyled, savings claims published in the hero, and the privacy and accessibility re-audits on every route. It also confirms that every E11.9 pull request carries the Taste Skill report its design rule 8 requires. **Gate 10 audits E11.10 at High** (founder-authorised 2026-12-04): the rewritten trust pages under the claims audit, and the price pages' search copy, its uniqueness and, with P15, the local-language pages and their `hreflang`. A gate added with new epics names its model here, at High.
 
 **Founder decisions (2026-11-28):**
 1. **Require a pinned storefront rehearsal before the Gate 8 rerun (D-089 Q6 B).** Schedule the affiliate attribution importer and `/r/{CODE}` implementation in the storefront repository. On a pinned runnable revision and isolated synthetic staging data, import the same handoff and attribution files twice. Record counts and reconciliation by record kind, with zero additional records on the second import and one held coupon when present in both inputs. Record the four exact redirects for lowercase active, paused, member and unknown codes with the documented status, location, cache, body and cookie checks. Keep the live pre- and post-switch checks. The waitlist gate remains NO-GO until the rehearsal evidence is attached and the integrated rerun on `main` passes. E12 follows a Gate 8 GO. *(Accepted under the founder's standing rule for high-confidence recommendations.)*
@@ -5644,6 +5649,203 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **Docs:** E11.5-12 · `docs/testing/strategy.md`
 
+## Epic E11.10 — Trust-page copy and price-page search copy
+
+**Founder-authorised 2026-12-04.** Added after GATE-9 and before E12, with its own gate, GATE-10. Branches follow the usual pattern, e.g. `feat/E11.10-01-guarantee-copy`; commits carry `[E11.10-01]`.
+
+**Why this epic exists.** On 2026-12-03 the landing page's copy was rewritten by having three copywriting skill sets write every section, scoring each version the same way, and letting the founder pick per section. The founder judged the result clearly better than the old text. `/guarantee` and `/about` never had that pass: their text is still the P3b prose. The price pages' titles, headings and descriptions were written from the price data alone (E11.6-10, E11.6-12), not from what people search for. The founder's keyword research (Semrush, November 2026) now shows what they type: "netflix prices", "n8n pricing", "netflix price increase", and in local languages "netflix cena", "netflix prix", "chatgpt kosten". This epic gives the two trust pages the same three-way pass. It then rewrites the price pages' search copy from the keyword data: in English first, then, if the founder decides so (P15), in the local languages with the most demand.
+
+**Prerequisite:** GATE-9 at GO, and the founder's landing changes of 2026-12-03 and 2026-12-04 merged to `main` (branch `feat/landing-redesign-2`, which also edits `src/content/guarantee.md` and the P3b source). E11.10-01 starts from that text.
+
+**Founder decisions recorded with this epic (2026-12-04):**
+
+1. **The order:** `/guarantee`, then `/about`, then the English price pages, then other languages. Other languages come only after the founder's decision on local-language pages (P15), and only where the keyword data shows demand.
+2. **The method is the landing page's.** Three skill sets write every section, each version is scored the same way, the founder picks per section, and the page is built once. Nothing from the three versions is kept in the repository or beside it (founder, 2026-12-03).
+3. **The keyword research stays out of the public repository.** It lives at `~/projects/valstara-marketing/keyword-research-semrush-2026-11.csv` on the founder's machine. A ticket may name the phrases it targets, because they appear in the published copy anyway. It never commits the file, and never quotes a search volume or difficulty in the repository, a commit or a pull request.
+
+### How the copy is written (every E11.10 writing ticket)
+
+1. **Three skill sets, pinned.** The session reads each skill named here in full before writing. It clones each repository at its pinned commit into the OS temp folder, outside the worktree, and deletes the clones when it finishes. Nothing from them is installed into the repository or committed. A session that cannot fetch a pinned commit reports `BLOCKED:`.
+   - **A** — `github.com/coreyhaines31/marketingskills` at `68882ca594fc09dccb6385118df4b06ded66a26e` (MIT): `copywriting`, `copy-editing`, `cro`.
+   - **B** — `github.com/boraoztunc/skills` at `a362f46176d906cce82f9ddaa94a8535a9104379` (MIT): `copywriting`, `copy-editing`, `page-cro`, `ogilvy`, `better-writing`, `stop-slop`.
+   - **C** — `github.com/borghei/Claude-Skills` at `76e4d9e7acba187ffbe3e45db481228f66867693` (no licence declared, so it is read and run only, and nothing from it is copied): `copywriting`, `copy-editing`, `landing-page-generator`, `marketing-psychology`, `content-humanizer`. Its scripts `headline_scorer.py`, `page_copy_auditor.py`, `readability_scorer.py` and `style_checker.py` are run on all three versions, and their output goes in the decision brief.
+2. **Every section three ways.** For each section the ticket names, the session writes versions A, B and C, each from its own skill set only. Every version follows this repository's rules: `docs/brand/copy-rules.md`, the forbidden strings, and the fixed meanings the ticket lists. A version that breaks a rule is rewritten within its own skill set, never silently dropped.
+3. **One score, four or six checks.** Each version scores one point per check:
+   - **Short:** it has the fewest words, or is within three words of the fewest.
+   - **Clear start:** the first two words of each heading say something.
+   - **Specific:** it uses facts, not vague words.
+   - **Active:** it says who does what.
+
+   The search-copy tickets add two more checks:
+   - **Phrase first:** the page's target phrase opens the title and the H1.
+   - **Fits:** the title is 60 characters or fewer and the description 155 or fewer, measured on the longest real names the template fills in.
+
+   Word and character counts are counted. The other checks are the session's reading, and the brief says so.
+4. **The founder picks per section.** The session stops with `BLOCKED:` and asks one question per section. Each question carries the three versions in full, their scores and the C scripts' output, and recommends the highest score (shortest on a tie). The questions are `founder_only`, because trust-page prose and published price claims are founder input. **Accept all recommended** takes the highest-scoring version everywhere. The founder may also combine or edit versions, and their answer is what gets built. The decision session records the picks on the ticket's entry, as the decision procedure says (`docs/engineering/prompts/00-USAGE.md#decisions`).
+5. **Then built once.** The session resumes with the picks and builds exactly those. No version, comparison or score file stays in the repository or beside it.
+
+**No E11.10 ticket changes layout, tokens or components** beyond placing the text its Build names with existing classes. This is copy work, not design work, so the Taste Skill (E11.9 decision 6) is not required.
+
+**Goal:** `/guarantee` and `/about` say what they must in the fewest, clearest words the founder chose. Every price page's title, heading, description and opening lines match what people search for, say only what that page's data shows, and differ from every other page. *5 tickets.*
+
+**Exit criteria:**
+
+- `/guarantee` and `/about` carry the founder's picked copy, the P3b source matches them word for word, and the claims audit passes with every promise's meaning unchanged.
+- Every English price page's title, H1, description and intro open with its target phrase, fit the length limits, are unique across all generated pages, and state only values from that page's data.
+- If P15 is answered yes: German, French and Polish price pages with reciprocal `hreflang`, each language reviewed by the reviewer P15 names. If P15 is answered no: E11.10-04 and E11.10-05 are removed, and GATE-10 audits E11.10-01 to -03.
+- No new route outside the price pages, and no new dependency, island, script, cookie, storage or third-party request. Nothing from the three skill sets, and no keyword volume, is in the repository.
+
+### E11.10-01 — The /guarantee copy, written three ways and picked by section
+**Model:** Opus 5.5 — High · **Priority:** High · **Flag:** — · **Area:** content
+*Why High: it rewrites the page that states the store's promises, under the claims audit.*
+
+**Build:** `src/content/guarantee.md`, rewritten by "How the copy is written". The sections are:
+- the front-matter `description`;
+- the opening paragraphs;
+- each of the three promises (its heading and its body);
+- "The price you see is the price you pay";
+- "Cover for each kind of product";
+- "Why we can promise this", including the line that links to the Trust Ledger (P11).
+
+**Fixed meanings:** every number, timeframe, condition and exclusion stays exactly as it is, including:
+- delivery by hand, Monday to Friday, within 24 hours;
+- 256-bit encryption, PCI-compliant payment handling, data never sold, and the sentence that we pass addresses to the companies that deliver our email;
+- resolved, replaced or refunded, with every condition;
+- the per-product cover;
+- the pricing statement.
+
+The promise headings stay the three promises the landing band names (`landingCopy.trust`), in the same order. The band's own copy does not change. The page must not contradict it.
+
+The picked text replaces the `/guarantee` section of `docs/prerequisites/p3b-trust-pages-copy.md` in the same commit. The content hash recorded in `test/document-pages-rendered.test.mjs`, and the claims audit's expected text, move with it.
+
+**Acceptance criteria:** every section is the founder's pick, word for word. `guarantee.md` and the P3b source match. The claims audit passes, with no promise, number or condition changed in meaning. No forbidden string ships. The page renders in both themes with its band, side card and Ledger link under their existing conditions. Nothing from the three versions is in the repository.
+**Tests:** `test/e11-04-claims-audit.test.mjs` · `test/document-pages-rendered.test.mjs` · `test/content-pipeline.test.mjs` · the copy-rules scan in `npm run check`.
+**Named test rewrites:** `test/document-pages-rendered.test.mjs`: the recorded content hash of `src/content/guarantee.md` only. `test/e11-04-claims-audit.test.mjs`: the expected `/guarantee` wording only.
+
+**Docs:** `docs/prerequisites/p3b-trust-pages-copy.md` · `docs/features/trust-pages.md` · `docs/brand/copy-rules.md` · `docs/features/trust-ledger.md`
+
+### E11.10-02 — The /about copy, written three ways and picked by section
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** — · **Area:** content
+
+**Build:** `src/content/about.md`, rewritten by "How the copy is written". The sections are:
+- the front-matter `description`;
+- the opening;
+- "Why we exist";
+- "What we are, and what we are not";
+- "The name";
+- "Who is behind Valstara";
+- "When we open", with its closing line.
+
+**Fixed meanings:**
+- The founder's name and the operating company, 3NITY Digital Limited, registered in Hong Kong, stay as they are.
+- The link to `/legit` for registration details stays.
+- The launch date and the early-access condition stay exactly as stated.
+- The contact address is support@valstara.com and no other.
+
+**Out of the page, in every version:**
+- how or where goods are sourced;
+- any exchange or payment business of the founder's;
+- that the site was built with AI;
+- plans for other products or software;
+- any other company or brand of the founder's.
+
+The picked text replaces the `/about` section of the P3b source in the same commit, and the content hash moves with it.
+
+**Acceptance criteria:** every section is the founder's pick, word for word. `about.md` and the P3b source match. No fixed meaning has changed, and nothing on the out list appears. No forbidden string ships. Nothing from the three versions is in the repository.
+**Tests:** `test/document-pages-rendered.test.mjs` · `test/content-pipeline.test.mjs` · `test/launch-dates-copy.test.ts` · `test/seo.test.ts` · the copy-rules scan in `npm run check`.
+**Named test rewrites:** `test/document-pages-rendered.test.mjs`: the recorded content hash of `src/content/about.md` only. `test/seo.test.ts`: the expected `/about` description only.
+
+**Docs:** `docs/prerequisites/p3b-trust-pages-copy.md` · `docs/features/trust-pages.md` · `docs/brand/copy-rules.md`
+
+### E11.10-03 — Search copy for the English price pages
+**Model:** Opus 5.5 — High · **Priority:** High · **Flag:** `prices.pages` (existing) · **Area:** content, frontend
+*Why High: it rewrites the copy of hundreds of public pages that publish price claims, and a duplicate or thin template costs the whole set in search.*
+
+**Build:**
+- **Read the keyword data.** Read the keyword research (founder decision 3). A session that cannot read it reports `BLOCKED:`. The English rows are the United Kingdom's and the United States'. The other English-speaking markets (Ireland, Canada, Australia) have no rows, so their pages take the same patterns.
+- **Rewrite the templates in `src/copy/prices.ts`** by "How the copy is written", one section per template:
+  - the service × market page: title, H1, description, and a new intro;
+  - the service hub, the market hub and `/prices`: title, H1, description and intro;
+  - the monthly report pages: title and description.
+- **Find the target phrases from the data:**
+  - "*service* price" or "*service* prices";
+  - "*service* pricing", where searchers use it for software;
+  - the market's short name where searchers use one ("UK", "US");
+  - "*service* price increase", only on a page that shows a recorded price change.
+
+  A market may gain a `searchName` in `config/markets.json` for its short form. The breadcrumb and structured data keep the full name.
+- **Build each intro only from the page's own data,** from the values E11.6 already computes:
+  - how many plans the page shows;
+  - the cheapest plan and its price;
+  - the date of the newest verification;
+  - the newest real change from `changes.json`, where there is one;
+  - where this market's price ranks among our markets for the same plan, where the service hub has that data.
+
+  A missing value drops its sentence. Nothing fills the gap.
+- **Target only services in the catalogue.** Phrases for services Valstara does not track are not targeted, and neither are the student, gift-card, key and discount clusters. No title, H1, description or intro says "cheap", "discount", "deal" or "save". The Valstara comparison block keeps its own copy and conditions (E11.9-16).
+- **Add checks to the SEO build check** (`scripts/ci/seo-build-check.ts`), measured on every generated price page: it fails a title over 60 characters, a description over 155, a title or H1 that does not open with its service's name, and any two pages that share a description or an intro.
+- **Out of scope:** new pages, URLs, slugs and redirects; `hreflang` (E11.10-04). The unavailable-page copy and its `noindex` stay as they are. The intro takes the existing lead style under the H1.
+
+**Acceptance criteria:**
+- Every generated price page's title, H1, description and intro follow the founder's picks.
+- Each opens with its target phrase, fits the limits, is unique, and states only values from that page's data.
+- A page whose data lacks a value has no sentence for it.
+- The build check fails each of the four new conditions on a fixture.
+- No URL, slug or sitemap entry changes.
+- No keyword volume is in the repository, the commits or the pull request.
+
+**Tests:** `test/seo.test.ts` (each new build-check condition, failing and passing) · `test/seo-rendered.test.mjs` · `test/price-pages-rendered.test.mjs` · `test/price-hubs-rendered.test.mjs` · `test/price-index-rendered.test.mjs` · `test/price-pages-redesign-rendered.test.mjs` · unit tests for the intro builder, covering each missing value.
+**Named test rewrites:** `test/price-pages-rendered.test.mjs`, `test/price-hubs-rendered.test.mjs` and `test/price-index-rendered.test.mjs`: the expected title, H1 and description text only.
+
+**Docs:** `docs/features/price-index.md` (the page copy) · `docs/features/seo.md` · `docs/brand/copy-rules.md` · E11.6-10 · E11.6-12 · E11.6-13
+
+### E11.10-04 — Local-language price pages: the language layer and German
+**Model:** Opus 5.5 — High · **Priority:** Medium · **Flag:** `prices.local_languages` (new, default off) · **Area:** frontend, content
+*Why High: it adds a set of indexable pages and their `hreflang`, where one error drops the whole cluster from search.*
+
+**Prerequisite: P15 answered yes.** Without it this ticket reports `BLOCKED:`. If P15 is answered no, the founder removes this ticket and E11.10-05.
+
+**Build:**
+- **ADR-034** records the founder's P15 answer. `AGENTS.md` and plan §4 change only as that answer says.
+- **The German pages.**
+  - Routes: `/de/prices/{service}/{country}` for the German-speaking markets (Germany, Austria, Switzerland), plus their service and market hubs under `/de/prices`.
+  - Each uses the same service and country slugs as the English page, built from the same data and the same publish gate.
+  - A page exists only where its English page exists.
+- **The language layer.**
+  - One copy module per language, `src/copy/prices.de.ts`, with the same shape as `src/copy/prices.ts`. No i18n library.
+  - Numbers, currencies and dates are formatted on the server with the language's locale.
+  - What stays English, with `lang="en"` on its element, is what P15 decides.
+- **`hreflang`.** Each German page and its English page link to each other, with English as `x-default`. The SEO build check fails a one-way pair, a pair to a missing page, or a page whose `lang` differs from its `hreflang`.
+- **Sitemaps.** A child sitemap for the German pages, written by the build like the other price sitemaps and git-ignored.
+- **German copy** by "How the copy is written", using the German, Austrian and Swiss rows of the keyword data ("preis", "kosten", "preiserhöhung"). It is reviewed by the German reviewer P15 names, and the review is recorded in the pull request.
+- **The flag.** `prices.local_languages` is registered with the other campaign flags and is off by default. Off, every `/de/` route answers 404, and no `hreflang` or sitemap entry for it is written.
+
+**Acceptance criteria:**
+- With the flag on, every German page renders from real data, carries reciprocal `hreflang`, fits the length and uniqueness checks of E11.10-03, and is listed in its sitemap.
+- With the flag off, none of it is reachable or listed.
+- The reviewer's sign-off is recorded.
+- No dependency, island or third-party request is added.
+
+**Tests:** `test/seo.test.ts` (the `hreflang` conditions) · `test/seo-rendered.test.mjs` · a new rendered suite for the German pages, flag on and off · `test/e11-6-16-price-routes.test.mjs` · axe on one German page of each type.
+
+**Docs:** ADR-034 · `docs/features/price-index.md` · `docs/features/seo.md` · the marketing playbook's SEO rules (no country-swap pages, subdirectories, reciprocal `hreflang`)
+
+### E11.10-05 — French and Polish price pages
+**Model:** Opus 5.5 — Medium · **Priority:** Medium · **Flag:** `prices.local_languages` (from E11.10-04) · **Area:** content
+
+**Build:**
+- E11.10-04's layer, used for two more languages, with no change to the layer:
+  - `/fr/prices/...` for France and Switzerland;
+  - `/pl/prices/...` for Poland;
+  - their copy modules, `hreflang` pairs and sitemaps.
+- Copy by "How the copy is written", using the French, Swiss and Polish rows of the keyword data.
+- Each language is reviewed by the reviewer P15 names.
+
+**Acceptance criteria:** the same as E11.10-04's, for French and Polish. A Swiss page in German and in French links to both, and to English.
+**Tests:** the E11.10-04 suites, extended to French and Polish · axe on one page of each type per language.
+
+**Docs:** ADR-034 · `docs/features/price-index.md` · `docs/features/seo.md`
+
 ## Epic E12 — Production bring-up
 
 **Goal:** provision the VPS, put the whole system on it, and collect every piece of evidence that could not be gathered locally. *7 tickets.*
@@ -5654,7 +5856,7 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **Exit criteria:** the site serves from the VPS behind Cloudflare, a rollback has been timed under five minutes, a restore from R2 has been verified, the drills have run against real limits, and the launch gate passes on the real host.
 
-**Prerequisite: the VPS is provisioned and reachable, and E11.5, E11.6, E11.7, E11.8 (except E11.8-07) and E11.9 are merged, with GATE-9 at GO.** No ticket here starts before both hold, so E12 deploys, load-tests and gates the final build (founder-authorised 2026-10-19; E11.6 and E11.7 added 2026-11-17; E11.8 added 2026-11-24). E11.8-07 is left out because it runs after E12-07 (founder, 2026-11-25). E11.9 and GATE-9 are named because the founder placed them before E12 (founder-authorised 2026-11-29). *(decided by the tech lead under the founder's standing rule of 2026-12-02)*
+**Prerequisite: the VPS is provisioned and reachable, and E11.5, E11.6, E11.7, E11.8 (except E11.8-07) E11.9 and E11.10 are merged, with GATE-10 at GO.** No ticket here starts before both hold, so E12 deploys, load-tests and gates the final build (founder-authorised 2026-10-19; E11.6 and E11.7 added 2026-11-17; E11.8 added 2026-11-24). E11.8-07 is left out because it runs after E12-07 (founder, 2026-11-25). E11.9 and GATE-9 are named because the founder placed them before E12 (founder-authorised 2026-11-29). *(decided by the tech lead under the founder's standing rule of 2026-12-02)* E11.10 and GATE-10 are named because the founder placed them before E12 too (founder-authorised 2026-12-04); if P15 is answered no, E11.10 means E11.10-01 to -03.
 
 ### E12-01 — Provision the host and run the production stack on it
 **Model:** Opus 5.5 — Low · **Priority:** Highest · **Flag:** — · **Area:** infra
@@ -5923,6 +6125,17 @@ The founder's brief targeted 40–60 hours for the partner programme. The founde
 | E11.9-17 Task pages, and the 404 and 500 pages | 01, 02 | 3 h |
 | E11.9-18 Design QA, the re-audits and founder sign-off | 01–17 | 6 h |
 | **E11.9 total** | | **91 h** |
+
+### E11.10 estimate and dependencies
+
+| Ticket | Depends on | Estimate |
+|---|---|---:|
+| E11.10-01 The /guarantee copy, written three ways and picked by section | GATE-9; the landing changes of 2026-12-03 and 2026-12-04 merged | 4 h |
+| E11.10-02 The /about copy, written three ways and picked by section | 01 | 3 h |
+| E11.10-03 Search copy for the English price pages | 02; the keyword research on the founder's machine | 8 h |
+| E11.10-04 Local-language price pages: the language layer and German | 03; P15 | 10 h |
+| E11.10-05 French and Polish price pages | 04; P15 | 6 h |
+| **E11.10 total** | | **31 h** |
 
 ---
 
