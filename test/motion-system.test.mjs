@@ -1024,7 +1024,6 @@ test('page transitions and smooth scrolling apply site-wide, and only without re
 test('a same-origin navigation cross-fades with motion allowed and starts no view transition under reduced motion', async () => {
   for (const reducedMotion of ['no-preference', 'reduce']) {
     const context = await browser.newContext({ reducedMotion });
-    await stubTurnstileScript(context);
     await context.addInitScript(() => {
       globalThis.addEventListener('pagereveal', (event) => {
         globalThis.__viewTransition = event.viewTransition !== null;
@@ -1032,6 +1031,14 @@ test('a same-origin navigation cross-fades with motion allowed and starts no vie
     });
     const page = await context.newPage();
     try {
+      // Playwright routing disables HTTP caching. Chromium can miss the
+      // incoming transition opt-in while refetching the shared stylesheet.
+      // Block Turnstile in Chromium so navigation uses the normal cache.
+      const session = await context.newCDPSession(page);
+      await session.send('Network.enable');
+      await session.send('Network.setBlockedURLs', {
+        urls: ['https://challenges.cloudflare.com/turnstile/v0/api.js*'],
+      });
       await page.goto(`${browserOrigin}/legit`, { waitUntil: 'load' });
       await page.locator('body > header a.site-name').click();
       await page.waitForURL(`${browserOrigin}/`);
