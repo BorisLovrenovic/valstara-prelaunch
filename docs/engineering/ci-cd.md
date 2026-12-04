@@ -76,6 +76,10 @@ Gate 8 refreshed the plan from the unmodified merged timing artifact of workflow
 
 **A run cannot hang.** Every suite entry point (`npm test`, `npm run test:privacy`, `npm run test:a11y` and the coverage runner) passes `--test-force-exit`, so a test file exits once its tests finish, even if a leaked handle would keep it alive. Each helper that starts a Playwright container stops the container itself when startup fails, and `publishedPort()` in `test/helpers/listen-port.mjs` returns a container's host port only once Docker's forward accepts connections, because a server inside a container can report that it is listening before the forward is ready. On a WSL host, `reserveListenPort()` also skips a port Windows has reserved or listens on, because the browser container reaches a test server through Windows (E11.6-11a; `docs/testing/strategy.md#known-flakes`). Every per-process container a test or script starts with `docker run` carries owner labels (host name, boot ID, PID namespace, process ID), and each start first removes the labelled containers whose owner is gone, so a run that was killed before its `after()` cleanup does not leave its containers running (`test/helpers/container-owner.mjs`; E11.6-11a, D-035 Q1). Before 2026-10-24, one failed browser start in `test/e11-05-page-inventory.test.mjs` left its `docker run` child running, and that local `npm test` waited on it for over 40 minutes. The full `npm test` and `npm run coverage` still work locally for diagnosing a failure that does not reproduce from its file, but they are not part of the routine gate.
 
+The E11-05 privacy crawl creates its owner-labelled Playwright container before
+starting the browser readiness timer. Docker can pull a cold image during
+creation, and each crawl starts and cleans up its own container by ID.
+
 **Reproducing a CI failure.** Run the failing file with `npm test -- <file>`, prefixed with `COVERAGE_SOURCE_MAPS=1` to match the CI build exactly. For a coverage-gate failure, rerun the gate on CI's own reports in seconds:
 
 ```sh
