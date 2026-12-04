@@ -290,7 +290,8 @@ The font transfer set is all six files in `public/fonts/` (the Instrument Sans a
 | `--redesign-container-max` | `80rem`, the redesign container cap used by Products and the site shell |
 | `--section-min` | Resolves to `0px` below 64rem and `100svh` from 64rem through `--section-min-at-width` |
 | `--seller-stagger-range`, `--seller-travel-range` | The seller letters start in reading order over `40svh` and travel for `30svh` on the section’s view timeline |
-| `--steps-first-range`, `--steps-second-range` | When each Steps arrow fills as the section scrolls into view (founder, 2026-12-03) |
+| `--steps-arrow-width`, `--steps-arrow-stroke` | The Steps arrows' width (64px) and stroke (4px) (founder, 2026-12-04) |
+| `--steps-loop-cycle`, `--steps-loop-count` | The Steps arrows' fill cycle (3s) and its count (10, so 30 seconds), after which both stay filled (founder, 2026-12-04) |
 | `--button-tone`, `--button-tone-hover` | Ink at 8% and 14% for tonal controls |
 | `--overlay-active` | The primary press uses ink at 12% so the label on coral clears AA in both themes |
 

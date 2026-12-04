@@ -301,8 +301,10 @@ const motionTokens = {
 // E11.5-11j: the token delta in ChangeLog.dc.html, light values on bare :root
 // as it states them, and the three values its primitives need beyond it.
 const finalDesignTokens = {
-  '--steps-first-range': 'cover 18% cover 33%',
-  '--steps-second-range': 'cover 33% cover 48%',
+  '--steps-arrow-width': 'var(--space-8)',
+  '--steps-arrow-stroke': '4px',
+  '--steps-loop-cycle': '3s',
+  '--steps-loop-count': '10',
   '--on-midnight-600': 'rgba(250,250,250,.74)',
   '--on-midnight-line': 'rgba(250,250,250,.12)',
   '--wash': 'rgba(16,16,20,.05)',

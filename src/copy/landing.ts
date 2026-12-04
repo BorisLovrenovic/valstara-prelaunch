@@ -43,8 +43,6 @@ export const landingCopy = {
           ? `${longest} ${longest === 1 ? 'month' : 'months'}`
           : `${shortest}–${longest} months`,
       discount: (percent: number) => `${percent}% off`,
-      retailPrice: 'Retail price',
-      valstaraPrice: 'Valstara price',
       more: (count: number, discount: DiscountRange) =>
         `Over ${count} brands at ${percentRange(discount)} off retail prices`,
       moreWithoutOffers: (count: number) => `Over ${count} brands`,

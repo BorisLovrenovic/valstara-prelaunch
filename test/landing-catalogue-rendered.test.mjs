@@ -232,11 +232,10 @@ function measureSteps(page) {
           arrow: arrow && rect(arrow),
           outline:
             arrow &&
-            getComputedStyle(arrow.querySelector('.steps__line'))
-              .backgroundColor,
+            getComputedStyle(arrow.querySelector('.steps__base')).stroke,
           coral:
             arrow &&
-            getComputedStyle(arrow.querySelector('.steps__head')).color,
+            getComputedStyle(arrow.querySelector('.steps__fill')).stroke,
         };
       }),
       tokens: {
@@ -522,7 +521,8 @@ test('Steps uses the redesign grid at every ticket width in both themes', async 
           if (index < 2) {
             near(card.arrow.x, card.disc.right + 12, label);
             near(card.arrow.y + card.arrow.height / 2, card.disc.y + 16, label);
-            near(card.arrow.right, card.box.right, label);
+            // A short arrow (founder, 2026-12-04).
+            near(card.arrow.width, 64, label);
           }
         } else if (index < 2) {
           assert.equal(card.arrow.width, 0, label);
@@ -791,28 +791,35 @@ async function scrollToTop(page, selector, fraction) {
 const atRestState = (element) =>
   element.opacity === 1 && element.translate === 'none';
 
-/** How far each visible arrow's line is filled, 0 to 1, and its head's opacity. */
+/** How far each visible arrow's coral copy is uncovered, 0 to 1. */
 function arrowFill(page) {
-  return page.locator('#how .steps__arrow:visible').evaluateAll((arrows) =>
-    arrows.map((arrow) => {
-      const { getComputedStyle } = globalThis;
-      const { transform } = getComputedStyle(
-        arrow.querySelector('.steps__line'),
-        '::after',
-      );
-      return {
-        line: transform === 'none' ? 1 : new globalThis.DOMMatrix(transform).a,
-        head: Number(
-          getComputedStyle(arrow.querySelector('.steps__head')).opacity,
-        ),
-      };
-    }),
-  );
+  return page
+    .locator('#how .steps__arrow:visible')
+    .evaluateAll((arrows) =>
+      arrows.map(
+        (arrow) =>
+          1 -
+          Number.parseFloat(
+            globalThis.getComputedStyle(arrow.querySelector('.steps__wipe'))
+              .strokeDashoffset,
+          ),
+      ),
+    );
 }
 
-const filled = { line: 1, head: 1 };
+/** Holds both arrow loops at one moment, in milliseconds. */
+function holdArrows(page, time) {
+  return page.locator('#how').evaluate((section, at) => {
+    for (const animation of section.getAnimations({ subtree: true })) {
+      animation.pause();
+      animation.currentTime = at;
+    }
+  }, time);
+}
 
-test('only the two arrows follow the scroll as the three cards stay at rest', async () => {
+const filled = 1;
+
+test('only the two arrows move: they loop for 30 seconds and the cards stay at rest', async () => {
   for (const width of [1440, 1024, 1023, 768, 390, 320]) {
     const { context, page } = await openLanding({ width, motion: true });
     for (const fraction of [1.1, 0.98, 0.7, 0.2, 0, -1]) {
@@ -832,20 +839,23 @@ test('only the two arrows follow the scroll as the three cards stay at rest', as
       );
       assert.equal(await page.locator('#how [data-reveal]').count(), 0);
     }
-    // Each animation is tied to the scroll, so nothing loops or plays alone.
+    // The founder's loop (2026-12-04): a 3-second cycle, ten times, on the
+    // clock rather than the scroll, so it ends after 30 seconds.
     const animations = await page.locator('#how').evaluate((section) =>
       section.getAnimations({ subtree: true }).map(({ effect, timeline }) => ({
         arrow: effect.target.closest('.steps__arrow') !== null,
         scrolled: timeline instanceof globalThis.ViewTimeline,
         iterations: effect.getTiming().iterations,
+        duration: effect.getComputedTiming().duration,
       })),
     );
     assert.deepEqual(
       animations,
-      Array.from({ length: width >= 1024 ? 4 : 0 }, () => ({
+      Array.from({ length: width >= 1024 ? 2 : 0 }, () => ({
         arrow: true,
-        scrolled: true,
-        iterations: 1,
+        scrolled: false,
+        iterations: 10,
+        duration: 3000,
       })),
       `${width}`,
     );
@@ -854,26 +864,31 @@ test('only the two arrows follow the scroll as the three cards stay at rest', as
   }
 });
 
-test('the first arrow fills before the second, and both stay filled', async () => {
+test('each cycle fills the first arrow, then the second, and both end filled', async () => {
   const { context, page } = await openLanding({ width: 1440, motion: true });
-  await scrollToTop(page, '#how ol', 0.98);
-  assert.deepEqual(
-    (await arrowFill(page)).map(({ line }) => line),
-    [0, 0],
-  );
-  let previous = [0, 0];
-  for (const fraction of [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]) {
-    await scrollToTop(page, '#how ol', fraction);
-    const lines = (await arrowFill(page)).map(({ line }) => line);
-    assert.ok(lines[0] >= lines[1], `${fraction}: left to right`);
-    assert.ok(
-      lines.every((line, index) => line >= previous[index]),
-      `${fraction}: never empties on the way down`,
-    );
-    previous = lines;
+  await scrollToTop(page, '#how ol', 0.5);
+  for (const cycle of [0, 4, 9]) {
+    const start = cycle * 3000;
+    await holdArrows(page, start);
+    assert.deepEqual(await arrowFill(page), [0, 0], `cycle ${cycle} starts`);
+    let previous = [0, 0];
+    for (const at of [300, 600, 900, 1200, 1500, 1800, 2400, 2999]) {
+      await holdArrows(page, start + at);
+      const lines = await arrowFill(page);
+      assert.ok(lines[0] >= lines[1], `${start + at}: left to right`);
+      assert.ok(
+        lines.every((line, index) => line >= previous[index] - 0.001),
+        `${start + at}: never empties within a cycle`,
+      );
+      if (at < 900) assert.equal(lines[1], 0, `${start + at}: second waits`);
+      previous = lines;
+    }
+    assert.deepEqual(previous, [filled, filled], `cycle ${cycle} ends`);
   }
+  // After the tenth cycle both stay filled.
+  await holdArrows(page, 30_000);
   assert.deepEqual(await arrowFill(page), [filled, filled]);
-  await scrollToTop(page, '#how', -0.2);
+  await holdArrows(page, 60_000);
   assert.deepEqual(await arrowFill(page), [filled, filled]);
   await context.close();
 });

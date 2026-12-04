@@ -360,10 +360,13 @@
      over 40% of the viewport. Each travels for another 30%. */
   --seller-stagger-range: 40svh;
   --seller-travel-range: 30svh;
-  /* The "Join in 3 steps" arrows fill one after the other as the steps scroll
-     into view. */
-  --steps-first-range: cover 18% cover 33%;
-  --steps-second-range: cover 33% cover 48%;
+  /* The Steps arrows (founder, 2026-12-04): 64px wide with a 4px stroke.
+     They fill one after the other every 3 seconds, ten times (30 seconds),
+     then stay filled. */
+  --steps-arrow-width: var(--space-8);
+  --steps-arrow-stroke: 4px;
+  --steps-loop-cycle: 3s;
+  --steps-loop-count: 10;
   /* E11.5-11q (founder decision 2026-11-10): how long Copy link shows
      "Link copied." before its label returns, the canvas's 2s. */
   --copy-confirm-hold: 2s;

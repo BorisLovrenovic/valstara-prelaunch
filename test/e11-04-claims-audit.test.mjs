@@ -450,7 +450,6 @@ test('every hero price and discount matches the published price data or the foun
   );
   const attribute = (tag, name) =>
     new RegExp(`\\b${name}="([^"]*)"`, 'u').exec(tag)?.[1] ?? null;
-  const dollars = (text) => Number(/\$([\d,.]+)/u.exec(text)[1]);
   const hero = (body) => {
     const start = body.search(/<section\b[^>]*\bid="join"/u);
     const end = body.search(/<section\b[^>]*\bid="products"/u);
@@ -477,9 +476,11 @@ test('every hero price and discount matches the published price data or the foun
       percent >= record.discount.minimum && percent <= record.discount.maximum,
       `${label} is inside the stated range`,
     );
+    // The hero shows each discount only, never a price (founder,
+    // 2026-12-04).
+    assert.doesNotMatch(html, /\$/u, `${label} shows no price`);
     if (entry.valstara_price === undefined) {
       assert.equal(percent, entry.percent, label);
-      assert.doesNotMatch(html, /\$/u, `${label} shows no price`);
       continue;
     }
     const route = site.route(`/prices/${entry.service_id}/${market.slug}`);
@@ -489,19 +490,7 @@ test('every hero price and discount matches the published price data or the foun
     assert.equal(row.currency, 'USD', label);
     const cents = (amount) => Math.round(Number(amount) * 100);
     const list = (cents(row.amount) * entry.term_months) / 100;
-    const valstara = Number(entry.valstara_price);
-    const text = html.replace(/<[^>]+>/gu, ' ');
-    assert.equal(
-      dollars(text.split(landingCopy.hero.cards.retailPrice)[1]),
-      list,
-      label,
-    );
-    assert.equal(
-      dollars(text.split(landingCopy.hero.cards.valstaraPrice)[1]),
-      valstara,
-      label,
-    );
-    const saved = cents(list) - cents(valstara);
+    const saved = cents(list) - cents(entry.valstara_price);
     assert.equal(percent, Math.floor((saved * 100) / cents(list)), label);
   }
   const off = await renderLanding({

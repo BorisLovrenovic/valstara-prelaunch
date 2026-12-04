@@ -317,6 +317,7 @@ function measureHero(page) {
       frame: pick('.landing-hero__frame'),
       cards,
       moreLine: pick('#join .hero-offers__more'),
+      guaranteeLine: pick('#join .hero-offers__guarantee'),
       productsHeading: pick('#products h2'),
     };
   });
@@ -365,9 +366,17 @@ function assertCards(hero, width, where) {
       assert.ok(card.box.top > before.box.bottom, `stacked, ${where}`);
     }
   });
+  // The brands line above the cards, the guarantee line under them
+  // (founder, 2026-12-04).
+  const firstCard = Math.min(...hero.cards.map(({ box }) => box.top));
   const lastCard = Math.max(...hero.cards.map(({ box }) => box.bottom));
-  assert.ok(hero.moreLine.top >= lastCard, `the line under them, ${where}`);
+  assert.ok(hero.moreLine.bottom <= firstCard, `the line above them, ${where}`);
+  assert.ok(
+    hero.guaranteeLine.top >= lastCard,
+    `the guarantee under them, ${where}`,
+  );
   assert.ok(inside(hero.moreLine, hero.frame), where);
+  assert.ok(inside(hero.guaranteeLine, hero.frame), where);
 }
 
 // The form and its button are on the first screen.

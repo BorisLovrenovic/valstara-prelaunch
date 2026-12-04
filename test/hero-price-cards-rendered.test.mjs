@@ -133,22 +133,32 @@ test('the hero lists nine products in three cards, with their names, terms and d
   assert.doesNotMatch(pageText(withOffers), /40–48%|58–66%|71–78%/u);
 });
 
-test('a priced product reads its retail price and Valstara price by name; the others show no price', () => {
+test('every product shows its discount only, never a price (founder, 2026-12-04)', () => {
   const products = renderedProducts(withOffers);
+  assert.equal(products.length, 9);
+  for (const { name, discount, list, price } of products) {
+    assert.match(discount ?? '', /^\d+% off$/u, name);
+    assert.deepEqual([list, price], ['', null], name);
+  }
+  // A product with a founder price keeps the discount computed from it.
   assert.deepEqual(
     products
-      .filter(({ price }) => price !== null)
-      .map(({ name, list, price }) => [name, list, price]),
-    [
-      ['Netflix Standard', 'Retail price $17.99', 'Valstara price $9.99'],
-      [
-        'Spotify Premium Individual',
-        'Retail price $38.97',
-        'Valstara price $19.99',
-      ],
-    ],
+      .filter(({ name, term }) =>
+        [
+          'Netflix Standard 1 month',
+          'Spotify Premium Individual 3 months',
+        ].includes(`${name} ${term}`),
+      )
+      .map(({ discount }) => discount),
+    ['44% off', '48% off'],
   );
-  assert.equal(products.filter(({ list }) => list !== '').length, 2);
+  const hero = /<section\b[^>]*id="join"[\s\S]*?<\/section>/u.exec(
+    withOffers,
+  )?.[0];
+  assert.doesNotMatch(
+    pageText(hero ?? ''),
+    /\$\d|Retail price|Valstara price/u,
+  );
 });
 
 test('with landing.offers off no price, percentage or range renders in the hero, and every product stays', () => {

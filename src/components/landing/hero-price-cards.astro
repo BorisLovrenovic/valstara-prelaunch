@@ -14,11 +14,14 @@ const copy = landingCopy.hero.cards;
 {
   /*
   The hero's three cards of three products (founder, 2026-12-03). Every card
-  shows at every width: side by side from 64rem, stacked below. The logos are
+  shows at every width: side by side from 64rem, stacked below. Each product
+  shows its discount only, no price (founder, 2026-12-04); the brands line
+  stands above the cards and the guarantee line under them. The logos are
   decorative, because each row names its product in text.
 */
 }
 <div class="hero-offers">
+  <p class="hero-offers__more">{hero.more}</p>
   <ul class="hero-offers__cards" role="list">
     {
       hero.cards.map((card) => (
@@ -55,29 +58,9 @@ const copy = landingCopy.hero.cards;
                   <span class="hero-product__name">{product.name}</span>
                   <span class="hero-product__term">{product.term}</span>
                 </span>
-                <span class="hero-product__offer">
-                  {product.discount !== null && (
-                    <span class="hero-product__discount">
-                      {product.discount}
-                    </span>
-                  )}
-                  {product.price !== null && (
-                    <span class="hero-product__prices">
-                      <s>
-                        <span class="hero-product__hidden">
-                          {copy.retailPrice}
-                        </span>{' '}
-                        {product.price.list}
-                      </s>{' '}
-                      <span class="hero-product__price">
-                        <span class="hero-product__hidden">
-                          {copy.valstaraPrice}
-                        </span>{' '}
-                        {product.price.valstara}
-                      </span>
-                    </span>
-                  )}
-                </span>
+                {product.discount !== null && (
+                  <span class="hero-product__discount">{product.discount}</span>
+                )}
               </li>
             ))}
           </ul>
@@ -85,11 +68,8 @@ const copy = landingCopy.hero.cards;
       ))
     }
   </ul>
-  <p class="hero-offers__more">
-    <strong>{hero.more}</strong>
-    <span>
-      <GuaranteeText text={copy.guarantee} variant="on-midnight" />
-    </span>
+  <p class="hero-offers__guarantee">
+    <GuaranteeText text={copy.guarantee} variant="on-midnight" />
   </p>
 </div>
 
@@ -180,8 +160,7 @@ const copy = landingCopy.hero.cards;
     max-block-size: var(--space-3);
   }
 
-  .hero-product__text,
-  .hero-product__offer {
+  .hero-product__text {
     display: grid;
     gap: var(--space-0-5);
     min-inline-size: var(--space-0);
@@ -200,10 +179,6 @@ const copy = landingCopy.hero.cards;
     line-height: var(--leading-0);
   }
 
-  .hero-product__offer {
-    justify-items: end;
-  }
-
   .hero-product__discount {
     font-size: var(--step-1);
     font-weight: var(--weight-semibold);
@@ -212,44 +187,14 @@ const copy = landingCopy.hero.cards;
     white-space: nowrap;
   }
 
-  .hero-product__prices {
-    display: grid;
-    justify-items: end;
-    font-size: var(--step-0);
-    line-height: var(--leading-0);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .hero-product__prices s {
-    color: var(--ink-600);
-  }
-
-  .hero-product__price {
-    font-weight: var(--weight-semibold);
-  }
-
-  /* Read by assistive technology, clipped to nothing on screen. It is boxed
-     on the whole row, so its words always fit. */
-  .hero-product__hidden {
-    position: absolute;
-    inset: var(--space-0);
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .hero-offers .hero-offers__more {
-    display: grid;
-    gap: var(--space-0-5);
+  .hero-offers .hero-offers__more,
+  .hero-offers .hero-offers__guarantee {
     margin: var(--space-0);
-    color: var(--on-midnight-600);
-    font-size: var(--step-1);
-    line-height: var(--leading-1);
     text-align: center;
     text-wrap: balance;
   }
 
-  .hero-offers__more strong {
+  .hero-offers .hero-offers__more {
     color: var(--on-midnight);
     font-size: var(--step-2);
     font-weight: var(--weight-semibold);
@@ -257,20 +202,16 @@ const copy = landingCopy.hero.cards;
   }
 
   /* The guarantee link's hit area reaches past its line on small screens. */
-  .hero-offers__more > span {
+  .hero-offers .hero-offers__guarantee {
     padding-block-end: var(--space-2);
+    color: var(--on-midnight-600);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
   }
 
   @media (min-width: 48rem) {
-    .hero-offers__more > span {
+    .hero-offers .hero-offers__guarantee {
       padding-block-end: var(--space-0);
-    }
-  }
-
-  /* The two prices share a line once the product name has room beside it. */
-  @media (min-width: 22.5rem) {
-    .hero-product__prices {
-      display: block;
     }
   }
 
