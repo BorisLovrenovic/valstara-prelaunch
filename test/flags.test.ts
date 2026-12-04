@@ -137,7 +137,7 @@ async function createDatabaseFixture(): Promise<DatabaseFixture> {
   };
 }
 
-test('the code registry declares exactly the sixteen documented keys and defaults', async () => {
+test('the code registry declares exactly the seventeen documented keys and defaults', async () => {
   const featureIndex = await readFile(
     new URL('../docs/features/README.md', import.meta.url),
     'utf8',
@@ -147,7 +147,7 @@ test('the code registry declares exactly the sixteen documented keys and default
     ([, key, state]) => [key, state === 'on'] as const,
   );
 
-  assert.equal(campaignFlagKeys.length, 16);
+  assert.equal(campaignFlagKeys.length, 17);
   assert.equal(
     Object.values(campaignFlagRegistry).every(
       (value) => typeof value === 'boolean',
@@ -185,10 +185,11 @@ test('an unregistered key throws without consulting the database', async () => {
   assert.equal(repository.readCount, 0);
 });
 
-// Founder decision 2026-11-29 (E11.6-10, D-092 Q1 B): prices.pages is the one
-// named exception to ADR-023's lookup-failure default, so a price pause set
-// during an incident survives a database outage.
-test('a database lookup failure returns every code-declared default except prices.pages, which pauses the price pages', async () => {
+// Founder decision 2026-11-29 (E11.6-10, D-092 Q1 B): prices.pages is a named
+// exception to ADR-023's lookup-failure default, so a price pause set during
+// an incident survives a database outage. landing.offers is the second (founder,
+// 2026-12-03), so a wrong hero offer stays hidden during an outage.
+test('a database lookup failure returns every code-declared default except prices.pages and landing.offers, which hide prices', async () => {
   const repository: CampaignFlagRepository = {
     async list() {
       throw new DatabaseUnavailableError(new Error('database stopped'));
@@ -202,12 +203,17 @@ test('a database lookup failure returns every code-declared default except price
   assert.deepEqual(
     await service.list(),
     campaignFlagKeys.map((key) => ({
-      enabled: key === 'prices.pages' ? false : campaignFlagRegistry[key],
+      enabled:
+        key === 'prices.pages' || key === 'landing.offers'
+          ? false
+          : campaignFlagRegistry[key],
       key,
     })),
   );
   assert.equal(campaignFlagRegistry['prices.pages'], true);
   assert.equal(await service.isEnabled('prices.pages'), false);
+  assert.equal(campaignFlagRegistry['landing.offers'], true);
+  assert.equal(await service.isEnabled('landing.offers'), false);
 });
 
 test('set invalidates the local cache immediately and records the supplied actor', async () => {

@@ -4,7 +4,7 @@
 
 ## Rules
 
-1. **Rows are in execution order**, not ID order. E6-06 runs inside Epic E8, S-01 runs before E7, E11.5 ran in the order its founder authorisations set (plan, Epic E11.5), E11.6 and E11.7 run between GATE-7 and E12 (both founder-authorised 2026-11-17), E11.6-11a (test and CI tooling) runs between E11.6-11 and E11.6-12 (founder-authorised 2026-11-19), E11.7-11 runs after E11.7-14 (founder-authorised 2026-11-24, D-068), E11.7-16 runs after E11.7-15 (founder-authorised 2026-11-25), E11.8-07 runs after E12-07 because only it waits on the lawyer's review, P12 (founder-authorised 2026-11-25), E11.8 runs after E11.7 (founder-authorised 2026-11-24), E11.8-08 runs after E11.8-06 and before GATE-8 (founder-authorised 2026-11-25), with one gate, GATE-8, after E11.8 that audits E11.6, E11.7 and E11.8 together (founder-authorised 2026-11-17; E11.8 added 2026-11-24), E11.9 runs after GATE-8 and before E12, with its own gate, GATE-9 (founder-authorised 2026-11-29), and E11.9-06 runs immediately after E11.9-01 and merges before E11.9-02 resumes (founder-authorised 2026-11-30, D-098 Q1 A).
+1. **Rows are in execution order**, not ID order. E6-06 runs inside Epic E8, S-01 runs before E7, E11.5 ran in the order its founder authorisations set (plan, Epic E11.5), E11.6 and E11.7 run between GATE-7 and E12 (both founder-authorised 2026-11-17), E11.6-11a (test and CI tooling) runs between E11.6-11 and E11.6-12 (founder-authorised 2026-11-19), E11.7-11 runs after E11.7-14 (founder-authorised 2026-11-24, D-068), E11.7-16 runs after E11.7-15 (founder-authorised 2026-11-25), E11.8-07 runs after E12-07 because only it waits on the lawyer's review, P12 (founder-authorised 2026-11-25), E11.8 runs after E11.7 (founder-authorised 2026-11-24), E11.8-08 runs after E11.8-06 and before GATE-8 (founder-authorised 2026-11-25), with one gate, GATE-8, after E11.8 that audits E11.6, E11.7 and E11.8 together (founder-authorised 2026-11-17; E11.8 added 2026-11-24), E11.9 runs after GATE-8 and before E12, with its own gate, GATE-9 (founder-authorised 2026-11-29), E11.9-06 runs immediately after E11.9-01 and merges before E11.9-02 resumes (founder-authorised 2026-11-30, D-098 Q1 A), and E11.10 runs after GATE-9 and before E12, with its own gate, GATE-10 (founder-authorised 2026-12-04).
 2. **Two kinds of row.** A ticket row's ID and Title match a `### <ID> — <Title>` heading in the plan exactly. A gate row (`GATE-<n>`) is a QA gate from plan §6; it audits every ticket row between the previous gate row and itself, and its Epic column is the `{EPICS}` value for `03-integrated-qa.md`.
 3. **Status** is `todo`, `done` or `removed`. **Mode** is `auto` (the orchestrator may run it, with the founder approving each step) or `manual` (the founder runs it; the orchestrator stops and says so).
 4. **Who changes a row:**
@@ -210,11 +210,17 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 188 | E11.9-17 | Task pages, and the 404 and 500 pages | Epic E11.9 — The redesign | done | auto |
 | 189 | E11.9-18 | Design QA, the re-audits and founder sign-off | Epic E11.9 — The redesign | done | auto |
 | 190 | GATE-9 | QA gate 9 — E11.9 | E11.9 | done | auto |
-| 191 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
-| 192 | E12-02 | Deploy from GHCR against the real host, with the migration audit | Epic E12 — Production bring-up | todo | manual |
-| 193 | E12-03 | The timed rollback drill | Epic E12 — Production bring-up | todo | manual |
-| 194 | E12-04 | Backups to R2, and a restore proven from the remote | Epic E12 — Production bring-up | todo | manual |
-| 195 | E12-05 | Cloudflare: proxy, origin lock-down and Turnstile, with Web Analytics off | Epic E12 — Production bring-up | todo | manual |
-| 196 | E12-06 | Chaos drills and the capacity run on the real box | Epic E12 — Production bring-up | todo | manual |
-| 197 | E12-07 | Production readiness gate | Epic E12 — Production bring-up | todo | manual |
-| 198 | E11.8-07 | Apply the lawyer's review: privacy, terms and the age change | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | todo | auto |
+| 191 | E11.10-01 | The /guarantee copy, written three ways and picked by section | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 192 | E11.10-02 | The /about copy, written three ways and picked by section | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 193 | E11.10-03 | Search copy for the English price pages | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 194 | E11.10-04 | Local-language price pages: the language layer and German | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 195 | E11.10-05 | French and Polish price pages | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 196 | GATE-10 | QA gate 10 — E11.10 | E11.10 | todo | auto |
+| 197 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
+| 198 | E12-02 | Deploy from GHCR against the real host, with the migration audit | Epic E12 — Production bring-up | todo | manual |
+| 199 | E12-03 | The timed rollback drill | Epic E12 — Production bring-up | todo | manual |
+| 200 | E12-04 | Backups to R2, and a restore proven from the remote | Epic E12 — Production bring-up | todo | manual |
+| 201 | E12-05 | Cloudflare: proxy, origin lock-down and Turnstile, with Web Analytics off | Epic E12 — Production bring-up | todo | manual |
+| 202 | E12-06 | Chaos drills and the capacity run on the real box | Epic E12 — Production bring-up | todo | manual |
+| 203 | E12-07 | Production readiness gate | Epic E12 — Production bring-up | todo | manual |
+| 204 | E11.8-07 | Apply the lawyer's review: privacy, terms and the age change | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | todo | auto |

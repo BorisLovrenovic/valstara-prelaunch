@@ -10,7 +10,6 @@ import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
-import { chromium } from 'playwright';
 
 import {
   checkPageLayout,
@@ -23,6 +22,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const executeFile = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -83,7 +83,7 @@ const recordedContent = new Map([
   ],
   [
     'src/content/guarantee.md',
-    '8ff5fc30be69fcb3781b3940a60d533d8a45728cd97887c19947642ef8b494f4',
+    '95a34b8694e843003565379ba3430a31742627d88b7c70e79939df254fc51d0e',
   ],
   [
     'src/content/legit.md',
@@ -220,7 +220,7 @@ before(async () => {
     await new Promise((resolve) => globalThis.setTimeout(resolve, 250));
   }
   assert.match(output, /Listening on/u);
-  browser = await chromium.connect(
+  browser = await connectBrowser(
     'ws://127.0.0.1:' + (await publishedPort(browserContainer, 3000)) + '/',
   );
 });

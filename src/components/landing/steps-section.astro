@@ -1,5 +1,4 @@
 ---
-import Checkbox from '../checkbox.astro';
 import Container from '../container.astro';
 import Icon from '../icon.astro';
 import { landingCopy } from '../../copy/landing.ts';
@@ -11,65 +10,33 @@ interface Props {
 
 const { referralProgress } = Astro.props;
 const { how } = landingCopy;
+const headingLine =
+  referralProgress === null ? how.headingLineWithoutReferrals : how.headingLine;
 const steps = [
-  { title: how.steps[0], line: how.joinLine, kind: 'join', arrow: true },
+  { title: how.steps[0], line: how.joinLine, kind: 'join' },
   {
     title: how.steps[1],
     line: how.confirmLine,
     kind: 'confirm',
-    arrow: referralProgress !== null,
   },
   {
     title: referralProgress === null ? how.inboxHeading : how.steps[2],
     line: referralProgress?.line ?? how.inboxLine,
     kind: referralProgress === null ? 'inbox' : 'share',
-    arrow: false,
   },
 ];
-const arrowPath = 'M2 12H116M107 5L116 12L107 19';
 ---
 
 <section id="how" class="steps" aria-labelledby="how-title">
   <Container class="wrap">
-    <h2 id="how-title">{how.heading}{' '}<span>{how.headingLine}</span></h2>
-    <div data-loop>
+    <h2 id="how-title">{how.heading}{' '}<span>{headingLine}</span></h2>
+    <div>
       <ol class="steps__list" role="list">
         {
-          steps.map(({ title, line, kind, arrow }, index) => (
+          steps.map(({ title, line, kind }, index) => (
             <li class="steps__card">
               <div class="steps__track" aria-hidden="true">
                 <span class="steps__disc">{index + 1}</span>
-                {arrow && (
-                  <svg
-                    class="steps__arrow"
-                    viewBox="0 0 120 24"
-                    preserveAspectRatio="none"
-                    focusable="false"
-                  >
-                    <defs>
-                      <mask
-                        id={`steps-fill-${index}`}
-                        maskUnits="userSpaceOnUse"
-                        x="0"
-                        y="0"
-                        width="120"
-                        height="24"
-                      >
-                        <path
-                          class="steps__fill"
-                          d="M0 12H120"
-                          pathLength="1"
-                        />
-                      </mask>
-                    </defs>
-                    <path class="steps__outline" d={arrowPath} />
-                    <path
-                      class="steps__coral"
-                      d={arrowPath}
-                      mask={`url(#steps-fill-${index})`}
-                    />
-                  </svg>
-                )}
               </div>
               <h3>{title}</h3>
               <p>{line}</p>
@@ -121,9 +88,6 @@ const arrowPath = 'M2 12H116M107 5L116 12L107 19';
           ))
         }
       </ol>
-      <div class="steps__pause">
-        <Checkbox id="pause-steps">{how.pause}</Checkbox>
-      </div>
     </div>
   </Container>
 </section>
@@ -134,7 +98,6 @@ const arrowPath = 'M2 12H116M107 5L116 12L107 19';
     --gutter: var(--space-3);
     --gutter-wide: var(--space-3);
 
-    min-block-size: var(--section-min);
     margin-block-start: var(--section-gap);
     padding-block-end: var(--space-3);
     color: var(--ink);
@@ -305,11 +268,6 @@ const arrowPath = 'M2 12H116M107 5L116 12L107 19';
     background: var(--coral);
   }
 
-  .steps__arrow,
-  .steps__pause {
-    display: none;
-  }
-
   @media (min-width: 64rem) {
     .steps {
       margin-block-start: var(--section-gap-wide);
@@ -328,86 +286,6 @@ const arrowPath = 'M2 12H116M107 5L116 12L107 19';
 
     .steps__panel {
       padding-inline: var(--space-3);
-    }
-
-    .steps__arrow {
-      display: block;
-      flex: 1;
-      min-inline-size: 0;
-      block-size: var(--space-3);
-    }
-
-    .steps__outline,
-    .steps__coral {
-      fill: none;
-      stroke-width: var(--border-strong);
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      vector-effect: non-scaling-stroke;
-    }
-
-    .steps__outline {
-      stroke: var(--ink-300);
-    }
-
-    .steps__coral {
-      stroke: var(--coral);
-    }
-
-    .steps__fill {
-      stroke: var(--banner-white);
-      stroke-width: var(--space-3);
-      stroke-dasharray: 1;
-    }
-  }
-
-  @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
-    @supports selector(:has(:checked)) {
-      .steps__pause {
-        display: flex;
-        justify-content: flex-end;
-        padding-inline-start: var(--space-1);
-        margin-block-start: var(--space-1);
-      }
-
-      .steps__pause :global(.checkbox) {
-        align-items: center;
-        min-block-size: var(--tap-min);
-        padding-inline-start: var(--space-1-5);
-      }
-
-      .steps__fill {
-        animation: steps-fill-first var(--loop-cycle) linear infinite;
-      }
-
-      .steps__card:nth-child(2) .steps__fill {
-        animation-name: steps-fill-second;
-      }
-
-      [data-loop]:has(:checked) .steps__fill {
-        animation-play-state: paused;
-      }
-    }
-  }
-
-  @keyframes steps-fill-first {
-    from {
-      stroke-dashoffset: 1;
-    }
-    30%,
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-
-  @keyframes steps-fill-second {
-    from,
-    30% {
-      stroke-dashoffset: 1;
-    }
-    60%,
-    to {
-      stroke-dashoffset: 0;
     }
   }
 </style>

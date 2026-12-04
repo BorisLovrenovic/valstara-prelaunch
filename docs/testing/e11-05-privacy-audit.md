@@ -86,4 +86,4 @@ No cookie, no storage beyond the theme preference and Turnstile's own key, and n
 
 ## Products logo requests (E11.9-06)
 
-The landing inventory scrolls the full page and requires the exact 31 approved same-origin provider logo files, including their uses in the hero and closing visual. The rendered-page probes retain the route and protected-form coverage, the Turnstile allowlist, and the cookie, storage, fingerprinting and off-origin checks.
+The landing inventory scrolls the full page and requires the exact 31 approved same-origin provider logo files, including their uses in the hero and closing visual. Since the landing refresh (founder, 2026-12-03), `/` has two protected forms, the hero's and the closing section's, and the crawl requires a Turnstile token in each. The rendered-page probes retain the route and protected-form coverage, the Turnstile allowlist, and the cookie, storage, fingerprinting and off-origin checks.

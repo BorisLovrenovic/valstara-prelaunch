@@ -116,7 +116,7 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       remaining: 0,
       timing:
         'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
-      line: "You're in wave 1 as one of the first 1,000 verified members.",
+      line: 'You have early access as one of the first 1,000 verified members.',
     },
   );
   assert.equal(
@@ -125,7 +125,7 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       verificationOrderWindow: 'wave-3',
       confirmedReferrals: 5,
     }).line,
-    "You're in wave 1 for reaching 3 confirmed referrals.",
+    'You have early access for reaching 3 confirmed referrals.',
   );
   // The founder's example (2026-11-17).
   assert.equal(
@@ -134,7 +134,7 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       verificationOrderWindow: 'wave-3',
       confirmedReferrals: 1,
     }).line,
-    '2 more confirmed referrals to qualify for wave 1.',
+    '2 more confirmed referrals to get early access.',
   );
   assert.equal(
     earlyAccess({
@@ -142,7 +142,7 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       verificationOrderWindow: 'wave-2',
       confirmedReferrals: 2,
     }).line,
-    '1 more confirmed referral to qualify for wave 1.',
+    '1 more confirmed referral to get early access.',
   );
   // The first-1,000 place outlasts a void that drops the count to zero.
   assert.equal(
@@ -160,7 +160,7 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       verificationOrderWindow: null,
       confirmedReferrals: 0,
     }).line,
-    "You're in wave 1.",
+    'You have early access.',
   );
 });
 
@@ -176,10 +176,7 @@ test('early access figures come from configuration', () => {
       waveOneReferrals: 5,
     },
   );
-  assert.equal(
-    changed.line,
-    '4 more confirmed referrals to qualify for wave 1.',
-  );
+  assert.equal(changed.line, '4 more confirmed referrals to get early access.');
   assert.match(
     earlyAccess(
       {
@@ -239,9 +236,9 @@ test('the landing ladder states the first unlock, the steps and wave 1 from conf
     threshold: 3,
     percent: 5,
     qualifiesForWaveOne: true,
-    sentence: '3 confirmed referrals → wave 1 for early access and a 5% coupon',
+    sentence: '3 confirmed referrals → early access and a 5% coupon',
     steps: 'Each coupon rises 5% every 3 more confirmed referrals, up to 30%.',
-    moreCoupons: 'Coupons 2 and 3 unlock at 21 and 39.',
+    moreCoupons: 'Coupons 2 and 3 start at 21 and 39.',
     waveOne:
       'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
     held: 'Coupons apply once a referred friend places a first order, for 5 years after launch.',
@@ -257,6 +254,6 @@ test('the landing ladder states the first unlock, the steps and wave 1 from conf
   assert.equal(apart.moreCoupons, null);
   assert.equal(
     apart.waveOne,
-    '3 confirmed referrals also qualify you for wave 1. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    '3 confirmed referrals also get you early access. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
   );
 });

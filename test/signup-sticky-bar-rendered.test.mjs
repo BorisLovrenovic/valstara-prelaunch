@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
-import { chromium } from 'playwright';
 import axe from 'axe-core';
 
 import { landingCopy } from '../src/copy/landing.ts';
@@ -28,6 +27,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // E11.5-11h: the mobile sticky signup bar of Sticky.dc.html (seven frames)
 // and its placement in Phone.dc.html, at 390 × 844 in both themes. The boxes
@@ -68,7 +68,6 @@ const tolerance = 1;
 
 const selectors = {
   bar: '[data-dock]',
-  label: '[data-dock] .signup-dock__label',
   input: '#signup-dock-email',
   button: '[data-dock-submit]',
   spinner: '[data-dock-spinner]',
@@ -87,30 +86,27 @@ const selectors = {
 // lines; nothing below it moves.
 const frames = {
   2: {
-    bar: [0, null, 390, 159],
-    label: [24, 13, null, 18],
-    input: [24, 35, 183, 48],
-    button: [215, 35, 151, 48],
-    micro: [24, 89, 342, 36 + 12],
+    bar: [0, null, 390, 137],
+    input: [24, 13, 183, 48],
+    button: [215, 13, 151, 48],
+    micro: [24, 67, 342, 36 + 12],
   },
   4: {
-    bar: [0, null, 390, 187],
-    label: [24, 13, null, 18],
-    input: [24, 35, 183, 48],
-    button: [215, 35, 151, 48],
-    error: [24, 91, 342, 20],
-    errorIcon: [24, 91, 20, 20],
-    micro: [24, 117, 342, 36 + 12],
+    bar: [0, null, 390, 165],
+    input: [24, 13, 183, 48],
+    button: [215, 13, 151, 48],
+    error: [24, 69, 342, 20],
+    errorIcon: [24, 69, 20, 20],
+    micro: [24, 95, 342, 36 + 12],
   },
   // E11.5-11m, rule-7 rewrite: in flight the field and the button each take
   // a full row (the final canvas, Sticky.dc.html frame 5, `is-busy`).
   5: {
-    bar: [0, null, 390, 215],
-    label: [24, 13, null, 18],
-    input: [24, 35, 342, 48],
-    button: [24, 91, 342, 48],
-    spinner: [79, 107, 16, 16],
-    micro: [24, 145, 342, 36 + 12],
+    bar: [0, null, 390, 193],
+    input: [24, 13, 342, 48],
+    button: [24, 69, 342, 48],
+    spinner: [79, 85, 16, 16],
+    micro: [24, 123, 342, 36 + 12],
   },
   6: {
     bar: [0, null, 390, 91],
@@ -261,7 +257,7 @@ before(async () => {
   });
   hostOrigin = `http://127.0.0.1:${app.port}`;
   browserOrigin = `http://host.docker.internal:${app.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
   await waitForBrowserAppServer();
 });
 
@@ -372,7 +368,9 @@ const barShown = () => {
 // Scrolls the hero form just out of view, onto the catalogue, as frame 2.
 async function scrollPastHero(page) {
   await page.evaluate(() => {
-    const form = globalThis.document.querySelector('valstara-signup-form form');
+    const form = globalThis.document.querySelector(
+      '#join valstara-signup-form form',
+    );
     globalThis.scrollTo(
       0,
       form.getBoundingClientRect().bottom + globalThis.scrollY + 20,
@@ -543,7 +541,7 @@ async function assertBarStyle(page, where) {
   return { tokens, css };
 }
 
-async function assertMicroline(page, where, giveawayOpen = true) {
+async function assertMicroline(page, where) {
   const micro = await page.locator(selectors.micro).evaluate((element) => ({
     text: element.textContent,
     link: element.querySelector('a')?.getAttribute('href') ?? null,
@@ -552,16 +550,10 @@ async function assertMicroline(page, where, giveawayOpen = true) {
   }));
   assert.equal(
     micro.text,
-    giveawayOpen
-      ? `${signupFormCopy.ageStatement} ${signupFormCopy.freeEntryDisclosure} ${signupFormCopy.giveawayRulesLink}${signupFormCopy.giveawayRulesLinkEnd}`
-      : signupFormCopy.ageStatement,
+    `${signupFormCopy.giveawayAgeStatement} ${signupFormCopy.freeEntryDisclosure} ${signupFormCopy.giveawayRulesLink}${signupFormCopy.giveawayRulesLinkEnd}`,
     `${where}: microline copy`,
   );
-  assert.equal(
-    micro.link,
-    giveawayOpen ? '/giveaway/rules' : null,
-    `${where}: rules link`,
-  );
+  assert.equal(micro.link, '/giveaway/rules', `${where}: rules link`);
   assert.equal(micro.font, '13px/18px', `${where}: microline 13/18`);
   return micro;
 }
@@ -578,7 +570,7 @@ async function assertEntryCopy(page, where) {
     `${where}: region role`,
   );
   assert.equal(
-    await page.locator(selectors.label).textContent(),
+    await page.locator('[data-dock] .signup-dock__label').textContent(),
     signupFormCopy.barEmailLabel,
     `${where}: label`,
   );
@@ -600,7 +592,7 @@ test('frame 1, hero in view: the bar stays hidden while the hero form is on scre
       // Scrolled until only the form's last pixel is on screen: still hidden.
       await page.evaluate(() => {
         const form = globalThis.document.querySelector(
-          'valstara-signup-form form',
+          '#join valstara-signup-form form',
         );
         globalThis.scrollTo(
           0,
@@ -654,12 +646,14 @@ test('frame 2, scrolled past the hero: the bar slides in as drawn and the page r
       assertBoxes(boxes, frames[2], where);
       const { tokens, css } = await assertBarStyle(page, where);
       await assertEntryCopy(page, where);
+      // The label is read, not drawn.
       assert.equal(
-        css.label.font,
-        '13px/18px 600',
-        `${where}: label 13/18 600`,
+        await page
+          .locator('[data-dock] .signup-dock__label')
+          .evaluate((label) => globalThis.getComputedStyle(label).clipPath),
+        'inset(50%)',
+        where,
       );
-      assert.equal(css.label.color, tokens.ink, `${where}: label ink`);
       assert.equal(css.button.background, tokens.coral, `${where}: primary`);
       assert.equal(css.button.color, tokens.onCoral, `${where}: on-coral`);
       assert.equal(css.button.font, '16px/24px 600', `${where}: Join 16/24`);
@@ -703,7 +697,8 @@ test('frame 3, focus while tabbing: the scroll padding is the bar height plus 16
         .locator('#faq summary')
         .first()
         .evaluate((summary, gap) => {
-          const footer = globalThis.document.querySelector('body > footer');
+          // The closing form: the bar hides once it comes into view.
+          const footer = globalThis.document.querySelector('#join-close');
           const height = globalThis.innerHeight;
           globalThis.scrollTo({
             top:
@@ -725,7 +720,10 @@ test('frame 3, focus while tabbing: the scroll padding is the bar height plus 16
         summaryTop >= 0 && summaryBottom <= height,
         `${where}: the first FAQ summary is in view`,
       );
-      assert.ok(footerTop >= height, `${where}: the footer is below view`);
+      assert.ok(
+        footerTop >= height,
+        `${where}: the closing form is below view`,
+      );
       await page
         .locator('#faq summary')
         .first()
@@ -990,7 +988,7 @@ test('frame 6, success: the bar collapses to one status row with no position, co
       const focusAfterHiding = () =>
         page.evaluate(() => {
           const { document } = globalThis;
-          const success = document.querySelector('[data-success]');
+          const success = document.querySelector('#join [data-success]');
           return {
             onConfirmation: document.activeElement === success,
             scrolledThere: success.getBoundingClientRect().bottom > 0,
@@ -1086,7 +1084,7 @@ test('frame 7, footer in view: the bar hides so the footer links and legal lines
   }
 });
 
-test('the visibility matrix: small widths only, never over the hero form or with the footer in view, never paused or without JavaScript', async () => {
+test('the visibility matrix: small widths only, never over the hero form or with the closing form in view, never paused or without JavaScript', async () => {
   for (const width of [320, 360, 390, 767, 768, 1024, 1440]) {
     const { context, page } = await openPage({
       viewport: { width, height: 844 },
@@ -1097,7 +1095,7 @@ test('the visibility matrix: small widths only, never over the hero form or with
       // (E11.5-11l), so the form the island measures is where it stays.
       await entranceEnded(page);
       // A sweep from top to bottom in 200px steps: wherever the bar shows,
-      // the hero form is wholly above the viewport and the footer below it.
+      // the hero form is wholly above the viewport and the closing form below.
       const rows = await page.evaluate(async () => {
         const { document } = globalThis;
         const frame = () =>
@@ -1106,8 +1104,8 @@ test('the visibility matrix: small widths only, never over the hero form or with
               globalThis.requestAnimationFrame(resolve),
             ),
           );
-        const form = document.querySelector('valstara-signup-form form');
-        const footer = document.querySelector('body > footer');
+        const form = document.querySelector('#join valstara-signup-form form');
+        const footer = document.querySelector('#join-close');
         const bar = document.querySelector('[data-dock]');
         const states = [];
         const end = document.documentElement.scrollHeight;
@@ -1137,7 +1135,7 @@ test('the visibility matrix: small widths only, never over the hero form or with
         assert.ok(row.heroBottom <= 0, `${width}px at ${row.y}: over the hero`);
         assert.ok(
           row.footerTop >= row.height,
-          `${width}px at ${row.y}: footer in view`,
+          `${width}px at ${row.y}: closing form in view`,
         );
       }
       for (const row of rows.filter(
@@ -1156,7 +1154,10 @@ test('the visibility matrix: small widths only, never over the hero form or with
   const paused = await openPage({ html: signupsPausedPage, safeArea: 0 });
   try {
     assert.equal(await paused.page.locator('[data-dock]').count(), 0);
-    assert.equal(await paused.page.locator('valstara-signup-form').count(), 0);
+    assert.equal(
+      await paused.page.locator('#join valstara-signup-form').count(),
+      0,
+    );
     for (const fraction of [0.25, 0.5, 0.75]) {
       const docked = await paused.page.evaluate((share) => {
         globalThis.scrollTo(
@@ -1343,17 +1344,11 @@ test('the safe area: a 34px inset pads the bar 34px at the bottom, and without o
   }
 });
 
-test('the giveaway off: the bar microline is only the 18+ statement', async () => {
+test('the giveaway off: the bar has no line under its row', async () => {
   const { context, page } = await openPage({ html: giveawayOffPage });
   try {
     await revealBar(page);
-    await assertMicroline(page, 'giveaway off', false);
-    // One 18px line: the bar is 18px shorter than frame 2.
-    near(
-      (await measure(page)).bar[0][3],
-      frames[2].bar[3] - 18,
-      'giveaway off: bar height',
-    );
+    assert.equal(await page.locator(selectors.micro).count(), 0);
   } finally {
     await context.close();
   }

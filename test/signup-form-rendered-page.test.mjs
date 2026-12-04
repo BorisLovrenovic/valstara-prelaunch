@@ -185,10 +185,16 @@ async function openForm({
           ready(callback) {
             callback();
           },
-          render(_element, options) {
-            globalThis.testTurnstileOptions = options;
+          // Each form renders its own widget. The hero form's options are the
+          // ones a test resolves by hand.
+          render(element, options) {
+            const widgets = (globalThis.testTurnstileWidgets ??= new Map());
+            const id = `test-widget-${widgets.size + 1}`;
+            widgets.set(id, options);
+            if (element.closest('#join') !== null)
+              globalThis.testTurnstileOptions = options;
             // A null delay leaves the test to resolve the challenge itself.
-            if (delay === null) return 'test-widget';
+            if (delay === null) return id;
             globalThis.setTimeout(() => {
               if (mode === 'error') {
                 options['error-callback']();
@@ -198,16 +204,15 @@ async function openForm({
                 options.callback(token);
               }
             }, delay);
-            return 'test-widget';
+            return id;
           },
-          reset() {
+          reset(id) {
             if (delay === null) return;
+            const options = globalThis.testTurnstileWidgets.get(id);
             globalThis.setTimeout(() => {
-              if (mode === 'error')
-                globalThis.testTurnstileOptions?.['error-callback']();
-              else if (mode === 'expired')
-                globalThis.testTurnstileOptions?.['expired-callback']();
-              else globalThis.testTurnstileOptions?.callback(`${token}-fresh`);
+              if (mode === 'error') options?.['error-callback']();
+              else if (mode === 'expired') options?.['expired-callback']();
+              else options?.callback(`${token}-fresh`);
             }, delay);
           },
         };
@@ -225,24 +230,51 @@ async function openForm({
   return { context, page };
 }
 
-test('the rendered form has no location field, an unticked versioned opt-in, and the 18+ statement beside submit', async () => {
+test('each rendered form has no location field, an unticked versioned opt-in, and no age line, hint or Optional badge', async () => {
   const { context, page } = await openForm({ javaScriptEnabled: false });
   try {
     assert.equal(
-      await page.locator('[name="country"], [name="region"]').count(),
+      await page.locator('#join [name="country"], [name="region"]').count(),
       0,
     );
-    const optIn = page.locator('[name="marketing_opt_in"]');
-    assert.equal(await optIn.count(), 1);
-    assert.equal(await optIn.isChecked(), false);
-    assert.equal(await optIn.inputValue(), 'v1');
-    assert.match(
-      await page.locator('label.signup-marketing').textContent(),
-      /weekly updates and product news/u,
-    );
-    assert.equal(
-      await page.locator('[data-submit] + .signup-age').textContent(),
-      'Open to people aged 18 and over.',
+    for (const scope of ['#join', '#join-close']) {
+      const form = page.locator(`${scope} valstara-signup-form form`);
+      assert.equal(await form.count(), 1, scope);
+      const optIn = form.locator('[name="marketing_opt_in"]');
+      assert.equal(await optIn.count(), 1, scope);
+      assert.equal(await optIn.isChecked(), false, scope);
+      assert.equal(await optIn.inputValue(), 'v3', scope);
+      assert.equal(
+        (await form.locator('label.signup-marketing').textContent()).trim(),
+        'Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime.',
+        scope,
+      );
+      // The label is read, not drawn.
+      const label = form.locator('.signup-email-field label');
+      assert.equal((await label.textContent()).trim(), 'Email address', scope);
+      assert.equal(
+        await form
+          .locator('.signup-email-field > .field__head')
+          .evaluate((head) => globalThis.getComputedStyle(head).clipPath),
+        'inset(50%)',
+        scope,
+      );
+      assert.equal(await form.locator('.signup-age').count(), 0, scope);
+      assert.doesNotMatch(
+        await form.textContent(),
+        /18 and over|Optional|We'll email you a link/u,
+        scope,
+      );
+    }
+    // Two forms share the page, so no id is used twice.
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const ids = [...globalThis.document.querySelectorAll('[id]')].map(
+          (element) => element.id,
+        );
+        return ids.filter((id, index) => ids.indexOf(id) !== index);
+      }),
+      [],
     );
   } finally {
     await context.close();
@@ -252,13 +284,13 @@ test('the rendered form has no location field, an unticked versioned opt-in, and
 test('the no-JS form explains the requirement and the real route rejects its empty token', async () => {
   const { context, page } = await openForm({ javaScriptEnabled: false });
   assert.match(
-    await page.locator('noscript').textContent(),
+    await page.locator('#join noscript').textContent(),
     /JavaScript is required/u,
   );
 
   await page.fill('#signup-email', 'nojs@gmail.com');
   const responsePromise = page.waitForResponse('**/api/signup');
-  await page.click('[data-submit]');
+  await page.click('#join [data-submit]');
   const response = await responsePromise;
   assert.equal(response.status(), 400);
   assert.equal((await response.json()).error.code, 'challenge_failed');
@@ -281,19 +313,20 @@ test('submission waits for delayed Turnstile resolution and posts the resolved t
   });
 
   await page.fill('#signup-email', 'delayed@example.com');
-  await page.click('[data-submit]');
+  await page.click('#join [data-submit]');
   await page.waitForFunction(
     (label) =>
-      globalThis.document.querySelector('[data-submit]')?.textContent === label,
+      globalThis.document.querySelector('#join [data-submit]')?.textContent ===
+      label,
     signupFormCopy.challengePending,
     { timeout: 5000 },
   );
   // Nothing resolves the challenge until this test does, so this is not a race:
   // it only gives a request sent too early the time to be seen.
   await page.waitForTimeout(100);
-  assert.equal(await page.locator('[data-submit]').isDisabled(), true);
+  assert.equal(await page.locator('#join [data-submit]').isDisabled(), true);
   assert.equal(
-    await page.locator('[data-submit]').textContent(),
+    await page.locator('#join [data-submit]').textContent(),
     signupFormCopy.challengePending,
   );
   assert.equal(
@@ -326,14 +359,14 @@ for (const turnstileMode of ['expired', 'error']) {
       requestSeen = true;
     });
     await page.fill('#signup-email', `${turnstileMode}@example.com`);
-    await page.click('[data-submit]');
-    await page.waitForSelector('[data-form-error]:not([hidden])');
+    await page.click('#join [data-submit]');
+    await page.waitForSelector('#join [data-form-error]:not([hidden])');
     assert.match(
-      await page.locator('[data-form-error]').textContent(),
+      await page.locator('#join [data-form-error]').textContent(),
       /couldn't complete the security check/u,
     );
     assert.equal(requestSeen, false);
-    assert.equal(await page.locator('[data-submit]').isEnabled(), true);
+    assert.equal(await page.locator('#join [data-submit]').isEnabled(), true);
     await context.close();
   });
 }
@@ -353,7 +386,7 @@ test('a double click submits exactly once', async () => {
   });
 
   await page.fill('#signup-email', 'twice@example.com');
-  const submit = page.locator('[data-submit]');
+  const submit = page.locator('#join [data-submit]');
   await submit.click();
   await submit.click({ force: true }).catch(() => {});
   await page.waitForResponse('**/api/signup');
@@ -376,31 +409,33 @@ test('a pending response hides the form and shows the same privacy-safe success 
   );
 
   await page.fill('#signup-email', 'pending@example.com');
-  await page.click('[data-submit]');
+  await page.click('#join [data-submit]');
 
-  await page.waitForSelector('[data-success]:not([hidden])');
+  await page.waitForSelector('#join [data-success]:not([hidden])');
   assert.match(
-    await page.locator('[data-success]').textContent(),
+    await page.locator('#join [data-success]').textContent(),
     /If an email from Valstara arrives/u,
   );
   assert.match(
-    await page.locator('[data-success]').textContent(),
+    await page.locator('#join [data-success]').textContent(),
     /open it and click the link/u,
   );
   assert.match(
-    await page.locator('[data-success]').textContent(),
+    await page.locator('#join [data-success]').textContent(),
     /pending@example.com/u,
   );
   assert.doesNotMatch(
-    await page.locator('[data-success]').textContent(),
+    await page.locator('#join [data-success]').textContent(),
     /\b(position|rank|\d+)\b/u,
   );
-  assert.equal(await page.locator('form').isHidden(), true);
-  await page.click('[data-different-address]');
+  assert.equal(await page.locator('#join form').isHidden(), true);
+  await page.click('#join [data-different-address]');
   // E11.5-11m named rewrite (founder-authorised 2026-11-07): the panel leaves
   // before the form returns, so the read waits for the form, bounded at 2s.
-  await page.locator('form').waitFor({ state: 'visible', timeout: 2_000 });
-  assert.equal(await page.locator('form').isVisible(), true);
+  await page
+    .locator('#join form')
+    .waitFor({ state: 'visible', timeout: 2_000 });
+  assert.equal(await page.locator('#join form').isVisible(), true);
   assert.equal(await page.locator('#signup-email').inputValue(), '');
   await context.close();
 });
@@ -411,27 +446,27 @@ test('each server error code renders its message at the right target', async () 
       code: 'blocked_domain',
       status: 400,
       message: 'Use a permanent email address to join the waitlist.',
-      target: '[data-error-for="email"]',
+      target: '#join [data-error-for="email"]',
       invalidControl: '#signup-email',
     },
     {
       code: 'invalid_email',
       status: 400,
       message: 'Enter a valid email address.',
-      target: '[data-error-for="email"]',
+      target: '#join [data-error-for="email"]',
       invalidControl: '#signup-email',
     },
     {
       code: 'rate_limited',
       status: 429,
       message: 'Too many attempts — try again in a few minutes.',
-      target: '[data-form-error]',
+      target: '#join [data-form-error]',
     },
     {
       code: 'challenge_failed',
       status: 400,
       message: "We couldn't confirm that request. Please try again.",
-      target: '[data-form-error]',
+      target: '#join [data-form-error]',
     },
   ];
 
@@ -448,7 +483,7 @@ test('each server error code renders its message at the right target', async () 
     );
 
     await page.fill('#signup-email', 'err@example.com');
-    await page.click('[data-submit]');
+    await page.click('#join [data-submit]');
 
     await page.waitForSelector(`${scenario.target}:not([hidden])`);
     assert.equal(
@@ -466,7 +501,7 @@ test('each server error code renders its message at the right target', async () 
       );
     }
     // The submit re-enables so the visitor can correct and retry.
-    assert.equal(await page.locator('[data-submit]').isDisabled(), false);
+    assert.equal(await page.locator('#join [data-submit]').isDisabled(), false);
     await context.close();
   }
 });
@@ -477,29 +512,31 @@ test('a form notice clears when the visitor submits again', async () => {
   const { context, page } = await openForm();
   let respond = (route) => route.abort('internetdisconnected');
   await page.route('**/api/signup', (route) => respond(route));
-  const notice = page.locator('[data-form-error]');
+  const notice = page.locator('#join [data-form-error]');
 
   await page.fill('#signup-email', 'retry@example.com');
-  await page.click('[data-submit]');
+  await page.click('#join [data-submit]');
   await notice.waitFor({ state: 'visible' });
 
   // A retry the client check stops shows only its field error.
   await page.fill('#signup-email', '');
-  await page.click('[data-submit]');
-  await page.locator('[data-error-for="email"]').waitFor({ state: 'visible' });
+  await page.click('#join [data-submit]');
+  await page
+    .locator('#join [data-error-for="email"]')
+    .waitFor({ state: 'visible' });
   assert.equal(await notice.isHidden(), true, 'cleared by a client retry');
   assert.equal(await notice.textContent(), '');
 
   // A retry in flight shows no notice from the attempt before it.
   await page.fill('#signup-email', 'retry@example.com');
-  await page.click('[data-submit]');
+  await page.click('#join [data-submit]');
   await notice.waitFor({ state: 'visible' });
   const held = new Promise((resolve) => {
     respond = resolve;
   });
-  await page.click('[data-submit]');
+  await page.click('#join [data-submit]');
   await page.waitForFunction(
-    () => globalThis.document.querySelector('[data-submit]').disabled,
+    () => globalThis.document.querySelector('#join [data-submit]').disabled,
   );
   assert.equal(await notice.isHidden(), true, 'cleared while in flight');
 
@@ -510,9 +547,11 @@ test('a form notice clears when the visitor submits again', async () => {
     contentType: 'application/json',
     body: JSON.stringify({ status: 'pending', message: signupCopy.pending }),
   });
-  await page.waitForSelector('[data-success]:not([hidden])');
-  await page.click('[data-different-address]');
-  await page.locator('form').waitFor({ state: 'visible', timeout: 2_000 });
+  await page.waitForSelector('#join [data-success]:not([hidden])');
+  await page.click('#join [data-different-address]');
+  await page
+    .locator('#join form')
+    .waitFor({ state: 'visible', timeout: 2_000 });
   assert.equal(await notice.isHidden(), true, 'absent from the restored form');
   await context.close();
 });
@@ -542,7 +581,7 @@ test('the island carries a signed ref hidden field through unchanged', async () 
 
   await page.fill('#signup-email', 'ref@example.com');
   const request = page.waitForRequest('**/api/signup');
-  await page.click('[data-submit]');
+  await page.click('#join [data-submit]');
   await request;
 
   assert.ok(postedBody.includes(signedRef), 'the ref is posted verbatim');
@@ -565,8 +604,8 @@ test('the form flow sets no cookie and writes no storage', async () => {
   );
 
   await page.fill('#signup-email', 'storage@example.com');
-  await page.click('[data-submit]');
-  await page.waitForSelector('[data-success]:not([hidden])');
+  await page.click('#join [data-submit]');
+  await page.waitForSelector('#join [data-success]:not([hidden])');
 
   assert.deepEqual(await context.cookies(), []);
   assert.deepEqual(
@@ -596,10 +635,16 @@ test('dock is server-hidden, appears only after hero leaves, and carries one for
   });
   try {
     assert.equal(await page.locator('[data-dock]').isVisible(), false);
-    assert.equal(await page.locator('valstara-signup-form').count(), 1);
-    assert.equal(await page.locator('valstara-signup-form form').count(), 1);
-    assert.equal(await page.locator('[data-turnstile-container]').count(), 1);
-    assert.equal(await page.locator('[name="email"]').count(), 1);
+    assert.equal(await page.locator('#join valstara-signup-form').count(), 1);
+    assert.equal(
+      await page.locator('#join valstara-signup-form form').count(),
+      1,
+    );
+    assert.equal(
+      await page.locator('#join [data-turnstile-container]').count(),
+      1,
+    );
+    assert.equal(await page.locator('#join [name="email"]').count(), 1);
     await page.fill('#signup-email', 'mirrored@example.com');
     await page.evaluate(() => globalThis.scrollTo(0, 800));
     await page.waitForFunction(
@@ -618,13 +663,15 @@ test('dock is server-hidden, appears only after hero leaves, and carries one for
       await page.locator('#signup-email').inputValue(),
       'revised@example.com',
     );
-    assert.match(
+    assert.doesNotMatch(
       await page.locator('[data-dock]').textContent(),
-      /Open to people aged 18 and over/u,
+      /18 and over/u,
     );
-    assert.equal(
-      await page.locator('[data-dock-entry] .signup-age').count(),
-      1,
+    assert.equal(await page.locator('[data-dock]').count(), 1);
+    // The closing form is on screen, so the bar makes way for it.
+    await page.locator('#join-close form').scrollIntoViewIfNeeded();
+    await page.waitForFunction(
+      () => globalThis.document.querySelector('[data-dock]').hidden,
     );
     await page.locator('body > footer').scrollIntoViewIfNeeded();
     await page.waitForFunction(
@@ -655,10 +702,10 @@ test('dock and hero submit the same form body, including signed capture and opt-
         input.name = 'referral_capture';
         input.value = 'signed-capture';
         globalThis.document
-          .querySelector('valstara-signup-form form')
+          .querySelector('#join valstara-signup-form form')
           .append(input);
       });
-      await page.locator('[name="marketing_opt_in"]').check();
+      await page.locator('#join [name="marketing_opt_in"]').check();
       await page.route('**/api/signup', (route) => {
         const fields = new Map();
         for (const match of (route.request().postData() ?? '').matchAll(
@@ -682,9 +729,9 @@ test('dock and hero submit the same form body, including signed capture and opt-
         await page.click('[data-dock-submit]');
       } else {
         await page.fill('#signup-email', 'same@example.com');
-        await page.click('[data-submit]');
+        await page.click('#join [data-submit]');
       }
-      await page.waitForSelector('[data-success]:not([hidden])');
+      await page.waitForSelector('#join [data-success]:not([hidden])');
       assert.deepEqual(await context.cookies(), []);
       assert.deepEqual(
         await page.evaluate(() => Object.keys(globalThis.localStorage)),
@@ -701,7 +748,53 @@ test('dock and hero submit the same form body, including signed capture and opt-
   assert.equal(bodies.length, 2);
   assert.deepEqual([...bodies[0]].sort(), [...bodies[1]].sort());
   assert.equal(bodies[0].get('referral_capture'), 'signed-capture');
-  assert.equal(bodies[0].get('marketing_opt_in'), 'v1');
+  assert.equal(bodies[0].get('marketing_opt_in'), 'v3');
+});
+
+test('the closing form submits on its own, shows its own success panel and retires the mobile bar', async () => {
+  const { context, page } = await openForm({
+    viewport: { width: 390, height: 600 },
+  });
+  try {
+    let submitted = '';
+    await page.route('**/api/signup', (route) => {
+      submitted = route.request().postData() ?? '';
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ status: 'pending', message: 'generic' }),
+      });
+    });
+    // One security-check script serves both forms.
+    assert.equal(
+      await page
+        .locator('script[src*="challenges.cloudflare.com/turnstile"]')
+        .count(),
+      1,
+    );
+    await page.fill('#signup-close-email', 'close@example.com');
+    await page.click('#join-close [data-submit]');
+    await page.waitForSelector('#join-close [data-success]:not([hidden])');
+    assert.match(submitted, /close@example\.com/u);
+    assert.match(submitted, /name="turnstile_token"\r\n\r\nrendered-page/u);
+    assert.match(
+      await page.locator('#join-close [data-success]').textContent(),
+      /close@example\.com/u,
+    );
+    // The hero form is untouched, and the bar no longer asks for an address.
+    assert.equal(await page.locator('#join [data-success]').isVisible(), false);
+    assert.equal(await page.locator('#signup-email').inputValue(), '');
+    await page.locator('#rewards').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('[data-dock]').isVisible(), false);
+    assert.deepEqual(await context.cookies(), []);
+    assert.deepEqual(
+      await page.evaluate(() => Object.keys(globalThis.localStorage)),
+      [],
+    );
+  } finally {
+    await context.close();
+  }
 });
 
 test('an unavailable typed code shows a neutral note in the existing success panel', async () => {
@@ -722,14 +815,16 @@ test('an unavailable typed code shows a neutral note in the existing success pan
       });
     });
     await page
+      .locator('#join')
       .getByText(signupFormCopy.referralToggle, { exact: true })
       .click();
     await page
+      .locator('#join')
       .getByLabel(signupFormCopy.referralLabel, { exact: true })
       .fill('UNKNOWN');
     await page.fill('#signup-email', 'typed@example.com');
-    await page.click('[data-submit]');
-    const panel = page.locator('[data-success]:visible');
+    await page.click('#join [data-submit]');
+    const panel = page.locator('#join [data-success]:visible');
     await panel.waitFor();
     const note = panel.getByText(signupCopy.referralUnavailable);
     assert.equal(await note.isVisible(), true);
@@ -766,14 +861,14 @@ test('success is identical for unknown, pending and verified responses and echoe
         }),
       );
       await page.fill('#signup-email', 'typed@example.com');
-      await page.click('[data-submit]');
-      await page.waitForSelector('[data-success]:not([hidden])');
+      await page.click('#join [data-submit]');
+      await page.waitForSelector('#join [data-success]:not([hidden])');
       // E11.5-11m named rewrite (founder-authorised 2026-11-07): the panel
       // enters, so its boxes are read once its transitions end, bounded at 2s.
       await page.waitForFunction(
         () =>
           globalThis.document
-            .querySelector('[data-success]')
+            .querySelector('#join [data-success]')
             .getAnimations({ subtree: true }).length === 0,
         undefined,
         { timeout: 2_000 },
@@ -781,7 +876,7 @@ test('success is identical for unknown, pending and verified responses and echoe
       // E11.5-11g: the drawn panel is identical too, element for element and
       // box for box, and carries no digit (no position or count).
       results.push(
-        await page.locator('[data-success]').evaluate((panel) => {
+        await page.locator('#join [data-success]').evaluate((panel) => {
           const origin = panel.getBoundingClientRect();
           return {
             text: panel.innerText,
@@ -802,14 +897,17 @@ test('success is identical for unknown, pending and verified responses and echoe
         }),
       );
       assert.doesNotMatch(results.at(-1).text, /\d/u);
-      assert.equal(await page.locator('[data-resend]').isVisible(), false);
       assert.equal(
-        await page.locator('[data-success-address]').textContent(),
+        await page.locator('#join [data-resend]').isVisible(),
+        false,
+      );
+      assert.equal(
+        await page.locator('#join [data-success-address]').textContent(),
         'typed@example.com',
       );
       assert.equal(
         await page
-          .locator('[data-success]')
+          .locator('#join [data-success]')
           .textContent()
           .then((text) => text.includes('server-')),
         false,
@@ -847,16 +945,16 @@ test('resend waits sixty seconds, uses a fresh token, and shows the route acknow
       });
     });
     await page.fill('#signup-email', 'retry@example.com');
-    await page.click('[data-submit]');
-    await page.waitForSelector('[data-success]:not([hidden])');
-    assert.equal(await page.locator('[data-resend]').isVisible(), false);
+    await page.click('#join [data-submit]');
+    await page.waitForSelector('#join [data-success]:not([hidden])');
+    assert.equal(await page.locator('#join [data-resend]').isVisible(), false);
     assert.equal(await page.evaluate(() => globalThis.testResendDelay), 60_000);
     await page.evaluate(() => globalThis.testFireResend());
-    await page.waitForSelector('[data-resend]:visible');
-    await page.click('[data-resend]');
-    await page.waitForSelector('[data-resend-status]:not([hidden])');
+    await page.waitForSelector('#join [data-resend]:visible');
+    await page.click('#join [data-resend]');
+    await page.waitForSelector('#join [data-resend-status]:not([hidden])');
     assert.equal(
-      await page.locator('[data-resend-status]').textContent(),
+      await page.locator('#join [data-resend-status]').textContent(),
       'Same acknowledgement for every address.',
     );
     assert.equal(tokens.length, 2);
@@ -874,7 +972,7 @@ test('bar reports a field error and cross-entry double submit sends one request'
   try {
     await page.evaluate(() => {
       const form = globalThis.document.querySelector(
-        'valstara-signup-form form',
+        '#join valstara-signup-form form',
       );
       // E11.5-11i named rewrite: a setup scroll is instant.
       globalThis.scrollTo({
@@ -952,9 +1050,9 @@ test('bar reports a field error and cross-entry double submit sends one request'
       secondBox.y + secondBox.height / 2,
     );
     await page.evaluate(() =>
-      globalThis.document.querySelector('[data-submit]').click(),
+      globalThis.document.querySelector('#join [data-submit]').click(),
     );
-    await page.waitForSelector('[data-success]:not([hidden])');
+    await page.waitForSelector('#join [data-success]:not([hidden])');
     assert.equal(requests, 1);
     assert.equal(
       await page.locator('[data-dock-confirmation]').isVisible(),
@@ -1004,7 +1102,7 @@ test('bar announces form errors without marking its email field invalid', async 
     try {
       await page.evaluate(() => {
         const form = globalThis.document.querySelector(
-          'valstara-signup-form form',
+          '#join valstara-signup-form form',
         );
         globalThis.scrollTo(
           0,
@@ -1051,7 +1149,7 @@ test('visible dock does not cover focus while tabbing at small widths and passes
     try {
       await page.evaluate(() => {
         const form = globalThis.document.querySelector(
-          'valstara-signup-form form',
+          '#join valstara-signup-form form',
         );
         globalThis.scrollTo(
           0,

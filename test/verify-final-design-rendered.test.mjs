@@ -7,7 +7,6 @@ import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
-import { chromium } from 'playwright';
 import { Pool } from 'pg';
 
 import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
@@ -31,6 +30,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // E11.5-07 built /verify; E11.5-11q added its motion and states; E11.9-12
 // restyles every state to the redesign (design rules 2 to 5). Named rewrite:
@@ -224,7 +224,7 @@ before(async () => {
   app = await startApp();
   origin = `http://host.docker.internal:${app.port}`;
   localOrigin = `http://127.0.0.1:${app.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {
@@ -954,7 +954,7 @@ test('every figure comes from ReferralService.status and the ladder: count, next
   try {
     const shown = await shownFigures(page);
     assert.deepEqual(shown, expectedFigures(1, 'wave-2', 'wave-2'));
-    assert.match(shown.wave, /qualify for wave 1/u);
+    assert.match(shown.wave, /to get early access/u);
   } finally {
     await context.close();
   }

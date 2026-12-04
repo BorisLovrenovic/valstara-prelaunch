@@ -147,7 +147,10 @@ test('a cached and an uncached render are identical apart from the signed field'
     const cached = responses[index + 1];
     assert.ok(uncached && cached);
     const strip = (body: string) =>
-      body.replace(fieldPattern, 'name="referral_capture" type="hidden"');
+      body.replaceAll(
+        new RegExp(fieldPattern, 'gu'),
+        'name="referral_capture" type="hidden"',
+      );
     assert.equal(
       strip(cached.body),
       strip(uncached.body),
@@ -163,6 +166,15 @@ test('a cached and an uncached render are identical apart from the signed field'
   const first = fieldPattern.exec(referred.body)?.[1];
   const second = fieldPattern.exec(referredAgain.body)?.[1];
   assert.ok(first && second, 'both referral landings carry the field');
+  // Both signup forms, the hero's and the closing one, carry the same field,
+  // in a fresh render and in a cached one.
+  for (const { body } of [referred, referredAgain]) {
+    const fields = [...body.matchAll(new RegExp(fieldPattern, 'gu'))].map(
+      ([, field]) => field,
+    );
+    assert.equal(fields.length, 2);
+    assert.equal(fields[0], fields[1]);
+  }
   const verifier = createReferralCaptureService(secret);
   for (const field of [first, second])
     assert.deepEqual(verifier.verifyRef(field), {

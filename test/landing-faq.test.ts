@@ -18,7 +18,7 @@ import {
 // referral.enabled; question 3's answer is word for word under every flag.
 
 const ten = [
-  'How is it below list price?',
+  'How can you sell below retail price?',
   'Is Valstara a real company?',
   'When does Valstara open?',
   'Who gets early access?',
@@ -134,8 +134,9 @@ test('question 3 is the GATE-8 launch answer word for word under every flag', ()
 
 test('question 4 states the referral way in only while referral.enabled is on', () => {
   const firstMembers =
-    'The first 1,000 verified members are in wave 1, which gets early access.';
-  const referrals = 'Members who reach 3 confirmed referrals join wave 1 too.';
+    'The first 1,000 members to join and confirm their email.';
+  const referrals =
+    'You can also get in by referring 3 friends who confirm. You only need one of the two.';
   for (const [label, state] of states) {
     const answer = answerTo(landingFaq(state), 'Who gets early access?');
     assert.equal(
@@ -216,7 +217,7 @@ test('every figure is derived: the ladder, wave 1, the launch date, the rules re
   const baseline = landingFaq(on);
   assert.equal(
     answerTo(baseline, coupons),
-    '3 confirmed referrals unlock Coupon 1 at 5%. Each coupon rises 5% every 3 more confirmed referrals, up to 30%. Coupons 2 and 3 unlock at 21 and 39. Coupons apply once a referred friend places a first order, for 5 years after launch.',
+    '3 confirmed referrals earn Coupon 1: 5% extra off. Each coupon rises 5% every 3 more confirmed referrals, up to 30%. Coupons 2 and 3 start at 21 and 39. Coupons apply once a referred friend places a first order, for 5 years after launch.',
   );
   assert.equal(
     answerTo(baseline, giveaway),
@@ -256,11 +257,11 @@ test('every figure is derived: the ladder, wave 1, the launch date, the rules re
   );
   assert.equal(
     answerTo(revised, coupons),
-    '4 confirmed referrals unlock Coupon 1 at 10%. Each coupon rises 10% every 2 more confirmed referrals, up to 40%. Coupon 2 unlocks at 20. Coupons apply once a referred friend places a first order, for 3 years after launch.',
+    '4 confirmed referrals earn Coupon 1: 10% extra off. Each coupon rises 10% every 2 more confirmed referrals, up to 40%. Coupon 2 starts at 20. Coupons apply once a referred friend places a first order, for 3 years after launch.',
   );
   assert.equal(
     answerTo(revised, 'Who gets early access?'),
-    'The first 1,250 verified members are in wave 1, which gets early access. Members who reach 6 confirmed referrals join wave 1 too.',
+    'The first 1,250 members to join and confirm their email. You can also get in by referring 6 friends who confirm. You only need one of the two.',
   );
   assert.match(
     answerTo(revised, giveaway) ?? '',

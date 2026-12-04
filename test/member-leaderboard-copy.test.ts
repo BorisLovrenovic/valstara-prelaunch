@@ -97,11 +97,11 @@ test('E11.5-08 the shared presentation keys every field and coupon without chang
 
 test('E11.9-13 Access wave wording follows wave one eligibility and preserves the stored value', () => {
   for (const [accessWindow, count, expected] of [
-    ['wave-1', 0, 'Wave 1'],
+    ['wave-1', 0, 'Early access'],
     ['wave-2', 0, 'Not yet'],
     ['wave-3', 0, 'Not yet'],
     ['wave-4', 0, 'Not yet'],
-    ['wave-2', 3, 'Wave 1'],
+    ['wave-2', 3, 'Early access'],
   ] as const) {
     const view = presentReferralStatus(
       computeReferralStatus(count, 'KEYS23456789', {

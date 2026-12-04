@@ -38,58 +38,34 @@ export const ladderPresentationConfiguration: LadderPresentationConfiguration =
 
 /** Illustrative progress, one confirmed referral short of wave 1. */
 export function landingReferralProgress(
-  configuration: Pick<
-    LadderPresentationConfiguration,
-    'waveOneReferrals'
-  > = ladderPresentationConfiguration,
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ) {
   const target = configuration.waveOneReferrals;
   const count = target - 1;
   return {
     count,
     target,
-    line: landingCopy.how.shareLine(target),
+    line: landingCopy.how.shareLine(target, waveOneMembers(configuration)),
     label: landingCopy.how.illustration.progress(count, target),
   };
 }
 
-export function landingFooterLine(
-  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
-): string {
-  const limit = waveOneMemberLimit(configuration);
-  if (limit === null) {
-    throw new RangeError('Wave 1 requires a verification-order limit.');
-  }
-  return landingCopy.final.intro(limit);
-}
-
-/**
- * The note under the hero form (E11.9-03): the wave-1 verification-order
- * limit, from the configuration.
- */
+/** The reassurance line above both signup forms. */
 export function landingHeroNote(
+  referralEnabled: boolean,
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): string {
-  const limit = waveOneMemberLimit(configuration);
-  if (limit === null) {
-    throw new RangeError('Wave 1 requires a verification-order limit.');
-  }
-  return landingCopy.hero.note(limit);
+  const members = waveOneMembers(configuration);
+  return referralEnabled
+    ? landingCopy.hero.note(members, configuration.waveOneReferrals)
+    : landingCopy.hero.noteWithoutReferrals(members);
 }
 
-/**
- * The hero pill (E11.9-03): the configured public-launch date, then the muted
- * wave-1 half. No early-access date is named (D-088, D-089).
- */
-export function landingHeroPill(
+/** The closing signup's launch line, from the configured public-launch date. */
+export function landingLaunchLine(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
-): { readonly launch: string; readonly wave: string } {
-  return {
-    launch: landingCopy.hero.pillLaunch(
-      launchDates(configuration).publicLaunch,
-    ),
-    wave: landingCopy.hero.pillWave,
-  };
+): string {
+  return landingCopy.final.launch(launchDates(configuration).publicLaunch);
 }
 
 function waveOneMemberLimit(
@@ -99,6 +75,17 @@ function waveOneMemberLimit(
     configuration.bands.find(({ window }) => window === 'wave-1')
       ?.maximumVerificationOrder ?? null
   );
+}
+
+/** Wave 1's member limit as the landing page writes it: "1,000". */
+function waveOneMembers(
+  configuration: LadderPresentationConfiguration,
+): string {
+  const limit = waveOneMemberLimit(configuration);
+  if (limit === null) {
+    throw new RangeError('Wave 1 requires a verification-order limit.');
+  }
+  return limit.toLocaleString('en-US');
 }
 
 /** Every count at which the ladder changes, ascending. */
@@ -308,31 +295,23 @@ export function landingLadder(
   };
 }
 
-/** The landing Rewards pass and first coupon's picture (E11.9-10). */
+/** The landing rewards, and the member page's coupon chart. */
 export function landingRewardLadder(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ) {
-  const firstMembers = waveOneMemberLimit(configuration);
-  if (firstMembers === null) {
-    throw new RangeError('Wave 1 requires a verification-order limit.');
-  }
   const { ladder, waveOneReferrals } = configuration;
   const labels = landingCopy.rewards;
-  const members = firstMembers.toLocaleString('en-US');
   const presentation = landingLadder(configuration);
   return {
     access: {
-      members: labels.firstMembers(members),
+      members: labels.firstMembers(waveOneMembers(configuration)),
       referrals: labels.referralAccess(waveOneReferrals),
-      timing: referralLadderCopy.earlyAccessOpens,
-      passMembers: labels.passMembers(members),
-      passReferrals: labels.passReferrals(waveOneReferrals),
     },
     coupon: {
       heading: labels.couponHeading(ladder.maximumPercent),
-      steps: presentation.steps,
-      moreCoupons: presentation.moreCoupons,
-      held: presentation.held,
+      line: labels.couponLine,
+      equation: labels.couponEquation.coupon(ladder.maximumPercent),
+      condition: referralLadderCopy.landing.condition,
       firstName: referralLadderCopy.couponName(1),
       firstSteps: Array.from(
         { length: Math.ceil(ladder.maximumPercent / ladder.stepPercent) },

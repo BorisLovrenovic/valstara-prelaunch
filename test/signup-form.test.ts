@@ -63,7 +63,6 @@ test('every closed server error code maps to a rendering target', () => {
 // route's error envelope carries, and the island renders them as sent.
 const stateTable = {
   label: 'Email address',
-  hint: "We'll email you a link to confirm your address.",
   placeholder: 'you@example.com',
   submit: 'Join the waitlist',
   empty: 'Enter your email address.',
@@ -93,7 +92,7 @@ const stateTable = {
 
 test('every signup state string matches the E11.5-11g table verbatim and comes from the copy layer', () => {
   assert.equal(landingCopy.form.label, stateTable.label);
-  assert.equal(landingCopy.form.hint, stateTable.hint);
+  assert.ok(!('hint' in landingCopy.form));
   assert.equal(landingCopy.form.placeholder, stateTable.placeholder);
   assert.equal(landingCopy.form.submit, stateTable.submit);
   assert.equal(signupFormCopy.emailRequired, stateTable.empty);

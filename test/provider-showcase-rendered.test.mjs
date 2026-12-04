@@ -5,7 +5,6 @@ import { once } from 'node:events';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import test, { after, before } from 'node:test';
-import { chromium } from 'playwright';
 import axe from 'axe-core';
 import sharp from 'sharp';
 import providers from '../src/content/provider-showcase.json' with { type: 'json' };
@@ -22,6 +21,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const execFileAsync = promisify(execFile);
@@ -102,7 +102,7 @@ before(async () => {
     { stdio: ['ignore', 'pipe', 'pipe'] },
   );
   await awaitOutput(browserServer, /Listening on/u, 'browser');
-  browser = await chromium.connect(
+  browser = await connectBrowser(
     `ws://127.0.0.1:${await publishedPort(browserContainer, 3000)}/`,
   );
 });

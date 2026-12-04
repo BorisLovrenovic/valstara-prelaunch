@@ -214,7 +214,11 @@ async function readValues(
 
     return Object.freeze(values);
   } catch {
-    return Object.freeze({ ...campaignFlagRegistry, 'prices.pages': false });
+    return Object.freeze({
+      ...campaignFlagRegistry,
+      'landing.offers': false,
+      'prices.pages': false,
+    });
   }
 }
 

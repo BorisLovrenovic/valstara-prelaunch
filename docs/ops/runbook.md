@@ -417,6 +417,10 @@ There is no admin HTTP route for flags.
 
 ---
 
+### Hide the landing prices and discounts
+
+Turn `landing.offers` off to remove every price and percentage from the landing hero. The product names stay, and the lead and the line under the cards drop their discount range. The flag also reads as off whenever the flag store cannot be read.
+
 ### Price comparison prerequisite
 
 Keep `prices.valstara_comparison` off until the separate narrow-screen layout is designed and built under D-041. Review that layout at the supported narrow widths before using the flag.

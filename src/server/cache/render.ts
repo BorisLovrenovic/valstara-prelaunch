@@ -33,7 +33,7 @@ export interface RenderCacheReport {
   readonly generation: string;
   /** The signed referral field the page rendered, or null for none. */
   readonly field: string | null;
-  /** The landing's two matching referral inputs, when the hero renders them. */
+  /** Each landing form's two matching referral inputs, when it renders them. */
   readonly prefill?: string;
 }
 
@@ -44,8 +44,11 @@ export interface RenderCacheLocals {
 interface CachedRender {
   readonly status: number;
   readonly headers: readonly (readonly [string, string])[];
-  /** One part when the page has no field; else the body around the field. */
-  readonly parts: readonly [string] | readonly [string, string];
+  /**
+   * One part when the page has no field; else the body around each copy of
+   * the field. The landing's two signup forms each carry one.
+   */
+  readonly parts: readonly string[];
   readonly hasPrefill: boolean;
 }
 
@@ -198,10 +201,7 @@ export async function serveCachedRender(
 
   const cached = cache.get(key);
   if (cached !== undefined) {
-    const body =
-      cached.parts.length === 1
-        ? cached.parts[0]
-        : `${cached.parts[0]}${field ?? ''}${cached.parts[1]}`;
+    const body = cached.parts.join(field ?? '');
     const prefill =
       cached.hasPrefill && field !== null
         ? referralPrefill(request.url.searchParams.get('ref'))
@@ -233,11 +233,11 @@ export async function serveCachedRender(
   const report = request.locals.renderCache;
   if (report === undefined || report.generation !== generation) return rendered;
   if ((report.field === null) !== (field === null)) return rendered;
-  if (
-    report.prefill !== undefined &&
-    [...body.matchAll(prefillPattern)].length !== 2
-  )
-    return rendered;
+  // Each signup form has two matching inputs, and the landing has two forms.
+  if (report.prefill !== undefined) {
+    const inputs = [...body.matchAll(prefillPattern)].length;
+    if (inputs === 0 || inputs % 2 !== 0) return rendered;
+  }
   const cacheBody =
     report.prefill !== undefined && report.prefill !== ''
       ? bindPrefill(body, '')
@@ -248,8 +248,8 @@ export async function serveCachedRender(
   } else {
     if (!signedFieldPattern.test(report.field)) return rendered;
     const split = cacheBody.split(report.field);
-    if (split.length !== 2) return rendered;
-    parts = [split[0] ?? '', split[1] ?? ''];
+    if (split.length < 2) return rendered;
+    parts = split;
   }
   cache.set(key, {
     status: response.status,

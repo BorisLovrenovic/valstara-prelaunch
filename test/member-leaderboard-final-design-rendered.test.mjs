@@ -7,7 +7,6 @@ import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
-import { chromium } from 'playwright';
 import { Pool } from 'pg';
 
 import { landingCopy } from '../src/copy/landing.ts';
@@ -35,6 +34,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const execFileAsync = promisify(execFile);
 const databaseUrl =
@@ -291,7 +291,7 @@ before(async () => {
   app = await startApp();
   origin = `http://host.docker.internal:${app.port}`;
   localOrigin = `http://127.0.0.1:${app.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {

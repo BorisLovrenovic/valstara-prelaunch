@@ -32,16 +32,10 @@ import { themeToggleCopy } from '../copy/theme-toggle.ts';
   } from './theme-toggle.ts';
 
   class ValstaraThemeToggle extends HTMLElement {
-    readonly #mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
     readonly #desktopHeader = window.matchMedia('(min-width: 64rem)');
     readonly #reducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)',
     );
-    readonly #systemThemeChanged = (): void => {
-      if (readThemePreference() === null) {
-        this.#render(resolveTheme(null, this.#mediaQuery.matches));
-      }
-    };
     readonly #syncHeader = (): void => {
       if (this.#desktopHeader.matches) {
         // An open popover stays in the top layer on resize. Closing it
@@ -56,12 +50,9 @@ import { themeToggleCopy } from '../copy/theme-toggle.ts';
         return;
       }
 
-      this.#render(
-        resolveTheme(readThemePreference(), this.#mediaQuery.matches),
-      );
+      this.#render(resolveTheme(readThemePreference()));
       button.disabled = false;
       button.addEventListener('click', this.#toggle);
-      this.#mediaQuery.addEventListener('change', this.#systemThemeChanged);
       this.#desktopHeader.addEventListener('change', this.#syncHeader);
       this.#syncHeader();
     }
@@ -69,15 +60,11 @@ import { themeToggleCopy } from '../copy/theme-toggle.ts';
     disconnectedCallback(): void {
       const button = this.querySelector('button');
       button?.removeEventListener('click', this.#toggle);
-      this.#mediaQuery.removeEventListener('change', this.#systemThemeChanged);
       this.#desktopHeader.removeEventListener('change', this.#syncHeader);
     }
 
     readonly #toggle = (): void => {
-      const currentTheme = resolveTheme(
-        readThemePreference(),
-        this.#mediaQuery.matches,
-      );
+      const currentTheme = resolveTheme(readThemePreference());
       const nextTheme: Theme = currentTheme === 'dark' ? 'light' : 'dark';
       const switchTheme = (): void => {
         document.documentElement.dataset.theme = nextTheme;
@@ -125,26 +112,6 @@ import { themeToggleCopy } from '../copy/theme-toggle.ts';
 </script>
 
 <style>
-  :global(html),
-  :global(body) {
-    background-color: var(--paper);
-    color: var(--ink);
-  }
-
-  :global(html) {
-    color-scheme: light;
-  }
-
-  :global(html[data-theme='dark']) {
-    color-scheme: dark;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :global(html:not([data-theme])) {
-      color-scheme: dark;
-    }
-  }
-
   valstara-theme-toggle {
     position: relative;
     display: flex;

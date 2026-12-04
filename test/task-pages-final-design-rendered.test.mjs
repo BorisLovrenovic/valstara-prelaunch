@@ -18,7 +18,6 @@ import { promisify } from 'node:util';
 import test from 'node:test';
 
 import axe from 'axe-core';
-import { chromium } from 'playwright';
 import { Pool } from 'pg';
 import { dsrCopy } from '../src/copy/dsr.ts';
 import { giveawayAwardCopy } from '../src/copy/giveaway-award.ts';
@@ -36,6 +35,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const executeFile = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -300,7 +300,7 @@ async function startBrowser() {
       'ws://127.0.0.1:' + (await publishedPort(browserContainer, 3000)) + '/';
     return {
       server,
-      browser: await chromium.connect(browserEndpoint, {
+      browser: await connectBrowser(browserEndpoint, {
         exposeNetwork: '<loopback>',
       }),
     };

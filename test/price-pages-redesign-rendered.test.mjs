@@ -6,7 +6,6 @@ import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
 import { Pool } from 'pg';
-import { chromium } from 'playwright';
 
 import {
   atRestContext,
@@ -30,6 +29,7 @@ import {
   priceFixtureSite,
 } from './helpers/price-fixture-site.mjs';
 import { scrollRevealCount } from './helpers/redesigned-routes.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // E11.9-16: the price pages on the redesign (docs/brand/page-design.md, "Price
 // pages and the price index"), measured in a real browser at every design
@@ -137,7 +137,7 @@ before(async () => {
     host: '0.0.0.0',
   });
   origin = `http://host.docker.internal:${server.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {

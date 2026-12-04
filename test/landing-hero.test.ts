@@ -8,9 +8,8 @@ import test from 'node:test';
 import {
   bannerForeground,
   bannerTone,
+  checkHeroLead,
   checkHeroLogoMap,
-  heroLead,
-  heroLeadCount,
   parseLandingHero,
   relativeLuminance,
   svgIntrinsicSize,
@@ -25,7 +24,7 @@ import { couponLadder } from '../src/server/referral/config.ts';
 import {
   ladderPresentationConfiguration,
   landingHeroNote,
-  landingHeroPill,
+  landingLaunchLine,
 } from '../src/server/referral/ladder-presentation.ts';
 
 const executeFile = promisify(execFile);
@@ -35,9 +34,8 @@ const heroFile: unknown = JSON.parse(
 const providers = await validateProviderShowcase(
   JSON.parse(await readFile('src/content/provider-showcase.json', 'utf8')),
 );
-// E11.9-04 named rewrite (founder-authorised 2026-12-01, D-113 Q3 A): the
-// retired banner list's tests become the defaults and logo-map tests, read
-// against the repository's own catalogue and price data.
+// The shipped hero, read against the repository's own catalogue and price
+// data (founder, 2026-12-03).
 const priceInputs = await readPriceSiteInputs(process.cwd());
 const site = createPriceSite(priceInputs);
 const catalogueServices = (
@@ -47,165 +45,116 @@ const catalogueServices = (
 ).services;
 const hero = parseLandingHero(heroFile, providers);
 
-function resolve(content: LandingHeroContent, comparisonOn = false) {
+function resolve(content: LandingHeroContent, offersOn = true) {
   return resolveHeroCards({
     site,
     content,
     providers,
-    comparisonOn,
+    offersOn,
     logoSize: () => null,
   });
 }
 
-function withDefault(
-  position: number,
-  slot: Partial<LandingHeroContent['defaults'][number]>,
+type Offer = LandingHeroContent['cards'][number][number];
+
+/** The shipped hero with one product replaced. Card and row count from 1. */
+function withOffer(
+  card: number,
+  row: number,
+  offer: Offer,
 ): LandingHeroContent {
-  const defaults = hero.defaults.map((item, index) =>
-    index === position - 1 ? { ...item, ...slot } : item,
-  ) as unknown as LandingHeroContent['defaults'];
-  return { ...hero, defaults };
+  return {
+    ...hero,
+    cards: hero.cards.map((offers, index) =>
+      index === card - 1
+        ? offers.map((item, position) => (position === row - 1 ? offer : item))
+        : offers,
+    ),
+  };
 }
 
-test('the defaults name three launch services in position order: ChatGPT Plus, Netflix Premium (4K) and Spotify Premium Individual, United States, 1 month', () => {
-  assert.deepEqual(hero.defaults, [
-    { service_id: 'chatgpt', plan_id: 'plus', market: 'US', term_months: 1 },
-    { service_id: 'netflix', plan_id: 'premium', market: 'US', term_months: 1 },
-    {
-      service_id: 'spotify',
-      plan_id: 'individual',
-      market: 'US',
-      term_months: 1,
-    },
+test('the hero shows the founder’s nine products and discounts', () => {
+  // Founder, 2026-12-03. Card 1's discounts are computed from the published
+  // United States list prices; cards 2 and 3 carry the founder's discounts.
+  const view = resolve(hero).cards.map((card) => [
+    card.heading,
+    ...card.products.map(
+      ({ name, term, discount }) => `${name}, ${term}, ${discount}`,
+    ),
   ]);
-  for (const slot of hero.defaults)
+  assert.deepEqual(view, [
+    [
+      '1–3 months',
+      'ChatGPT Plus, 1 month, 40% off',
+      'Netflix Premium (4K), 1 month, 40% off',
+      'Spotify Premium Individual, 3 months, 48% off',
+    ],
+    [
+      '12 months',
+      'Netflix Premium (4K), 12 months, 58% off',
+      'Spotify Premium Individual, 12 months, 62% off',
+      'LinkedIn Premium Business, 12 months, 66% off',
+    ],
+    [
+      '12–24 months',
+      'Duolingo Max, 12 months, 71% off',
+      'Notion Plus, 12 months, 73% off',
+      'Figma Professional, 24 months, 78% off',
+    ],
+  ]);
+  assert.deepEqual(hero.discount, { minimum: 40, maximum: 80 });
+  for (const offer of hero.cards.flat())
     assert.equal(
-      catalogueServices.find((item) => item.service_id === slot.service_id)
+      catalogueServices.find((item) => item.service_id === offer.service_id)
         ?.status,
       'launch',
-      slot.service_id,
+      offer.service_id,
     );
-  // config/valstara-prices.json has no hero entry yet (P13), so every
-  // position shows its default, in the flag-off form, with the flag on too.
-  for (const comparisonOn of [false, true]) {
-    const cards = resolve(hero, comparisonOn);
-    assert.deepEqual(
-      cards.cards.map((card) => ({
-        position: card.position,
-        source: card.source,
-        provider: card.provider.name,
-        name: card.name,
-        market: card.marketLabel,
-        list: card.listText,
-        saving: card.saving,
-      })),
-      [
-        {
-          position: 1,
-          source: 'default',
-          provider: 'ChatGPT',
-          name: 'ChatGPT — Plus · 1 month',
-          market: 'United States list price',
-          list: '20.00 USD',
-          saving: null,
-        },
-        {
-          position: 2,
-          source: 'default',
-          provider: 'Netflix',
-          name: 'Netflix — Premium (4K) · 1 month',
-          market: 'United States list price',
-          list: '26.99 USD',
-          saving: null,
-        },
-        {
-          position: 3,
-          source: 'default',
-          provider: 'Spotify',
-          name: 'Spotify Premium — Individual · 1 month',
-          market: 'United States list price',
-          list: '12.99 USD',
-          saving: null,
-        },
-      ],
-    );
-    assert.equal(cards.upTo, null);
-  }
+  assert.doesNotMatch(JSON.stringify(resolve(hero, false)), /% off|\$/u);
 });
 
-test('an unknown, non-launch, unpublished or non-like-for-like default, one provider on two cards, or a malformed file fails', () => {
-  for (const [content, message] of [
-    [
-      withDefault(1, { service_id: 'hulu' }),
-      /default 1 \(hulu\/plus in US for 1 months\) names a service, plan or market the price configuration does not have/u,
+test('a malformed hero file fails', () => {
+  const file = heroFile as {
+    cards: Record<string, unknown>[][];
+    logos: unknown;
+  };
+  const withFirst = (offer: Record<string, unknown>) => ({
+    ...file,
+    cards: [
+      [{ ...file.cards[0][0], ...offer }, ...file.cards[0].slice(1)],
+      ...file.cards.slice(1),
     ],
-    [
-      withDefault(2, { plan_id: 'ultra' }),
-      /default 2 \(netflix\/ultra in US for 1 months\) names a service, plan or market/u,
-    ],
-    [
-      withDefault(3, { market: 'ZZ' }),
-      /default 3 \(spotify\/individual in ZZ for 1 months\) names a service, plan or market/u,
-    ],
-    // Perplexity Pro is a catalogue service with status planned.
-    [
-      withDefault(1, { service_id: 'perplexity', plan_id: 'pro' }),
-      /default 1 \(perplexity\/pro in US for 1 months\) is not a launch service: its catalogue status is planned/u,
-    ],
-    // US Netflix Basic publishes no list price in data/price-index/latest.json.
-    [
-      withDefault(2, { plan_id: 'basic' }),
-      /default 2 \(netflix\/basic in US for 1 months\) has no published list price/u,
-    ],
-    [
-      withDefault(3, { term_months: 12 }),
-      /default 3 \(spotify\/individual in US for 12 months\) must be 1 month on a monthly plan or 12 months on a yearly plan/u,
-    ],
-    [
-      withDefault(3, { service_id: 'netflix', plan_id: 'standard' }),
-      /The hero would show Netflix on two cards/u,
-    ],
-  ] as const) {
-    assert.throws(() => resolve(content), { name: 'HeroCardError', message });
-  }
-  const file = heroFile as { defaults: unknown[]; logos: unknown };
+  });
   for (const [input, message] of [
     [[], /Landing hero must be an object/u],
     [{ ...file, stack: [] }, /Landing hero has unknown key stack/u],
+    [{ ...file, market: 'us' }, /must be an ISO 3166-1 alpha-2 code/u],
+    [{ ...file, cards: file.cards.slice(0, 2) }, /must have 3 cards/u],
     [
-      { ...file, defaults: file.defaults.slice(0, 2) },
-      /must name 3 defaults, one per position/u,
+      { ...file, cards: [file.cards[0].slice(1), ...file.cards.slice(1)] },
+      /card 1 must have 3 products/u,
     ],
     [
-      {
-        ...file,
-        defaults: [
-          {
-            service_id: 'chatgpt',
-            plan_id: 'plus',
-            market: 'us',
-            term_months: 1,
-          },
-          ...file.defaults.slice(1),
-        ],
-      },
-      /default 1 market must be an ISO 3166-1 alpha-2 code/u,
+      { ...file, cards: [file.cards[0], file.cards[0], file.cards[2]] },
+      /Landing hero repeats chatgpt\/plus\/1/u,
     ],
     [
-      {
-        ...file,
-        defaults: [
-          ...file.defaults.slice(0, 2),
-          {
-            service_id: 'spotify',
-            plan_id: 'individual',
-            market: 'US',
-            term_months: 0,
-          },
-        ],
-      },
-      /default 3 term_months must be a whole number of months/u,
+      { ...file, discount: { minimum: 80, maximum: 40 } },
+      /discount must be a range below 100/u,
     ],
+    [
+      { ...file, discount: { minimum: 40, maximum: 100 } },
+      /discount must be a range below 100/u,
+    ],
+    [{ ...file, more_products: 0 }, /more_products must be a whole number/u],
+    [withFirst({ term_months: 0 }), /term_months must be a whole number/u],
+    [withFirst({ percent: 40 }), /needs either valstara_price or percent/u],
+    [
+      withFirst({ valstara_price: undefined }),
+      /needs either valstara_price or percent/u,
+    ],
+    [withFirst({ valstara_price: '11.9' }), /must be written like "11.99"/u],
+    [withFirst({ market: 'US' }), /unknown key market/u],
     [
       { ...file, logos: { chatgpt: 'OpenAI' } },
       /logo for chatgpt names a provider the showcase lacks: OpenAI/u,
@@ -225,38 +174,46 @@ test('the prebuild check fails the build on a mapped name the showcase lacks', a
     const check = join(process.cwd(), 'scripts/ci/provider-showcase-check.ts');
     const tsx = join(process.cwd(), 'node_modules/.bin/tsx');
     await executeFile(tsx, [check], { cwd: root });
-    const file = heroFile as { logos: Record<string, string> };
-    await writeFile(
-      join(root, 'src/content/landing-hero.json'),
-      JSON.stringify({
-        ...file,
-        logos: { ...file.logos, spotify: 'Spotify Premium' },
-      }),
-    );
-    await assert.rejects(
-      executeFile(tsx, [check], { cwd: root }),
+    const file = heroFile as {
+      cards: Record<string, unknown>[][];
+      logos: Record<string, string>;
+    };
+    const rejects = async (input: unknown, message: RegExp) => {
+      await writeFile(
+        join(root, 'src/content/landing-hero.json'),
+        JSON.stringify(input),
+      );
+      await assert.rejects(executeFile(tsx, [check], { cwd: root }), message);
+    };
+    await rejects(
+      { ...file, logos: { ...file.logos, spotify: 'Spotify Premium' } },
       /logo for spotify names a provider the showcase lacks: Spotify Premium/u,
     );
     // A launch service left out of the map fails it too.
     const rest = Object.fromEntries(
       Object.entries(file.logos).filter(([key]) => key !== 'youtube-premium'),
     );
-    await writeFile(
-      join(root, 'src/content/landing-hero.json'),
-      JSON.stringify({ ...file, logos: rest }),
-    );
-    await assert.rejects(
-      executeFile(tsx, [check], { cwd: root }),
+    await rejects(
+      { ...file, logos: rest },
       /no showcase name for the launch service youtube-premium/u,
     );
-    // So does an unpublished default.
-    await writeFile(
-      join(root, 'src/content/landing-hero.json'),
-      JSON.stringify(withDefault(2, { plan_id: 'basic' })),
+    // So does a product the launch does not have, and a discount out of range.
+    const withFirst = (offer: Record<string, unknown>) => ({
+      ...file,
+      cards: [[offer, ...file.cards[0].slice(1)], ...file.cards.slice(1)],
+    });
+    await rejects(
+      withFirst({
+        service_id: 'perplexity',
+        plan_id: 'pro',
+        term_months: 1,
+        percent: 50,
+      }),
+      /not a launch service: its catalogue status is planned/u,
     );
-    await assert.rejects(
-      executeFile(tsx, [check], { cwd: root }),
-      /default 2 \(netflix\/basic in US for 1 months\) has no published list price/u,
+    await rejects(
+      withFirst({ ...file.cards[0][0], valstara_price: '15.00' }),
+      /Hero card 1 product 1 is 25% off, outside 40–80%/u,
     );
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -333,74 +290,74 @@ test('an SVG logo reports its declared size; one without a size reports none', (
   assert.equal(svgIntrinsicSize('<svg width="0" height="10">'), null);
 });
 
-test('swapping a default changes the resolved card', () => {
+test('swapping a product changes the resolved card', () => {
   const swapped = resolve(
-    withDefault(2, { service_id: 'youtube-premium', plan_id: 'individual' }),
+    withOffer(1, 2, {
+      service_id: 'youtube-premium',
+      plan_id: 'individual',
+      term_months: 1,
+      percent: 45,
+    }),
   );
-  const card = swapped.cards[1];
-  assert.equal(card.provider.name, 'YouTube Premium');
-  assert.equal(card.provider.logo, '/images/providers/youtube-premium.svg');
-  assert.equal(card.name, 'YouTube Premium — Individual · 1 month');
-  assert.equal(card.listText, '15.99 USD');
-  // The other positions keep their defaults.
+  const product = swapped.cards[0].products[1];
+  assert.equal(product.provider.logo, '/images/providers/youtube-premium.svg');
+  assert.equal(product.name, 'YouTube Premium Individual');
+  assert.equal(product.discount, '45% off');
+  // The other products keep their places.
   assert.deepEqual(
-    swapped.cards.map((item) => item.provider.name),
+    swapped.cards[0].products.map((item) => item.provider.name),
     ['ChatGPT', 'YouTube Premium', 'Spotify'],
   );
 });
 
-// E11.9-03: the hero's figures are derived, never written into the copy. Each
-// assertion changes its source fixture and reads the copy again.
-test('the hero lead counts every other launch provider in the showcase', () => {
-  const named = landingCopy.hero.leadProviders;
-  assert.deepEqual(named, ['ChatGPT', 'Netflix', 'Spotify']);
-  assert.equal(heroLeadCount(named, providers), providers.length - 3);
+test('the hero names the discount range, its providers, the founder’s counts and the guarantee', () => {
+  const { hero: copy } = landingCopy;
+  assert.deepEqual(copy.leadProviders, ['ChatGPT', 'Netflix', 'Spotify']);
   assert.equal(
-    heroLead(named, providers, landingCopy.hero.lead),
-    `ChatGPT, Netflix, Spotify and ${providers.length - 3} more, below list price. Valstara is the seller, so the Triple Guarantee covers every order.`,
-  );
-  // A provider joins or leaves the showcase: the count follows it.
-  const joined = [...providers, { name: 'Fixture Provider' }];
-  assert.equal(heroLeadCount(named, joined), providers.length - 2);
-  assert.match(
-    heroLead(named, joined, landingCopy.hero.lead),
-    new RegExp(`Spotify and ${providers.length - 2} more,`, 'u'),
-  );
-  const left = providers.filter((provider) => provider.name !== 'Discord');
-  assert.equal(left.length, providers.length - 1);
-  assert.equal(heroLeadCount(named, left), providers.length - 4);
-  // A fixed showcase gives an exact figure.
-  const five = ['ChatGPT', 'Netflix', 'Spotify', 'Notion', 'Figma'].map(
-    (name) => ({ name }),
+    copy.heading(hero.discount),
+    '40–80% off subscriptions and AI tools',
   );
   assert.equal(
-    heroLead(named, five, landingCopy.hero.lead),
-    'ChatGPT, Netflix, Spotify and 2 more, below list price. Valstara is the seller, so the Triple Guarantee covers every order.',
+    copy.heading({ minimum: 30, maximum: 70 }),
+    '30–70% off subscriptions and AI tools',
   );
+  // With offers off, no discount figure.
+  assert.doesNotMatch(copy.headingWithoutOffers, /%/u);
+  assert.equal(
+    copy.lead(copy.leadProviders, hero.moreProducts),
+    'ChatGPT, Netflix, Spotify and 30+ more products below retail price, all\u00a0covered by our Triple Guarantee. We fix it, replace it, or refund you.',
+  );
+  assert.match(copy.lead(copy.leadProviders, 25), /25\+ more products/u);
+  // "Over 30 brands" stays true of the confirmed launch providers.
+  assert.equal(
+    copy.cards.more(hero.moreProducts, hero.discount),
+    'Over 30 brands at 40–\u206080% off retail prices',
+  );
+  assert.ok(providers.length > hero.moreProducts);
+  // The closing heading follows the same range.
+  assert.equal(
+    landingCopy.final.heading(hero.discount),
+    'Get 40–\u206080% off retail prices when we open',
+  );
+  assert.doesNotMatch(landingCopy.final.headingWithoutOffers, /%/u);
 });
 
-test('the hero lead names only distinct launch providers, with at least one more', () => {
+test('the hero lead names only distinct launch providers', () => {
   const named = landingCopy.hero.leadProviders;
-  const withoutNetflix = providers.filter(
-    (provider) => provider.name !== 'Netflix',
-  );
+  checkHeroLead(named, providers);
   assert.throws(
-    () => heroLeadCount(named, withoutNetflix),
+    () =>
+      checkHeroLead(
+        named,
+        providers.filter((provider) => provider.name !== 'Netflix'),
+      ),
     /non-launch provider: Netflix/u,
   );
   assert.throws(
-    () => heroLeadCount(['ChatGPT', 'ChatGPT', 'Spotify'], providers),
+    () => checkHeroLead(['ChatGPT', 'ChatGPT', 'Spotify'], providers),
     /repeats a provider/u,
   );
-  assert.throws(() => heroLeadCount([], providers), /names no provider/u);
-  assert.throws(
-    () =>
-      heroLeadCount(
-        named,
-        named.map((name) => ({ name })),
-      ),
-    /beyond those named/u,
-  );
+  assert.throws(() => checkHeroLead([], providers), /names no provider/u);
 });
 
 test('the prebuild check fails the build on a hero lead provider the showcase lacks', async () => {
@@ -429,43 +386,51 @@ test('the prebuild check fails the build on a hero lead provider the showcase la
   }
 });
 
-test('the hero pill and note read the launch date and the wave-1 limit from configuration', () => {
-  assert.deepEqual(landingHeroPill(), {
-    launch: 'Public launch 1 October 2027',
-    wave: 'Wave 1 gets early access',
-  });
+test('the form note and the launch line read the member limit and the launch date from configuration', () => {
   assert.equal(
-    landingHeroNote(),
-    'Free to join. The first 1,000 verified members get early access.',
+    landingHeroNote(true),
+    'Free to join. No credit card needed. Early\u00a0access for the first 1,000 members, or anyone who gets 3 friends to join.',
   );
-  // A moved launch date moves the pill; the wave half names no date.
-  const moved = landingHeroPill({
-    ...ladderPresentationConfiguration,
-    ladder: { ...couponLadder, publicLaunchDate: '2028-02-29' },
-  });
-  assert.equal(moved.launch, 'Public launch 29 February 2028');
-  assert.doesNotMatch(moved.wave, /\d{4}|January|February|October/u);
+  // Without referrals the note offers only the member limit.
+  assert.equal(
+    landingHeroNote(false),
+    'Free to join. No credit card needed. Early\u00a0access for the first 1,000 members.',
+  );
+  assert.equal(landingLaunchLine(), landingCopy.final.launch('1 October 2027'));
+  assert.match(landingLaunchLine(), /1 October 2027/u);
+  // A moved launch date moves the line.
+  assert.match(
+    landingLaunchLine({
+      ...ladderPresentationConfiguration,
+      ladder: { ...couponLadder, publicLaunchDate: '2028-02-29' },
+    }),
+    /29 February 2028/u,
+  );
   assert.throws(
     () =>
-      landingHeroPill({
+      landingLaunchLine({
         ...ladderPresentationConfiguration,
         ladder: { ...couponLadder, publicLaunchDate: '2027-02-30' },
       }),
     /valid YYYY-MM-DD/u,
   );
-  // A changed wave-1 limit changes the note; without one there is no note.
+  // A changed limit changes the note; without one there is no note.
   const bands = ladderPresentationConfiguration.bands.map((band) =>
     band.window === 'wave-1'
       ? { ...band, maximumVerificationOrder: 2_500 }
       : band,
   );
-  assert.equal(
-    landingHeroNote({ ...ladderPresentationConfiguration, bands }),
-    'Free to join. The first 2,500 verified members get early access.',
+  assert.match(
+    landingHeroNote(true, {
+      ...ladderPresentationConfiguration,
+      bands,
+      waveOneReferrals: 7,
+    }),
+    /the first 2,500 members, or anyone who gets 7 friends to join\./u,
   );
   assert.throws(
     () =>
-      landingHeroNote({
+      landingHeroNote(true, {
         ...ladderPresentationConfiguration,
         bands: ladderPresentationConfiguration.bands.filter(
           ({ window }) => window !== 'wave-1',

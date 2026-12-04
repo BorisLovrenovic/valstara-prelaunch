@@ -122,6 +122,8 @@ export const flagAnalysis = Object.freeze({
     'landing variant: the giveaway reward card, the form microline and consent wording; also /giveaway/award',
   'leaderboard.public':
     'landing variant: the leaderboard link in the rewards footer; also /leaderboard (paused)',
+  'landing.offers':
+    'read by the landing hero only; off removes its prices and discounts, checked by test/hero-price-cards-rendered.test.mjs',
   'waitlist.age_13':
     'landing variant: the joining age, 16+ marketing wording and the separate 18+ giveaway box; also price signup, /me and /partners/apply',
   'survey.enabled': 'not read by the landing; /verify and /me (the survey)',
@@ -131,7 +133,7 @@ export const flagAnalysis = Object.freeze({
   'prices.pages':
     'not read by the landing; the price pages render the 503 paused card while off, captured by the E11.6-16 price sheet',
   'prices.valstara_comparison':
-    'read by the hero price cards and price pages; the flag-on comparison is captured separately with the E11.9-04 fixture until P13 is supplied',
+    'read by the price pages; the flag-on comparison is captured separately with the E11.9-04 fixture until P13 is supplied',
   'partners.enabled':
     'not read by the landing; /partners/apply only (the paused card, E11.7-05)',
   'partners.digest':

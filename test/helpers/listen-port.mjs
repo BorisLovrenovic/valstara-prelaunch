@@ -12,6 +12,14 @@ const execFileAsync = promisify(execFile);
 const fallbackEphemeralStart = 32_768;
 const lowestCandidate = 10_000;
 const maximumProbes = 64;
+// The Fetch standard's blocked ("bad") ports that lie at or above
+// lowestCandidate (https://fetch.spec.whatwg.org/#port-blocking). Node's fetch
+// refuses them outright ("fetch failed", cause "bad port"), so a server on one
+// never answers the readiness probe or a test's own requests. On PR #242
+// (2026-12-04) two CI runs drew 10080 and each failed a different test after
+// 30 seconds with "did not start", although the server had logged that it was
+// listening. Reservation skips these ports.
+export const fetchBlockedPorts = new Set([10_080]);
 const appServerStartAttempts = 3;
 const appServerOutputLimit = 16_384;
 const windowsCommandTimeoutMilliseconds = 15_000;
@@ -172,6 +180,7 @@ export async function reserveListenPort({
   for (let probe = 0; probe < maximumProbes; probe += 1) {
     const port =
       lowestCandidate + Math.floor(random() * (ceiling - lowestCandidate));
+    if (fetchBlockedPorts.has(port)) continue;
     if (heldByWindows?.(port)) continue;
     if (await bindable(port)) return port;
   }
@@ -266,7 +275,16 @@ export async function startAppServer({
               stop: () => stop(child, exited),
             };
           }
-        } catch {
+        } catch (error) {
+          // A port fetch refuses never becomes ready: fail now, not after the
+          // startup timeout, and say why.
+          if (error?.cause?.message === 'bad port') {
+            failure = new Error(
+              `${label} server listens on port ${port}, which fetch refuses as a blocked port, so it can never be probed.\n${output}`,
+              { cause: error },
+            );
+            break;
+          }
           // The server may still be finishing startup.
         }
       }

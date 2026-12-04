@@ -14,7 +14,6 @@ import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
 import { Pool } from 'pg';
-import { chromium } from 'playwright';
 import { startBrowserServer } from '../scripts/design/full-contact-sheet.mjs';
 import {
   atRestContext,
@@ -32,6 +31,7 @@ import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { seedPartnerDashboard } from './helpers/partner-dashboard-fixture.mjs';
 import { insertPartner } from './helpers/partner-review-fixture.ts';
 import { startAppServer } from './helpers/listen-port.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const executeFile = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -307,7 +307,7 @@ test('a refused code returns the form with the typed values and the alternatives
     'valstara-partner-native-' + process.pid,
   );
   t.after(() => remote.stop());
-  const browser = await chromium.connect(remote.endpoint, {
+  const browser = await connectBrowser(remote.endpoint, {
     exposeNetwork: '<loopback>',
   });
   t.after(() => browser.close());
@@ -1151,7 +1151,7 @@ test('every partner page renders on the redesign grid at rest at 390, 768, 1024 
     'valstara-partner-geometry-' + process.pid,
   );
   t.after(() => remote.stop());
-  const browser = await chromium.connect(remote.endpoint, {
+  const browser = await connectBrowser(remote.endpoint, {
     exposeNetwork: '<loopback>',
   });
   t.after(() => browser.close());

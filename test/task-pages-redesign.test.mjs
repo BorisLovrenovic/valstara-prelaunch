@@ -9,7 +9,6 @@ import { promisify } from 'node:util';
 import test from 'node:test';
 
 import axe from 'axe-core';
-import { chromium } from 'playwright';
 import { Pool } from 'pg';
 import { deriveEmailToken } from '../src/server/verification/token-derivation.ts';
 import {
@@ -25,6 +24,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 const executeFile = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -228,7 +228,7 @@ async function startBrowser() {
     assert.match(output, /Listening on/u);
     const browserEndpoint =
       'ws://127.0.0.1:' + (await publishedPort(browserContainer, 3000)) + '/';
-    return { server, browser: await chromium.connect(browserEndpoint) };
+    return { server, browser: await connectBrowser(browserEndpoint) };
   } catch (error) {
     // A browser that fails to start must not outlive the test: its running
     // `docker run` client would keep this file's process, and the run, alive.

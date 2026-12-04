@@ -72,14 +72,12 @@ test('a composed banner carries its data colours, chip tone and logo size', () =
   assert.equal(netflix.chipTone, 'light');
   assert.equal(netflix.tone, 'light');
   assert.equal(netflix.foreground, 'white');
-  // A logo without a declared size (the square AION2 raster) is a square.
+  // A logo without a declared size is a square.
   assert.deepEqual([netflix.logoWidth, netflix.logoHeight], [1, 1]);
 });
 
-// E11.9-04 named rewrite (founder-authorised 2026-12-01, D-113 Q3 A): the
-// hero's banners are retired with resolveLandingHero; a hero card's logo is
-// its mapped showcase entry's logo, resolved over the repository's own price
-// data, and a changed mapping changes the card's logo.
+// A hero product's logo is its mapped showcase entry's logo, resolved over the
+// repository's own price data, and a changed mapping changes it.
 test('a hero card shows its mapped showcase entry’s logo', async () => {
   const content = parseLandingHero(
     JSON.parse(await readFile('src/content/landing-hero.json', 'utf8')),
@@ -91,18 +89,23 @@ test('a hero card shows its mapped showcase entry’s logo', async () => {
       site,
       content: { ...content, logos },
       providers,
-      comparisonOn: false,
+      offersOn: true,
       logoSize: () => null,
-    }).cards;
-  const cards = resolve(content.logos);
-  assert.equal(cards.length, 3);
-  for (const card of cards) {
-    const mapped = byName(content.logos[card.serviceId]);
-    assert.equal(card.provider.name, mapped.name, card.serviceId);
-    assert.equal(card.provider.logo, mapped.logo, card.serviceId);
+    }).cards.flatMap((card) => card.products);
+  const products = resolve(content.logos);
+  assert.equal(products.length, 9);
+  for (const product of products) {
+    const mapped = byName(content.logos[product.serviceId]);
+    assert.equal(product.provider.name, mapped.name, product.serviceId);
+    assert.equal(product.provider.logo, mapped.logo, product.serviceId);
   }
-  const spotify = cards.findIndex((card) => card.serviceId === 'spotify');
-  assert.equal(cards[spotify].provider.logo, '/images/providers/spotify.svg');
+  const spotify = products.findIndex(
+    (product) => product.serviceId === 'spotify',
+  );
+  assert.equal(
+    products[spotify].provider.logo,
+    '/images/providers/spotify.svg',
+  );
   const remapped = resolve({ ...content.logos, spotify: 'Apple Music' });
   assert.equal(remapped[spotify].provider.logo, byName('Apple Music').logo);
 });

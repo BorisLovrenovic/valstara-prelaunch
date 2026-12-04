@@ -39,6 +39,10 @@ export const campaignFlagRegistry = Object.freeze({
   // The enable command refuses until E11.8-07 records the lawyer's reviewed
   // wording (docs/features/signup.md#the-waitlist-at-13-and-over-e118-06).
   'waitlist.age_13': false,
+  // The hero's prices and discounts, and the 40–80% claim beside them
+  // (founder, 2026-12-03). On by the founder's instruction; off, the landing
+  // page names the products with no price, discount or range.
+  'landing.offers': true,
 } as const);
 
 export type FlagKey = keyof typeof campaignFlagRegistry;

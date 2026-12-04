@@ -13,10 +13,10 @@ const entries: unknown = JSON.parse(
 const valid = entries as Record<string, unknown>[];
 const clone = () => structuredClone(valid);
 
-test('P8 showcase validates all 33 current providers and same-origin assets', async () => {
+test('P8 showcase validates all 31 current providers and same-origin assets', async () => {
   const providers = await validateProviderShowcase(entries);
-  assert.equal(providers.length, 33);
-  assert.equal(new Set(providers.map((provider) => provider.name)).size, 33);
+  assert.equal(providers.length, 31);
+  assert.equal(new Set(providers.map((provider) => provider.name)).size, 31);
   assert.ok(providers.every(({ name }) => !/perplexity/iu.test(name)));
   assert.ok(
     (await readdir('public/images/providers')).every(
@@ -25,19 +25,17 @@ test('P8 showcase validates all 33 current providers and same-origin assets', as
   );
   assert.deepEqual(
     [...new Set(providers.map((provider) => provider.category))],
-    ['ai', 'subscriptions', 'software', 'in_game_currency'],
+    ['ai', 'subscriptions', 'software'],
   );
   assert.ok(
     providers.every((provider) =>
       provider.logo.startsWith('/images/providers/'),
     ),
   );
-  assert.equal(
-    providers
-      .filter((provider) => provider.logo.endsWith('.webp'))
-      .map((provider) => provider.name)
-      .join(),
-    'AION2',
+  assert.ok(providers.every((provider) => provider.logo.endsWith('.svg')));
+  // Founder, 2026-12-03: in-game currency is not part of the pre-launch.
+  assert.ok(
+    providers.every(({ name }) => !/world of warcraft|aion/iu.test(name)),
   );
 });
 
@@ -97,12 +95,11 @@ test('logo source URLs require HTTPS', async () => {
 
 test('landing groups match the approved display and keep the survey taxonomy', async () => {
   const providers = await validateProviderShowcase(entries);
-  const omitted = ['World of Warcraft', 'AION2'];
   assert.deepEqual(
     providers
       .filter(({ landingGroup }) => landingGroup === null)
       .map(({ name }) => name),
-    omitted,
+    [],
   );
   for (const [anchor, names] of Object.entries(productsShowcase)) {
     assert.deepEqual(

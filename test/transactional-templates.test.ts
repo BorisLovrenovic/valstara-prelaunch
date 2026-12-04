@@ -46,7 +46,7 @@ const renderers = createTransactionalRenderers({
 test('a retained friend entitlement presents the perks without the erased partner code', () => {
   assert.equal(presentPartnerWelcomePerk(undefined), null);
   assert.deepEqual(presentPartnerWelcomePerk({ code: null, discount: 20 }), {
-    lead: 'Your partner referral gives you wave 1 for early access and 20% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    lead: 'Your partner referral gives you early access and 20% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
     code: null,
     benefits: '',
   });
@@ -250,7 +250,7 @@ test('E8-03 verification begins with its purpose; E11.7-04 the milestone mail st
   );
   assert.ok(
     milestone.text.includes(
-      "You're in wave 1 for reaching 3 confirmed referrals.",
+      'You have early access for reaching 3 confirmed referrals.',
     ),
   );
   for (const retired of [
@@ -288,6 +288,12 @@ test('E8-03 welcome and milestone use the same referral presentation as /me', as
       unsubscribePageUrl: `${baseUrl}/unsubscribe?t=unsubscribe-signature`,
     });
     for (const field of view.fields) {
+      // The early-access line says the access window in words, so the mail
+      // never prints its raw name.
+      if (field.key === 'accessWindow') {
+        assert.ok(!message.text.includes(field.value));
+        continue;
+      }
       assert.ok(message.text.includes(`${field.label}: ${field.value}`));
       assert.ok(
         message.html?.includes(`<li>${field.label}: ${field.value}</li>`),

@@ -122,7 +122,7 @@ export const partnerDashboardCopy = {
     // A printed flyer outlives the ladder stage it was printed at, so it
     // states the guaranteed floor, never the current value (D-069).
     perk: (percent: number) =>
-      `Join with this code and confirm your email for wave 1 for early access and at least ${percent}% off your first order. ${referralLadderCopy.earlyAccessOpens}`,
+      `Join with this code and confirm your email to get early access and at least ${percent}% off your first order. ${referralLadderCopy.earlyAccessOpens}`,
     printHeading: 'Print this flyer',
     printLine:
       'Print this page on A4 or US Letter paper. The flyer fits on one page, and nothing else on this page is printed.',

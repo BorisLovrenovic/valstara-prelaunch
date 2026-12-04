@@ -307,7 +307,9 @@ test('the landing, verification and member pages state the ladder, each coupon w
       'the founder form on /me',
     );
     assert.ok(
-      member.includes("You're in wave 1 for reaching 3 confirmed referrals."),
+      member.includes(
+        'You have early access for reaching 3 confirmed referrals.',
+      ),
     );
     assert.ok(
       member.includes(

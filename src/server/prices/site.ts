@@ -42,10 +42,7 @@ import {
   servicePagePathPattern,
   type PublishedUrl,
 } from '../../../packages/price-index/src/schema/published-urls.ts';
-import type {
-  ValstaraPrice,
-  ValstaraPricesFile,
-} from '../../../packages/price-index/src/schema/valstara-prices.ts';
+import type { ValstaraPricesFile } from '../../../packages/price-index/src/schema/valstara-prices.ts';
 import type { z } from 'zod';
 
 import { pricesCopy } from '../../copy/prices.ts';
@@ -458,9 +455,8 @@ export interface HeroPlanSlot {
 
 /**
  * One plan in one market, as the landing hero's price card reads it
- * (E11.9-04): the catalogue's names, the published list price through the
- * publish gate, and the slot's own Valstara comparison under the price
- * pages' rules.
+ * (E11.9-04): the catalogue's names and the published list price through
+ * the publish gate.
  */
 export interface HeroPlan {
   readonly serviceId: string;
@@ -474,20 +470,12 @@ export interface HeroPlan {
   readonly marketName: string;
   readonly termMonths: number;
   readonly termText: string;
-  /** 1 month on a monthly plan, or 12 months on a yearly one. */
-  readonly likeForLike: boolean;
   /** The published list price, or null while the gate publishes none. */
   readonly list: {
     readonly amount: string;
     readonly currency: string;
     readonly text: string;
   } | null;
-  /**
-   * The config/valstara-prices.json entry for exactly this slot, compared
-   * like for like, or null: no entry, not like for like, or not at least
-   * 0.1% below the list price.
-   */
-  readonly valstara: ValstaraRow | null;
 }
 
 export interface PriceSite {
@@ -522,11 +510,6 @@ export interface PriceSite {
   monthlyReport(path: string): MonthlyReportPage | null;
   /** The monthly reports' own child sitemap, each dated by its snapshot. */
   readonly monthlySitemap: readonly PriceSitemapEntry[];
-  /**
-   * The config/valstara-prices.json entries with a `hero` position, in file
-   * order (E11.9-04).
-   */
-  readonly heroEntries: readonly ValstaraPrice[];
   /**
    * The slot's plan for a landing hero card, or null when the catalogue or
    * the markets do not know its service, plan or market (E11.9-04).
@@ -1880,9 +1863,8 @@ export function createPriceSite(inputs: PriceSiteInputs): PriceSite {
   const monthlyByPath = new Map(
     monthlyReports.map((report) => [report.path, report]),
   );
-  // E11.9-04: the landing hero reads a plan's published list price and its
-  // Valstara comparison from the same generated route a price page renders,
-  // so the card's figures are the comparison rules' own output.
+  // E11.9-04: the landing hero reads a plan's published list price from the
+  // same generated route a price page renders.
   const heroPlan = (slot: HeroPlanSlot): HeroPlan | null => {
     const service = catalogue.services.find(
       (item) => item.service_id === slot.service_id,
@@ -1892,19 +1874,9 @@ export function createPriceSite(inputs: PriceSiteInputs): PriceSite {
     if (service === undefined || plan === undefined || market === undefined) {
       return null;
     }
-    const likeForLike =
-      (plan.billing_period === 'month' && slot.term_months === 1) ||
-      (plan.billing_period === 'year' && slot.term_months === 12);
     const route = byPath.get(servicePagePath(service.service_id, market.slug));
     const generated = route?.kind === 'generated' ? route : null;
     const row = generated?.rows.find((item) => item.planId === plan.plan_id);
-    const valstara = likeForLike
-      ? (generated?.valstara?.rows.find(
-          (item) =>
-            item.planId === plan.plan_id &&
-            item.termMonths === slot.term_months,
-        ) ?? null)
-      : null;
     return {
       serviceId: service.service_id,
       serviceName: service.name,
@@ -1916,18 +1888,13 @@ export function createPriceSite(inputs: PriceSiteInputs): PriceSite {
       marketName: market.name,
       termMonths: slot.term_months,
       termText: pricesCopy.page.valstara.term(slot.term_months),
-      likeForLike,
       list:
         row === undefined
           ? null
           : { amount: row.amount, currency: row.currency, text: row.priceText },
-      valstara,
     };
   };
   return {
-    heroEntries: config.config.valstaraPrices.prices.filter(
-      (price) => price.hero !== undefined,
-    ),
     heroPlan,
     priceIndex: priceIndexLanding(pages, markets, monthlyReports),
     monthlyReports,

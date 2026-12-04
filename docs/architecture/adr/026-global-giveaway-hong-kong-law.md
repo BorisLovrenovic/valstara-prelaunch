@@ -46,3 +46,5 @@ Data protection is unchanged. GDPR and UK GDPR still apply, the Article 27 repre
 - The country selector, the region field, `country`, `country_detected`, `region`, `giveaway_eligible` and `giveaway_entry.jurisdiction` are removed by ticket S-01. Without a country header, the landing-page cache key is the flag generation alone.
 - Since E11.7-05, `partner.country_of_residence` is the only other country the site stores, and it is collected from partner applicants only (see the amendment above).
 - **What would reopen this decision:** a regulator or vendor action, a prize pool that needs to exceed the limits above, or a decision to run giveaways after launch.
+
+**Amendment (founder, 2026-12-03).** The signup form no longer says "18 and over" for joining the waitlist. The giveaway's own 18+ statement is unchanged: it stands beside the signup button while the giveaway is open, and in the rules.

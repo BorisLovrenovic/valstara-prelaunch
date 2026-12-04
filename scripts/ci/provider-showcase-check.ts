@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { validateLandingFinal } from '../../src/content/landing-final.ts';
 import {
+  checkHeroLead,
   checkHeroLogoMap,
-  heroLeadCount,
   parseLandingHero,
 } from '../../src/content/landing-hero.ts';
 import { landingCopy } from '../../src/copy/landing.ts';
@@ -16,9 +16,9 @@ const entries: unknown = JSON.parse(
   await readFile('src/content/provider-showcase.json', 'utf8'),
 );
 const providers = await validateProviderShowcase(entries);
-// E11.9-03: the hero lead names only launch providers, with more beyond them.
-heroLeadCount(landingCopy.hero.leadProviders, providers);
-// E11.9-04: the hero's defaults and its launch-service logo map. Every mapped
+// E11.9-03: the hero lead names only launch providers.
+checkHeroLead(landingCopy.hero.leadProviders, providers);
+// E11.9-04: the hero's products and its launch-service logo map. Every mapped
 // name is a showcase entry with a logo, and every launch service is mapped.
 const hero = parseLandingHero(
   JSON.parse(await readFile('src/content/landing-hero.json', 'utf8')),
@@ -37,15 +37,15 @@ checkHeroLogoMap(
     }
   ).services,
 );
-// Each default is a published, like-for-like launch product, and no provider
-// would show on two cards, with the comparison on or off (D-112 Q1 A, Q2 A).
+// Each product is a launch product inside the founder's discount range, with
+// the offers on or off.
 const site = createPriceSite(priceInputs);
-for (const comparisonOn of [false, true])
+for (const offersOn of [false, true])
   resolveHeroCards({
     site,
     content: hero,
     providers,
-    comparisonOn,
+    offersOn,
     logoSize: () => null,
   });
 // E11.5-11p: so must the final call to action's three banners.

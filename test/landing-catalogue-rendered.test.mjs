@@ -14,15 +14,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
-import { setTimeout as delay } from 'node:timers/promises';
 
-import { chromium } from 'playwright';
 import axe from 'axe-core';
-import sharp from 'sharp';
 
 import { landingCopy } from '../src/copy/landing.ts';
 import { waveOneReferralThreshold } from '../src/server/referral/config.ts';
-import { landingReferralProgress } from '../src/server/referral/ladder-presentation.ts';
+import {
+  ladderPresentationConfiguration,
+  landingReferralProgress,
+} from '../src/server/referral/ladder-presentation.ts';
 import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
@@ -37,6 +37,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // Products follows E11.9-06. Steps follows E11.9-09 and D-121.
 const execFileAsync = promisify(execFile);
@@ -130,7 +131,7 @@ before(async () => {
     }),
   });
   browserOrigin = `http://host.docker.internal:${app.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {
@@ -212,7 +213,6 @@ function measureSteps(page) {
         const line = card.querySelector('p');
         const panel = card.querySelector('.steps__panel');
         const mock = card.querySelector('.steps__mock');
-        const arrow = card.querySelector('.steps__arrow');
         return {
           box: rect(card),
           disc: rect(disc),
@@ -228,13 +228,9 @@ function measureSteps(page) {
           panelHidden: panel.getAttribute('aria-hidden'),
           panelStyle: surface(panel),
           mockStyle: surface(mock),
-          arrow: arrow && rect(arrow),
-          outline:
-            arrow &&
-            getComputedStyle(arrow.querySelector('.steps__outline')).stroke,
-          coral:
-            arrow &&
-            getComputedStyle(arrow.querySelector('.steps__coral')).stroke,
+          arrows: card
+            .querySelector('.steps__track')
+            .querySelectorAll('svg, .steps__arrow').length,
         };
       }),
       tokens: {
@@ -428,7 +424,7 @@ test('Products stays visible at rest with motion enabled', async () => {
   await context.close();
 });
 
-test('keyboard traversal reaches the footer and finds only the visible pause control in Steps', async () => {
+test('keyboard traversal reaches the footer, with no stop in Products or Steps', async () => {
   for (const [width, motion] of [
     [1440, true],
     [1440, false],
@@ -458,10 +454,9 @@ test('keyboard traversal reaches the footer and finds only the visible pause con
       stops.every(({ inProducts }) => !inProducts),
       `${width}px Products has no tab stop`,
     );
-    assert.deepEqual(
-      stops.filter(({ inSteps }) => inSteps).map(({ id }) => id),
-      width >= 1024 && motion ? ['pause-steps'] : [],
-      `${width}px Steps focus order with motion ${motion}`,
+    assert.ok(
+      stops.every(({ inSteps }) => !inSteps),
+      `${width}px Steps has no tab stop with motion ${motion}`,
     );
     await context.close();
   }
@@ -481,7 +476,6 @@ test('Steps uses the redesign grid at every ticket width in both themes', async 
       assert.equal(cards.length, 3, where);
       near(heading.x, (width - content) / 2, where);
       near(heading.y, section.y, where);
-      if (desktop) assert.ok(section.height >= 900, where);
       near(list.x, heading.x, where);
       near(list.y, heading.bottom + 32, where);
       near(list.width, content, where);
@@ -517,26 +511,17 @@ test('Steps uses the redesign grid at every ticket width in both themes', async 
           card.panel.y + card.panel.height / 2,
           label,
         );
-        if (desktop) {
-          near(card.panel.y, cards[0].panel.y, label);
-          if (index < 2) {
-            near(card.arrow.x, card.disc.right + 12, label);
-            near(card.arrow.y + card.arrow.height / 2, card.disc.y + 16, label);
-            near(card.arrow.right, card.box.right, label);
-          }
-        } else if (index < 2) {
-          assert.equal(card.arrow.width, 0, label);
-          assert.equal(card.arrow.height, 0, label);
-        }
+        if (desktop) near(card.panel.y, cards[0].panel.y, label);
+        // The number alone, with no arrow (founder, 2026-12-04).
+        assert.equal(card.arrows, 0, label);
       }
-      assert.equal(cards[2].arrow, null, where);
       assert.deepEqual(await checkRegionLayout(page, ['#how']), [], where);
       await context.close();
     }
   }
 });
 
-test('Steps uses the brand tokens for its discs, cards, illustrations and arrows in both themes', async () => {
+test('Steps uses the brand tokens for its discs, cards and illustrations in both themes', async () => {
   for (const width of [1440, 1024, 768, 390]) {
     for (const colorScheme of themes) {
       const { context, page } = await openLanding({ width, colorScheme });
@@ -557,10 +542,6 @@ test('Steps uses the brand tokens for its discs, cards, illustrations and arrows
         assert.equal(card.mockStyle.background, tokens.surface, label);
         assert.equal(card.mockStyle.radius, '12px', label);
         assert.equal(card.mockStyle.shadow, tokens.mock, label);
-        if (width >= 1024 && index < 2) {
-          assert.equal(card.outline, tokens.outline, label);
-          assert.equal(card.coral, tokens.coral, label);
-        }
       }
       await context.close();
     }
@@ -575,18 +556,18 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
       .getByRole('heading', { level: 2 })
       .innerText()
       .then((text) => text.replace(/\s+/gu, ' ')),
-    'Join in 3 steps. Free, with a one-click unsubscribe in every email.',
+    'Join in two steps. Then share your link to earn rewards.',
   );
   const cards = steps.locator('li');
   assert.deepEqual(await cards.locator('h3').allTextContents(), [
-    'Join with your email address',
-    'Confirm the email link',
-    'Share your referral link',
+    'Enter your email address',
+    'Confirm your email',
+    'Share your link',
   ]);
   assert.deepEqual(await cards.locator('p').allTextContents(), [
-    'One field, nothing else. No card and no password.',
-    'Your waitlist place counts once you confirm',
-    `${waveOneReferralThreshold} confirmed referrals qualify you for wave 1.`,
+    'Joining is free. No credit card and no password.',
+    'Follow the link in our email to confirm your place.',
+    `Not in the first 1,000? Refer ${waveOneReferralThreshold} friends who confirm and you get early access too.`,
   ]);
   const meter = steps.locator('meter');
   assert.equal(
@@ -599,7 +580,7 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
   );
   assert.equal(
     await steps.locator('li').last().locator('.steps__subject').textContent(),
-    `${waveOneReferralThreshold - 1} of ${waveOneReferralThreshold} confirmed referrals`,
+    `${waveOneReferralThreshold - 1} of ${waveOneReferralThreshold} friends confirmed`,
   );
   await context.close();
 
@@ -614,16 +595,16 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
   )?.[0];
   assert.ok(section, 'Steps renders with referrals off');
   assert.equal([...section.matchAll(/<li\b/gu)].length, 3);
-  assert.match(section, /Your waitlist place counts once you confirm/u);
+  assert.match(
+    section,
+    /Follow the link in our email to confirm your place\./u,
+  );
   assert.match(section, /Watch your inbox/u);
   assert.match(section, /We email you when early access opens\./u);
   assert.match(section, /Early access is open/u);
-  assert.doesNotMatch(
-    section,
-    /<meter\b|confirmed referrals|Share your referral link/u,
-  );
-  assert.equal([...section.matchAll(/<svg class="steps__arrow"/gu)].length, 1);
-  assert.match(section, /id="pause-steps"/u);
+  assert.doesNotMatch(section, /<meter\b|friends confirmed|Share your link/u);
+  // No looping motion, so no pause control (founder, 2026-12-03).
+  assert.doesNotMatch(section, /pause/iu);
 
   // Build an isolated copy so the route imports the changed configuration.
   const projectRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -681,19 +662,19 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
     assert.ok(changedSteps, 'Steps renders with the changed configuration');
     assert.deepEqual(
       {
-        qualification: /<p\b[^>]*>([^<]*qualif[^<]*)<\/p>/u
+        qualification: /<p\b[^>]*>([^<]*who confirm[^<]*)<\/p>/u
           .exec(changedSteps)?.[1]
           ?.trim(),
         label:
-          /<span class="steps__subject"[^>]*>([^<]*confirmed referrals[^<]*)<\/span>/u
+          /<span class="steps__subject"[^>]*>([^<]*friends confirmed[^<]*)<\/span>/u
             .exec(changedSteps)?.[1]
             ?.trim(),
         maximum: /<meter\b[^>]*\smax="([^"]*)"/u.exec(changedSteps)?.[1],
         value: /<meter\b[^>]*\svalue="([^"]*)"/u.exec(changedSteps)?.[1],
       },
       {
-        qualification: `${fixtureThreshold} confirmed referrals qualify you for wave 1.`,
-        label: `${fixtureCount} of ${fixtureThreshold} confirmed referrals`,
+        qualification: `Not in the first 1,000? Refer ${fixtureThreshold} friends who confirm and you get early access too.`,
+        label: `${fixtureCount} of ${fixtureThreshold} friends confirmed`,
         maximum: String(fixtureThreshold),
         value: String(fixtureCount),
       },
@@ -704,18 +685,30 @@ test('Steps renders the configured threshold and uses the inbox with referrals o
 });
 
 test('illustrative progress follows a changed wave 1 threshold in both places', () => {
-  assert.deepEqual(landingReferralProgress({ waveOneReferrals: 7 }), {
-    count: 6,
-    target: 7,
-    line: '7 confirmed referrals qualify you for wave 1.',
-    label: '6 of 7 confirmed referrals',
-  });
-  assert.deepEqual(landingReferralProgress({ waveOneReferrals: 1 }), {
-    count: 0,
-    target: 1,
-    line: '1 confirmed referral qualifies you for wave 1.',
-    label: '0 of 1 confirmed referrals',
-  });
+  assert.deepEqual(
+    landingReferralProgress({
+      ...ladderPresentationConfiguration,
+      waveOneReferrals: 7,
+    }),
+    {
+      count: 6,
+      target: 7,
+      line: 'Not in the first 1,000? Refer 7 friends who confirm and you get early access too.',
+      label: '6 of 7 friends confirmed',
+    },
+  );
+  assert.deepEqual(
+    landingReferralProgress({
+      ...ladderPresentationConfiguration,
+      waveOneReferrals: 1,
+    }),
+    {
+      count: 0,
+      target: 1,
+      line: 'Not in the first 1,000? Refer 1 friend who confirms and you get early access too.',
+      label: '0 of 1 friends confirmed',
+    },
+  );
 });
 
 // The rest state of Products and the Steps cards.
@@ -779,55 +772,7 @@ async function scrollToTop(page, selector, fraction) {
 const atRestState = (element) =>
   element.opacity === 1 && element.translate === 'none';
 
-async function arrowPaint(page) {
-  const arrows = await page.locator('#how .steps__arrow:visible').all();
-  return Promise.all(
-    arrows.map(async (arrow) => {
-      const stroke = await arrow
-        .locator('.steps__coral')
-        .evaluate((path) =>
-          globalThis
-            .getComputedStyle(path)
-            .stroke.match(/\d+/gu)
-            .slice(0, 3)
-            .map(Number),
-        );
-      const image = await arrow.screenshot({ scale: 'css' });
-      const { data, info } = await sharp(image)
-        .removeAlpha()
-        .raw()
-        .toBuffer({ resolveWithObject: true });
-      let left = 0;
-      let right = 0;
-      let head = 0;
-      for (let y = 0; y < info.height; y += 1) {
-        for (let x = 0; x < info.width; x += 1) {
-          const at = (y * info.width + x) * info.channels;
-          if (
-            stroke.some(
-              (channel, index) => Math.abs(channel - data[at + index]) > 24,
-            )
-          )
-            continue;
-          if (x < info.width / 2) left += 1;
-          else right += 1;
-          if (x > info.width * 0.85 && Math.abs(y - info.height / 2) > 3)
-            head += 1;
-        }
-      }
-      return { left, right, head };
-    }),
-  );
-}
-
-function assertFilled({ left, right, head }) {
-  assert.ok(
-    left > 0 && right > 0 && head > 0,
-    'coral stem and head paint across the arrow',
-  );
-}
-
-test('only the two arrows move as the three cards stay at rest at each scroll position', async () => {
+test('nothing in "How it works" moves, and the three cards stay at rest as the page scrolls', async () => {
   for (const width of [1440, 1024, 1023, 768, 390, 320]) {
     const { context, page } = await openLanding({ width, motion: true });
     for (const fraction of [1.1, 0.98, 0.7, 0.2, 0, -1]) {
@@ -847,169 +792,20 @@ test('only the two arrows move as the three cards stay at rest at each scroll po
       );
       assert.equal(await page.locator('#how [data-reveal]').count(), 0);
     }
-    const animations = await page.locator('#how').evaluate((section) =>
-      section.getAnimations({ subtree: true }).map(({ effect }) => ({
-        target: effect.target.classList.contains('steps__fill'),
-        iterations: effect.getTiming().iterations,
-        duration: effect.getTiming().duration,
-        properties: [
-          ...new Set(
-            effect
-              .getKeyframes()
-              .flatMap((frame) =>
-                Object.keys(frame).filter(
-                  (key) =>
-                    ![
-                      'composite',
-                      'computedOffset',
-                      'easing',
-                      'offset',
-                    ].includes(key),
-                ),
-              ),
-          ),
-        ].sort(),
-      })),
-    );
-    assert.deepEqual(
-      animations,
-      width >= 1024
-        ? Array.from({ length: 2 }, () => ({
-            target: true,
-            iterations: Infinity,
-            duration: 3200,
-            properties: ['strokeDashoffset'],
-          }))
-        : [],
+    // No arrow and no animation (founder, 2026-12-04).
+    assert.equal(
+      await page
+        .locator('#how')
+        .evaluate((section) => section.getAnimations({ subtree: true }).length),
+      0,
+      `${width}`,
     );
     assert.deepEqual(await loopIssues(page), []);
     await context.close();
   }
 });
 
-test('the arrows cycle left to right, hold together and restart', async () => {
-  const { context, page } = await openLanding({ width: 1440, motion: true });
-  await scrollToTop(page, '#how ol', 0.2);
-  async function paintAt(fraction) {
-    await page.locator('#how').evaluate((section, progress) => {
-      for (const animation of section.getAnimations({ subtree: true })) {
-        animation.pause();
-        animation.currentTime =
-          animation.effect.getTiming().duration * progress;
-      }
-    }, fraction);
-    return arrowPaint(page);
-  }
-  const none = { left: 0, right: 0, head: 0 };
-  assert.deepEqual(await paintAt(0), [none, none]);
-  const [firstDrawing, secondWaiting] = await paintAt(0.12);
-  assert.ok(firstDrawing.left > 0);
-  assert.equal(firstDrawing.right, 0);
-  assert.equal(firstDrawing.head, 0);
-  assert.deepEqual(secondWaiting, none);
-  const [firstDone, secondDrawing] = await paintAt(0.42);
-  assertFilled(firstDone);
-  assert.ok(secondDrawing.left > 0);
-  assert.equal(secondDrawing.right, 0);
-  assert.equal(secondDrawing.head, 0);
-  const held = await paintAt(0.7);
-  held.forEach(assertFilled);
-  assert.deepEqual(await paintAt(0.99), held);
-  assert.deepEqual(await paintAt(1), [none, none]);
-  await context.close();
-});
-
-test('the native 44px pause control pauses and resumes via keyboard and pointer without JavaScript', async () => {
-  const { context, page } = await openLanding({
-    width: 1440,
-    motion: true,
-    javaScriptEnabled: false,
-  });
-  const pause = page.getByRole('checkbox', { name: 'Pause animation' });
-  const label = page.locator('label[for="pause-steps"]');
-  assert.ok((await label.boundingBox()).height >= 44);
-  assert.ok((await pause.boundingBox()).height >= 44);
-  const arrowTime = () =>
-    page.locator('#how .steps__fill').evaluateAll((fills) =>
-      fills.map((fill) => {
-        const [animation] = fill.getAnimations();
-        return {
-          time: animation.currentTime,
-          state: animation.playState,
-          pending: animation.pending,
-        };
-      }),
-    );
-  async function settledArrows(state) {
-    // The browser settles a pending play or pause at its next rendering
-    // tick. The context disables scripts, so poll from the test process.
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      const arrows = await arrowTime();
-      assert.equal(arrows.length, 2);
-      if (arrows.every((arrow) => arrow.state === state && !arrow.pending))
-        return arrows;
-      await delay(25);
-    }
-    assert.fail(`arrows did not settle in the ${state} state`);
-  }
-  async function verifyPaused() {
-    assert.equal(await pause.isChecked(), true);
-    const values = await settledArrows('paused');
-    await delay(50);
-    assert.deepEqual(await arrowTime(), values);
-    return values;
-  }
-  async function verifyResumed(previous) {
-    assert.equal(await pause.isChecked(), false);
-    const resumed = await settledArrows('running');
-    assert.ok(resumed.every(({ time }, index) => time >= previous[index].time));
-    await delay(50);
-    assert.ok(
-      (await arrowTime()).every(
-        ({ time }, index) => time > resumed[index].time,
-      ),
-    );
-  }
-  // Reach it from the previous focusable element and use native Space.
-  await pause.focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  assert.equal(
-    await pause.evaluate((input) => input.matches(':focus-visible')),
-    true,
-  );
-  const { shadow, focusRing } = await label
-    .locator('.checkbox__box')
-    .evaluate(async (box) => {
-      const { document, getComputedStyle } = globalThis;
-      await Promise.all(
-        box.getAnimations().map((animation) => animation.finished),
-      );
-      const probe = document.createElement('span');
-      probe.style.boxShadow = 'var(--ring-focus)';
-      box.after(probe);
-      const focusRing = getComputedStyle(probe).boxShadow;
-      probe.remove();
-      return { shadow: getComputedStyle(box).boxShadow, focusRing };
-    });
-  assert.notEqual(focusRing, 'none', 'shared focus shadow is visible');
-  assert.equal(
-    shadow,
-    focusRing,
-    'focused checkbox box uses the shared focus shadow',
-  );
-  await page.keyboard.press('Space');
-  const pausedByKeyboard = await verifyPaused();
-  await page.keyboard.press('Space');
-  await verifyResumed(pausedByKeyboard);
-  await label.locator('.checkbox__text').click();
-  const pausedByPointer = await verifyPaused();
-  await label.locator('.checkbox__text').click();
-  await verifyResumed(pausedByPointer);
-  await context.close();
-});
-
-test('under reduced motion nothing in Products or "How it works" moves, and every connector is drawn', async () => {
+test('under reduced motion nothing in Products or "How it works" moves', async () => {
   for (const width of [1440, 390]) {
     const { context, page } = await openLanding({ width });
     for (const fraction of [0.98, 0.7]) {
@@ -1028,20 +824,11 @@ test('under reduced motion nothing in Products or "How it works" moves, and ever
       for (const element of [...motion.products, ...motion.steps])
         assert.ok(atRestState(element), `${width} at rest`);
     }
-    assert.equal(
-      await page.getByRole('checkbox', { name: 'Pause animation' }).count(),
-      0,
-    );
-    // And the screen shows each one whole.
-    await scrollToTop(page, '#how ol', 0.2);
-    const arrows = await arrowPaint(page);
-    assert.equal(arrows.length, width >= 1024 ? 2 : 0);
-    arrows.forEach(assertFilled);
     await context.close();
   }
 });
 
-test('with animations unsupported, Products and "How it works" are at rest and every connector is drawn', async () => {
+test('with animations unsupported, Products and "How it works" are at rest', async () => {
   for (const width of [1440, 390]) {
     const { context, page } = await openLanding({ width, motion: true });
     await page.addStyleTag({
@@ -1053,11 +840,6 @@ test('with animations unsupported, Products and "How it works" are at rest and e
       for (const element of [...motion.products, ...motion.steps])
         assert.ok(atRestState(element), `${width} at rest`);
     }
-    // And the screen shows each one whole.
-    await scrollToTop(page, '#how ol', 0.2);
-    const arrows = await arrowPaint(page);
-    assert.equal(arrows.length, width >= 1024 ? 2 : 0);
-    arrows.forEach(assertFilled);
     await context.close();
   }
 });

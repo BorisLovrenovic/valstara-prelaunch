@@ -152,7 +152,6 @@
   );
   --tracking-display: -0.025em;
   --section-min: var(--section-min-at-width);
-  --loop-cycle: 3.2s;
   --button-tone: color-mix(in srgb, var(--ink) 8%, transparent);
   --button-tone-hover: color-mix(in srgb, var(--ink) 14%, transparent);
   --section-min-at-width: 0px;
@@ -160,10 +159,6 @@
   --panel-ground: linear-gradient(to bottom, var(--coral-tint), var(--paper));
   --shadow-mock:
     0 4px 10px rgba(16, 16, 20, 0.08), 0 16px 32px rgba(16, 16, 20, 0.14);
-  /* E11.9-03 (D-106 Q5 B): the landing hero frame's least height, enough to
-     show its picture whole: a hero banner now, one price card later. Below
-     it the hero runs past the screen rather than squeeze the frame. */
-  --hero-frame-min: 15rem;
 
   /* spacing */
   --space-0: 0;
@@ -365,9 +360,6 @@
      over 40% of the viewport. Each travels for another 30%. */
   --seller-stagger-range: 40svh;
   --seller-travel-range: 30svh;
-  /* E11.9-08: the guarantee sweep ends with its top at 25% of the viewport. */
-  --guarantee-travel-range: 75svh;
-  --guarantee-reveal-ease: step-end;
   /* E11.5-11q (founder decision 2026-11-10): how long Copy link shows
      "Link copied." before its label returns, the canvas's 2s. */
   --copy-confirm-hold: 2s;
@@ -379,70 +371,6 @@
 .tabular-figure {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --paper: #0f0f1a;
-    --surface: #171733;
-    --ink: #f0f0ee;
-    --ink-600: #a0a0a8;
-    --coral: #ff8a66;
-    --on-midnight: #f0f0ee;
-    --line: rgba(240, 240, 238, 0.14);
-    --coral-tint: rgba(255, 138, 102, 0.16);
-    --error-text: var(--ink);
-    --success-icon: var(--ink);
-    --well: var(--midnight-deep);
-    --text-display-1: clamp(
-      2.375rem,
-      2.375rem + (100vw - 24.375rem) * 34 / 1050,
-      4.5rem
-    );
-    --leading-display-1: clamp(
-      2.5rem,
-      2.5rem + (100vw - 24.375rem) * 34 / 1050,
-      4.625rem
-    );
-    --text-display-2: clamp(
-      1.875rem,
-      1.875rem + (100vw - 24.375rem) * 18 / 1050,
-      3rem
-    );
-    --leading-display-2: clamp(
-      2.25rem,
-      2.25rem + (100vw - 24.375rem) * 16 / 1050,
-      3.25rem
-    );
-    --tracking-display: -0.025em;
-    --section-min: var(--section-min-at-width);
-    --loop-cycle: 3.2s;
-    --button-tone: color-mix(in srgb, var(--ink) 8%, transparent);
-    --button-tone-hover: color-mix(in srgb, var(--ink) 14%, transparent);
-    --panel-ground: linear-gradient(to bottom, var(--surface), var(--paper));
-    --shadow-mock:
-      0 4px 10px rgba(0, 0, 0, 0.25), 0 16px 32px rgba(0, 0, 0, 0.46);
-    --on-midnight-600: rgba(240, 240, 238, 0.74);
-    --wash: rgba(240, 240, 238, 0.06);
-    --wash-strong: rgba(240, 240, 238, 0.1);
-    --success-tint: rgba(46, 125, 87, 0.28);
-    --error-tint: rgba(192, 57, 43, 0.24);
-    --overlay-hover: inset 0 0 0 100px rgba(16, 16, 20, 0.1);
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 20px rgba(0, 0, 0, 0.35);
-    --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.45), 0 20px 48px rgba(0, 0, 0, 0.55);
-    /* prettier-ignore */
-    --shadow-3: 0 4px 8px rgb(0 0 0 / 0.40), 0 16px 40px rgb(0 0 0 / 0.50);
-    --edge: 0 0 0 1px rgba(240, 240, 238, 0.1);
-    --banner-edge: inset 0 0 0 1px rgba(240, 240, 238, 0.1);
-    --banner-edge-hero: inset 0 0 0 1px rgba(240, 240, 238, 0.12);
-    --banner-edge-hover: inset 0 0 0 1px rgba(240, 240, 238, 0.14);
-    --shadow-chip-dark:
-      0 0 0 1px rgba(240, 240, 238, 0.18), 0 6px 14px rgba(0, 0, 0, 0.3);
-    --shadow-sticky:
-      0 -1px 0 rgba(240, 240, 238, 0.1), 0 -16px 40px rgba(0, 0, 0, 0.5);
-    --shadow-band:
-      0 0 0 1px rgba(240, 240, 238, 0.1), 0 24px 64px rgba(0, 0, 0, 0.6);
-  }
 }
 
 :root[data-theme='dark'] {
@@ -479,7 +407,6 @@
   );
   --tracking-display: -0.025em;
   --section-min: var(--section-min-at-width);
-  --loop-cycle: 3.2s;
   --button-tone: color-mix(in srgb, var(--ink) 8%, transparent);
   --button-tone-hover: color-mix(in srgb, var(--ink) 14%, transparent);
   --panel-ground: linear-gradient(to bottom, var(--surface), var(--paper));

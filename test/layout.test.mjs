@@ -210,8 +210,8 @@ test('the header copy carries five landing anchors and the Join action', async (
     layoutCopy.headerLinks.map((link) => [link.anchor, link.label]),
     [
       ['#products', 'Products'],
-      ['#guarantee', 'Guarantee'],
-      ['#how', 'Steps'],
+      ['#guarantee', 'Triple Guarantee'],
+      ['#how', 'How to join'],
       ['#rewards', 'Rewards'],
       ['#faq', 'Questions'],
     ],

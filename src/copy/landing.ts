@@ -1,48 +1,56 @@
 import type { RulesRevision } from '../server/giveaway/rules.ts';
 
+interface DiscountRange {
+  readonly minimum: number;
+  readonly maximum: number;
+}
+
+// "40–80%". The word joiner keeps the range on one line.
+const percentRange = ({ minimum, maximum }: DiscountRange) =>
+  `${minimum}–\u2060${maximum}%`;
+
 export const landingCopy = {
   meta: {
-    title: 'Valstara waitlist',
+    title: 'Join the Valstara waitlist',
     description:
       'Join the waitlist for Valstara, a direct seller of digital goods backed by the Triple Guarantee.',
   },
-  // E11.9-03: the centred hero. Every figure is filled from its source: the
-  // launch date from the launch configuration and the member limit from wave
-  // 1, through ladder-presentation.ts, and the provider count from
-  // provider-showcase.json, through landing-hero.ts.
+  // The centred hero (founder, 2026-12-03). The member limit comes from the
+  // referral configuration through ladder-presentation.ts; the discount range
+  // and the "more products" figure come from landing-hero.json.
   hero: {
-    // The pill, linking to the rewards: the dated half, then the muted half,
-    // which shows from 64rem. No early-access date is named (D-088, D-089).
-    pillLaunch: (publicLaunch: string) => `Public launch ${publicLaunch}`,
-    pillWave: 'Wave 1 gets early access',
-    heading: 'Subscriptions and AI tools for less',
-    // The three named providers must each be a launch provider; {n} is every
-    // other launch provider (D-106 Q2 A).
+    heading: (discount: DiscountRange) =>
+      `${discount.minimum}–${discount.maximum}% off subscriptions and AI tools`,
+    // While landing.offers is off.
+    headingWithoutOffers: 'Subscriptions and AI tools for less',
+    // Each named provider must be a launch provider.
     leadProviders: ['ChatGPT', 'Netflix', 'Spotify'],
+    // The no-break spaces here and in the note keep the lines the same when
+    // the web font swaps in.
     lead: (providers: readonly string[], more: number) =>
-      `${providers.join(', ')} and ${more} more, below list price. Valstara is the seller, so the Triple Guarantee covers every order.`,
-    note: (members: number) =>
-      `Free to join. The first ${members.toLocaleString('en-US')} verified members get early access.`,
-    // E11.9-04: the price cards in the hero frame. Every figure is the
-    // comparison rules' output (src/server/prices/hero.ts); the plan label,
-    // the term, the prices, the saving and the hidden "Valstara price" label
-    // reuse the price pages' copy (src/copy/prices.ts).
+      `${providers.join(', ')} and ${more}+ more products below retail price, all\u00a0covered by our Triple Guarantee. We fix it, replace it, or refund you.`,
+    note: (members: string, referrals: number) =>
+      `Free to join. No credit card needed. Early\u00a0access for the first ${members} members, or anyone who gets ${referrals} ${referrals === 1 ? 'friend' : 'friends'} to join.`,
+    // While referral.enabled is off.
+    noteWithoutReferrals: (members: string) =>
+      `Free to join. No credit card needed. Early\u00a0access for the first ${members} members.`,
     cards: {
-      // "Netflix — Premium (4K) · 1 month" (D-113 Q4 A).
-      name: (plan: string, term: string) => `${plan} · ${term}`,
-      // The market in words, because each price is in its market's currency.
-      marketList: (market: string) => `${market} list price`,
-      // The flag-off form's two lines, in place of a Valstara price.
-      delivered: 'Delivered within 24 hours',
-      guarantee: 'Covered by the Triple Guarantee',
-      // Only while two or more cards show a saving: the largest floored
-      // saving among them, never an average (decision 2).
-      upTo: (percent: string) => `Up to ${percent}% below list price`,
+      // "Netflix Premium (4K)". A plan that already ends in its service's
+      // name is not repeated.
+      name: (service: string, plan: string) => `${service} ${plan}`,
+      terms: (shortest: number, longest: number) =>
+        shortest === longest
+          ? `${longest} ${longest === 1 ? 'month' : 'months'}`
+          : `${shortest}–${longest} months`,
+      discount: (percent: number) => `${percent}% off`,
+      more: (count: number, discount: DiscountRange) =>
+        `Over ${count} brands at ${percentRange(discount)} off retail prices`,
+      moreWithoutOffers: (count: number) => `Over ${count} brands`,
+      guarantee: 'Every order is covered by our Triple Guarantee.',
     },
   },
   form: {
     label: 'Email address',
-    hint: "We'll email you a link to confirm your address.",
     placeholder: 'you@example.com',
     submit: 'Join the waitlist',
   },
@@ -52,57 +60,69 @@ export const landingCopy = {
   },
   catalogue: {
     heading: 'What you can buy at launch.',
-    body: "Each sold under its provider's own name.",
+    body: 'AI tools, streaming, design apps and security, all from one seller.',
   },
   seller: {
-    heading: 'Sold and guaranteed by us',
+    heading: 'You buy directly from us',
     supportingLine:
-      'On a marketplace, the site steps back and you chase a stranger. Valstara is the seller, so a problem with your order is ours to put right.',
+      "Marketplaces connect you with sellers you don't know. Here, Valstara is the seller. You pay us, we deliver your order, and if something goes wrong, we fix it.",
   },
   how: {
-    heading: 'Join in 3 steps.',
-    headingLine: 'Free, with a one-click unsubscribe in every email.',
+    heading: 'Join in two steps.',
+    headingLine: 'Then share your link to earn rewards.',
+    // While referral.enabled is off.
+    headingLineWithoutReferrals: 'Then watch for our email.',
     steps: [
-      'Join with your email address',
-      'Confirm the email link',
-      'Share your referral link',
+      'Enter your email address',
+      'Confirm your email',
+      'Share your link',
     ],
-    joinLine: 'One field, nothing else. No card and no password.',
-    confirmLine: 'Your waitlist place counts once you confirm',
-    shareLine: (target: number) =>
-      target === 1
-        ? '1 confirmed referral qualifies you for wave 1.'
-        : `${target} confirmed referrals qualify you for wave 1.`,
+    joinLine: 'Joining is free. No credit card and no password.',
+    confirmLine: 'Follow the link in our email to confirm your place.',
+    shareLine: (target: number, members: string) =>
+      `Not in the first ${members}? Refer ${target} ${target === 1 ? 'friend who confirms' : 'friends who confirm'} and you get early access too.`,
     inboxHeading: 'Watch your inbox',
     inboxLine: 'We email you when early access opens.',
-    pause: 'Pause animation',
     illustration: {
       join: 'Join',
       confirmSubject: 'Confirm your place',
       confirmSender: 'Valstara waitlist',
       confirm: 'Confirm',
       progress: (count: number, target: number) =>
-        `${count} of ${target} confirmed referrals`,
+        `${count} of ${target} friends confirmed`,
       earlyAccessSubject: 'Early access is open',
     },
   },
   rewards: {
-    heading: 'Rewards for joining.',
+    heading: 'Rewards for members.',
     supporting: {
-      all: 'Early access, coupons and a giveaway.',
-      coupons: 'Early access and coupons.',
+      referrals: (discount: DiscountRange) =>
+        `Everyone gets ${percentRange(discount)} off retail prices. Refer friends to get even more.`,
+      // While landing.offers is off.
+      referralsWithoutOffers:
+        'Refer friends to get early access and extra discounts.',
       giveaway: 'Early access and a giveaway.',
       access: 'Early access.',
     },
-    accessHeading: 'Early access in wave 1',
-    firstMembers: (members: string) =>
-      `The first ${members} verified members are in.`,
+    accessHeading: 'Get early access',
+    accessLine:
+      'There are two ways to order before the public launch. You only need one.',
+    accessLineAlone: 'Order before the public launch.',
+    firstMembers: (members: string) => `Be one of the first ${members} members`,
+    firstMembersLine: 'Join and confirm your email.',
+    or: 'or',
     referralAccess: (count: number) =>
-      `After that, ${count} confirmed referrals get you in.`,
-    pass: 'Wave 1 · Early access',
-    passMembers: (members: string) => `First ${members} verified`,
-    passReferrals: (count: number) => `${count} confirmed referrals`,
-    couponHeading: (maximum: number) => `Coupons up to ${maximum}%`,
+      count === 1 ? 'Refer 1 friend' : `Refer ${count} friends`,
+    referralAccessLine: 'They join with your link and confirm their email.',
+    couponHeading: (maximum: number) => `Up to ${maximum}% extra off`,
+    couponLine:
+      'Refer friends to earn coupons on top of our already discounted prices.',
+    couponEquation: {
+      price: 'Our discounted price',
+      coupon: (maximum: number) => `Coupon, up to ${maximum}% off`,
+      total: 'You pay even less',
+    },
+    // The member page's coupon chart.
     couponScale: 'Confirmed referrals',
     couponStep: (count: number, percent: string) =>
       `${percent} at ${count} confirmed referrals`,
@@ -128,31 +148,33 @@ export const landingCopy = {
     freeEntry: 'No purchase necessary',
     age: '18 and over',
     rulesLink: 'Read the giveaway rules',
-    verifiedOnly: 'Only confirmed, verified referrals count.',
+    verifiedOnly: 'A referral counts once your friend confirms their email.',
     leaderboardLink: 'See the leaderboard',
   },
   trust: {
     heading: 'The Triple Guarantee.',
-    intro: 'Every order at launch is covered by three promises.',
+    // Where the page names the guarantee in a sentence, the name links here.
+    name: 'Triple Guarantee',
+    intro: 'Three promises on every order.',
     promises: [
       {
         numeral: 'I',
         title: 'Delivered within 24 hours.',
-        line: 'Every order is fulfilled by hand, Monday to Friday, within 24 hours of purchase.',
+        line: 'We prepare every order by hand, Monday to Friday, and deliver it within 24 hours of purchase.',
       },
       {
         numeral: 'II',
-        title: 'Protected, start to finish.',
-        line: '256-bit encryption throughout. PCI-compliant payment handling. Your data is never sold.',
+        title: 'Your payment and data, protected.',
+        line: '256-bit encryption throughout. PCI-compliant payment handling. We never sell your data.',
       },
       {
         numeral: 'III',
         title: 'Resolved, replaced, or refunded.',
-        line: 'If anything goes wrong at any point during your subscription period, we resolve it. If it cannot be resolved, we replace it. If it cannot be replaced, we refund you. In that order, without argument.',
+        line: "If anything goes wrong at any point in your subscription period, we fix it. If we can't fix it, we replace it. If we can't replace it, we refund you. In that order, without argument.",
       },
     ],
     interfaces: [
-      ['Order paid', 'Fulfilled by hand', 'Delivered within 24 hours'],
+      ['Order paid', 'Prepared by hand', 'Delivered within 24 hours'],
       [
         '256-bit encryption',
         'PCI-compliant payments',
@@ -163,7 +185,7 @@ export const landingCopy = {
     // Read before each title by assistive technology; the drawn numeral is
     // aria-hidden.
     prefix: (numeral: string) => `${numeral}. `,
-    link: 'Read the guarantee',
+    link: 'Read the full guarantee',
   },
   // E11.9-11: the questions section. The left column holds the heading, its
   // line, the support action, the support card (the section's picture, with
@@ -172,8 +194,8 @@ export const landingCopy = {
   // or the giveaway follow their flags, and every figure is filled from its
   // source by landingFaq() in ladder-presentation.ts.
   faq: {
-    heading: 'Questions',
-    line: 'Something else on your mind? We read every message.',
+    heading: 'Questions before you join',
+    line: "Can't find your answer? Email us. We read every message.",
     emailAction: 'Email support',
     // P14: the alt text of the support photograph, used only once the
     // founder supplies it (src/content/support-photo.ts).
@@ -190,7 +212,7 @@ export const landingCopy = {
       { href: '/about', label: 'Who we are' },
     ],
     questions: {
-      price: 'How is it below list price?',
+      price: 'How can you sell below retail price?',
       company: 'Is Valstara a real company?',
       launch: 'When does Valstara open?',
       earlyAccess: 'Who gets early access?',
@@ -202,10 +224,10 @@ export const landingCopy = {
       leave: 'Can I leave the waitlist?',
     },
     answers: {
-      // The About page's sourcing sentences (src/content/about.md, "Why we
-      // exist" and "What we are, and what we are not").
+      // The About page's sourcing sentence (src/content/about.md, "Why we
+      // exist"), then the guarantee.
       price:
-        "We source our goods from verified suppliers or acquire them directly, then sell them under our own name at our own prices. We won't always have the lowest price on the internet, but we state our terms and keep them.",
+        "We buy from verified suppliers or acquire products directly. We won't always be the lowest price on the internet, but every order is covered by our Triple Guarantee: we fix it, replace it, or refund you.",
       // The legal line, then the About page's pointer to /legit.
       company: (legalLine: string) =>
         `Yes. ${legalLine} The company's registration details, and how to check us for yourself, are at valstara.com/legit.`,
@@ -217,16 +239,16 @@ export const landingCopy = {
       // The wave-1 member limit and, while referral.enabled is on, the
       // referral threshold, from configuration.
       earlyAccess: (members: number) =>
-        `The first ${members.toLocaleString('en-US')} verified members are in wave 1, which gets early access.`,
+        `The first ${members.toLocaleString('en-US')} members to join and confirm their email.`,
       earlyAccessReferrals: (threshold: number) =>
-        `Members who reach ${threshold} confirmed referrals join wave 1 too.`,
+        `You can also get in by referring ${threshold} friends who confirm. You only need one of the two.`,
       // The first unlock; the ladder's own sentences follow it.
       couponsFirst: (threshold: number, percent: number) =>
-        `${threshold} confirmed referrals unlock Coupon 1 at ${percent}%.`,
+        `${threshold} confirmed referrals earn Coupon 1: ${percent}% extra off.`,
       // The current rules revision's figures (ADR-026).
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} There are ${prizeCount} prizes, each a bundle of digital goods worth approximately €${valueEur.toLocaleString('en-US')}. No purchase necessary, 18 and over, one prize per person. See the giveaway rules.`,
-      cost: 'Nothing. Joining the waitlist is free, and staying on it is free too.',
+      cost: 'Nothing. Joining the waitlist is free, and you do not need a credit card.',
       email:
         'We store it to run your waitlist place and send your verification link and launch updates. Our email providers process it to deliver those messages. Our privacy notice explains how we use and keep it.',
       // The guarantee's first promise, word for word, then where it comes
@@ -236,10 +258,14 @@ export const landingCopy = {
       leave: 'Yes. Every email we send carries a one-click unsubscribe.',
     },
   },
+  // The closing signup. The note is the hero's; the launch date comes from
+  // the launch configuration.
   final: {
-    heading: 'Join the Valstara waitlist',
-    intro: (members: number) =>
-      `Free, with early access for the first ${members.toLocaleString('en-US')} verified members`,
-    action: 'Join the waitlist',
+    heading: (discount: DiscountRange) =>
+      `Get ${percentRange(discount)} off retail prices when we open`,
+    // While landing.offers is off.
+    headingWithoutOffers: 'Join the Valstara waitlist',
+    launch: (publicLaunch: string) =>
+      `We open to everyone on ${publicLaunch}. Join and we'll email you.`,
   },
 } as const;

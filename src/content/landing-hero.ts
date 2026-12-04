@@ -9,29 +9,36 @@ export {
   svgIntrinsicSize,
 } from '../components/provider-banner.ts';
 
-/**
- * One product a hero card can show: a catalogue service and plan, in one
- * market, for a term in months (E11.9-04).
- */
-export interface HeroSlot {
+/** One product in a hero card: a catalogue plan for a term in months. */
+export interface HeroOffer {
   readonly service_id: string;
   readonly plan_id: string;
-  readonly market: string;
   readonly term_months: number;
+  /**
+   * The founder's price. Its discount is computed from the published list
+   * price, so a changed list price changes the discount.
+   */
+  readonly valstara_price?: string;
+  /** The founder's discount, for a product whose price is not set yet. */
+  readonly percent?: number;
 }
 
 /**
- * src/content/landing-hero.json (E11.9-04, D-112 Q1 A and Q4 A, D-113 Q3 A):
- * the default product for each hero position, 1 to 3 in order, and the
- * showcase name whose logo each launch service's card shows.
+ * src/content/landing-hero.json: the hero's three cards of three products,
+ * the founder's discount range and "more products" figure, and the showcase
+ * name whose logo each launch service shows (founder, 2026-12-03).
  */
 export interface LandingHeroContent {
-  readonly defaults: readonly [HeroSlot, HeroSlot, HeroSlot];
+  /** The market whose list prices the offers are compared with. */
+  readonly market: string;
+  readonly discount: { readonly minimum: number; readonly maximum: number };
+  readonly moreProducts: number;
+  readonly cards: readonly (readonly HeroOffer[])[];
   readonly logos: Readonly<Record<string, string>>;
 }
 
-const heroPositions = 3;
-const slotKeys = ['service_id', 'plan_id', 'market', 'term_months'];
+export const heroCardCount = 3;
+export const heroOffersPerCard = 3;
 
 function record(value: unknown, label: string): Record<string, unknown> {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
@@ -54,43 +61,81 @@ function text(value: unknown, label: string): string {
   return value;
 }
 
-function slot(value: unknown, position: number): HeroSlot {
-  const label = `Landing hero default ${position}`;
+function wholeNumber(value: unknown, label: string): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1)
+    throw new Error(`${label} must be a whole number above 0`);
+  return value;
+}
+
+function offer(value: unknown, label: string): HeroOffer {
   const entry = record(value, label);
-  onlyKeys(entry, slotKeys, label);
-  const market = text(entry.market, `${label} market`);
-  if (!/^[A-Z]{2}$/u.test(market))
-    throw new Error(`${label} market must be an ISO 3166-1 alpha-2 code`);
-  const term = entry.term_months;
-  if (typeof term !== 'number' || !Number.isInteger(term) || term < 1)
-    throw new Error(`${label} term_months must be a whole number of months`);
-  return {
+  onlyKeys(
+    entry,
+    ['service_id', 'plan_id', 'term_months', 'valstara_price', 'percent'],
+    label,
+  );
+  const base = {
     service_id: text(entry.service_id, `${label} service_id`),
     plan_id: text(entry.plan_id, `${label} plan_id`),
-    market,
-    term_months: term,
+    term_months: wholeNumber(entry.term_months, `${label} term_months`),
   };
+  const priced = entry.valstara_price !== undefined;
+  if (priced === (entry.percent !== undefined))
+    throw new Error(`${label} needs either valstara_price or percent`);
+  if (!priced)
+    return {
+      ...base,
+      percent: wholeNumber(entry.percent, `${label} percent`),
+    };
+  const price = text(entry.valstara_price, `${label} valstara_price`);
+  if (!/^(?:0|[1-9]\d*)\.\d{2}$/u.test(price))
+    throw new Error(`${label} valstara_price must be written like "11.99"`);
+  return { ...base, valstara_price: price };
 }
 
 /**
- * Reads landing-hero.json: three defaults in position order, and a logo map
- * whose every name is a showcase entry with a logo. Whether each default is
- * a published, like-for-like launch product is checked against the price
- * data when the cards are resolved (`src/server/prices/hero.ts`).
+ * Reads landing-hero.json: three cards of three different products, and a
+ * logo map whose every name is a showcase entry with a logo. Whether each
+ * offer is a launch product inside the discount range is checked against the
+ * price data when the cards are resolved (`src/server/prices/hero.ts`).
  */
 export function parseLandingHero(
   input: unknown,
   providers: readonly Pick<Provider, 'name' | 'logo'>[],
 ): LandingHeroContent {
   const entry = record(input, 'Landing hero');
-  onlyKeys(entry, ['defaults', 'logos'], 'Landing hero');
-  if (!Array.isArray(entry.defaults) || entry.defaults.length !== heroPositions)
-    throw new Error(
-      `Landing hero must name ${heroPositions} defaults, one per position`,
+  onlyKeys(
+    entry,
+    ['market', 'discount', 'more_products', 'cards', 'logos'],
+    'Landing hero',
+  );
+  const market = text(entry.market, 'Landing hero market');
+  if (!/^[A-Z]{2}$/u.test(market))
+    throw new Error('Landing hero market must be an ISO 3166-1 alpha-2 code');
+  const range = record(entry.discount, 'Landing hero discount');
+  onlyKeys(range, ['minimum', 'maximum'], 'Landing hero discount');
+  const discount = {
+    minimum: wholeNumber(range.minimum, 'Landing hero minimum discount'),
+    maximum: wholeNumber(range.maximum, 'Landing hero maximum discount'),
+  };
+  if (discount.minimum >= discount.maximum || discount.maximum >= 100)
+    throw new Error('Landing hero discount must be a range below 100');
+  if (!Array.isArray(entry.cards) || entry.cards.length !== heroCardCount)
+    throw new Error(`Landing hero must have ${heroCardCount} cards`);
+  const cards = entry.cards.map((card, index) => {
+    const label = `Landing hero card ${index + 1}`;
+    if (!Array.isArray(card) || card.length !== heroOffersPerCard)
+      throw new Error(`${label} must have ${heroOffersPerCard} products`);
+    return card.map((value, position) =>
+      offer(value, `${label} product ${position + 1}`),
     );
-  const defaults = entry.defaults.map((value, index) =>
-    slot(value, index + 1),
-  ) as unknown as LandingHeroContent['defaults'];
+  });
+  const seen = new Set<string>();
+  for (const item of cards.flat()) {
+    const key = `${item.service_id}/${item.plan_id}/${item.term_months}`;
+    if (seen.has(key)) throw new Error(`Landing hero repeats ${key}`);
+    seen.add(key);
+  }
   const map = record(entry.logos, 'Landing hero logos');
   const logos: Record<string, string> = {};
   for (const [serviceId, value] of Object.entries(map)) {
@@ -102,7 +147,16 @@ export function parseLandingHero(
       );
     logos[serviceId] = name;
   }
-  return { defaults, logos };
+  return {
+    market,
+    discount,
+    moreProducts: wholeNumber(
+      entry.more_products,
+      'Landing hero more_products',
+    ),
+    cards,
+    logos,
+  };
 }
 
 /**
@@ -128,15 +182,12 @@ export function checkHeroLogoMap(
 }
 
 /**
- * The hero lead's "{n} more" (E11.9-03, D-106 Q2 A): every launch provider in
- * the showcase other than the named ones. Each named provider must be a
- * distinct launch provider, and at least one other must remain, so the count
- * is never invented or zero.
+ * The providers the hero lead names. Each must be a distinct launch provider.
  */
-export function heroLeadCount(
+export function checkHeroLead(
   named: readonly string[],
   providers: readonly Pick<Provider, 'name'>[],
-): number {
+): void {
   if (named.length === 0) throw new Error('The hero lead names no provider');
   if (new Set(named).size !== named.length)
     throw new Error('The hero lead repeats a provider');
@@ -145,17 +196,4 @@ export function heroLeadCount(
     if (!showcase.has(name))
       throw new Error(`The hero lead names a non-launch provider: ${name}`);
   }
-  const more = showcase.size - named.length;
-  if (more < 1)
-    throw new Error('The hero lead needs a launch provider beyond those named');
-  return more;
-}
-
-/** The hero lead, with "{n} more" derived from the showcase. */
-export function heroLead(
-  named: readonly string[],
-  providers: readonly Pick<Provider, 'name'>[],
-  lead: (named: readonly string[], more: number) => string,
-): string {
-  return lead(named, heroLeadCount(named, providers));
 }

@@ -8,7 +8,6 @@ import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
 import { Pool } from 'pg';
-import { chromium } from 'playwright';
 
 import {
   atRestContext,
@@ -26,6 +25,7 @@ import {
 } from './helpers/container-owner.mjs';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { entranceEnded } from './helpers/motion.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // E11.8-06: the privacy, accessibility and layout suites on every signup
 // placement (the landing hero and its mobile bar, and the price page's call
@@ -210,7 +210,7 @@ before(async () => {
     }),
   });
   origin = `http://host.docker.internal:${server.port}`;
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {
@@ -257,16 +257,22 @@ test('privacy: with the flag on, the 13+ form and /me set no cookie, store nothi
       if (!path.startsWith('/me')) {
         // The two boxes render unticked and tick independently; typing and
         // ticking stores nothing either.
-        const marketing = page.locator('[name="marketing_opt_in"]');
-        const giveaway = page.locator('[name="giveaway_opt_in"]');
+        const marketing = page.locator('#signup-marketing');
+        const giveaway = page.locator('#signup-giveaway');
         assert.equal(await marketing.isChecked(), false, path);
         assert.equal(await giveaway.isChecked(), false, path);
         assert.equal(await marketing.inputValue(), 'v2', path);
-        await page.locator('label.signup-giveaway').click();
+        await page
+          .locator('label.signup-giveaway[for="signup-giveaway"]')
+          .click();
         assert.equal(await giveaway.isChecked(), true, path);
         assert.equal(await marketing.isChecked(), false, path);
-        await page.locator('label.signup-marketing').click();
-        await page.locator('label.signup-giveaway').click();
+        await page
+          .locator('label.signup-marketing[for="signup-marketing"]')
+          .click();
+        await page
+          .locator('label.signup-giveaway[for="signup-giveaway"]')
+          .click();
         assert.equal(await giveaway.isChecked(), false, path);
         assert.equal(await marketing.isChecked(), true, path);
         await page.fill('#signup-email', 'age13-browser@example.test');
@@ -340,9 +346,10 @@ test('accessibility: zero WCAG 2.2 AA violations on every placement and /me with
             timeout: 60_000,
           });
           assert.equal(response?.status(), 200, path);
+          // The landing's closing form carries its own.
           assert.equal(
             await page.locator('[name="giveaway_opt_in"]').count(),
-            1,
+            path === '/' ? 2 : 1,
             `${path} carries the giveaway box`,
           );
           const violations = await axeViolations(page);

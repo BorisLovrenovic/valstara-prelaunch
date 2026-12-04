@@ -96,7 +96,7 @@ test('legacy location fields are ignored and marketing opt-in never changes the 
   assert.equal(
     (received[1] as { marketingOptInVersion: string | null })
       .marketingOptInVersion,
-    'v1',
+    'v3',
   );
   assert.equal('country' in (received[1] as object), false);
   assert.equal('region' in (received[1] as object), false);

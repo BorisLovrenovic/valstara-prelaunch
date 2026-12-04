@@ -209,9 +209,10 @@ test('the first rendered frame uses the resolved theme without a flash', async (
       expectedTheme: null,
       storedTheme: null,
     },
+    // Light is the default, whatever the system prefers.
     {
       colorScheme: 'dark',
-      expectedBackground: backgrounds.dark,
+      expectedBackground: backgrounds.light,
       expectedTheme: null,
       storedTheme: null,
     },
@@ -277,29 +278,29 @@ test('the toggle is keyboard operated, labelled and announced on change', async 
   await context.close();
 });
 
-test('the first toggle overrides a dark system preference with light', async () => {
+test('a dark system preference starts light, and the first toggle turns it dark', async () => {
   const context = await browser.newContext({ colorScheme: 'dark' });
   const page = await context.newPage();
   await stubTurnstileScript(page);
   await page.goto(browserOrigin);
 
-  const lightToggle = page.getByRole('button', { name: 'Use light theme' });
-  await lightToggle.press('Enter');
+  const darkToggle = page.getByRole('button', { name: 'Use dark theme' });
+  await darkToggle.press('Enter');
   // E11.5-11i named rewrite (founder decision 2026-10-31): with motion
   // allowed the switch cross-fades, so the attribute is set in the view
   // transition's update a frame later; the read waits for it, bounded.
   await page.waitForFunction(
-    () => globalThis.document.documentElement.dataset.theme === 'light',
+    () => globalThis.document.documentElement.dataset.theme === 'dark',
     undefined,
     { timeout: 2_000 },
   );
-  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
   assert.equal(
     await page.evaluate(
       (key) => globalThis.localStorage.getItem(key),
       storageKey,
     ),
-    'light',
+    'dark',
   );
 
   await context.close();
@@ -356,7 +357,7 @@ test('the theme switches synchronously under reduced motion or without view tran
   }
 });
 
-test('JavaScript-disabled rendering follows the system theme', async () => {
+test('JavaScript-disabled rendering is light, whatever the system prefers', async () => {
   const context = await browser.newContext({
     colorScheme: 'dark',
     javaScriptEnabled: false,
@@ -371,7 +372,7 @@ test('JavaScript-disabled rendering follows the system theme', async () => {
         globalThis.getComputedStyle(globalThis.document.documentElement)
           .backgroundColor,
     ),
-    backgrounds.dark,
+    backgrounds.light,
   );
   assert.equal(await page.locator('html').getAttribute('data-theme'), null);
   assert.equal(

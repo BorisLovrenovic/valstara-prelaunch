@@ -44,12 +44,12 @@ export const signupFormCopy = {
   referralToggle: 'Have a referral code?',
   referralLabel: 'Referral code',
   marketing: marketingOptInCopy,
-  ageStatement: 'Open to people aged 18 and over.',
+  // Beside the form while the giveaway is open.
+  giveawayAgeStatement: 'The giveaway is for people aged 18 and over.',
   // E11.8-06: the form while `waitlist.age_13` is on. Draft wording; E11.8-07
   // replaces it with P12's reviewed wording.
   ageThirteen: {
     ageStatement: 'Open to people aged 13 and over.',
-    giveawayAgeStatement: 'The giveaway is for people aged 18 and over.',
     marketing: marketingOptInSixteenCopy,
     giveawayOptIn: "I'm 18 or over, enter me in the giveaway",
   },

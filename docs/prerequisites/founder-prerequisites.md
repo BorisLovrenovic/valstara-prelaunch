@@ -22,6 +22,7 @@
 | **P10** | Partner asset kit files and video links | ⚪ Optional; none supplied yet | Nothing (E11.7-11 shipped without them) | Any time |
 | **P11** | The Trust Ledger's founder text | ✅ Supplied 2026-11-25 | E11.8-01: the Trust Ledger page | Done |
 | **P12** | A lawyer's review of the privacy notice, the terms and the age change (full list: plan §2) | 🔴 Outstanding | Only E11.8-07, which runs after E12-07 | Before `waitlist.age_13` is switched on |
+| **P15** | Local-language price pages: yes or no; the i18n rule; what stays English; a reviewer per language (full list: plan §2) | 🔴 Outstanding | Only E11.10-04 and E11.10-05; a no removes both | Before E11.10-03 merges |
 
 **P1 is complete; sender-reputation warming continues through E11-08/E12-07. P2 is waived by the founder under ADR-029. P3b is complete: the final copy is in `docs/prerequisites/p3b-trust-pages-copy.md` and the three content files. P8 is supplied: the provider list is in `docs/prerequisites/p8-provider-list.md` and the logos in `docs/prerequisites/p8-logos/`.**
 
@@ -261,7 +262,7 @@ E8-04 builds the weekly seed harness and proves it against simulated mailboxes. 
 ### Amendments (founder-authorised 2026-10-25)
 - **Source:** where you have no source URL for a logo, the source is recorded as `founder-supplied` with the supply date.
 - **Brand colour:** where you have no hex value, it is derived from the supplied logo by the rule in the provider list.
-- **AION2's logo is a WebP**, because no SVG exists. It is the only non-SVG logo, and the 12 KB limit still applies.
+- **World of Warcraft and AION2 were withdrawn on 2026-12-03.** In-game currency is not part of the pre-launch, so every showcase logo is an SVG.
 
 ### Amendment (founder-authorised 2026-11-08, E11.5-11n)
 - **Wordmark height:** an entry whose logo is a wordmark that already spells the provider's name carries `wordmarkHeight`, a positive whole number of pixels: the logo's optical height in the catalogue chip, from the final-design canvas. Such a logo shows alone, with the provider's name as its alt text. Entries without it show an icon mark beside the name. The 18 wordmarks are Perplexity 22, Cursor 18, Bolt.new 18, Lovable 16, n8n 30, Spotify 34, YouTube Premium 18, Prime Video 24, Netflix 18, Apple TV 20, LinkedIn 18, MyFitnessPal 15, Canva 24, Dropbox 17, NordVPN 22, Norton 20, Kaspersky 17 and CyberGhost 20. The build fails on any other value.

@@ -33,9 +33,6 @@ export const configSetSchema = z
         new Set(service.plans.map((plan) => plan.plan_id)),
       ]),
     );
-    const catalogueServices = new Map(
-      config.catalogue.services.map((service) => [service.service_id, service]),
-    );
 
     config.valstaraPrices.prices.forEach((price, index) => {
       const path = ['valstaraPrices', 'prices', index];
@@ -83,47 +80,6 @@ export const configSetSchema = z
         });
       }
     });
-
-    // E11.9-04: a hero position goes to a launch service's entry, like for
-    // like only, because the card has no room for the basis sentence a
-    // longer term of a monthly plan needs (D-112 Q3 A and Q4 A).
-    config.valstaraPrices.prices.forEach((price, index) => {
-      if (price.hero === undefined) return;
-      const path = ['valstaraPrices', 'prices', index];
-      const service = catalogueServices.get(price.service_id);
-      if (service === undefined) return;
-      if (service.status !== 'launch') {
-        context.addIssue({
-          code: 'custom',
-          message: `Valstara price hero position ${price.hero} is on ${price.service_id}, whose catalogue status is ${service.status}, not launch`,
-          path,
-        });
-      }
-      const plan = service.plans.find((item) => item.plan_id === price.plan_id);
-      if (plan === undefined) return;
-      const likeForLike =
-        (plan.billing_period === 'month' && price.term_months === 1) ||
-        (plan.billing_period === 'year' && price.term_months === 12);
-      if (!likeForLike) {
-        context.addIssue({
-          code: 'custom',
-          message: `Valstara price hero position ${price.hero} must be 1 month on a monthly plan or 12 months on a yearly plan, but ${price.service_id}/${price.plan_id} is billed per ${plan.billing_period} and the entry's term_months is ${price.term_months}`,
-          path,
-        });
-      }
-    });
-
-    for (const position of duplicates(
-      config.valstaraPrices.prices.flatMap((price) =>
-        price.hero === undefined ? [] : [price.hero],
-      ),
-    )) {
-      context.addIssue({
-        code: 'custom',
-        message: `duplicate Valstara price hero position ${position}`,
-        path: ['valstaraPrices', 'prices'],
-      });
-    }
 
     for (const key of duplicates(
       config.valstaraPrices.prices.map(

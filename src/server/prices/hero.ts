@@ -1,21 +1,17 @@
 import type {
-  HeroSlot,
+  HeroOffer,
   LandingHeroContent,
 } from '../../content/landing-hero.ts';
 import type { Provider } from '../../content/provider-showcase.ts';
 import { landingCopy } from '../../copy/landing.ts';
-import { pricesCopy } from '../../copy/prices.ts';
 import type { HeroPlan, PriceSite } from './site.ts';
 
-// The landing hero's three price cards (E11.9-04). Position N shows the
-// config/valstara-prices.json entry whose `hero` is N while its plan has a
-// published list price in its market, or else default N from
-// src/content/landing-hero.json, always in the flag-off form (D-112 Q1 A and
-// Q2 A). An entry shows its saving only with `prices.valstara_comparison` on
-// and a comparison the price pages' rules allow; every figure is that
-// comparison's own output, read through `PriceSite.heroPlan`. The "up to"
-// line is the largest floored saving among the cards shown, and only while
-// two or more show one (decision 2). Never an average.
+// The landing hero's three cards of three products (founder, 2026-12-03).
+// The products, the founder's prices and the founder's discounts come from
+// src/content/landing-hero.json. A priced product's discount is computed from
+// the published list price and rounded down, so it never overstates, and a
+// discount outside the founder's range fails the build rather than ship.
+// With `landing.offers` off no price and no discount is shown.
 
 /** The hero data cannot be shown honestly, so the build fails. */
 export class HeroCardError extends Error {
@@ -25,75 +21,78 @@ export class HeroCardError extends Error {
   }
 }
 
-export interface HeroSaving {
-  readonly valstaraAmount: string;
-  readonly valstaraText: string;
-  /** Floored to one decimal by the comparison rules: "12.5". */
-  readonly belowPercent: string;
-  readonly belowText: string;
-  /** belowText's leading figure, "12.5%", set in tabular figures. */
-  readonly belowFigure: string;
-  /** The rest of belowText after the figure: " below list price". */
-  readonly belowRest: string;
+/** A product's founder price beside the list price it is compared with. */
+export interface HeroPrice {
+  readonly list: string;
+  readonly valstara: string;
 }
 
-export interface HeroCard {
-  /** 1 to 3, left to right; only 1 shows below 64rem. */
-  readonly position: number;
-  /** The positioned entry, or the position's default. */
-  readonly source: 'entry' | 'default';
+export interface HeroProduct {
   readonly serviceId: string;
   readonly planId: string;
-  readonly market: string;
   readonly termMonths: number;
-  /** The showcase entry whose logo the card shows. */
+  /** The showcase entry whose logo the row shows. */
   readonly provider: Provider;
   readonly logoWidth: number;
   readonly logoHeight: number;
-  /** "Netflix — Premium (4K) · 1 month". */
+  /** "Netflix Premium (4K)". */
   readonly name: string;
-  /** "United States list price". */
-  readonly marketLabel: string;
-  readonly currency: string;
-  readonly listAmount: string;
-  readonly listText: string;
-  /** Null in the flag-off form. */
-  readonly saving: HeroSaving | null;
+  /** "12 months". */
+  readonly term: string;
+  /** Null while offers are off. */
+  readonly percent: number | null;
+  /** "58% off", or null while offers are off. */
+  readonly discount: string | null;
+  /** Null while offers are off, or until the founder sets a price. */
+  readonly price: HeroPrice | null;
+}
+
+export interface HeroCard {
+  readonly position: number;
+  /** "1–3 months". */
+  readonly heading: string;
+  readonly products: readonly HeroProduct[];
 }
 
 export interface HeroCards {
   readonly cards: readonly HeroCard[];
-  /** Null unless two or more cards show a saving. */
-  readonly upTo: { readonly percent: string; readonly text: string } | null;
+  /** The line under the cards. */
+  readonly more: string;
 }
 
 export interface HeroCardInputs {
-  readonly site: Pick<PriceSite, 'heroEntries' | 'heroPlan'>;
+  readonly site: Pick<PriceSite, 'heroPlan'>;
   readonly content: LandingHeroContent;
   readonly providers: readonly Provider[];
-  /** `prices.valstara_comparison`. */
-  readonly comparisonOn: boolean;
+  /** `landing.offers`. */
+  readonly offersOn: boolean;
   /** A logo's intrinsic size, so the image reserves its box before it loads. */
   readonly logoSize: (logo: string) => { width: number; height: number } | null;
 }
 
-function describe(slot: HeroSlot): string {
-  return `${slot.service_id}/${slot.plan_id} in ${slot.market} for ${slot.term_months} months`;
+/** An exact two-decimal amount in cents. */
+function cents(amount: string, label: string): number {
+  const match = /^(\d+)\.(\d{2})$/u.exec(amount);
+  if (match === null)
+    throw new HeroCardError(`${label}: ${amount} is not a two-decimal amount`);
+  return Number(match[1]) * 100 + Number(match[2]);
 }
 
-/**
- * A default must always be showable: a known launch service and plan, like
- * for like, with a list price published for its market at build time
- * (D-112 Q2 A, D-113 Q4 A). Any other default fails the build, so a data
- * pull that unpublishes one fails CI and the founder picks another.
- */
-function defaultPlan(
-  site: HeroCardInputs['site'],
-  slot: HeroSlot,
-  position: number,
-): HeroPlan & { list: NonNullable<HeroPlan['list']> } {
-  const label = `Landing hero default ${position} (${describe(slot)})`;
-  const plan = site.heroPlan(slot);
+function dollars(value: number): string {
+  return `$${Math.floor(value / 100)}.${String(value % 100).padStart(2, '0')}`;
+}
+
+function launchPlan(
+  inputs: HeroCardInputs,
+  offer: HeroOffer,
+  label: string,
+): HeroPlan {
+  const plan = inputs.site.heroPlan({
+    service_id: offer.service_id,
+    plan_id: offer.plan_id,
+    market: inputs.content.market,
+    term_months: offer.term_months,
+  });
   if (plan === null)
     throw new HeroCardError(
       `${label} names a service, plan or market the price configuration does not have`,
@@ -102,112 +101,85 @@ function defaultPlan(
     throw new HeroCardError(
       `${label} is not a launch service: its catalogue status is ${plan.serviceStatus}`,
     );
-  if (!plan.likeForLike)
-    throw new HeroCardError(
-      `${label} must be 1 month on a monthly plan or 12 months on a yearly plan`,
-    );
+  return plan;
+}
+
+/** The founder's price against the published list price for the same term. */
+function comparison(plan: HeroPlan, price: string, label: string) {
   if (plan.list === null)
-    throw new HeroCardError(`${label} has no published list price`);
-  return { ...plan, list: plan.list };
-}
-
-/** Tenths of a percent, from the comparison's one-decimal figure. */
-function tenths(percent: string): number {
-  const match = /^(\d+)\.(\d)$/u.exec(percent);
-  if (match === null)
-    throw new HeroCardError(`A saving of ${percent}% is not floored to 0.1`);
-  return Number(match[1]) * 10 + Number(match[2]);
-}
-
-/** The pill's figure and its words, from the comparison's own text. */
-function pillParts(belowPercent: string, belowText: string) {
-  const belowFigure = `${belowPercent}%`;
-  if (!belowText.startsWith(belowFigure))
-    throw new HeroCardError(
-      `The saving text "${belowText}" does not start with ${belowFigure}`,
-    );
-  return { belowFigure, belowRest: belowText.slice(belowFigure.length) };
-}
-
-/** The three cards in position order, and the "up to" line. */
-export function resolveHeroCards(inputs: HeroCardInputs): HeroCards {
-  const { site, content, providers, comparisonOn, logoSize } = inputs;
-  const defaults = content.defaults.map((slot, index) =>
-    defaultPlan(site, slot, index + 1),
-  );
-  const cards = defaults.map((fallback, index): HeroCard => {
-    const position = index + 1;
-    const entry = site.heroEntries.find((item) => item.hero === position);
-    const positioned = entry === undefined ? null : site.heroPlan(entry);
-    // An entry whose plan has no published list price today cannot be
-    // compared or shown honestly: its position shows the default.
-    const shown =
-      positioned !== null && positioned.list !== null
-        ? { plan: positioned, list: positioned.list, source: 'entry' as const }
-        : { plan: fallback, list: fallback.list, source: 'default' as const };
-    const { plan, list, source } = shown;
-    const name = content.logos[plan.serviceId];
-    const provider = providers.find((item) => item.name === name);
-    if (name === undefined || provider === undefined)
-      throw new HeroCardError(
-        `Hero position ${position} shows ${plan.serviceId}, which has no showcase logo in the landing hero logo map`,
-      );
-    const size = logoSize(provider.logo) ?? { width: 1, height: 1 };
-    const valstara = comparisonOn && source === 'entry' ? plan.valstara : null;
-    return {
-      position,
-      source,
-      serviceId: plan.serviceId,
-      planId: plan.planId,
-      market: plan.market,
-      termMonths: plan.termMonths,
-      provider,
-      logoWidth: size.width,
-      logoHeight: size.height,
-      name: landingCopy.hero.cards.name(
-        pricesCopy.planLabel(plan.serviceName, plan.planName),
-        plan.termText,
-      ),
-      marketLabel: landingCopy.hero.cards.marketList(plan.marketName),
-      currency: list.currency,
-      listAmount: valstara?.listAmount ?? list.amount,
-      listText: valstara?.listText ?? list.text,
-      saving:
-        valstara === null
-          ? null
-          : {
-              valstaraAmount: valstara.valstaraAmount,
-              valstaraText: valstara.valstaraText,
-              belowPercent: valstara.belowPercent,
-              belowText: valstara.belowText,
-              ...pillParts(valstara.belowPercent, valstara.belowText),
-            },
-    };
-  });
-
-  const shownProviders = new Set<string>();
-  for (const card of cards) {
-    if (shownProviders.has(card.provider.name))
-      throw new HeroCardError(
-        `The hero would show ${card.provider.name} on two cards; change the landing hero default for position ${card.position} or the entry's hero position`,
-      );
-    shownProviders.add(card.provider.name);
-  }
-
-  const savings = cards.flatMap((card) =>
-    card.saving === null ? [] : [card.saving.belowPercent],
-  );
-  const largest =
-    savings.length < 2
-      ? null
-      : savings.reduce((best, percent) =>
-          tenths(percent) > tenths(best) ? percent : best,
-        );
+    throw new HeroCardError(`${label} has a price but no published list price`);
+  if (plan.list.currency !== 'USD' || plan.billingPeriod !== 'month')
+    throw new HeroCardError(`${label} needs a monthly list price in USD`);
+  const list = cents(plan.list.amount, label) * plan.termMonths;
+  const valstara = cents(price, label);
   return {
-    cards,
-    upTo:
-      largest === null
-        ? null
-        : { percent: largest, text: landingCopy.hero.cards.upTo(largest) },
+    percent: Math.floor(((list - valstara) * 100) / list),
+    price: { list: dollars(list), valstara: dollars(valstara) },
+  };
+}
+
+function product(
+  inputs: HeroCardInputs,
+  offer: HeroOffer,
+  label: string,
+): HeroProduct {
+  const { content, providers, offersOn, logoSize } = inputs;
+  const plan = launchPlan(inputs, offer, label);
+  const { percent, price } =
+    offer.valstara_price === undefined
+      ? { percent: offer.percent ?? 0, price: null }
+      : comparison(plan, offer.valstara_price, label);
+  if (percent < content.discount.minimum || percent > content.discount.maximum)
+    throw new HeroCardError(
+      `${label} is ${percent}% off, outside ${content.discount.minimum}–${content.discount.maximum}%`,
+    );
+  const showcaseName = content.logos[plan.serviceId];
+  const provider = providers.find((item) => item.name === showcaseName);
+  if (showcaseName === undefined || provider === undefined)
+    throw new HeroCardError(
+      `${label} has no showcase logo in the landing hero logo map`,
+    );
+  const size = logoSize(provider.logo) ?? { width: 1, height: 1 };
+  const copy = landingCopy.hero.cards;
+  return {
+    serviceId: plan.serviceId,
+    planId: plan.planId,
+    termMonths: plan.termMonths,
+    provider,
+    logoWidth: size.width,
+    logoHeight: size.height,
+    name: copy.name(plan.serviceName, plan.planName),
+    term: plan.termText,
+    percent: offersOn ? percent : null,
+    discount: offersOn ? copy.discount(percent) : null,
+    price: offersOn ? price : null,
+  };
+}
+
+function range(values: readonly number[]): readonly [number, number] {
+  return [Math.min(...values), Math.max(...values)];
+}
+
+/** The three cards in order, and the line under them. */
+export function resolveHeroCards(inputs: HeroCardInputs): HeroCards {
+  const { content, offersOn } = inputs;
+  const copy = landingCopy.hero.cards;
+  return {
+    cards: content.cards.map((offers, index): HeroCard => {
+      const position = index + 1;
+      const products = offers.map((offer, row) =>
+        product(inputs, offer, `Hero card ${position} product ${row + 1}`),
+      );
+      return {
+        position,
+        heading: copy.terms(
+          ...range(products.map(({ termMonths }) => termMonths)),
+        ),
+        products,
+      };
+    }),
+    more: offersOn
+      ? copy.more(content.moreProducts, content.discount)
+      : copy.moreWithoutOffers(content.moreProducts),
   };
 }

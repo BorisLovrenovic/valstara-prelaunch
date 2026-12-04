@@ -1,4 +1,4 @@
-// The coupon ladder and wave 1 in words (E11.7-04). Every figure is passed in
+// The coupon ladder and early access in words (E11.7-04). Every figure is passed in
 // from the referral configuration; no number is written here.
 
 const referrals = (count: number) =>
@@ -32,26 +32,26 @@ export const referralLadderCopy = {
     'Usable once one of your referred friends places their first order.',
   heldState: 'Held',
   nextAt: (target: number) => `At ${target} confirmed referrals`,
-  earlyAccessPill: 'Wave 1',
+  earlyAccessPill: 'Early access',
   afterHandover: 'After handover',
   earlyAccessOpens,
   partnerWelcome: {
     named: 'You joined through ',
     namedBenefits: (percent: number) =>
-      `: wave 1 for early access and ${percent}% off your first order. ${earlyAccessOpens}`,
+      `: early access and ${percent}% off your first order. ${earlyAccessOpens}`,
     retained: (percent: number) =>
-      `Your partner referral gives you wave 1 for early access and ${percent}% off your first order. ${earlyAccessOpens}`,
+      `Your partner referral gives you early access and ${percent}% off your first order. ${earlyAccessOpens}`,
   },
   waveOne: {
     firstMembers: (firstMembers: string) =>
-      `You're in wave 1 as one of the first ${firstMembers} verified members.`,
+      `You have early access as one of the first ${firstMembers} verified members.`,
     referrals: (threshold: number) =>
-      `You're in wave 1 for reaching ${threshold} confirmed referrals.`,
-    activePartner: "You're in wave 1 as an active partner.",
-    partnerReferral: "You're in wave 1 through a partner referral.",
-    other: "You're in wave 1.",
+      `You have early access for reaching ${threshold} confirmed referrals.`,
+    activePartner: 'You have early access as an active partner.',
+    partnerReferral: 'You have early access through a partner referral.',
+    other: 'You have early access.',
     notYet: (remaining: number) =>
-      `${referrals(remaining)} to qualify for wave 1.`,
+      `${referrals(remaining)} to get early access.`,
   },
   landing: {
     /** Read by assistive technology; the drawn equation is aria-hidden. */
@@ -62,7 +62,7 @@ export const referralLadderCopy = {
     ) =>
       !qualifiesForWaveOne
         ? `${threshold} confirmed referrals → a ${percent}% coupon`
-        : `${threshold} confirmed referrals → wave 1 for early access and a ${percent}% coupon`,
+        : `${threshold} confirmed referrals → early access and a ${percent}% coupon`,
     couponLabel: 'coupon',
     steps: (
       stepPercent: number,
@@ -71,11 +71,13 @@ export const referralLadderCopy = {
     ) =>
       `Each coupon rises ${stepPercent}% every ${stepReferrals} more confirmed referrals, up to ${maximumPercent}%.`,
     moreCoupons: (numbers: readonly number[], unlocks: readonly number[]) =>
-      `Coupon${numbers.length === 1 ? '' : 's'} ${list(numbers)} ${numbers.length === 1 ? 'unlocks' : 'unlock'} at ${list(unlocks)}.`,
+      `Coupon${numbers.length === 1 ? '' : 's'} ${list(numbers)} ${numbers.length === 1 ? 'starts' : 'start'} at ${list(unlocks)}.`,
     /** The card's own, shorter statement of ADR-012's condition. */
+    condition: 'Coupons unlock after your referral places their first order.',
+    /** The condition and the expiry, in the questions. */
     held: (expiryYears: number) =>
       `Coupons apply once a referred friend places a first order, for ${expiryYears} years after launch.`,
     waveOne: (threshold: number) =>
-      `${threshold} confirmed referrals also qualify you for wave 1.`,
+      `${threshold} confirmed referrals also get you early access.`,
   },
 } as const;

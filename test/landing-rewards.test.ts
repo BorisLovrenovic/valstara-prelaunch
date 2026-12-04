@@ -20,14 +20,14 @@ const rules = {
   prizeApproxRetailValueEur: 300,
 };
 
-test('the pass and coupon picture read independent configured member, referral and ladder thresholds', () => {
+test('the access and coupon rewards read independent configured member, referral and ladder thresholds', () => {
   const { access, coupon } = landingRewardLadder();
-  assert.equal(access.passMembers, 'First 1,000 verified');
-  assert.equal(access.passReferrals, '3 confirmed referrals');
-  assert.equal(
-    access.timing,
-    'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
-  );
+  assert.deepEqual(access, {
+    members: 'Be one of the first 1,000 members',
+    referrals: 'Refer 3 friends',
+  });
+  assert.equal(coupon.heading, 'Up to 30% extra off');
+  assert.equal(coupon.equation, 'Coupon, up to 30% off');
   assert.deepEqual(
     coupon.firstSteps.map(({ count, percent }) => [count, percent]),
     [
@@ -62,10 +62,12 @@ test('the pass and coupon picture read independent configured member, referral a
     },
   };
   const changed = landingRewardLadder(configuration);
-  assert.equal(changed.access.passMembers, 'First 1,250 verified');
-  assert.equal(changed.access.passReferrals, '7 confirmed referrals');
-  assert.equal(changed.access.timing, access.timing);
-  assert.equal(changed.coupon.heading, 'Coupons up to 20%');
+  assert.deepEqual(changed.access, {
+    members: 'Be one of the first 1,250 members',
+    referrals: 'Refer 7 friends',
+  });
+  assert.equal(changed.coupon.heading, 'Up to 20% extra off');
+  assert.equal(changed.coupon.equation, 'Coupon, up to 20% off');
   assert.deepEqual(changed.coupon.firstSteps, [
     { count: 4, percent: '6%', fraction: 0.3 },
     { count: 8, percent: '12%', fraction: 0.6 },
@@ -73,8 +75,7 @@ test('the pass and coupon picture read independent configured member, referral a
     { count: 16, percent: '20%', fraction: 1 },
   ]);
   assert.deepEqual(changed.coupon.laterCoupons, []);
-  assert.equal(changed.coupon.moreCoupons, null);
-  assert.match(changed.coupon.held, /first order, for 6 years after launch/u);
+  assert.match(changed.coupon.condition, /their first order/u);
   assert.throws(
     () => landingRewardLadder({ ...configuration, bands: [] }),
     /wave 1/iu,

@@ -6,7 +6,6 @@ import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
 
 import axe from 'axe-core';
-import { chromium } from 'playwright';
 
 import {
   designThemes,
@@ -35,6 +34,7 @@ import { renderAuditedEmails } from './helpers/partner-emails.ts';
 import { createPool } from '../src/server/db/pool.ts';
 import { partnerApplicationRenderers } from '../src/server/partner/templates.ts';
 import { partnerAuditTokenSecret } from './helpers/partner-audit.mjs';
+import { connectBrowser } from './helpers/site-theme.mjs';
 
 // E11.7-15: the rendered-page half of the partner programme audit, over the
 // programme the local seed writes (scripts/seed-partner-programme.ts), as
@@ -140,7 +140,7 @@ before(async () => {
   });
   origin = `http://host.docker.internal:${server.port}`;
   states = partnerAuditStates(server.manifest);
-  browser = await chromium.connect(await startBrowserServer());
+  browser = await connectBrowser(await startBrowserServer());
 });
 
 after(async () => {

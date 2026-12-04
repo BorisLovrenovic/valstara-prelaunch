@@ -5,6 +5,7 @@ import test from 'node:test';
 
 import {
   ephemeralPortStart,
+  fetchBlockedPorts,
   isWsl,
   parseExcludedPortRanges,
   parseListeningPorts,
@@ -51,6 +52,45 @@ test('a reserved listen port lies below the ephemeral range and is bindable', as
     const holder = await holdPort(port);
     await holder.release();
   }
+});
+
+// PR #242, 2026-12-04: two CI runs drew port 10080, which Node's fetch
+// refuses as a Fetch-standard blocked port. The server listened, every
+// readiness probe failed, and each run failed a different test after 30
+// seconds with "did not start".
+test('a port fetch refuses is never reserved', async () => {
+  assert.equal(fetchBlockedPorts.has(10_080), true);
+  const ceiling = await ephemeralPortStart();
+  const span = ceiling - 10_000;
+  const free = await reserveListenPort({ windowsPorts: async () => null });
+  assert.notEqual(free, 10_080);
+  const draws = [10_080, free].map((port) => (port - 10_000 + 0.5) / span);
+  const port = await reserveListenPort({
+    random: () => draws.shift(),
+    windowsPorts: async () => null,
+  });
+  assert.equal(port, free);
+  assert.deepEqual(draws, [], 'the blocked port was drawn and skipped');
+  await assert.rejects(
+    globalThis.fetch('http://127.0.0.1:10080/'),
+    (error) => error.cause?.message === 'bad port',
+    'fetch still refuses 10080, so the skip is still needed',
+  );
+});
+
+test('a server on a port fetch refuses fails at once with the reason, not after the timeout', async () => {
+  const started = globalThis.performance.now();
+  await assert.rejects(
+    startAppServer({
+      label: 'Fixture',
+      entry: fixtureEntry,
+      env: () => ({ HOST: '127.0.0.1' }),
+      reservePort: async () => 10_080,
+      startupTimeoutMilliseconds: 20_000,
+    }),
+    /Fixture server listens on port 10080, which fetch refuses as a blocked port/u,
+  );
+  assert.ok(globalThis.performance.now() - started < 10_000);
 });
 
 test('the ephemeral range start is read from the kernel where available', async () => {
