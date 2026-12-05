@@ -548,7 +548,7 @@ test('a localized price card draws the entire long fixture country name', async 
     );
     const market = markets.markets.find(({ code }) => code === 'US');
     assert.ok(market?.names);
-    const country = 'Große Föderation der Nördlichen und Südlichen Inseln';
+    const country = 'Große Föderation der Nordwestmeeresinselgemeinschaften';
     market.names[fixtureLanguage] = { name: country };
     const site = createPriceSite(
       { ...inputs, markets },
@@ -582,7 +582,10 @@ test('a localized price card draws the entire long fixture country name', async 
       .removeAlpha()
       .raw()
       .toBuffer();
-    assert.ok(edge.every((channel, index) => channel === edge[index % 3]));
+    assert.ok(
+      edge.every((channel, index) => channel === edge[index % 3]),
+      'title pixels cross the right safe margin',
+    );
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
