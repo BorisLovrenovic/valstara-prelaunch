@@ -213,14 +213,20 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 191 | E11.10-01 | The /guarantee copy, written three ways and picked by section | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 192 | E11.10-02 | The /about copy, written three ways and picked by section | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 193 | E11.10-03 | Search copy for the English price pages | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
-| 194 | E11.10-04 | Local-language price pages: the language layer and German | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
-| 195 | E11.10-05 | French and Polish price pages | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
-| 196 | GATE-10 | QA gate 10 — E11.10 | E11.10 | todo | auto |
-| 197 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
-| 198 | E12-02 | Deploy from GHCR against the real host, with the migration audit | Epic E12 — Production bring-up | todo | manual |
-| 199 | E12-03 | The timed rollback drill | Epic E12 — Production bring-up | todo | manual |
-| 200 | E12-04 | Backups to R2, and a restore proven from the remote | Epic E12 — Production bring-up | todo | manual |
-| 201 | E12-05 | Cloudflare: proxy, origin lock-down and Turnstile, with Web Analytics off | Epic E12 — Production bring-up | todo | manual |
-| 202 | E12-06 | Chaos drills and the capacity run on the real box | Epic E12 — Production bring-up | todo | manual |
-| 203 | E12-07 | Production readiness gate | Epic E12 — Production bring-up | todo | manual |
-| 204 | E11.8-07 | Apply the lawyer's review: privacy, terms and the age change | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | todo | auto |
+| 194 | E11.10-04 | The language layer: every page in seven languages, the language menu and hreflang | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 195 | E11.10-05 | Emails in the member's language | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 196 | E11.10-06 | German, on every page and in every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 197 | E11.10-07 | French, on every page and in every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 198 | E11.10-08 | Polish, on every page and in every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 199 | E11.10-09 | Swedish, on every page and in every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 200 | E11.10-10 | Italian, on every page and in every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 201 | E11.10-11 | Spanish, on every page and in every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 202 | GATE-10 | QA gate 10 — E11.10 | E11.10 | todo | auto |
+| 203 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
+| 204 | E12-02 | Deploy from GHCR against the real host, with the migration audit | Epic E12 — Production bring-up | todo | manual |
+| 205 | E12-03 | The timed rollback drill | Epic E12 — Production bring-up | todo | manual |
+| 206 | E12-04 | Backups to R2, and a restore proven from the remote | Epic E12 — Production bring-up | todo | manual |
+| 207 | E12-05 | Cloudflare: proxy, origin lock-down and Turnstile, with Web Analytics off | Epic E12 — Production bring-up | todo | manual |
+| 208 | E12-06 | Chaos drills and the capacity run on the real box | Epic E12 — Production bring-up | todo | manual |
+| 209 | E12-07 | Production readiness gate | Epic E12 — Production bring-up | todo | manual |
+| 210 | E11.8-07 | Apply the lawyer's review: privacy, terms and the age change | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | todo | auto |

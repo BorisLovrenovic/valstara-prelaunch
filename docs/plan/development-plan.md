@@ -64,7 +64,7 @@ Items no agent can complete. Each gates something, and the gate is stated so it 
 | **P10** | **Partner asset kit files** — the images and PDFs partners download (committed under `public/partners/kit/`), and the links to any videos, each with the right to share it (founder-authorised 2026-11-17) | Founder input | **Nothing.** E11.7-11 ships without them, and the founder adds files and video links later as a content change (founder, 2026-11-24, amending D-068). No placeholder file ever ships | Any time |
 | **P13** | **Valstara launch prices for the hero's products** — for each product the founder wants in the landing hero (up to three), its Valstara launch price for one market, plan and term, in that market's currency, entered in `config/valstara-prices.json` with its `hero` position (founder-authorised 2026-11-29) | Founder input | **Only switching `prices.valstara_comparison` on.** E11.9-04 builds and tests the cards with fixtures; with no entries the hero shows its no-saving form. No Valstara price is ever invented | Before `prices.valstara_comparison` is switched on |
 | **P14** | **A photograph of the person who answers Valstara support** — a real, recent photograph the founder has the right to publish, with the person's consent, for the questions section (founder-authorised 2026-11-29) | Founder input | **Nothing.** E11.9-11 ships the support card alone until it is supplied; adding it later is a content change. No stock photograph stands in | Any time |
-| **P15** | **Local-language price pages: yes or no, and on what terms** (founder-authorised 2026-12-04). (a) Whether price pages are published in German, French and Polish, the three languages with the most search demand after English for the services Valstara tracks (Italian, Spanish, Swedish, Dutch and Danish follow, well behind). (b) Whether one copy module per language, with no i18n library, falls inside `AGENTS.md`'s "no i18n framework" rule, or the rule changes; either answer is recorded in ADR-034. (c) What stays English on a local-language page. The recommendation: the price content is translated, and the site shell, the signup form and its emails stay English, because translating signup means translating the emails, the giveaway rules and the privacy pages. (d) A fluent reviewer for each language | Founder decision | **E11.10-04 and E11.10-05** only. A no removes both tickets | Before E11.10-03 merges, so E12 does not wait on it |
+| **P15** | ~~Local-language price pages: yes or no, and on what terms~~ — **ANSWERED 2026-12-05 (founder), and widened to the whole site.** (a) Yes, now, before launch: **every page and every email** in German, French, Polish, Swedish, Italian and Spanish, beside English. (b) One copy module per language with no i18n library fits `AGENTS.md`'s rule, which stays unchanged; ADR-034 records it. (c) Everything is translated, including the header, footer, signup form and member area. The privacy notice, terms and giveaway rules are translated with a line saying the English version is binding. Visitors choose a language from a menu in the header; there is no automatic redirect and no cookie. (d) No outside reviewer: a fresh AI session reviews each language and the founder approves. This replaces the tech lead's D-146 (2026-12-05), which had moved the language tickets to after launch | Founder decision | E11.10-04 to E11.10-11 | Done |
 
 **A ticket blocked on one of these reports `BLOCKED:` and stops.** It does not invent a placeholder and it does not build around it. **The one exception is a registered stand-in** (founder-authorised 2026-12-02; `AGENTS.md`, "Stop and ask"): the ticket then carries on, and what is missing is listed for the founder.
 
@@ -160,7 +160,7 @@ flowchart TD
 
 **E11.9-06 runs immediately after E11.9-01 and merges before E11.9-02 resumes (founder-authorised 2026-11-30, D-098 Q1 A).** The Products section and its four group anchors are prerequisites for the shell links. The other tickets keep their relative order.
 
-**E11.10 runs after GATE-9 and before E12, with its own gate, GATE-10 (founder-authorised 2026-12-04).** It rewrites `/guarantee` and `/about` by the landing page's three-way copy method, then the price pages' search copy from the founder's keyword research, in English and, if the founder answers P15 yes, in German, French and Polish. It changes words and the price pages' search metadata, not the design or what the system does. If P15 is answered no, E11.10-04 and E11.10-05 are removed and E12 follows GATE-10 on the first three tickets.
+**E11.10 runs after GATE-9 and before E12, with its own gate, GATE-10 (founder-authorised 2026-12-04; widened 2026-12-05).** It rewrites `/guarantee` and `/about` by the landing page's three-way copy method and the English price pages' search copy from the founder's keyword research. Then it adds the language layer and translates every page and every email into German, French, Polish, Swedish, Italian and Spanish (P15, answered 2026-12-05). Every ticket runs now, before launch; none moves after E12.
 
 **Everything through E11 is built and verified locally.** The VPS is provisioned once, at the end, and **E12 collects every piece of evidence that needs real infrastructure** — the rollback RTO, a restore from R2, capacity on the actual box (founder decision, 2026-08-27).
 
@@ -189,7 +189,7 @@ A gate runs after the listed epics, in a fresh session on `main`, using the inte
 | 9 | E11.9 | Opus 5.5 — High |
 | 10 | E11.10 | Opus 5.5 — High |
 
-**Gates 2, 3, 4, 5, 7 and 8 run at Extra High because each covers something unrecoverable**: the privacy properties, the fraud invariants, the prize draw, the sending reputation, the launch surface with its privacy re-audit, and, in gate 8, hundreds of new public pages carrying the signup island and published price claims (E11.6) together with partners' personal data and the rewritten reward rules under the reward-gating invariant (E11.7) (founder-authorised 2026-11-17). **Gate 8 runs once, after E11.8, and audits E11.6, E11.7 and E11.8 together** (founder-authorised 2026-11-17; E11.8 added 2026-11-24); it replaces the separate gates 8 and 9 first planned for them. **Gate 9 audits E11.9 at High** (founder-authorised 2026-11-29; level changed 2026-12-02): it is the launch surface again, with the signup island restyled, savings claims published in the hero, and the privacy and accessibility re-audits on every route. It also confirms that every E11.9 pull request carries the Taste Skill report its design rule 8 requires. **Gate 10 audits E11.10 at High** (founder-authorised 2026-12-04): the rewritten trust pages under the claims audit, and the price pages' search copy, its uniqueness and, with P15, the local-language pages and their `hreflang`. A gate added with new epics names its model here, at High.
+**Gates 2, 3, 4, 5, 7 and 8 run at Extra High because each covers something unrecoverable**: the privacy properties, the fraud invariants, the prize draw, the sending reputation, the launch surface with its privacy re-audit, and, in gate 8, hundreds of new public pages carrying the signup island and published price claims (E11.6) together with partners' personal data and the rewritten reward rules under the reward-gating invariant (E11.7) (founder-authorised 2026-11-17). **Gate 8 runs once, after E11.8, and audits E11.6, E11.7 and E11.8 together** (founder-authorised 2026-11-17; E11.8 added 2026-11-24); it replaces the separate gates 8 and 9 first planned for them. **Gate 9 audits E11.9 at High** (founder-authorised 2026-11-29; level changed 2026-12-02): it is the launch surface again, with the signup island restyled, savings claims published in the hero, and the privacy and accessibility re-audits on every route. It also confirms that every E11.9 pull request carries the Taste Skill report its design rule 8 requires. **Gate 10 audits E11.10 at High** (founder-authorised 2026-12-04; widened 2026-12-05): the rewritten trust pages under the claims audit, the price pages' search copy and its uniqueness, and the site in seven languages: every route, `hreflang`, the language menu, emails in the member's language, and the privacy and accessibility re-audits in each language. A gate added with new epics names its model here, at High.
 
 **Founder decisions (2026-11-28):**
 1. **Require a pinned storefront rehearsal before the Gate 8 rerun (D-089 Q6 B).** Schedule the affiliate attribution importer and `/r/{CODE}` implementation in the storefront repository. On a pinned runnable revision and isolated synthetic staging data, import the same handoff and attribution files twice. Record counts and reconciliation by record kind, with zero additional records on the second import and one held coupon when present in both inputs. Record the four exact redirects for lowercase active, paused, member and unknown codes with the documented status, location, cache, body and cookie checks. Keep the live pre- and post-switch checks. The waitlist gate remains NO-GO until the rehearsal evidence is attached and the integrated rerun on `main` passes. E12 follows a Gate 8 GO. *(Accepted under the founder's standing rule for high-confidence recommendations.)*
@@ -5659,9 +5659,15 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **Founder decisions recorded with this epic (2026-12-04):**
 
-1. **The order:** `/guarantee`, then `/about`, then the English price pages, then other languages. Other languages come only after the founder's decision on local-language pages (P15), and only where the keyword data shows demand.
+1. **The order:** `/guarantee`, then `/about`, then the English price pages, then the language layer, emails in the member's language, and one ticket per language: German, French, Polish, Swedish, Italian and Spanish.
 2. **The method is the landing page's.** Three skill sets write every section, each version is scored the same way, the founder picks per section, and the page is built once. Nothing from the three versions is kept in the repository or beside it (founder, 2026-12-03).
 3. **The keyword research stays out of the public repository.** It lives at `~/projects/valstara-marketing/keyword-research-semrush-2026-11.csv` on the founder's machine. A ticket may name the phrases it targets, because they appear in the published copy anyway. It never commits the file, and never quotes a search volume or difficulty in the repository, a commit or a pull request.
+
+**Founder decisions (2026-12-05):**
+
+1. **The whole site in seven languages, now (P15).** Every page and every email is translated into German, French, Polish, Swedish, Italian and Spanish, beside English, before launch. Nothing moves to after launch. This replaces the tech lead's D-146, which had moved the language tickets after launch and recorded it on the first E11.10-04 branch; that branch is abandoned.
+2. **How.** One copy module per language, no i18n library (`AGENTS.md` unchanged). Legal pages translated with English binding. A language menu, no automatic redirect, no cookie. Each language reviewed by a fresh AI session and approved by the founder.
+3. **The language tickets translate.** They do not use the three-skill method of "How the copy is written": that method wrote the English, and each language translates the final English.
 
 ### How the copy is written (every E11.10 writing ticket)
 
@@ -5684,16 +5690,16 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 4. **The founder picks per section.** The session stops with `BLOCKED:` and asks one question per section. Each question carries the three versions in full, their scores and the C scripts' output, and recommends the highest score (shortest on a tie). The questions are `founder_only`, because trust-page prose and published price claims are founder input. **Accept all recommended** takes the highest-scoring version everywhere. The founder may also combine or edit versions, and their answer is what gets built. The decision session records the picks on the ticket's entry, as the decision procedure says (`docs/engineering/prompts/00-USAGE.md#decisions`).
 5. **Then built once.** The session resumes with the picks and builds exactly those. No version, comparison or score file stays in the repository or beside it.
 
-**No E11.10 ticket changes layout, tokens or components** beyond placing the text its Build names with existing classes. This is copy work, not design work, so the Taste Skill (E11.9 decision 6) is not required.
+**No E11.10 ticket changes layout, tokens or components** beyond placing the text its Build names with existing classes, and the language menu E11.10-04 adds to the header from existing components. This is copy work, not design work, so the Taste Skill (E11.9 decision 6) is not required.
 
-**Goal:** `/guarantee` and `/about` say what they must in the fewest, clearest words the founder chose. Every price page's title, heading, description and opening lines match what people search for, say only what that page's data shows, and differ from every other page. *5 tickets.*
+**Goal:** `/guarantee` and `/about` say what they must in the fewest, clearest words the founder chose. Every price page's title, heading, description and opening lines match what people search for, say only what that page's data shows, and differ from every other page. Every page and every email reads in the visitor's or member's language: English, German, French, Polish, Swedish, Italian or Spanish. *11 tickets.*
 
 **Exit criteria:**
 
 - `/guarantee` and `/about` carry the founder's picked copy, the P3b source matches them word for word, and the claims audit passes with every promise's meaning unchanged.
 - Every English price page's title, H1, description and intro open with its target phrase, fit the length limits, are unique across all generated pages, and state only values from that page's data.
-- If P15 is answered yes: German, French and Polish price pages with reciprocal `hreflang`, each language reviewed by the reviewer P15 names. If P15 is answered no: E11.10-04 and E11.10-05 are removed, and GATE-10 audits E11.10-01 to -03.
-- No new route outside the price pages, and no new dependency, island, script, cookie, storage or third-party request. Nothing from the three skill sets, and no keyword volume, is in the repository.
+- Every page and every email exists in German, French, Polish, Swedish, Italian and Spanish, with reciprocal `hreflang`, a language menu and per-language sitemaps. The completeness check, the claims audit and the forbidden-string scan pass in every language, and each language carries its review and the founder's approval.
+- No new route except each page's language paths, and no new dependency, island, script, cookie, storage or third-party request. Nothing from the three skill sets, and no keyword volume, is in the repository.
 
 ### E11.10-01 — The /guarantee copy, written three ways and picked by section
 **Model:** Opus 5.5 — High · **Priority:** High · **Flag:** — · **Area:** content
@@ -5843,52 +5849,157 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 
 **Docs:** `docs/features/price-index.md` (the page copy) · `docs/features/seo.md` · `docs/brand/copy-rules.md` · E11.6-10 · E11.6-12 · E11.6-13
 
-### E11.10-04 — Local-language price pages: the language layer and German
-**Model:** Opus 5.5 — High · **Priority:** Medium · **Flag:** `prices.local_languages` (new, default off) · **Area:** frontend, content
-*Why High: it adds a set of indexable pages and their `hreflang`, where one error drops the whole cluster from search.*
-
-**Prerequisite: P15 answered yes.** Without it this ticket reports `BLOCKED:`. If P15 is answered no, the founder removes this ticket and E11.10-05.
+### E11.10-04 — The language layer: every page in seven languages, the language menu and hreflang
+**Model:** Opus 5.5 — Extra High · **Priority:** High · **Flag:** `site.languages` (new, default off) · **Area:** frontend, server, content
+*Why Extra High: it touches every route a visitor can reach, the no-cookie rule, and how search engines index every page.*
 
 **Build:**
-- **ADR-034** records the founder's P15 answer. `AGENTS.md` and plan §4 change only as that answer says.
-- **The German pages.**
-  - Routes: `/de/prices/{service}/{country}` for the German-speaking markets (Germany, Austria, Switzerland), plus their service and market hubs under `/de/prices`.
-  - Each uses the same service and country slugs as the English page, built from the same data and the same publish gate.
-  - A page exists only where its English page exists.
-- **The language layer.**
-  - One copy module per language, `src/copy/prices.de.ts`, with the same shape as `src/copy/prices.ts`. No i18n library.
-  - Numbers, currencies and dates are formatted on the server with the language's locale.
-  - What stays English, with `lang="en"` on its element, is what P15 decides.
-- **`hreflang`.** Each German page and its English page link to each other, with English as `x-default`. The SEO build check fails a one-way pair, a pair to a missing page, or a page whose `lang` differs from its `hreflang`.
-- **Sitemaps.** A child sitemap for the German pages, written by the build like the other price sitemaps and git-ignored.
-- **German copy** by "How the copy is written", using the German, Austrian and Swiss rows of the keyword data ("preis", "kosten", "preiserhöhung"). It is reviewed by the German reviewer P15 names, and the review is recorded in the pull request.
-- **The flag.** `prices.local_languages` is registered with the other campaign flags and is off by default. Off, every `/de/` route answers 404, and no `hreflang` or sitemap entry for it is written.
+- **ADR-034** records P15 as the founder answered it on 2026-12-05. `AGENTS.md` does not change: one copy module per language, with no i18n library, is within its rule.
+- **The languages.**
+  - English stays the default, at today's URLs.
+  - German (`de`), French (`fr`), Polish (`pl`), Swedish (`sv`), Italian (`it`) and Spanish (`es`) are added.
+  - `config/languages.json` lists the published languages. A language is listed only by its own ticket (E11.10-06 to -11), once every text it needs exists. This ticket lists none, and proves the layer with a test-only fixture language.
+- **The routes.** Every page a visitor can reach also answers at `/{language}` plus its English path, with the same slugs, which are never translated. For example: `/de/`, `/de/about`, `/de/prices/netflix/germany`, `/de/giveaway/rules`, `/de/me`, `/de/partners/apply`. This covers:
+  - the landing page;
+  - `/legit`, `/guarantee` and `/about`;
+  - `/privacy`, `/privacy/storage` and `/terms`;
+  - the giveaway rules and their revisions;
+  - `/trust-ledger`;
+  - every `/prices` and `/price-index` page;
+  - `/verify`, `/me` and `/leaderboard`;
+  - `/unsubscribe`, `/dsr` and `/giveaway/award`;
+  - every `/partners` page, including the flyer;
+  - the 404 and 500 pages.
+
+  API routes, `/r/{CODE}` and the admin pages do not change.
+- **The text.**
+  - Every `src/copy/*.ts` module and every visitor-facing file in `src/content/` gets a per-language version in the same shape, and one loader picks it by the page's language.
+  - Numbers, prices and dates are formatted on the server with the language's locale.
+  - No i18n library is added.
+- **The language menu.**
+  - It sits in the header, built from the existing header components and tokens.
+  - It holds plain links to the same page in each published language, each name written in its own language, with the current language marked.
+  - There is no cookie, no storage, no script and no automatic redirect (P15).
+- **Search.**
+  - `<html lang>` is set to the page's language.
+  - Every page carries reciprocal `hreflang` links to every published language, with English as `x-default`.
+  - Each page's canonical link points to itself.
+  - Each language gets a child sitemap.
+  - The SEO build check fails a one-way pair, a link to a missing page, or a `lang` that differs from the `hreflang`. It also applies E11.10-03's length and uniqueness rules within each language.
+- **Forms and answers.** Every form sends the page's language. Errors, task pages and redirects answer in it. The signup and partner forms pass it on, to be stored by E11.10-05.
+- **Legal pages.**
+  - A translated `/privacy`, `/terms` or giveaway rules page carries one line, in its language, saying that the English version is the binding one, with a link to it.
+  - The giveaway rules' English text, its `rules_version` and its hash stay the only ones an entry stamps. A translated rules page is a rendering of the current revision, never hashed or stamped.
+- **The checks.**
+  - A completeness check fails the build if a published language lacks any copy key, content section or email template that English has.
+  - The forbidden-string scan and the claims audit run on every published language: every number, price, date and promise must match English.
+  - The privacy crawl covers one page of each kind in each published language.
+- **The flag.** `site.languages` is registered with the other campaign flags and is off by default, and a lookup failure reads as off. With it off:
+  - every `/{language}` route answers 404;
+  - no language menu, `hreflang` link or language sitemap is written.
+
+  Prerendered pages cannot follow a runtime flag (E11.8-01). So every page that shows the menu or `hreflang`, and every `/{language}` route, must follow the flag, or the session reports `BLOCKED:` with a proposal.
+- **Out of scope:** translating any text (E11.10-06 to -11), and emails (E11.10-05).
 
 **Acceptance criteria:**
-- With the flag on, every German page renders from real data, carries reciprocal `hreflang`, fits the length and uniqueness checks of E11.10-03, and is listed in its sitemap.
-- With the flag off, none of it is reachable or listed.
-- The reviewer's sign-off is recorded.
-- No dependency, island or third-party request is added.
+- With the flag on and the fixture language published:
+  - every page answers at its language path, with the fixture text, `lang`, reciprocal `hreflang`, the menu and a sitemap entry;
+  - the completeness check fails on a removed key and passes when it is restored;
+  - no page sets a cookie, writes storage or makes a new request.
+- With the flag off, nothing of it is reachable or listed, and English is unchanged.
 
-**Tests:** `test/seo.test.ts` (the `hreflang` conditions) · `test/seo-rendered.test.mjs` · a new rendered suite for the German pages, flag on and off · `test/e11-6-16-price-routes.test.mjs` · axe on one German page of each type.
+**Tests:** a new language-layer suite (routes, `lang`, `hreflang`, the menu, sitemaps; flag on and off) · the completeness check (failing and passing) · `test/seo.test.ts` (the `hreflang` and per-language conditions) · `test/seo-rendered.test.mjs` · `test/e11-05-page-inventory.test.mjs` (one page of each kind per published language) · `test/e11-04-claims-audit.test.mjs` (per language) · `test/flags.test.ts` (the new flag) · axe on one page of each kind in the fixture language.
 
-**Docs:** ADR-034 · `docs/features/price-index.md` · `docs/features/seo.md` · the marketing playbook's SEO rules (no country-swap pages, subdirectories, reciprocal `hreflang`)
+**Docs:** ADR-034 (new) · `docs/features/seo.md` · `docs/features/README.md` (the flag) · `docs/brand/copy-rules.md` · `docs/architecture/modules.md`
 
-### E11.10-05 — French and Polish price pages
-**Model:** Opus 5.5 — Medium · **Priority:** Medium · **Flag:** `prices.local_languages` (from E11.10-04) · **Area:** content
+### E11.10-05 — Emails in the member's language
+**Model:** Opus 5.5 — High · **Priority:** High · **Flag:** `site.languages` (from E11.10-04) · **Area:** server, data, email
+*Why High: a migration on the subscriber record, and every email the campaign sends.*
 
 **Build:**
-- E11.10-04's layer, used for two more languages, with no change to the layer:
-  - `/fr/prices/...` for France and Switzerland;
-  - `/pl/prices/...` for Poland;
-  - their copy modules, `hreflang` pairs and sitemaps.
-- Copy by "How the copy is written", using the French, Swiss and Polish rows of the keyword data.
-- Each language is reviewed by the reviewer P15 names.
+- **The stored language.**
+  - A migration adds `language` to the subscriber and partner records, limited by a check constraint to the seven codes, with `en` as the default.
+  - It is set once, from the page the person signed up or applied on, and nothing else is collected.
+  - It appears in the data export (DSR) and in no analytics event.
+- **Per-language templates.** Every email template gets a per-language version in the same shape, as E11.10-04 does for pages: verification, welcome, status, the weekly update's frame, referral, giveaway award, unsubscribe, and every partner email.
+- **Dispatch.**
+  - Dispatch picks the member's language, and every link in an email leads to that language's page.
+  - A language not yet published, or the flag off, sends English.
+  - The weekly update is rendered per language.
+- **Founder-written parts stay as written.** The weekly note, partner announcements and Trust Ledger text go out as the founder writes them; a language ticket translates the frame around them.
+- **Out of scope:** translating any template (E11.10-06 to -11).
 
-**Acceptance criteria:** the same as E11.10-04's, for French and Polish. A Swiss page in German and in French links to both, and to English.
-**Tests:** the E11.10-04 suites, extended to French and Polish · axe on one page of each type per language.
+**Acceptance criteria:**
+- A member who signed up on a fixture-language page gets every email in it, with links to fixture-language pages. Everyone else gets English.
+- The constraint refuses an unknown code.
+- The export includes the language.
+- The flag off sends English to everyone.
 
-**Docs:** ADR-034 · `docs/features/price-index.md` · `docs/features/seo.md`
+**Tests:** `test/db.test.ts` and `test/legal-pages.test.mjs` (the migration pins) · `test/transactional-templates.test.ts` · `test/transactional-producers.test.ts` · `test/weekly-campaign.test.ts` · `test/partner-digest.test.ts` · `test/dsr.test.ts` · a new dispatch-language test (fixture language, unpublished language, flag off).
+
+**Docs:** `docs/data/model.md` · `docs/features/email-campaign.md` · `docs/features/signup.md` · `docs/features/partner-programme.md` · `docs/features/legal-and-dsr.md`
+
+### E11.10-06 — German, on every page and in every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` (from E11.10-04) · **Area:** content
+
+**Build:**
+- **Translate everything into German, from the final English.** That means:
+  - every copy module;
+  - every content file: the trust pages, the legal pages with E11.10-04's English-prevails line, the giveaway rules' rendering, the Trust Ledger's committed entries, and the price-index method;
+  - every email template.
+- **Meanings stay exact.** Every number, price, date, condition and promise means exactly what it means in English. Legal and consent wording is translated faithfully, never rewritten.
+- **German search copy for the price pages,** by E11.10-03's rules: phrase first, length limits, unique, only the page's own data. It uses the German, Austrian and Swiss rows of the founder's keyword research (`preis`, `kosten`, `preiserhöhung`) under the epic's founder decision 3.
+- **The forbidden-string scan** gains the German equivalents of `docs/brand/copy-rules.md`'s forbidden strings.
+- **Review** (P15 (d)):
+  1. A fresh AI session that did not write the text reads all of it against the English, and lists errors and unnatural wording.
+  2. The writing session fixes every item it lists.
+  3. The session then stops with `BLOCKED:` and asks the founder to approve (`founder_only`), with the review and its fixes. The founder approves or lists changes.
+- **Publish.** Once approved, `de` is listed in `config/languages.json`.
+
+**Acceptance criteria:**
+- The completeness check passes for `de`.
+- The claims audit, the forbidden-string scan and the SEO checks pass in German.
+- Every page and every email renders in German.
+- The review and the founder's approval are recorded in the pull request.
+
+**Tests:** the completeness check · `test/e11-04-claims-audit.test.mjs` · `test/seo.test.ts` · `test/e11-05-page-inventory.test.mjs` · the email template suites · axe on one page of each kind in German.
+
+**Docs:** `docs/brand/copy-rules.md` (the German forbidden strings) · ADR-034
+
+### E11.10-07 — French, on every page and in every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content
+
+**Build:** E11.10-06's Build, Acceptance criteria and Tests, for French (`fr`). The price pages' search copy uses the French, Swiss and Belgian rows of the keyword research (`prix`).
+
+**Docs:** as E11.10-06
+
+### E11.10-08 — Polish, on every page and in every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content
+
+**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Polish (`pl`). The price pages' search copy uses the Polish rows of the keyword research (`cena`, `ile kosztuje`, `cennik`).
+
+**Docs:** as E11.10-06
+
+### E11.10-09 — Swedish, on every page and in every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content
+
+**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Swedish (`sv`). The price pages' search copy uses the Swedish rows of the keyword research (`pris`, `vad kostar`).
+
+**Docs:** as E11.10-06
+
+### E11.10-10 — Italian, on every page and in every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content
+
+**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Italian (`it`). The price pages' search copy uses the Italian rows of the keyword research (`prezzo`, `quanto costa`, `abbonamento`).
+
+**Docs:** as E11.10-06
+
+### E11.10-11 — Spanish, on every page and in every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content
+
+**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Spanish (`es`). The price pages' search copy uses the Spanish rows of the keyword research (`precio`, `precios`).
+
+**Docs:** as E11.10-06
 
 ## Epic E12 — Production bring-up
 
@@ -5900,7 +6011,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 
 **Exit criteria:** the site serves from the VPS behind Cloudflare, a rollback has been timed under five minutes, a restore from R2 has been verified, the drills have run against real limits, and the launch gate passes on the real host.
 
-**Prerequisite: the VPS is provisioned and reachable, and E11.5, E11.6, E11.7, E11.8 (except E11.8-07) E11.9 and E11.10 are merged, with GATE-10 at GO.** No ticket here starts before both hold, so E12 deploys, load-tests and gates the final build (founder-authorised 2026-10-19; E11.6 and E11.7 added 2026-11-17; E11.8 added 2026-11-24). E11.8-07 is left out because it runs after E12-07 (founder, 2026-11-25). E11.9 and GATE-9 are named because the founder placed them before E12 (founder-authorised 2026-11-29). *(decided by the tech lead under the founder's standing rule of 2026-12-02)* E11.10 and GATE-10 are named because the founder placed them before E12 too (founder-authorised 2026-12-04); if P15 is answered no, E11.10 means E11.10-01 to -03.
+**Prerequisite: the VPS is provisioned and reachable, and E11.5, E11.6, E11.7, E11.8 (except E11.8-07) E11.9 and E11.10 are merged, with GATE-10 at GO.** No ticket here starts before both hold, so E12 deploys, load-tests and gates the final build (founder-authorised 2026-10-19; E11.6 and E11.7 added 2026-11-17; E11.8 added 2026-11-24). E11.8-07 is left out because it runs after E12-07 (founder, 2026-11-25). E11.9 and GATE-9 are named because the founder placed them before E12 (founder-authorised 2026-11-29). *(decided by the tech lead under the founder's standing rule of 2026-12-02)* E11.10 and GATE-10 are named because the founder placed them before E12 too (founder-authorised 2026-12-04), with all eleven of its tickets (founder, 2026-12-05).
 
 ### E12-01 — Provision the host and run the production stack on it
 **Model:** Opus 5.5 — Low · **Priority:** Highest · **Flag:** — · **Area:** infra
@@ -6177,9 +6288,15 @@ The founder's brief targeted 40–60 hours for the partner programme. The founde
 | E11.10-01 The /guarantee copy, written three ways and picked by section | GATE-9; the landing changes of 2026-12-03 and 2026-12-04 merged | 4 h |
 | E11.10-02 The /about copy, written three ways and picked by section | 01 | 3 h |
 | E11.10-03 Search copy for the English price pages | 02; the keyword research on the founder's machine | 8 h |
-| E11.10-04 Local-language price pages: the language layer and German | 03; P15 | 10 h |
-| E11.10-05 French and Polish price pages | 04; P15 | 6 h |
-| **E11.10 total** | | **31 h** |
+| E11.10-04 The language layer: every page in seven languages, the language menu and hreflang | 03 | 16 h |
+| E11.10-05 Emails in the member's language | 04 | 10 h |
+| E11.10-06 German, on every page and in every email | 05 | 8 h |
+| E11.10-07 French, on every page and in every email | 06 | 8 h |
+| E11.10-08 Polish, on every page and in every email | 07 | 8 h |
+| E11.10-09 Swedish, on every page and in every email | 08 | 8 h |
+| E11.10-10 Italian, on every page and in every email | 09 | 8 h |
+| E11.10-11 Spanish, on every page and in every email | 10 | 8 h |
+| **E11.10 total** | | **89 h** |
 
 ---
 
