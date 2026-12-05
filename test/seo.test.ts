@@ -108,12 +108,17 @@ test('built language responses must have complete reciprocal alternates and the 
   t.after(dispose);
   const localized = `/${fixtureLanguage}/about`;
   const run = (mutate?: (html: string) => Response, at = localized) =>
-    checkRenderedLanguagePages(['/about'], [fixtureLanguage], async (path) => {
-      const html = await servedPageText(port, path);
-      return path === at && mutate !== undefined
-        ? mutate(html)
-        : new Response(html);
-    });
+    checkRenderedLanguagePages(
+      ['/about'],
+      [fixtureLanguage],
+      async (path) => {
+        const html = await servedPageText(port, path);
+        return path === at && mutate !== undefined
+          ? mutate(html)
+          : new Response(html);
+      },
+      [],
+    );
   await run();
   await assert.rejects(
     run(
@@ -145,6 +150,75 @@ test('built language responses must have complete reciprocal alternates and the 
       '/about',
     ),
     /Missing language page/u,
+  );
+});
+
+test('served localized reports reject overlong and duplicate metadata', async (t) => {
+  const { root } = await priceFixtureSite({}, { languageFixture: true });
+  const { port, dispose } = await startPriceAuditServer({
+    root,
+    flags: { 'site.languages': true },
+  });
+  t.after(dispose);
+  const reports = priceSearchPages(
+    createPriceSite(await readPriceSiteInputs(root)),
+  ).filter((page) => page.kind === 'monthly');
+  const paths = reports.map((page) => page.pathname);
+  const [first, second] = paths.map((path) => `/${fixtureLanguage}${path}`);
+  assert.equal(paths.length, 2);
+  const served = new Map<string, string>();
+  for (const path of [...paths, first, second]) {
+    served.set(path, await servedPageText(port, path));
+  }
+  const run = (
+    mutate: (html: string, path: string) => string = (html) => html,
+  ) =>
+    checkRenderedLanguagePages(
+      paths,
+      [fixtureLanguage],
+      async (path) => {
+        const html = served.get(path);
+        assert.ok(html, path);
+        return new Response(mutate(html, path));
+      },
+      reports,
+    );
+  const description = /(<meta name="description" content=")[^"]+("[^>]*>)/u;
+  const title = /(<title>)[^<]+(<\/title>)/u;
+  const replace = (html: string, field: RegExp, text: string) => {
+    assert.match(html, field);
+    return html.replace(field, `$1${text}$2`);
+  };
+  await run();
+  await assert.rejects(
+    run((html, path) =>
+      path === first || path === second
+        ? replace(html, description, 'ä'.repeat(162))
+        : html,
+    ),
+    /SEO price description exceeds 155 characters for \/de\/price-index\//u,
+  );
+  await assert.rejects(
+    run((html, path) =>
+      path === first || path === second
+        ? replace(html, description, 'Preisbericht für diesen Monat')
+        : html,
+    ),
+    /SEO price description is shared by \/de\/price-index\/.* and \/de\/price-index\//u,
+  );
+  await assert.rejects(
+    run((html, path) =>
+      path === first ? replace(html, title, 'ä'.repeat(61)) : html,
+    ),
+    /SEO price title exceeds 60 characters for \/de\/price-index\//u,
+  );
+  await assert.rejects(
+    run((html, path) =>
+      path === first || path === second
+        ? replace(html, title, 'Monatlicher Preisbericht')
+        : html,
+    ),
+    /SEO metadata is missing or duplicated for \/de\/price-index\//u,
   );
 });
 

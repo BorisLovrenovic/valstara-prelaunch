@@ -157,6 +157,8 @@ export interface PriceSearchPage extends PageMetadata {
   intro?: string;
 }
 
+type PriceSearchMetadata = PageMetadata & Pick<PriceSearchPage, 'kind'>;
+
 /** The price views covered by E11.10-03. */
 export function priceSearchPages(site: PriceSite): PriceSearchPage[] {
   return [
@@ -181,29 +183,37 @@ function opensWithService(text: string, serviceName: string): boolean {
   );
 }
 
+function checkPriceSearchMetadata(
+  { kind, pathname, title, description }: PriceSearchMetadata,
+  descriptions: Map<string, string>,
+): void {
+  // FOUNDER-INPUT P-020, FOUNDER-INPUT P-024 and FOUNDER-INPUT P-028: enforce the cap on these three kinds once the founder picks their titles.
+  const titleLengthDeferred =
+    kind === 'generated' || kind === 'service-hub' || kind === 'market-hub';
+  if (!titleLengthDeferred && Array.from(title).length > 60) {
+    throw new Error(`SEO price title exceeds 60 characters for ${pathname}`);
+  }
+  if (Array.from(description).length > 155) {
+    throw new Error(
+      `SEO price description exceeds 155 characters for ${pathname}`,
+    );
+  }
+  const descriptionText = description.replace(/\s+/gu, ' ').trim();
+  const sameDescription = descriptions.get(descriptionText);
+  if (sameDescription !== undefined) {
+    throw new Error(
+      `SEO price description is shared by ${sameDescription} and ${pathname}`,
+    );
+  }
+  descriptions.set(descriptionText, pathname);
+}
+
 export function checkPriceSearchCopy(pages: readonly PriceSearchPage[]): void {
   const descriptions = new Map<string, string>();
   const intros = new Map<string, string>();
-  for (const {
-    kind,
-    pathname,
-    title,
-    description,
-    heading,
-    intro,
-    serviceName,
-  } of pages) {
-    // FOUNDER-INPUT P-020, FOUNDER-INPUT P-024 and FOUNDER-INPUT P-028: enforce the cap on these three kinds once the founder picks their titles.
-    const titleLengthDeferred =
-      kind === 'generated' || kind === 'service-hub' || kind === 'market-hub';
-    if (!titleLengthDeferred && Array.from(title).length > 60) {
-      throw new Error(`SEO price title exceeds 60 characters for ${pathname}`);
-    }
-    if (Array.from(description).length > 155) {
-      throw new Error(
-        `SEO price description exceeds 155 characters for ${pathname}`,
-      );
-    }
+  for (const page of pages) {
+    const { kind, pathname, title, heading, intro, serviceName } = page;
+    checkPriceSearchMetadata(page, descriptions);
     if (
       (kind === 'generated' || kind === 'service-hub') &&
       (!serviceName ||
@@ -214,15 +224,6 @@ export function checkPriceSearchCopy(pages: readonly PriceSearchPage[]): void {
         `SEO price title and H1 must open with the catalogue service name for ${pathname}`,
       );
     }
-    const descriptionText = description.replace(/\s+/gu, ' ').trim();
-    const sameDescription = descriptions.get(descriptionText);
-    if (sameDescription !== undefined) {
-      throw new Error(
-        `SEO price description is shared by ${sameDescription} and ${pathname}`,
-      );
-    }
-    descriptions.set(descriptionText, pathname);
-
     const introText = intro?.replace(/\s+/gu, ' ').trim();
     if (kind !== 'monthly' && introText) {
       const sameIntro = intros.get(introText);
@@ -441,11 +442,14 @@ async function publishedLanguagesAt(root: string) {
   return readPublishedLanguages(JSON.parse(config));
 }
 
-async function indexedLanguagePaths(root: string, files: readonly string[]) {
+async function indexedLanguagePaths(
+  root: string,
+  files: readonly string[],
+  site: PriceSite,
+) {
   const versions = (await readdir(join(root, 'src/content/giveaway-rules')))
     .filter((file) => file.endsWith('.md'))
     .map((file) => file.slice(0, -3));
-  const site = createPriceSite(await readPriceSiteInputs(root));
   const hasLedger = (
     await readdir(join(root, 'src/content/trust-ledger'))
   ).some((file) => trustLedgerEntryFile.test(file));
@@ -472,8 +476,12 @@ async function checkPublishedLanguageSeo(
   files: readonly string[],
   published: readonly PublishedLanguage[],
 ) {
-  const indexed = await indexedLanguagePaths(root, files);
   const inputs = await readPriceSiteInputs(root);
+  const indexed = await indexedLanguagePaths(
+    root,
+    files,
+    createPriceSite(inputs),
+  );
   for (const language of published) {
     const context = {
       language,
@@ -498,10 +506,16 @@ export async function checkRenderedLanguagePages(
   paths: readonly string[],
   published: readonly PublishedLanguage[],
   fetchPage: (path: string) => Promise<Response>,
+  pricePages: readonly Pick<PriceSearchPage, 'pathname' | 'kind'>[],
 ): Promise<void> {
   const pages: LanguageSearchPage[] = [];
-  for (const path of paths) {
-    for (const language of ['en', ...published] as const) {
+  const priceKinds = new Map(
+    pricePages.map(({ pathname, kind }) => [pathname, kind]),
+  );
+  for (const language of ['en', ...published] as const) {
+    const metadata: PageMetadata[] = [];
+    const priceDescriptions = new Map<string, string>();
+    for (const path of paths) {
       const pathname = languagePath(language, path);
       const response = await fetchPage(pathname);
       if (response.status !== 200) {
@@ -550,6 +564,37 @@ export async function checkRenderedLanguagePages(
           return { language: code, href: attribs.href };
         });
       pages.push({ href, language, alternates });
+      if (language === 'en') continue;
+
+      const titles = DomUtils.findAll(
+        (tag) => tag.name === 'title',
+        head?.children ?? [],
+      );
+      const descriptions = DomUtils.findAll(
+        (tag) => tag.name === 'meta' && tag.attribs.name === 'description',
+        head?.children ?? [],
+      );
+      if (titles.length !== 1 || descriptions.length !== 1) {
+        throw new Error(
+          `SEO metadata is missing or duplicated for ${pathname}`,
+        );
+      }
+      const rendered = {
+        pathname,
+        title: DomUtils.textContent(titles[0]),
+        description: descriptions[0].attribs.content ?? '',
+      };
+      const kind = priceKinds.get(path);
+      if (kind !== undefined) {
+        checkPriceSearchMetadata({ ...rendered, kind }, priceDescriptions);
+      }
+      metadata.push(rendered);
+    }
+    if (language !== 'en') {
+      validatePageMetadata(
+        paths.map((path) => languagePath(language, path)),
+        metadata,
+      );
     }
   }
   checkLanguagePairs(pages);
@@ -599,7 +644,9 @@ export async function checkBuiltLanguageResponses(handler: RequestListener) {
   const files = (
     await readdir(join(root, 'src/pages'), { recursive: true })
   ).filter((file) => file.endsWith('.astro'));
-  const paths = await indexedLanguagePaths(root, files);
+  const site = createPriceSite(await readPriceSiteInputs(root));
+  const paths = await indexedLanguagePaths(root, files, site);
+  const pricePages = priceSearchPages(site);
   const server = createServer(handler);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -609,11 +656,15 @@ export async function checkBuiltLanguageResponses(handler: RequestListener) {
       throw new Error(
         'Language SEO build check could not open a loopback port',
       );
-    await checkRenderedLanguagePages(paths, published, (path) =>
-      fetch(`http://127.0.0.1:${address.port}${path}`, {
-        redirect: 'manual',
-        signal: AbortSignal.timeout(10_000),
-      }),
+    await checkRenderedLanguagePages(
+      paths,
+      published,
+      (path) =>
+        fetch(`http://127.0.0.1:${address.port}${path}`, {
+          redirect: 'manual',
+          signal: AbortSignal.timeout(10_000),
+        }),
+      pricePages,
     );
     if (unexpectedQuery)
       throw new Error(

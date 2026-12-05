@@ -12,7 +12,7 @@ Founder-authorised 2026-10-10, superseding the widget decision of 2026-10-05: th
 
 `site.languages` defaults off. The header links to the same path in English and in each language listed in `config/languages.json`. The list starts empty. A localized page is self-canonical. Indexable pages link to the corresponding pages with reciprocal `hreflang` and an unprefixed English `x-default`. The menu remains available on noindex task pages.
 
-Postbuild checks the HTML served by the built app with languages enabled. It rejects missing indexable pages, mismatched language declarations and incomplete or one-way alternate links. Metadata length and uniqueness checks run separately for each published language.
+Postbuild checks the HTML served by the built app with languages enabled. It rejects missing indexable pages, mismatched language declarations and incomplete or one-way alternate links. For each published language, it checks served indexable titles and descriptions for uniqueness and applies the price metadata length limits to the same page kinds as in English.
 
 The sitemap index and each language child sitemap render on request. Language sitemaps mirror English eligibility, including the current rules revision and the Trust Ledger while it is available. A price pause leaves every sitemap unchanged. The 503 response omits search alternates and keeps `Retry-After` and `noindex`. The English static page and price child sitemaps keep their existing entries and build process.
 

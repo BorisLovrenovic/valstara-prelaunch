@@ -67,6 +67,8 @@ export async function writeLanguageFixture(root) {
       }
       if (relative === 'about.md')
         content = content.replace('1 October 2027', '1. Oktober 2027');
+      if (relative === 'guarantee.md')
+        content = content.replaceAll('24 hours', '24 Stunden');
       if (relative.startsWith('giveaway-rules/')) {
         content = content.replace(/^sha256:.*\n/mu, '');
         content = content

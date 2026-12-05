@@ -714,6 +714,24 @@ function claimValues(text) {
     .sort();
 }
 
+const hourUnits = {
+  en: 'hours?',
+  de: 'Stunden?|Std\\.?|h',
+  es: 'horas?|h',
+  fr: 'heures?|h',
+  it: 'or[ae]|h',
+  pl: 'godzin(?:a|y|ę)?|godz\\.?|h',
+  sv: 'timme|timmar|tim\\.?|h',
+};
+
+function hourAmounts(text, language) {
+  const hours = new RegExp(
+    `(?<![\\p{L}\\p{N}])(\\d+)[\\s-]*(?:${hourUnits[language]})(?![\\p{L}\\p{M}\\p{N}])`,
+    'giu',
+  );
+  return Array.from(text.matchAll(hours), ([, amount]) => amount).sort();
+}
+
 function checkLocalizedClaims(path, language, english, localized) {
   const source = claimSections(english);
   const translation = claimSections(localized);
@@ -745,6 +763,14 @@ function checkLocalizedClaims(path, language, english, localized) {
       claimValues(section),
       `${label} figures in section ${index}`,
     );
+    const deliveryHours = hourAmounts(section, 'en');
+    if (deliveryHours.length > 0) {
+      assert.deepEqual(
+        hourAmounts(translated, language),
+        deliveryHours,
+        `${label} preserves the delivery promise in hours in section ${index}`,
+      );
+    }
     for (const fact of [
       '3NITY DIGITAL LIMITED',
       'support@valstara.com',
@@ -830,6 +856,23 @@ test(
                   changed,
                 ),
               /must preserve the date 31 August 2027/u,
+            );
+          }
+          if (buildRoot === fixture.root && path === '/guarantee') {
+            const changed = localized.replace(
+              'Delivered within 24 Stunden.',
+              'Delivered within 24 Tage.',
+            );
+            assert.notEqual(changed, localized, 'fixture delivery promise');
+            assert.throws(
+              () =>
+                checkLocalizedClaims(
+                  path,
+                  language,
+                  english.get(path),
+                  changed,
+                ),
+              /preserves the delivery promise in hours/u,
             );
           }
         }
