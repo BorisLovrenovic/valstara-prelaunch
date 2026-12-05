@@ -26,7 +26,7 @@ The French file is the whole JSON document inside the fence below. Keys, order, 
         "Ces commandes comptent de l'accès anticipé jusqu'à un an après le lancement officiel. Passé ce délai, un client ne vous est plus attribué selon ces conditions.",
         "Un seul niveau : le recrutement d'autres partenaires ne donne droit à aucune commission.",
         "Ces conditions s'appliquent uniquement aux partenaires acceptés pendant la campagne de prélancement. Le taux fondateur vaut pour cette période d'un an, et il n'est pas garanti à vie. Les clients que vous parrainez après le lancement officiel relèvent des taux d'après-lancement, convenus séparément.",
-        "La commission commence avec les commandes éligibles de l'accès anticipé, une fois les lots du jeu-concours attribués et le transfert vers la boutique vérifié. La boutique Valstara calcule et verse la commission après le lancement, jamais sur ce site."
+        "La commission commence avec les commandes éligibles de l'accès anticipé, une fois la procédure d'attribution des lots du jeu-concours terminée et le transfert vers la boutique vérifié. La boutique Valstara calcule et verse la commission après le lancement, jamais sur ce site."
       ]
     },
     {

@@ -41,7 +41,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `emailCopy.statusLink.subject` | Your Valstara waitlist status link | Votre lien de suivi de la liste d'attente Valstara |
 | `emailCopy.statusLink.preheader` | Your private link to view your waitlist status. | Votre lien privé pour consulter votre statut sur la liste d'attente. |
 | `emailCopy.statusLink.firstLine` | Here is your private waitlist status link. | Voici votre lien privé de suivi sur la liste d'attente. |
-| `emailCopy.statusLink.body` | This link expires 30 days after it was issued. You can request another if it expires. | Ce lien expire 30 jours après son envoi. S'il a expiré, vous pouvez en demander un autre. |
+| `emailCopy.statusLink.body` | This link expires 30 days after it was issued. You can request another if it expires. | Ce lien expire 30 jours après son émission. S'il a expiré, vous pouvez en demander un autre. |
 | `emailCopy.receipt.subject` | Your Valstara giveaway entry receipt | Votre reçu de participation au jeu-concours Valstara |
 | `emailCopy.receipt.preheader` | Your entries and the rules version that governs them. | Vos participations et la version du règlement qui s'y applique. |
 | `emailCopy.receipt.firstLine` | Your giveaway entries are recorded. | Vos participations au jeu-concours sont enregistrées. |

@@ -20,7 +20,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `referralLadderCopy.nextAt` | `` (target: number) => `At ${target} confirmed referrals` `` | `` (target: number) => `À ${target} parrainages confirmés` `` |
 | `referralLadderCopy.earlyAccessPill` | Early access | Accès anticipé |
 | `referralLadderCopy.afterHandover` | After handover | Après le transfert à la boutique |
-| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens after the giveaway awards are resolved and we verify the handover to the store. | L'accès anticipé ouvre quand les lots du jeu-concours sont attribués et que nous avons vérifié le transfert vers la boutique. |
+| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens after the giveaway awards are resolved and we verify the handover to the store. | L'accès anticipé ouvre une fois la procédure d'attribution des lots du jeu-concours terminée et le transfert vers la boutique vérifié. |
 | `referralLadderCopy.partnerWelcome.named` | You joined through&#32; | Vous avez rejoint Valstara via&#32; |
 | `referralLadderCopy.partnerWelcome.namedBenefits` | `` (percent: number) => `: early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `\u00a0: accès anticipé et ${percent}\u00a0% de réduction sur votre première commande. ${earlyAccessOpens}` `` |
 | `referralLadderCopy.partnerWelcome.retained` | `` (percent: number) => `Your partner referral gives you early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `Le parrainage d'un partenaire vous donne l'accès anticipé et ${percent}\u00a0% de réduction sur votre première commande. ${earlyAccessOpens}` `` |
@@ -52,5 +52,5 @@ const list = (values: readonly (number | string)[]) =>
     : `${values.slice(0, -1).join(', ')} et ${values.at(-1)}`;
 
 const earlyAccessOpens =
-  "L'accès anticipé ouvre quand les lots du jeu-concours sont attribués et que nous avons vérifié le transfert vers la boutique.";
+  "L'accès anticipé ouvre une fois la procédure d'attribution des lots du jeu-concours terminée et le transfert vers la boutique vérifié.";
 ```
