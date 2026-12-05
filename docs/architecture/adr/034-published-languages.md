@@ -19,3 +19,7 @@ Trust, legal, rules and public partner pages render on request through bounded o
 E11.10-05 adds the email templates to the same copy modules and checks their shape in the build. Dispatch chooses the language at each render under the same publication list and flag. Application-supplied links take the prefix only for first-party language pages. Founder-authored links and the permanent referral, email contact and one-click unsubscribe URLs keep their destinations.
 
 Language storage awaits founder approval of the privacy notice row (D-152). Every member and partner receives English email in the interim. Each translation is written by the tech lead, reviewed in a fresh session and approved by the founder before its build ticket lists the language.
+
+E11.10-06a extends the completeness check to the market names in `config/markets.json`. Price views, structured data and page-specific price cards use the name for the selected language. Existing alphabetical lists use its collator. The English URL ledger supplies the historical name after a market leaves the config (D-154).
+
+The build keeps localized price PNGs in the server output. Their image requests use the same publication list and `site.languages` check as the pages. The responses use `private, no-store` so a cached PNG cannot bypass that check.

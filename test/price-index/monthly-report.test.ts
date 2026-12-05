@@ -24,6 +24,12 @@ import {
 } from '../../packages/price-index/src/schema/index.ts';
 import { record, scraper } from '../helpers/price-index-merge.ts';
 import { projectRoot } from '../helpers/price-index-run.ts';
+import { createPriceSite } from '../../src/server/prices/site.ts';
+import {
+  fixtureLanguage,
+  marketsWithFixtureNames,
+} from '../helpers/language-fixture.mjs';
+import { priceFixtureInputs } from '../helpers/price-fixture-site.mjs';
 
 // E11.6-09: the monthly report over a fixture month, November 2026. Every
 // expected figure below is computed by hand from the explicit inputs:
@@ -363,6 +369,53 @@ function crossCheckInput(
     ...overrides,
   };
 }
+
+test('language report names follow the market code while changes keep their existing order', async () => {
+  const data = await priceFixtureInputs();
+  const markets = marketsWithFixtureNames(data.markets);
+  const sweden = markets.markets.find((market) => market.code === 'SE');
+  assert.ok(sweden);
+  sweden.enabled = false;
+  const inputs = { ...data, markets };
+  const path = '/price-index/2026-10';
+  const english = createPriceSite(inputs).monthlyReport(path);
+  const localized = createPriceSite(
+    inputs,
+    undefined,
+    fixtureLanguage,
+  ).monthlyReport(path);
+  assert.ok(english && localized);
+  assert.deepEqual(
+    localized.changes.map(({ market, changePercent }) => [
+      market,
+      changePercent,
+    ]),
+    english.changes.map(({ market, changePercent }) => [market, changePercent]),
+  );
+  assert.deepEqual(
+    localized.changes.map(({ marketPart }) => marketPart),
+    [
+      { text: 'Alpha', href: null },
+      { text: 'Alpha', href: null },
+      { text: 'Finland', href: null },
+      { text: 'Test NO', href: null },
+    ],
+  );
+  assert.deepEqual(
+    localized.extremes.map((sentence) => [
+      sentence[2]?.text,
+      sentence[5]?.text,
+    ]),
+    [
+      ['the Beta Land', 'the Gamma Land'],
+      ['Alpha', 'the Gamma Land'],
+    ],
+  );
+  assert.deepEqual(
+    english.changes.map(({ marketPart }) => marketPart.text),
+    ['Sweden', 'Sweden', 'Finland', 'Norway'],
+  );
+});
 
 test('the report figures match the hand-computed fixture month', () => {
   const built = report();

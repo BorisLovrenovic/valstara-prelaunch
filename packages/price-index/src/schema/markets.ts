@@ -9,6 +9,14 @@ import {
 
 // config/markets.json (docs/features/price-index.md#markets-configmarketsjson).
 
+// ADR-034's six non-English publication codes. The offline price tool keeps
+// its schema independent of the website's runtime configuration.
+const marketLanguageSchema = z.enum(['de', 'fr', 'pl', 'sv', 'it', 'es']);
+const localizedMarketNameSchema = z.strictObject({
+  name: displayNameSchema,
+  name_in_sentence: displayNameSchema.optional(),
+});
+
 export const marketSchema = z.strictObject({
   /** ISO 3166-1 alpha-2, upper case. */
   code: z
@@ -21,6 +29,9 @@ export const marketSchema = z.strictObject({
    * pages use `name` unchanged.
    */
   name_in_sentence: displayNameSchema.optional(),
+  names: z
+    .partialRecord(marketLanguageSchema, localizedMarketNameSchema)
+    .optional(),
   /** The permanent URL segment, e.g. `/prices/spotify/sweden`. */
   slug: slugSchema,
   /** The market's ISO 4217 currency. Every price in it must be in this. */
