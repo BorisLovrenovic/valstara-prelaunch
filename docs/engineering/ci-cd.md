@@ -51,6 +51,8 @@ E11.6-11a last refreshed it on 2026-11-20, from run 44581334724 of pull request 
 Gate 8 refreshed the plan from the unmodified merged timing artifact of workflow dispatch 46112307113 on 2026-11-28. Its coverage job measured shard 2 at 737 seconds, 27 percent above the 582-second mean. E11.9-04's three test files carry 1.1 seconds for `test/hero-price-cards.test.ts` and 0.7 for `test/price-index/valstara-hero-schema.test.ts`, measured by CI in run 46703351193, and 30.6 for `test/hero-price-cards-rendered.test.mjs` (with the app already built), measured locally on 2026-12-02, until the next refresh. E11.9-11's three test files carry 0.4 seconds for `test/landing-faq.test.ts`, measured by CI in run 46706626497, and 5.0 seconds for `test/landing-faq-rendered.test.mjs` and 1.9 seconds for `test/landing-faq-photo.test.mjs` (both with the app already built), measured locally on 2026-12-02, until the same refresh.
 
 
+E11.10-07 records 19.9 seconds for `test/german-copy.test.mjs`, measured by shard 4 of run 47569720296, until the next refresh.
+
 ### Local checks
 
 **Founder-authorised 2026-10-23, narrowed 2026-11-19 (E11.6-11a):** a developer's machine runs the ticket's own tests; CI runs the full suite on the pull request.

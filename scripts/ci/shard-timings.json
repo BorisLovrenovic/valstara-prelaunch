@@ -68,6 +68,7 @@
   "test/fraud-review.test.ts": 3.3,
   "test/fraud-screen.test.ts": 7.6,
   "test/geo-header-scan.test.mjs": 0.2,
+  "test/german-copy.test.mjs": 19.9,
   "test/giveaway-award.test.ts": 7.9,
   "test/giveaway-beacon.test.ts": 1.8,
   "test/giveaway-draw-route.test.ts": 1.1,
