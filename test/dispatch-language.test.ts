@@ -170,6 +170,16 @@ test('every queued template renders its fixture copy, page links and footer in b
       /Sprachprobe Unsubscribe: https:\/\/valstara\.test\/de\/unsubscribe\?t=unsubscribe-signature/u,
     );
     assert.match(message.text, /Sprachprobe Legal line/u);
+    assert.ok(
+      message.html?.includes(
+        'href="https://valstara.test/de/unsubscribe?t=unsubscribe-signature">Sprachprobe Unsubscribe</a>',
+      ),
+      `${template} HTML unsubscribe label`,
+    );
+    assert.ok(
+      message.html?.includes('>Sprachprobe Legal line</div>'),
+      `${template} HTML footer legal line`,
+    );
     if (template === 'welcome' || template === 'milestone_reached')
       assert.match(message.text, /Sprachprobe Referrals: 4/u);
     if (template === 'partner_welcome')

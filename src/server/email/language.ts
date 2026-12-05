@@ -1,3 +1,6 @@
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+
 import {
   type PublishedLanguage,
   type SiteLanguage,
@@ -32,10 +35,20 @@ function recipientLanguage(
   return languages[kind];
 }
 
+// The native worker and the Astro server both run from the application root.
+// Keep the paths literal and load only the selected published module.
+const require = createRequire(resolve('package.json'));
+const copyLoaders = {
+  de: () => require('./src/copy/languages/de.ts'),
+  fr: () => require('./src/copy/languages/fr.ts'),
+  pl: () => require('./src/copy/languages/pl.ts'),
+  sv: () => require('./src/copy/languages/sv.ts'),
+  it: () => require('./src/copy/languages/it.ts'),
+  es: () => require('./src/copy/languages/es.ts'),
+} satisfies Record<PublishedLanguage, () => unknown>;
+
 async function loadCopy(language: PublishedLanguage): Promise<LanguageCopy> {
-  // The maintenance worker runs native Node, outside Astro's import.meta.glob.
-  const url = new URL(`../../copy/languages/${language}.ts`, import.meta.url);
-  const module = (await import(url.href)) as { default: LanguageCopy };
+  const module = copyLoaders[language]() as { default: LanguageCopy };
   return module.default;
 }
 
