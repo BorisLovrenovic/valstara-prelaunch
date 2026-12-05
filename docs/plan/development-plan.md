@@ -4930,6 +4930,11 @@ The month-capitalisation sample in the partner copy audit can stay because it ex
 - **A new ADR** records the review, its scope and the age decision, and states which part of ADR-030's waiver it replaces.
 - **The reviewed-wording setting** becomes true, so the founder can switch `waitlist.age_13` on.
 - **BLOCKED until P12 is supplied.**
+- **The six other languages** *(decided by the tech lead under the founder's standing rule of 2026-12-02)*. This ticket runs after E11.10, so the site is already published in seven languages. The completeness check and the claims audit compare every published language with English. So every text this ticket adds or changes in English also changes in each published language, in the same pull request:
+  - **The session translates nothing** (E11.10 decision 3). Once P12 is supplied, and before it builds, it stops with `BLOCKED:` and lists every copy key, content file, rules section and email template whose English it will add or change.
+  - **The tech lead supplies the translations through a decision**, as E11.10-07 provides for a missing text. It writes them by E11.10-06's rules into the same files under `docs/translations/<language>/`. Legal wording is translated faithfully, never rewritten, and each legal page keeps its line saying the English version is binding.
+  - **The founder approves each language's changed text** in that decision (`founder_only`), as P15 (d) asks. The pre-PR review reads the translations against the English.
+  - **The session then builds them in exactly as written**, as E11.10-07 does, and updates each translation file's source blob hash to the English it builds. The new rules revision's translated pages are renderings, never hashed or stamped (E11.10-04).
 
 **Acceptance criteria:**
 - Every age and box string matches P12 exactly, from the copy layer, with the new consent wording version recorded
@@ -4939,9 +4944,10 @@ The month-capitalisation sample in the partner copy audit can stay because it ex
 - `/privacy` and `/terms` match P12 exactly, and the claims reconciliation (E11-04) passes
 - With the flag on, the site says "13 and over" and every giveaway mention says 18 and over; the flag-off path still says 18 and over
 - The privacy, accessibility, copy and layout checks pass on every changed page
+- In every published language, every text this ticket adds or changes equals its entry in `docs/translations/<language>/`, and the completeness check, the claims audit and the forbidden-string scan pass
 
-**Tests:** The reviewed strings · the consent wording version · the rules revision's hash and immutability · the platform section and sharing paragraph on the served page · the no-social-action scan · the claims reconciliation · the enable command with the setting true · flag on and off · the privacy, accessibility and layout suites.
-**Docs:** `docs/legal/compliance.md` · `docs/features/signup.md` · `docs/features/giveaway.md` · a new ADR · ADR-030 · playbook 3.4 (mark the Meta, YouTube and Reddit giveaway-post hold as lifted)
+**Tests:** The reviewed strings · the consent wording version · the rules revision's hash and immutability · the platform section and sharing paragraph on the served page · the no-social-action scan · the claims reconciliation · the enable command with the setting true · flag on and off · the privacy, accessibility and layout suites · in every published language, the completeness check, the test that each copy key equals its translation-file entry, and the claims audit.
+**Docs:** `docs/translations/<language>/` for every published language · `docs/legal/compliance.md` · `docs/features/signup.md` · `docs/features/giveaway.md` · a new ADR · ADR-030 · playbook 3.4 (mark the Meta, YouTube and Reddit giveaway-post hold as lifted)
 
 ### E11.8-08 — Perplexity Pro leaves the launch list
 **Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** — · **Area:** frontend, content
