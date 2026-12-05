@@ -1,0 +1,63 @@
+import {
+  type PublishedLanguage,
+  type SiteLanguage,
+  publishedLanguages,
+} from '../languages/config.ts';
+import type { LanguageCopy } from '../languages/copy.ts';
+import type { PageLanguage } from '../languages/routes.ts';
+
+import type { emailTemplates } from './template-copy.ts';
+
+const partnerProgrammeTemplates = new Set<string>([
+  'partner_application_confirm',
+  'partner_application_received',
+  'partner_approved',
+  'partner_rejected',
+  'partner_dashboard_link',
+  'partner_welcome',
+  'partner_first_signup',
+  'partner_digest',
+  'partner_announcement',
+] satisfies (keyof typeof emailTemplates)[]);
+
+export function emailRecipientKind(template: string): 'partner' | 'member' {
+  return partnerProgrammeTemplates.has(template) ? 'partner' : 'member';
+}
+
+function recipientLanguage(
+  kind: ReturnType<typeof emailRecipientKind>,
+): SiteLanguage {
+  // FOUNDER-INPUT P-040: read the partner or subscriber language here after approval.
+  const languages = { partner: 'en', member: 'en' } as const;
+  return languages[kind];
+}
+
+async function loadCopy(language: PublishedLanguage): Promise<LanguageCopy> {
+  // The maintenance worker runs native Node, outside Astro's import.meta.glob.
+  const url = new URL(`../../copy/languages/${language}.ts`, import.meta.url);
+  const module = (await import(url.href)) as { default: LanguageCopy };
+  return module.default;
+}
+
+export async function resolveEmailLanguage(
+  language: SiteLanguage,
+  isEnabled: () => Promise<boolean>,
+  published = publishedLanguages,
+  readCopy = loadCopy,
+): Promise<PageLanguage | undefined> {
+  if (language === 'en' || !published.includes(language)) return undefined;
+  if (!(await isEnabled().catch(() => false))) return undefined;
+  return { language, published, copy: await readCopy(language) };
+}
+
+export function dispatchEmailLanguage(
+  template: string,
+  isEnabled: () => Promise<boolean>,
+  published = publishedLanguages,
+) {
+  return resolveEmailLanguage(
+    recipientLanguage(emailRecipientKind(template)),
+    isEnabled,
+    published,
+  );
+}

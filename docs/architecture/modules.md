@@ -146,7 +146,7 @@ Both implement the same interface and **declare their capabilities** rather than
 
 `src/server/languages` resolves publication and route language, loads copy and content and links each language to the existing page modules. `src/copy/languages/<code>.ts` exports a module map with the same keys and template signatures as the English files. `src/content/languages/<code>/` mirrors the visitor-facing content tree. The build checks the copy shape and content sections for each language in `config/languages.json`.
 
-The request layer keeps language in request-local state. Native forms send the language along with their existing fields. The current ticket carries that value to the signup boundary without storing it. E11.10-05 owns persistence and the email language. The signed rules catalogue and the attribution paths are the English sources.
+The request layer keeps language in request-local state. Native forms send the language along with their existing fields. E11.10-04 carries that value to the signup boundary for the response. E11.10-05 uses the same copy shapes and publication list for email. Dispatch uses English while storage awaits approval of the privacy notice row (D-152). The signed rules catalogue and the attribution paths are the English sources.
 
 ## Dependency direction
 

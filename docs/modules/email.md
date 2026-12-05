@@ -41,6 +41,15 @@ payload }, transaction?)`, `dispatch(limit)` and `health()`; the remaining
 target-state methods arrive with their owning tickets. `queue()` returns whether
 it inserted a row, so the award workflow audits a notification only once.
 
+E11.10-05 passes the active language and its copy to the renderer on each
+fresh render. The template inventory in `template-copy.ts` selects the same
+copy modules as the site, and the build checks every template shape for each
+published language. The shared layout uses this language in both parts and
+prefixes first-party language-page links, including the unsubscribe confirmation.
+The one-click header and founder-authored links keep their original targets.
+Under D-152, dispatch uses English for both member and partner mail until
+language storage is approved.
+
 ## Rules
 - **E7-06's provisional winner notices use `EmailService.queue()`**, as do verification, reminder and status-link notices. Winner and reminder keys are deterministic per business event, so concurrent repeats are no-ops. The recorded notification time starts the award response deadline. E8-03 supplies the seventh renderer, with a plain-text alternative, status link, response deadline and governing rules-version link.
 - **`businessKey` is unique.** One email per key, enforced by the database. A retry with the same key never produces a second send.

@@ -16,4 +16,6 @@ Translated privacy and terms pages and translated giveaway rules identify the En
 
 Trust, legal, rules and public partner pages render on request through bounded origin caches with their existing cache policy. The app serves the sitemap index, language sitemaps and robots policy on request. English page and price child sitemaps remain build artifacts.
 
-E11.10-05 owns stored language, the email templates and their completeness check. Each translation is written by the tech lead, reviewed in a fresh session and approved by the founder before its build ticket lists the language.
+E11.10-05 adds the email templates to the same copy modules and checks their shape in the build. Dispatch chooses the language at each render under the same publication list and flag. Application-supplied links take the prefix only for first-party language pages. Founder-authored links and the permanent referral, email contact and one-click unsubscribe URLs keep their destinations.
+
+Language storage awaits founder approval of the privacy notice row (D-152). Every member and partner receives English email in the interim. Each translation is written by the tech lead, reviewed in a fresh session and approved by the founder before its build ticket lists the language.

@@ -6,6 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import type { PageLanguage } from '../../src/server/languages/routes.ts';
 import { dsrRenderers } from '../../src/server/dsr/templates.ts';
 import { partnerDigestRenderer } from '../../src/server/partner/digest-template.ts';
 import {
@@ -135,6 +136,7 @@ export function emailPreviewRenderers(
 
 export async function renderEmailPreviews(
   baseUrl: string,
+  language?: PageLanguage,
 ): Promise<
   readonly { readonly template: string; readonly message: Message }[]
 > {
@@ -152,6 +154,7 @@ export async function renderEmailPreviews(
         payload,
         token: async (id) => `${id}-signature`,
         unsubscribePageUrl: unsubscribePageUrl.toString(),
+        language,
       }),
     });
   }

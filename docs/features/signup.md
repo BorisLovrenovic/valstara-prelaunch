@@ -8,6 +8,8 @@ One form, one required field. The visitor gives an email address, passes an invi
 
 `waitlist.age_13` defaults off. The enable command refuses until `reviewedWordingInPlace` is true. E11.8-07 applies the P12 review, publishes the rules revision and sets the prerequisite. Until then production keeps the existing signup form, which states no joining age (founder, 2026-12-03).
 
+Every email goes in English until the founder approves storing the language. The page language can affect the form response and navigation.
+
 ## User flows
 1. **Land** — from social, search, or a referral link carrying `?ref=CODE`. The referral code is read **server-side during the rendering request** and returned as a signed, expiring hidden field (ADR-008).
 2. **Marketing opt-in** — the optional box starts unticked. The 13+ form uses draft wording `v2`, which affirms the visitor is 16 or older. The ordinary form uses `v3`, which asks for weekly updates and product news and says "Unsubscribe anytime." (founder, 2026-12-03); `v1` stays accepted from a form rendered before the change. Retained rendered wording versions remain accepted within the same age policy. A valid tick records the submitted version as pending consent until verification. Marketing never affects joining or giveaway entry (ADR-027).
