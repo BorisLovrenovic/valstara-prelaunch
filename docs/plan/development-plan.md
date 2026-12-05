@@ -5899,7 +5899,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
   - A translated `/privacy`, `/terms` or giveaway rules page carries one line, in its language, saying that the English version is the binding one, with a link to it.
   - The giveaway rules' English text, its `rules_version` and its hash stay the only ones an entry stamps. A translated rules page is a rendering of the current revision, never hashed or stamped.
 - **The checks.**
-  - A completeness check fails the build if a published language lacks any copy key, content section or email template that English has.
+  - A completeness check fails the build if a published language lacks any copy key or content section that English has. Email templates join the check in E11.10-05, which creates the per-language templates *(decided by the tech lead under the founder's standing rule of 2026-12-02)*.
   - The forbidden-string scan and the claims audit run on every published language: every number, price, date and promise must match English.
   - The privacy crawl covers one page of each kind in each published language.
 - **The flag.** `site.languages` is registered with the other campaign flags and is off by default, and a lookup failure reads as off. With it off:
@@ -5940,6 +5940,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
   - A language not yet published, or the flag off, sends English.
   - The weekly update is rendered per language.
 - **Founder-written parts stay as written.** The weekly note, partner announcements and Trust Ledger text go out as the founder writes them; a language ticket translates the frame around them.
+- **The completeness check covers emails** *(decided by the tech lead under the founder's standing rule of 2026-12-02)*. E11.10-04's completeness check also fails the build if a published language lacks any email template that English has. This ticket adds that part, because it creates the per-language templates.
 - **Out of scope:** translating any template (the tech lead's translation tickets) and building it in (the language build tickets).
 
 **Acceptance criteria:**
@@ -5947,8 +5948,9 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 - The constraint refuses an unknown code.
 - The export includes the language.
 - The flag off sends English to everyone.
+- The completeness check fails when a fixture-language email template is removed, and passes when it is restored.
 
-**Tests:** `test/db.test.ts` and `test/legal-pages.test.mjs` (the migration pins) · `test/transactional-templates.test.ts` · `test/transactional-producers.test.ts` · `test/weekly-campaign.test.ts` · `test/partner-digest.test.ts` · `test/dsr.test.ts` · a new dispatch-language test (fixture language, unpublished language, flag off).
+**Tests:** `test/db.test.ts` and `test/legal-pages.test.mjs` (the migration pins) · `test/transactional-templates.test.ts` · `test/transactional-producers.test.ts` · `test/weekly-campaign.test.ts` · `test/partner-digest.test.ts` · `test/dsr.test.ts` · a new dispatch-language test (fixture language, unpublished language, flag off) · the completeness check for email templates (failing and passing).
 
 **Docs:** `docs/data/model.md` · `docs/features/email-campaign.md` · `docs/features/signup.md` · `docs/features/partner-programme.md` · `docs/features/legal-and-dsr.md`
 
