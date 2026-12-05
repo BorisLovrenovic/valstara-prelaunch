@@ -16,6 +16,7 @@ export const inputPaths = [
   'src',
   'public',
   'astro.config.mjs',
+  'config/languages.json',
   'package.json',
   'package-lock.json',
   'tsconfig.json',
