@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   billingPeriods,
   configIssues,
+  marketsFileSchema,
   normaliseAlias,
   serviceCategories,
   serviceStatuses,
@@ -126,6 +127,33 @@ test('the committed configuration files pass every rule', async () => {
 
 test('a minimal configuration is accepted', () => {
   assertValid(config());
+});
+
+test('market names accept the six publication codes and reject other keys', () => {
+  const names = {
+    de: { name: 'Alpha', name_in_sentence: 'Alpha Land' },
+    fr: { name: 'Beta' },
+    pl: { name: 'Gamma' },
+    sv: { name: 'Delta' },
+    it: { name: 'Epsilon' },
+    es: { name: 'Zeta' },
+  };
+  const input = { markets: [market({ names })] };
+  assert.deepEqual(marketsFileSchema.parse(input).markets[0]?.names, names);
+  for (const code of ['en', 'pt']) {
+    assert.equal(
+      marketsFileSchema.safeParse({
+        markets: [market({ names: { ...names, [code]: { name: 'Test' } } })],
+      }).success,
+      false,
+    );
+  }
+  assert.equal(
+    marketsFileSchema.safeParse({
+      markets: [market({ names: { de: { name_in_sentence: 'Alpha Land' } } })],
+    }).success,
+    false,
+  );
 });
 
 test('duplicate identities are rejected', () => {

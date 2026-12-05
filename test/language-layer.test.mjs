@@ -23,6 +23,7 @@ import {
   canonicalUrl,
   childSitemaps,
   sitemapIndexXml,
+  socialImageUrl,
 } from '../src/server/seo.ts';
 import { languagePath } from '../src/server/languages/routes.ts';
 import {
@@ -35,7 +36,10 @@ import {
   hashEmailToken,
 } from '../src/server/verification/token-derivation.ts';
 import { displayNameDisclosureVersion } from '../src/server/partner/config.ts';
-import { fixtureLanguage } from './helpers/language-fixture.mjs';
+import {
+  fixtureLanguage,
+  marketsWithFixtureNames,
+} from './helpers/language-fixture.mjs';
 import { priceFixtureSite } from './helpers/price-fixture-site.mjs';
 import { seedPartnerDashboard } from './helpers/partner-dashboard-fixture.mjs';
 import { trustLedgerFixtureSite } from './helpers/trust-ledger-fixture-site.mjs';
@@ -112,6 +116,19 @@ test('the build completeness check reads each published copy module and document
     const files = {
       'package.json': '{"type":"module"}',
       'config/languages.json': '["de"]',
+      'config/markets.json': JSON.stringify(
+        marketsWithFixtureNames({
+          markets: [
+            {
+              code: 'SE',
+              name: 'Sweden',
+              slug: 'sweden',
+              currency: 'SEK',
+              enabled: false,
+            },
+          ],
+        }),
+      ),
       'src/copy/layout.ts': "export const menu = 'Language';",
       'src/copy/languages/de.ts': translation,
       'src/content/page.md': '# Content\n\nText.',
@@ -122,8 +139,20 @@ test('the build completeness check reads each published copy module and document
       await writeFile(join(root, path), value);
     }
     const result = checkLanguageCompleteness(root);
-    if (kind === 'complete') await result;
-    else
+    if (kind === 'complete') {
+      await result;
+      const path = join(root, 'config/markets.json');
+      const original = await readFile(path, 'utf8');
+      const missing = JSON.parse(original);
+      delete missing.markets[0].names[language];
+      await writeFile(path, JSON.stringify(missing));
+      await assert.rejects(
+        checkLanguageCompleteness(root),
+        /Missing de market name for SE in config\/markets\.json/u,
+      );
+      await writeFile(path, original);
+      await checkLanguageCompleteness(root);
+    } else
       await assert.rejects(
         result,
         kind === 'missing-key'
@@ -303,6 +332,41 @@ test(
       /data-rules-sha256=/u,
     );
     assert.match(served.get('/giveaway/rules').body, /data-rules-sha256=/u);
+
+    const pricePath = '/prices/spotify/united-states';
+    const hubPath = '/prices/countries/united-kingdom';
+    const expectedNames = [
+      [pricePath, 'the Gamma Land'],
+      [hubPath, 'the Beta Land'],
+      ['/prices/spotify', 'Gamma'],
+      ['/prices', 'Zeta'],
+      ['/price-index', '"name":"Alpha","identifier":"SE"'],
+      ['/price-index/2026-10', 'the Gamma Land'],
+    ];
+    const manifest = JSON.parse(
+      await readFile(join(root, '.cache/social-cards/manifest.json'), 'utf8'),
+    );
+    for (const [path, name] of expectedNames) {
+      const page = served.get(foreign(path));
+      assert.ok(page.body.includes(name), path);
+      assert.ok(!served.get(path).body.includes(name), path);
+      const card = tags(page.body, 'meta').find(
+        (tag) => tag.attribs.property === 'og:image',
+      );
+      assert.equal(card?.attribs.content, socialImageUrl(foreign(path)), path);
+      const imagePath = new URL(card.attribs.content).pathname;
+      const image = await globalThis.fetch(
+        `http://127.0.0.1:${port}${imagePath}`,
+      );
+      assert.equal(image.status, 200, path);
+      assert.equal(image.headers.get('content-type'), 'image/png', path);
+      assert.ok((await image.arrayBuffer()).byteLength > 0, path);
+      if (path === pricePath || path === hubPath)
+        assert.ok(
+          manifest.cards[imagePath.slice(1)].title.includes(name),
+          path,
+        );
+    }
   },
 );
 
@@ -331,8 +395,16 @@ test(
       '/sitemap.xml',
       child,
       '/de/missing',
+      '/prices/spotify/united-states',
+      foreign('/prices/spotify/united-states'),
       ...paths.flatMap((path) => [path, foreign(path)]),
     ]);
+    const pricePath = '/prices/spotify/united-states';
+    const price = routes.get(pricePath);
+    assert.equal(price.status, 200);
+    assert.match(price.body, /Spotify Premium price in the United States/u);
+    assert.doesNotMatch(price.body, /Gamma/u);
+    assert.equal(routes.get(foreign(pricePath)).status, 404);
     assert.equal(
       routes.get('/robots.txt').body,
       'User-agent: *\nDisallow: /api/admin/\nDisallow: /api/\nDisallow: /me\nDisallow: /verify\nDisallow: /partners/dashboard\n',

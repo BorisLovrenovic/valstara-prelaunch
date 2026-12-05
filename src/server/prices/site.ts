@@ -46,6 +46,7 @@ import type { ValstaraPricesFile } from '../../../packages/price-index/src/schem
 import type { z } from 'zod';
 
 import { pricesCopy as englishPrices } from '../../copy/prices.ts';
+import type { SiteLanguage } from '../languages/config.ts';
 type PriceCopy = typeof englishPrices;
 import { canonicalUrl } from '../seo.ts';
 
@@ -604,6 +605,7 @@ function hubTrail(
 
 /** Everything a generated page's content blocks read (E11.6-11). */
 interface ContentContext {
+  readonly marketNameOrder: Intl.Collator;
   readonly catalogue: CatalogueFile;
   readonly markets: MarketsFile;
   readonly latest: LatestFile;
@@ -1233,7 +1235,18 @@ function verifiedSpan(
   };
 }
 
-const marketNameOrder = new Intl.Collator('en');
+const englishMarketNameOrder = new Intl.Collator('en');
+
+function byMarketName(
+  order: Intl.Collator,
+  a: GeneratedPage,
+  b: GeneratedPage,
+) {
+  return (
+    order.compare(a.market_name, b.market_name) ||
+    (a.market < b.market ? -1 : a.market > b.market ? 1 : 0)
+  );
+}
 
 /** The catalogue's categories, in the order they first appear in it. */
 function categoryOrder(
@@ -1294,11 +1307,7 @@ function serviceHub(
       );
     const unranked = entries
       .filter((entry) => !position.has(entry.page.market))
-      .sort(
-        (a, b) =>
-          marketNameOrder.compare(a.page.market_name, b.page.market_name) ||
-          (a.page.market < b.page.market ? -1 : 1),
-      );
+      .sort((a, b) => byMarketName(context.marketNameOrder, a.page, b.page));
     return [
       {
         planId: plan.plan_id,
@@ -1459,6 +1468,7 @@ function priceIndex(
   pricesCopy: PriceCopy,
   pages: readonly GeneratedPage[],
   catalogue: CatalogueFile,
+  marketNameOrder: Intl.Collator,
 ): PriceIndex {
   const copy = pricesCopy.hubs.index;
   const services = categoryOrder(catalogue).flatMap((category) => {
@@ -1483,7 +1493,11 @@ function priceIndex(
     }
   }
   const markets = [...marketPages.values()]
-    .sort((a, b) => marketNameOrder.compare(a.market_name, b.market_name))
+    .sort((a, b) =>
+      marketNameOrder === englishMarketNameOrder
+        ? marketNameOrder.compare(a.market_name, b.market_name)
+        : byMarketName(marketNameOrder, a, b),
+    )
     .map((page) => ({
       path: marketHubPath(page.market_slug),
       label: page.market_name,
@@ -1815,13 +1829,14 @@ function priceIndexLanding(
 export function createPriceSite(
   inputs: PriceSiteInputs,
   pricesCopy: PriceCopy = englishPrices,
+  language: SiteLanguage = 'en',
 ): PriceSite {
   const catalogue = parse(
     catalogueFileSchema,
     inputs.catalogue,
     'config/catalogue.json',
   );
-  const markets = parse(
+  const configuredMarkets = parse(
     marketsFileSchema,
     inputs.markets,
     'config/markets.json',
@@ -1860,6 +1875,26 @@ export function createPriceSite(
     );
   }
 
+  const marketNameOrder =
+    language === 'en' ? englishMarketNameOrder : new Intl.Collator(language);
+  // Keep this projection local to the website. The offline price tool
+  // always generates ledger entries from the original English fields.
+  const markets =
+    language === 'en'
+      ? configuredMarkets
+      : {
+          markets: configuredMarkets.markets.map((market) => {
+            const name = market.names?.[language];
+            return name === undefined
+              ? market
+              : {
+                  ...market,
+                  name: name.name,
+                  name_in_sentence: name.name_in_sentence ?? name.name,
+                };
+          }),
+        };
+
   // Every generated page is served, retired or not. A retirement applies
   // only while its pair generates no page: the URL then answers 301 to its
   // hub in place of the unavailable state (E11.6-12, D2 and D-037 Q2).
@@ -1870,6 +1905,7 @@ export function createPriceSite(
   const hubs: PriceHub[] = [];
   if (latest !== null) {
     const context: ContentContext = {
+      marketNameOrder,
       catalogue,
       markets,
       latest,
@@ -1909,7 +1945,7 @@ export function createPriceSite(
   );
   hubs.sort(byPathOrder);
   const hubByPath = new Map(hubs.map((hub) => [hub.path, hub]));
-  const index = priceIndex(pricesCopy, pages, catalogue);
+  const index = priceIndex(pricesCopy, pages, catalogue, marketNameOrder);
   const hubEntries = (kind: PriceHub['kind']) =>
     hubs
       .filter((hub) => hub.kind === kind)
@@ -1931,7 +1967,9 @@ export function createPriceSite(
       (item) => item.service_id === slot.service_id,
     );
     const plan = service?.plans.find((item) => item.plan_id === slot.plan_id);
-    const market = markets.markets.find((item) => item.code === slot.market);
+    const market = configuredMarkets.markets.find(
+      (item) => item.code === slot.market,
+    );
     if (service === undefined || plan === undefined || market === undefined) {
       return null;
     }

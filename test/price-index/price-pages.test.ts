@@ -40,6 +40,10 @@ import {
   priceIndexWorkspace,
   projectRoot,
 } from '../helpers/price-index-run.ts';
+import {
+  fixtureLanguage,
+  marketsWithFixtureNames,
+} from '../helpers/language-fixture.mjs';
 
 // E11.6-10: the generation rule and the published-URL ledger, at the page
 // layer, over the fixture dataset in test/fixtures/price-index/pages/: eight
@@ -247,6 +251,72 @@ test('an unavailable ledger URL names itself from the configuration, or from the
   )) {
     assert.ok(!('rows' in route), `${route.path} shows no price`);
   }
+});
+
+test('the language view uses market forms in page copy, comparisons, links and structured data', async () => {
+  const data = await dataset();
+  const ledger = structuredClone(data.ledger);
+  const original = siteOf(data);
+  const input = { ...data, markets: marketsWithFixtureNames(data.markets) };
+  const site = createPriceSite(input, undefined, fixtureLanguage);
+  const unitedStates = site.route('/prices/spotify/united-states');
+  assert.equal(unitedStates?.kind, 'generated');
+  if (unitedStates?.kind !== 'generated') assert.fail('missing price page');
+  for (const text of [
+    unitedStates.meta.title,
+    unitedStates.meta.description,
+    unitedStates.heading,
+    unitedStates.tableCaption,
+    unitedStates.cardTitle,
+    unitedStates.breadcrumbs.at(-1)?.name,
+    unitedStates.hubLinks.at(-1)?.label,
+    unitedStates.faq[0]?.question,
+    JSON.stringify(unitedStates.structuredData),
+    JSON.stringify(unitedStates.faqStructuredData),
+  ]) {
+    assert.match(text ?? '', /the Gamma Land/u);
+  }
+  const comparison = unitedStates.comparisons[0];
+  assert.match(comparison?.sentence ?? '', /^The Gamma Land/u);
+  assert.equal(comparison?.extremes?.mostExpensive.marketName, 'Alpha');
+  assert.equal(comparison?.extremes?.cheapest.marketName, 'Gamma');
+  const sweden = site.route('/prices/spotify/sweden');
+  assert.equal(sweden?.kind, 'generated');
+  if (sweden?.kind !== 'generated') assert.fail('missing price page');
+  assert.match(sweden.related[0]?.label ?? '', /Alpha/u);
+  assert.deepEqual(createPriceSite(input).routes, original.routes);
+  assert.deepEqual(input.ledger, ledger);
+  assert.deepEqual(
+    publishedUrlsFor(
+      generatedPages(input.latest, input.catalogue, input.markets),
+      '2026-11-28',
+    ),
+    publishedUrlsFor(
+      generatedPages(data.latest, data.catalogue, data.markets),
+      '2026-11-28',
+    ),
+  );
+});
+
+test('a disabled market keeps its localized name while a deleted market uses the English ledger', async () => {
+  const data = await dataset();
+  const markets = marketsWithFixtureNames(data.markets);
+  const sweden = markets.markets.find((market) => market.code === 'SE');
+  assert.ok(sweden);
+  sweden.enabled = false;
+  const site = createPriceSite(
+    { ...data, markets },
+    undefined,
+    fixtureLanguage,
+  );
+  const disabled = site.route('/prices/spotify/sweden');
+  const deleted = site.route('/prices/spotify/finland');
+  assert.equal(disabled?.kind, 'unavailable');
+  assert.equal(disabled?.marketName, 'Alpha');
+  assert.match(disabled.heading, /Alpha/u);
+  assert.equal(deleted?.kind, 'unavailable');
+  assert.equal(deleted?.marketName, 'Finland');
+  assert.match(deleted.heading, /Finland/u);
 });
 
 test('catalogue add and remove at the page layer: an addition generates nothing until it has data, then its page, row and sitemap entry; a removal leaves only its ledger URLs, unavailable', async () => {

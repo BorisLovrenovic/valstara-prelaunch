@@ -141,6 +141,7 @@ export async function priceSeoPages(
   const site = createPriceSite(
     await readPriceSiteInputs(root),
     priceCopyFor(context),
+    context?.language,
   );
   return [...site.routes, ...site.hubs, site.index, ...site.monthlyReports].map(
     (route) => ({
@@ -490,7 +491,11 @@ async function checkPublishedLanguageSeo(
     };
     const { pages } = await collectSeoPages(root, true, context);
     const paths = new Set(pages.map((page) => page.pathname));
-    const translatedSite = createPriceSite(inputs, priceCopyFor(context));
+    const translatedSite = createPriceSite(
+      inputs,
+      priceCopyFor(context),
+      language,
+    );
     checkPriceSearchCopy(priceSearchPages(translatedSite));
     for (const path of indexed) {
       if (!isLanguagePage(path) || !paths.has(path))
@@ -1092,12 +1097,15 @@ export async function renderSocialCards(
  * A service × market card's price line: the page's first plan row, word for
  * word as its plan table shows it (D-038 Q1). Null for an unavailable URL.
  */
-export function priceCardLine(route: PriceRoute): string | null {
+export function priceCardLine(
+  route: PriceRoute,
+  copy = pricesCopy,
+): string | null {
   if (route.kind !== 'generated') return null;
   const first = route.rows[0];
   if (first === undefined)
     throw new Error(`Social card price row is missing for ${route.path}`);
-  return pricesCopy.page.socialCardLine(
+  return copy.page.socialCardLine(
     first.planName,
     first.priceText,
     first.periodText,
@@ -1112,9 +1120,10 @@ export async function socialCardsFor(root: string): Promise<SocialCard[]> {
   const files = (
     await readdir(join(root, 'src/pages'), { recursive: true })
   ).filter((file) => file.endsWith('.astro'));
-  const site = files.includes('prices/[service]/[country].astro')
-    ? createPriceSite(await readPriceSiteInputs(root))
+  const inputs = files.includes('prices/[service]/[country].astro')
+    ? await readPriceSiteInputs(root)
     : null;
+  const site = inputs === null ? null : createPriceSite(inputs);
   const views =
     site === null
       ? []
@@ -1141,6 +1150,57 @@ export async function socialCardsFor(root: string): Promise<SocialCard[]> {
         : { output, title: page.title, priceLine: null },
     );
     kinds.add(kind);
+  }
+  if (inputs !== null) {
+    const published = await publishedLanguagesAt(root);
+    for (const language of published) {
+      const context = {
+        language,
+        published,
+        copy: await readLanguageCopy(root, language),
+      };
+      const copy = priceCopyFor(context);
+      const site = createPriceSite(inputs, copy, language);
+      for (const view of [
+        ...site.routes,
+        ...site.hubs,
+        site.index,
+        ...site.monthlyReports,
+      ]) {
+        const path = languagePath(language, view.path);
+        const output = new URL(socialImageUrl(path)).pathname.slice(1);
+        cards.push(
+          view.kind === 'unavailable'
+            ? {
+                output,
+                title: seoCopy.socialCardFallbacks.prices,
+                priceLine: null,
+              }
+            : priceSocialCard(
+                output,
+                view.cardTitle,
+                view.kind === 'generated' ? priceCardLine(view, copy) : null,
+              ),
+        );
+      }
+      const methodology = await readFile(
+        join(
+          root,
+          'src/content/languages',
+          language,
+          'price-index-methodology.md',
+        ),
+        'utf8',
+      );
+      const path = languagePath(language, '/price-index');
+      cards.push(
+        priceSocialCard(
+          new URL(socialImageUrl(path)).pathname.slice(1),
+          methodologyCardTitle(frontmatterField(methodology, 'title')),
+          null,
+        ),
+      );
+    }
   }
   for (const kind of socialPageKinds) {
     const fallbackTitle = seoCopy.socialCardFallbacks[kind];

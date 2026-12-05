@@ -25,6 +25,10 @@ import {
   type ServiceHubRow,
 } from '../../src/server/prices/site.ts';
 import { projectRoot } from '../helpers/price-index-run.ts';
+import {
+  fixtureLanguage,
+  marketsWithFixtureNames,
+} from '../helpers/language-fixture.mjs';
 
 // E11.6-12: the service hub, the market hub and `/prices`, at the view-model
 // layer, over the price-page fixture dataset (test/fixtures/price-index/
@@ -428,6 +432,70 @@ test('unranked markets follow the ranked ones, alphabetically by name, not by co
   assert.equal(
     unranked.plans[0]!.orderNote,
     pricesCopy.hubs.service.orderNote(0, 4),
+  );
+});
+
+test('localized hubs sort only alphabetical lists and localize Dataset coverage in config order', async () => {
+  const data = await dataset();
+  const original = createPriceSite(data);
+  const input = { ...data, markets: marketsWithFixtureNames(data.markets) };
+  const localized = createPriceSite(input, undefined, fixtureLanguage);
+  const spotifyPath = '/prices/spotify';
+  const hubRows = (site: PriceSite) =>
+    serviceHubOf(site, spotifyPath).plans[0]!.rows;
+  assert.deepEqual(
+    hubRows(localized)
+      .filter((row) => row.rank !== null)
+      .map((row) => row.market),
+    hubRows(original)
+      .filter((row) => row.rank !== null)
+      .map((row) => row.market),
+  );
+  assert.deepEqual(
+    localized.index.markets.map(({ label }) => label),
+    ['Alpha', 'Beta', 'Gamma', 'Zeta'],
+  );
+  const uk = marketHubOf(localized, '/prices/countries/united-kingdom');
+  for (const text of [
+    uk.heading,
+    uk.meta.title,
+    uk.cardTitle,
+    JSON.stringify(uk.structuredData),
+  ]) {
+    assert.match(text, /the Beta Land/u);
+  }
+  assert.deepEqual(
+    localized.priceIndex.dataset?.spatialCoverage,
+    [
+      ['GB', 'Beta'],
+      ['DE', 'Test DE'],
+      ['FR', 'Zeta'],
+      ['SE', 'Alpha'],
+      ['NO', 'Test NO'],
+      ['US', 'Gamma'],
+    ].map(([identifier, name]) => ({ '@type': 'Country', name, identifier })),
+  );
+
+  assert.deepEqual(createPriceSite(input).hubs, original.hubs);
+  assert.deepEqual(createPriceSite(input).index, original.index);
+  for (const record of input.latest!.records) {
+    if (record.service_id === 'spotify' && ['SE', 'GB'].includes(record.market))
+      record.price_usd_source = null;
+  }
+  assert.deepEqual(
+    hubRows(createPriceSite(input, undefined, fixtureLanguage)).map(
+      ({ marketName, rank }) => [marketName, rank],
+    ),
+    [
+      ['Gamma', 1],
+      ['Alpha', null],
+      ['Beta', null],
+      ['Zeta', null],
+    ],
+  );
+  assert.deepEqual(
+    hubRows(createPriceSite(input)).map(({ marketName }) => marketName),
+    ['United States', 'France', 'Sweden', 'United Kingdom'],
   );
 });
 

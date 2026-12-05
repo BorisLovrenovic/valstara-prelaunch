@@ -117,10 +117,13 @@ const footerGroups = layoutCopy.footerGroups.map((group) => ({
         ],
 }));
 const canonical = canonicalUrl(languagePath(language, path));
-const image = socialImageUrl(Astro.url.pathname);
-const fallbackImage = socialFallbackImageUrl(
-  socialPageKind(Astro.url.pathname),
+const socialKind = socialPageKind(Astro.url.pathname);
+const image = socialImageUrl(
+  language !== 'en' && socialKind === 'prices'
+    ? languagePath(language, path)
+    : Astro.url.pathname,
 );
+const fallbackImage = socialFallbackImageUrl(socialKind);
 ---
 
 <!doctype html>

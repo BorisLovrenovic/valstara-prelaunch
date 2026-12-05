@@ -49,6 +49,7 @@ export function bundledPriceSite(context?: PageLanguage): PriceSite {
       ),
     },
     priceCopyFor(context),
+    language,
   );
   sites.set(language, site);
   return site;
