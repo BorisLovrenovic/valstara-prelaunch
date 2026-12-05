@@ -64,7 +64,7 @@ The retired API inventory is explicit: `/api/signup`, `/api/resend-verification`
 
 1. Run `npm run trust-ledger -- draft --month 2026-12` (the secret key and a fresh authenticator code, against the production admin API). It writes `src/content/trust-ledger/2026-12.json` with the month's waitlist counts and every other section empty.
 2. Paste in the founder sections, P11 Part 2 (`docs/prerequisites/p11-trust-ledger-text.md`), as `docs/features/trust-ledger.md#the-monthly-entry` shows.
-3. Apply the D-089 Launch status paragraph to “How we count” in the same change as the genuine entry and its `howWeCountChanges`. Obtain the named privacy review of the exact entry bytes. Confirm P11's three checks: the go-live date in the policy changes, the partner counts (`partners list`), and the giveaway line in build progress.
+3. Apply the D-089 Launch status paragraph to “How we count” in the same change as the genuine entry and its `howWeCountChanges`. Obtain the named privacy review of the exact entry bytes. Confirm P11's three checks: the go-live date in the policy changes, the partner counts (`partners list`), and the giveaway line in build progress. For every published language, the same change carries the translated "How we count" with the new paragraph and the translated entry, written by the tech lead and approved by the founder (`docs/features/trust-ledger.md`, Other languages).
 4. Merge it through the ordinary pull request, CI and deploy. The links from `/guarantee`, `/partners` and the footer appear with that deploy.
 5. Turn `trust_ledger.page` on with the flag command (`node ./src/server/flags/cli.ts set trust_ledger.page on --actor <operator>`, audited, `docs/ops/runbook.md`). The page and its child sitemap follow within five seconds.
 

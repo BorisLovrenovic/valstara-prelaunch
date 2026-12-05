@@ -99,6 +99,8 @@ Before opening the publication pull request, the founder or a named reviewer rea
 
 **D-089 publication sequence.** P11 stages the approved Launch status paragraph and the December fixture uses the approved introduction, status and next-month store line. When genuine figures are available, update the live “How we count” with the staged P11 paragraph and publish both files together. The entry includes `howWeCountChanges` as shown in the fixture. A named reviewer verifies the exact entry bytes after the P11 checks, and the flag may be enabled only after that change deploys.
 
+**Other languages (plan, Epic E11.10).** The translations of "How we count" keep the old September 2027 sentence until this publication. For every published language, the same pull request carries that language's "How we count" with the new paragraph and its copy of the December entry. The tech lead writes them under `docs/translations/<language>/`, the founder approves each language, and they are built in exactly as written. The build fails if an entry has no copy in a published language, but it checks only headings, so it would not catch an old sentence. Every later month's entry is translated the same way, in its own publication pull request.
+
 
 ## User flows
 
