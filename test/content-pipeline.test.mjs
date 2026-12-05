@@ -73,6 +73,8 @@ async function withFixture(run) {
   try {
     await mkdir(join(root, 'src', 'content'), { recursive: true });
     await mkdir(join(root, 'src', 'pages'), { recursive: true });
+    await mkdir(join(root, 'config'));
+    await writeFile(join(root, 'config', 'languages.json'), '[]\n');
     await mkdir(join(root, 'src', 'server', 'giveaway'), {
       recursive: true,
     });

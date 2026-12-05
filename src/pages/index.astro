@@ -16,7 +16,7 @@ import { checkHeroLead, parseLandingHero } from '../content/landing-hero.ts';
 import { resolveSupportPhoto } from '../content/support-photo.ts';
 import providerData from '../content/provider-showcase.json';
 import type { Provider } from '../content/provider-showcase.ts';
-import { landingCopy } from '../copy/landing.ts';
+import { landingCopy as englishLandingCopy } from '../copy/landing.ts';
 import SignupForm from '../islands/SignupForm.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
@@ -34,6 +34,7 @@ import { currentRules } from '../server/giveaway/rules-catalog.ts';
 import { bundledPriceSite } from '../server/prices/bundled.ts';
 import { resolveHeroCards } from '../server/prices/hero.ts';
 import {
+  ladderPresentationFor,
   landingFaq,
   landingHeroNote,
   landingLaunchLine,
@@ -44,6 +45,11 @@ import {
   createReferralCaptureService,
   referralPrefill,
 } from '../server/referral/capture.ts';
+import { pageCopy } from '../server/languages/copy.ts';
+
+const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {
+  landingCopy: englishLandingCopy,
+});
 
 const flags = await getFlagService().list();
 const enabled = (key: keyof typeof campaignFlagRegistry) =>
@@ -67,7 +73,7 @@ const logoSources = import.meta.glob<string>('/public/images/providers/*.svg', {
 const offersOn = enabled('landing.offers');
 const heroContent = parseLandingHero(landingHeroContent, providers);
 const heroCards = resolveHeroCards({
-  site: bundledPriceSite(),
+  site: bundledPriceSite(Astro.locals.pageLanguage),
   content: heroContent,
   providers,
   offersOn,
@@ -76,7 +82,8 @@ const heroCards = resolveHeroCards({
     return source === undefined ? null : svgIntrinsicSize(source);
   },
 });
-const heroNote = landingHeroNote(referralEnabled);
+const ladder = ladderPresentationFor(Astro.locals.pageLanguage);
+const heroNote = landingHeroNote(referralEnabled, ladder);
 checkHeroLead(landingCopy.hero.leadProviders, providers);
 const heroHeading = offersOn
   ? landingCopy.hero.heading(heroContent.discount)
@@ -88,21 +95,28 @@ const heroLeadLine = landingCopy.hero.lead(
 const closeHeading = offersOn
   ? landingCopy.final.heading(heroContent.discount)
   : landingCopy.final.headingWithoutOffers;
-const rewards = landingRewardLadder();
+const rewards = landingRewardLadder(ladder);
 const boxPolicy =
   rules &&
   (await giveawayBoxPolicy({ isEnabled: async (key) => enabled(key) }, rules));
 const giveaway =
-  rules && boxPolicy && landingGiveaway(rules, referralEnabled, boxPolicy);
-const referralProgress = referralEnabled ? landingReferralProgress() : null;
+  rules &&
+  boxPolicy &&
+  landingGiveaway(rules, referralEnabled, boxPolicy, Astro.locals.pageLanguage);
+const referralProgress = referralEnabled
+  ? landingReferralProgress(ladder)
+  : null;
 // The questions (E11.9-11): each that states a reward or the giveaway
 // follows its flag, with the figures this page already computes.
-const faqItems = landingFaq({
-  referralEnabled,
-  giveawayOpen: giveawayEnabled,
-  rules,
-  boxPolicy,
-});
+const faqItems = landingFaq(
+  {
+    referralEnabled,
+    giveawayOpen: giveawayEnabled,
+    rules,
+    boxPolicy,
+  },
+  ladder,
+);
 // P14: the support photograph, once the founder commits it to
 // src/assets/support/ (src/content/support-photo.ts); until then, none.
 const supportPhoto = resolveSupportPhoto(
@@ -225,7 +239,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
       signupEnabled && (
         <CloseSection
           heading={closeHeading}
-          launch={landingLaunchLine()}
+          launch={landingLaunchLine(ladder)}
           note={heroNote}
         >
           <SignupForm

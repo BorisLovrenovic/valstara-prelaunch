@@ -43,6 +43,7 @@ export const campaignFlagRegistry = Object.freeze({
   // (founder, 2026-12-03). On by the founder's instruction; off, the landing
   // page names the products with no price, discount or range.
   'landing.offers': true,
+  'site.languages': false,
 } as const);
 
 export type FlagKey = keyof typeof campaignFlagRegistry;

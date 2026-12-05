@@ -29,11 +29,12 @@ export interface SignupFieldValues {
  */
 export function collectClientErrors(
   values: SignupFieldValues,
+  emailRequired: string = signupFormCopy.emailRequired,
 ): SignupClientError[] {
   const errors: SignupClientError[] = [];
 
   if (values.email.trim() === '') {
-    errors.push({ field: 'email', message: signupFormCopy.emailRequired });
+    errors.push({ field: 'email', message: emailRequired });
   }
 
   return errors;

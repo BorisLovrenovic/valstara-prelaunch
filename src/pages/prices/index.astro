@@ -13,7 +13,7 @@ import { jsonLd } from '../../server/seo.ts';
 // this page only renders it.
 
 const result = hubRoute(
-  bundledPriceSite,
+  () => bundledPriceSite(Astro.locals.pageLanguage),
   '/prices',
   Astro.url,
   await getFlagService().list(),

@@ -310,7 +310,7 @@ test('E8-03 welcome and milestone use the same referral presentation as /me', as
     assert.ok(message.text.includes(view.referralLink));
   }
   const memberPage = readFileSync('src/pages/me.astro', 'utf8');
-  assert.match(memberPage, /presentReferralStatus\(dashboardStatus\)/u);
+  assert.match(memberPage, /presentReferralStatus\(dashboardStatus, ladder\)/u);
   assert.match(memberPage, /dashboardView\.fields\.map\(\(field\) =>/u);
   assert.match(memberPage, /<dt>\{field\.label\}<\/dt>/u);
   assert.match(memberPage, /<dd[^>]*>\s*\{field\.value\}\s*<\/dd>/u);

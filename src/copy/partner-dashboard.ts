@@ -76,6 +76,8 @@ export const partnerDashboardCopy = {
       'Saving a display name lets other partners see your initials on the leaderboard. They see your full display name only if you choose to share it. Clear the name and save to hide both.',
     confirmName: 'Use this name for leaderboard sharing',
     showOnLeaderboard: 'Show my display name on the partner leaderboard',
+    clearDisplayName: 'Clear my display name',
+    hideDisplayName: 'Stop sharing my full display name',
     nonessentialMail: 'Send me optional partner programme emails',
     save: 'Save settings',
   },

@@ -2,7 +2,13 @@
 import Container from '../container.astro';
 import TextLink from '../text-link.astro';
 import GuaranteePromise from './guarantee-promise.astro';
-import { landingCopy } from '../../copy/landing.ts';
+import { landingCopy as englishLandingCopy } from '../../copy/landing.ts';
+import { pageCopy } from '../../server/languages/copy.ts';
+import { localPageHref } from '../../server/languages/routes.ts';
+
+const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {
+  landingCopy: englishLandingCopy,
+});
 
 const { heading, intro, promises, link } = landingCopy.trust;
 ---
@@ -34,7 +40,7 @@ const { heading, intro, promises, link } = landingCopy.trust;
     </ol>
     <div class="guarantee__action">
       <TextLink
-        href="/guarantee"
+        href={localPageHref(Astro.locals.pageLanguage, '/guarantee')}
         variant="on-midnight"
         class="landing-guarantee__link"
         arrow

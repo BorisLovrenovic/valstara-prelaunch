@@ -1,9 +1,26 @@
 ---
 import Icon from '../components/icon.astro';
-import { themeToggleCopy } from '../copy/theme-toggle.ts';
+import { themeToggleCopy as englishThemeToggleCopy } from '../copy/theme-toggle.ts';
+import { pageCopy } from '../server/languages/copy.ts';
+
+const { themeToggleCopy } = pageCopy(
+  Astro.locals.pageLanguage,
+  'theme-toggle',
+  { themeToggleCopy: englishThemeToggleCopy },
+);
+const translated =
+  Astro.locals.pageLanguage?.language !== undefined &&
+  Astro.locals.pageLanguage.language !== 'en'
+    ? themeToggleCopy
+    : undefined;
 ---
 
-<valstara-theme-toggle>
+<valstara-theme-toggle
+  data-use-dark={translated?.useDark}
+  data-use-light={translated?.useLight}
+  data-dark-selected={translated?.darkSelected}
+  data-light-selected={translated?.lightSelected}
+>
   <button type="button" aria-pressed="false" disabled>
     <Icon
       name="moon"
@@ -95,13 +112,13 @@ import { themeToggleCopy } from '../copy/theme-toggle.ts';
       button?.setAttribute('aria-pressed', String(isDark));
       if (label !== null) {
         label.textContent = isDark
-          ? themeToggleCopy.useLight
-          : themeToggleCopy.useDark;
+          ? (this.dataset.useLight ?? themeToggleCopy.useLight)
+          : (this.dataset.useDark ?? themeToggleCopy.useDark);
       }
       if (announce && status !== null) {
         status.textContent = isDark
-          ? themeToggleCopy.darkSelected
-          : themeToggleCopy.lightSelected;
+          ? (this.dataset.darkSelected ?? themeToggleCopy.darkSelected)
+          : (this.dataset.lightSelected ?? themeToggleCopy.lightSelected);
       }
     }
   }

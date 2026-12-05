@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import { inputDigest } from '../../scripts/ci/app-build.mjs';
+import { writeLanguageFixture } from './language-fixture.mjs';
 
 // E11.6-10: the site built over the price-page fixture dataset
 // (test/fixtures/price-index/pages/). The rendered price-page tests assert
@@ -47,6 +48,7 @@ const buildInputs = [
   'package-lock.json',
   'tsconfig.json',
   'scripts/ci/seo-build-check.ts',
+  'scripts/ci/language-check.ts',
   'scripts/ci/provider-showcase-check.ts',
   // E11.7-11: the partner kit check runs before the build.
   'scripts/ci/partner-kit-check.ts',
@@ -111,12 +113,19 @@ export async function priceFixtureInputs() {
  * The root of a built copy of the site over the fixture dataset. Built once
  * per distinct set of inputs; a later call with the same inputs reuses it.
  */
-export async function priceFixtureSite(overrides = {}) {
+export async function priceFixtureSite(
+  overrides = {},
+  { languageFixture = false } = {},
+) {
   // This module's own source is part of the key: a change to what the copy
   // takes from the repository must rebuild, never reuse an older tree.
   const hash = createHash('sha256')
     .update(await inputDigest(projectRoot, process.env))
     .update(await readFile(fileURLToPath(import.meta.url)));
+  if (languageFixture)
+    hash.update(
+      await readFile(new URL('./language-fixture.mjs', import.meta.url)),
+    );
   const contents = new Map();
   for (const name of Object.keys(priceFixtureFiles).sort()) {
     const content = Object.hasOwn(overrides, name)
@@ -158,6 +167,7 @@ export async function priceFixtureSite(overrides = {}) {
     await writeFile(join(root, target), contents.get(name));
   }
   await symlink(join(projectRoot, 'node_modules'), join(root, 'node_modules'));
+  if (languageFixture) await writeLanguageFixture(root);
   try {
     await executeFile('npm', ['run', 'build'], {
       cwd: root,

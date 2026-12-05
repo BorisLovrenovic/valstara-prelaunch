@@ -1,5 +1,6 @@
 ---
 import { getEntry, render } from 'astro:content';
+import { languageMarkdown } from '../../server/languages/content.ts';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PriceIndexPage from '../../layouts/price-index-page.astro';
 import PricesPaused from '../../layouts/prices-paused.astro';
@@ -15,12 +16,24 @@ import { jsonLd } from '../../server/seo.ts';
 // data bundled at build (src/server/prices/site.ts), and the answer from
 // src/server/prices/price-index-route.ts. This page only renders them.
 
-const entry = await getEntry('priceIndex', 'price-index-methodology');
+const english = await getEntry('priceIndex', 'price-index-methodology');
+if (!english) throw new Error('Missing English document.');
+const translated = await languageMarkdown(
+  Astro.locals.pageLanguage,
+  'price-index-methodology.md',
+);
+const entry =
+  translated === null
+    ? english
+    : {
+        data: { ...english.data, ...translated.data },
+        rendered: { html: translated.html },
+      };
 if (!entry || entry.data.portTarget !== '/price-index') {
   throw new Error('Missing or misrouted /price-index content.');
 }
 const result = priceIndexRoute(
-  bundledPriceSite,
+  () => bundledPriceSite(Astro.locals.pageLanguage),
   '/price-index',
   Astro.url,
   await getFlagService().list(),
@@ -36,7 +49,7 @@ const view =
   result.kind === 'page' && result.view.kind === 'price-index'
     ? result.view
     : null;
-const { Content } = await render(entry);
+const { Content } = translated ?? (await render(english));
 ---
 
 {

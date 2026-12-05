@@ -5,6 +5,15 @@ import { createAdminAuthenticator } from './server/admin-auth/authenticate.ts';
 import { createAdminAuthMiddleware } from './server/admin-auth/middleware.ts';
 import { serveRender } from './server/cache/render-runtime.ts';
 import { getConfig } from './server/config.ts';
+import {
+  isLanguagePage,
+  languageRoute,
+  normalPagePath,
+} from './server/languages/routes.ts';
+import {
+  activeLanguages,
+  loadLanguageCopy,
+} from './server/languages/runtime.ts';
 import { ensureMaintenanceWatchdog } from './server/subscriber/heartbeat-runtime.ts';
 
 let middleware: ReturnType<typeof createAdminAuthMiddleware> | undefined;
@@ -54,7 +63,9 @@ const privateNativeFormPaths = new Set([
 export const onRequest = defineMiddleware(async (context, next) => {
   if (!context.isPrerendered) ensureMaintenanceWatchdog();
   const method = context.request.method;
-  const staticPath = context.url.pathname.replace(/\/$/u, '');
+  const path = normalPagePath(context.url.pathname);
+  const languagePage = languageRoute(path);
+  const staticPath = languagePage?.path ?? path;
   if (
     !context.isPrerendered &&
     method !== 'GET' &&
@@ -85,7 +96,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
           origin === 'null' &&
           method === 'POST' &&
           headers.get('sec-fetch-site') === 'same-origin' &&
-          (context.url.pathname === '/partners/dashboard' ||
+          (staticPath === '/partners/dashboard' ||
             (privateNativeFormPaths.has(staticPath) &&
               headers.get('sec-fetch-mode') === 'navigate' &&
               headers.get('sec-fetch-dest') === 'document'))
@@ -95,31 +106,33 @@ export const onRequest = defineMiddleware(async (context, next) => {
       }
     }
   }
-  if (
-    context.isPrerendered &&
-    (staticPath === '/legit' ||
-      staticPath === '/guarantee' ||
-      staticPath === '/about' ||
-      staticPath === '/terms' ||
-      staticPath === '/privacy' ||
-      staticPath === '/privacy/storage' ||
-      // E11.7-05: the partner programme page is static content too.
-      staticPath === '/partners' ||
-      staticPath === '/giveaway/rules' ||
-      staticPath.startsWith('/giveaway/rules/') ||
-      staticPath === '/404' ||
-      staticPath === '/500')
-  ) {
+  if (context.isPrerendered && (path === '/404' || path === '/500'))
     return next();
+
+  let target: URL | undefined;
+  if (!context.isPrerendered && isLanguagePage(staticPath)) {
+    const published = await activeLanguages();
+    if (languagePage !== null) {
+      if (!published.includes(languagePage.language)) return next();
+      target = new URL(context.url);
+      target.pathname = staticPath;
+    }
+    context.locals.pageLanguage = {
+      language: languagePage?.language ?? 'en',
+      published,
+      ...(languagePage === null
+        ? {}
+        : { copy: await loadLanguageCopy(languagePage.language) }),
+    };
   }
   return configuredMiddleware()(context, () =>
     serveRender(
       {
         method: context.request.method,
-        url: context.url,
+        url: target ?? context.url,
         locals: context.locals,
       },
-      next,
+      () => next(target),
     ),
   );
 });

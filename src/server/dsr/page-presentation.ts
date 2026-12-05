@@ -1,4 +1,4 @@
-import { dsrCopy } from '../../copy/dsr.ts';
+import { dsrCopy as englishDsrCopy } from '../../copy/dsr.ts';
 import type { DsrOperation, DsrOutcome } from './http.ts';
 
 export type DsrPageOutcome = Exclude<DsrOutcome['kind'], 'export'>;
@@ -32,18 +32,22 @@ const outcomeState: Record<DsrPageOutcome, string> = {
   challenge_failed: 'check-failed',
 };
 
-const outcomeNotice: Record<
+function notices(
+  dsrCopy: typeof englishDsrCopy,
+): Record<
   DsrPageOutcome,
   { readonly tone: TaskNoticeTone; readonly message: string }
-> = {
-  accepted: { tone: 'success', message: dsrCopy.accepted },
-  pending: { tone: 'success', message: dsrCopy.pending },
-  export_used: { tone: 'info', message: dsrCopy.exportUsed },
-  invalid: { tone: 'info', message: dsrCopy.invalid },
-  unavailable: { tone: 'error', message: dsrCopy.unavailable },
-  rate_limited: { tone: 'wait', message: dsrCopy.rateLimited },
-  challenge_failed: { tone: 'error', message: dsrCopy.challengeFailed },
-};
+> {
+  return {
+    accepted: { tone: 'success', message: dsrCopy.accepted },
+    pending: { tone: 'success', message: dsrCopy.pending },
+    export_used: { tone: 'info', message: dsrCopy.exportUsed },
+    invalid: { tone: 'info', message: dsrCopy.invalid },
+    unavailable: { tone: 'error', message: dsrCopy.unavailable },
+    rate_limited: { tone: 'wait', message: dsrCopy.rateLimited },
+    challenge_failed: { tone: 'error', message: dsrCopy.challengeFailed },
+  };
+}
 
 /**
  * What `/dsr` shows (E11.5-11t, founder decision 2026-11-12, canvas frames 06
@@ -56,6 +60,7 @@ export function dsrPageView(
   operation: DsrOperation,
   hasToken: boolean,
   outcome: DsrPageOutcome | null,
+  dsrCopy = englishDsrCopy,
 ): DsrPageView {
   const copy = dsrCopy[operation];
   if (outcome === null) {
@@ -90,7 +95,7 @@ export function dsrPageView(
       icon: 'clock',
       tone: 'neutral',
       line: null,
-      notice: outcomeNotice[outcome],
+      notice: notices(dsrCopy)[outcome],
       form: null,
       privacyLink: false,
     };
@@ -101,7 +106,7 @@ export function dsrPageView(
     icon: 'shield',
     tone: 'accent',
     line: copy.body,
-    notice: outcomeNotice[outcome],
+    notice: notices(dsrCopy)[outcome],
     form: outcome === 'accepted' ? null : 'request',
     privacyLink: true,
   };

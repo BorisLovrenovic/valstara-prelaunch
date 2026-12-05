@@ -1,12 +1,16 @@
 import type { APIRoute } from 'astro';
 
-import { memberStatusCopy } from '../../../copy/member-status.ts';
+import { memberStatusCopy as englishMemberStatusCopy } from '../../../copy/member-status.ts';
+import { pageCopy } from '../../../server/languages/copy.ts';
+import { readFormLanguage } from '../../../server/languages/form-copy.ts';
+import type { PageLanguage } from '../../../server/languages/routes.ts';
 import { marketingOptInCopy } from '../../../copy/marketing.ts';
 import { createAnalyticsService } from '../../../server/analytics/service.ts';
 import { getConfig } from '../../../server/config.ts';
 import { DatabaseUnavailableError } from '../../../server/db/errors.ts';
 import { createPool, type DatabasePool } from '../../../server/db/pool.ts';
 import { getFlagService } from '../../../server/flags/app-service.ts';
+import { allowsMarketingGrant } from '../../../server/languages/consent.ts';
 import { hashedIpPrefix } from '../../../server/ratelimit/ip-prefix.ts';
 import {
   createMarketingService,
@@ -19,6 +23,7 @@ import {
 } from '../../../server/turnstile/verify.ts';
 
 export interface MarketingRouteDependencies {
+  readonly language?: (form: FormData) => Promise<PageLanguage | undefined>;
   readonly verifyTurnstile: (token: string) => Promise<TurnstileOutcome>;
   readonly change: (
     input: MarketingChangeInput,
@@ -49,6 +54,7 @@ function errorResponse(
     | 'rate_limited'
     | 'unavailable'
     | 'internal',
+  memberStatusCopy = englishMemberStatusCopy,
 ): Response {
   const status =
     code === 'rate_limited'
@@ -81,18 +87,28 @@ export function createMarketingRoute(
     }
 
     const turnstileToken = formData.get('turnstile_token');
-    if (typeof turnstileToken !== 'string' || turnstileToken === '') {
-      return errorResponse('challenge_failed');
+    let challenge: TurnstileOutcome = 'rejected';
+    if (typeof turnstileToken === 'string' && turnstileToken !== '') {
+      try {
+        challenge = await dependencies.verifyTurnstile(turnstileToken);
+      } catch {
+        challenge = 'unavailable';
+      }
     }
-    let challenge: TurnstileOutcome;
-    try {
-      challenge = await dependencies.verifyTurnstile(turnstileToken);
-    } catch {
-      challenge = 'unavailable';
-    }
-    if (challenge === 'rejected') return errorResponse('challenge_failed');
+    const language = await dependencies.language?.(formData);
+    const { memberStatusCopy } = pageCopy(language, 'member-status', {
+      memberStatusCopy: englishMemberStatusCopy,
+    });
+    const reject = (code: Parameters<typeof errorResponse>[0]) =>
+      errorResponse(code, memberStatusCopy);
+    if (challenge === 'rejected') return reject('challenge_failed');
 
     const marketing = formData.get('marketing');
+    if (
+      marketing === 'on' &&
+      !formData.getAll('language').every(allowsMarketingGrant)
+    )
+      return reject('invalid_input');
     const token = formData.get('t');
     const ageAffirmation = formData.get('marketing_age_affirmed');
     if (
@@ -100,7 +116,7 @@ export function createMarketingRoute(
       typeof token !== 'string' ||
       (ageAffirmation !== null && ageAffirmation !== 'yes')
     ) {
-      return errorResponse('invalid_input');
+      return reject('invalid_input');
     }
 
     const ipPrefixHash =
@@ -114,7 +130,7 @@ export function createMarketingRoute(
         version: marketingOptInCopy.version,
         ageAffirmed: ageAffirmation === 'yes',
       });
-      if (outcome === 'rate_limited') return errorResponse('rate_limited');
+      if (outcome === 'rate_limited') return reject('rate_limited');
       if (outcome === 'affirmation_required') {
         return jsonResponse(400, {
           error: {
@@ -145,7 +161,7 @@ export function createMarketingRoute(
         message: memberStatusCopy.marketing.saved,
       });
     } catch (error) {
-      return errorResponse(
+      return reject(
         error instanceof DatabaseUnavailableError ? 'unavailable' : 'internal',
       );
     }
@@ -156,6 +172,7 @@ function defaultDependencies(): MarketingRouteDependencies {
   const config = getConfig();
   const analytics = createAnalyticsService();
   return {
+    language: readFormLanguage,
     verifyTurnstile: (token) => verifyTurnstileToken(token),
     change: (input) =>
       createMarketingService(getDatabase(), {

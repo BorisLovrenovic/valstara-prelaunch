@@ -2,9 +2,16 @@
 // E11.7-11: the asset kit's files and video links. Renders nothing at all
 // when the kit lists none (founder decision 2, 2026-11-24). A file is a
 // same-origin download; a video is a plain link that loads nothing here.
-import { partnerDashboardCopy as copy } from '../copy/partner-dashboard.ts';
+import { partnerDashboardCopy as englishPartnerDashboardCopy } from '../copy/partner-dashboard.ts';
 import type { PartnerKitDownloads } from '../server/partner/kit-presentation.ts';
 import TextLink from './text-link.astro';
+import { pageCopy } from '../server/languages/copy.ts';
+
+const { partnerDashboardCopy: copy } = pageCopy(
+  Astro.locals.pageLanguage,
+  'partner-dashboard',
+  { partnerDashboardCopy: englishPartnerDashboardCopy },
+);
 
 interface Props {
   downloads: PartnerKitDownloads | null;

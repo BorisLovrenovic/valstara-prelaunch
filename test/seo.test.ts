@@ -7,6 +7,7 @@ import {
   readFile,
   readdir,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -17,6 +18,7 @@ import sharp from 'sharp';
 import {
   checkPriceSearchCopy,
   checkRenderedHead,
+  checkRenderedLanguagePages,
   checkSeoBuild,
   collectSeoPages,
   copyMissingCardsFromFallback,
@@ -44,10 +46,181 @@ import {
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { readPriceSiteInputs } from '../src/server/prices/files.ts';
 import { createPriceSite } from '../src/server/prices/site.ts';
+import {
+  checkLanguagePairs,
+  languageAlternates,
+  type LanguageSearchPage,
+} from '../src/server/languages/search.ts';
+import {
+  servedPageText,
+  startPriceAuditServer,
+} from './helpers/price-audit.mjs';
+import { fixtureLanguage } from './helpers/language-fixture.mjs';
+import { priceFixtureSite } from './helpers/price-fixture-site.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const digest = (image: Buffer) =>
   createHash('sha256').update(image).digest('hex');
+
+test('the alternate graph rejects a one-way link, a missing target and a wrong lang', () => {
+  const alternates = languageAlternates('/about', ['de', 'fr']);
+  const pages: LanguageSearchPage[] = [
+    { href: canonicalUrl('/about'), language: 'en', alternates },
+    { href: canonicalUrl('/de/about'), language: 'de', alternates },
+    { href: canonicalUrl('/fr/about'), language: 'fr', alternates },
+  ];
+  checkLanguagePairs(pages);
+  assert.throws(
+    () => checkLanguagePairs(pages.slice(0, 2)),
+    /Missing language page/u,
+  );
+  assert.throws(
+    () =>
+      checkLanguagePairs(
+        pages.map((page) =>
+          page.language === 'fr'
+            ? {
+                ...page,
+                alternates: alternates.filter((link) => link.language !== 'de'),
+              }
+            : page,
+        ),
+      ),
+    /Nonreciprocal language link/u,
+  );
+  assert.throws(
+    () =>
+      checkLanguagePairs(
+        pages.map((page) =>
+          page.language === 'de' ? { ...page, language: 'it' } : page,
+        ),
+      ),
+    /Wrong lang/u,
+  );
+});
+
+test('built language responses must have complete reciprocal alternates and the declared lang', async (t) => {
+  const { root } = await priceFixtureSite({}, { languageFixture: true });
+  const { port, dispose } = await startPriceAuditServer({
+    root,
+    flags: { 'site.languages': true },
+  });
+  t.after(dispose);
+  const localized = `/${fixtureLanguage}/about`;
+  const run = (mutate?: (html: string) => Response, at = localized) =>
+    checkRenderedLanguagePages(
+      ['/about'],
+      [fixtureLanguage],
+      async (path) => {
+        const html = await servedPageText(port, path);
+        return path === at && mutate !== undefined
+          ? mutate(html)
+          : new Response(html);
+      },
+      [],
+    );
+  await run();
+  await assert.rejects(
+    run(
+      (html) =>
+        new Response(
+          html.replace(/<link rel="alternate" hreflang="de"[^>]*>/u, ''),
+        ),
+      '/about',
+    ),
+    /Nonreciprocal language link/u,
+  );
+  await assert.rejects(
+    run(() => new Response(null, { status: 404 })),
+    /Missing language page.*HTTP 404/u,
+  );
+  await assert.rejects(
+    run(
+      (html) =>
+        new Response(html.replace(`lang="${fixtureLanguage}"`, 'lang="fr"')),
+    ),
+    /Wrong lang/u,
+  );
+  await assert.rejects(
+    run(
+      (html) =>
+        new Response(
+          html.replace(canonicalUrl(localized), canonicalUrl('/de/missing')),
+        ),
+      '/about',
+    ),
+    /Missing language page/u,
+  );
+});
+
+test('served localized reports reject overlong and duplicate metadata', async (t) => {
+  const { root } = await priceFixtureSite({}, { languageFixture: true });
+  const { port, dispose } = await startPriceAuditServer({
+    root,
+    flags: { 'site.languages': true },
+  });
+  t.after(dispose);
+  const reports = priceSearchPages(
+    createPriceSite(await readPriceSiteInputs(root)),
+  ).filter((page) => page.kind === 'monthly');
+  const paths = reports.map((page) => page.pathname);
+  const [first, second] = paths.map((path) => `/${fixtureLanguage}${path}`);
+  assert.equal(paths.length, 2);
+  const served = new Map<string, string>();
+  for (const path of [...paths, first, second]) {
+    served.set(path, await servedPageText(port, path));
+  }
+  const run = (
+    mutate: (html: string, path: string) => string = (html) => html,
+  ) =>
+    checkRenderedLanguagePages(
+      paths,
+      [fixtureLanguage],
+      async (path) => {
+        const html = served.get(path);
+        assert.ok(html, path);
+        return new Response(mutate(html, path));
+      },
+      reports,
+    );
+  const description = /(<meta name="description" content=")[^"]+("[^>]*>)/u;
+  const title = /(<title>)[^<]+(<\/title>)/u;
+  const replace = (html: string, field: RegExp, text: string) => {
+    assert.match(html, field);
+    return html.replace(field, `$1${text}$2`);
+  };
+  await run();
+  await assert.rejects(
+    run((html, path) =>
+      path === first || path === second
+        ? replace(html, description, 'ä'.repeat(162))
+        : html,
+    ),
+    /SEO price description exceeds 155 characters for \/de\/price-index\//u,
+  );
+  await assert.rejects(
+    run((html, path) =>
+      path === first || path === second
+        ? replace(html, description, 'Preisbericht für diesen Monat')
+        : html,
+    ),
+    /SEO price description is shared by \/de\/price-index\/.* and \/de\/price-index\//u,
+  );
+  await assert.rejects(
+    run((html, path) =>
+      path === first ? replace(html, title, 'ä'.repeat(61)) : html,
+    ),
+    /SEO price title exceeds 60 characters for \/de\/price-index\//u,
+  );
+  await assert.rejects(
+    run((html, path) =>
+      path === first || path === second
+        ? replace(html, title, 'Monatlicher Preisbericht')
+        : html,
+    ),
+    /SEO metadata is missing or duplicated for \/de\/price-index\//u,
+  );
+});
 
 // E11.6-10: the price route's pages come from the price data, so a fixture
 // copy of the pages carries the data files the route reads: the repository's
@@ -257,8 +430,12 @@ test('sitemap excludes r2 when r10 is published on the same day', () => {
   assert.ok(!routes.includes(`/giveaway/rules/${r2}`));
 });
 
-test('robots excludes only the named private and API route prefixes', async () => {
-  const robots = await readFile(join(root, 'public/robots.txt'), 'utf8');
+test('robots excludes only the named private and API route prefixes', async (t) => {
+  const { port, dispose } = await startPriceAuditServer({
+    label: 'SEO robots exclusions',
+  });
+  t.after(dispose);
+  const robots = await servedPageText(port, '/robots.txt');
   const directives = robots.trim().split(/\r?\n/u);
   assert.deepEqual(directives, [
     'User-agent: *',
@@ -556,8 +733,12 @@ test('build generates page-specific PNGs and typed fallback crops from brand tok
   }
 });
 
-test('a missing page PNG serves the typed fallback through both rendered card layouts', async () => {
+test('a missing page PNG serves the typed fallback through both rendered card layouts', async (t) => {
   await ensureAppBuild();
+  const { port, dispose } = await startPriceAuditServer({
+    label: 'SEO social fallback',
+  });
+  t.after(dispose);
   for (const pathname of ['/terms', '/about']) {
     const imageUrl = socialImageUrl(pathname);
     const kind = socialPageKind(pathname);
@@ -572,13 +753,12 @@ test('a missing page PNG serves the typed fallback through both rendered card la
       'dist/client',
       new URL(fallbackUrl).pathname.slice(1),
     );
-    const htmlPath = join(root, 'dist/client', pathname.slice(1), 'index.html');
     await rm(imagePath);
     try {
       await checkSeoBuild(root, true);
       const head =
         /<head\b[^>]*>([\s\S]*?)<\/head>/u.exec(
-          await readFile(htmlPath, 'utf8'),
+          await servedPageText(port, pathname),
         )?.[1] ?? '';
       const twitterImage =
         /<meta\s+name="twitter:image"\s+content="([^"]+)"/u.exec(head)?.[1];
@@ -609,8 +789,12 @@ test('social card SVG escapes the page title and uses supplied token values', ()
 // E11.6-10: the sitemap index, the price sitemap and the price pages in the
 // E9-06 and E9-07 checks.
 
-test('the committed /sitemap.xml is an index over pages.xml and the price sitemap', async () => {
-  const index = await readFile(join(root, 'public/sitemap.xml'), 'utf8');
+test('the /sitemap.xml index lists pages.xml and the price sitemaps', async (t) => {
+  const { port, dispose } = await startPriceAuditServer({
+    label: 'SEO sitemap index',
+  });
+  t.after(dispose);
+  const index = await servedPageText(port, '/sitemap.xml');
   assert.equal(index, sitemapIndexXml());
   assert.deepEqual(
     [...index.matchAll(/<sitemap><loc>([^<]+)<\/loc><\/sitemap>/gu)].map(
@@ -834,7 +1018,47 @@ test('the SEO build check rejects a price page with an overlong description', as
   }
 });
 
-test('the build writes the price sitemap from the data: generated pages only, each with its verification date', async () => {
+test('the SEO build rejects long or duplicate metadata in the published language fixture', async (t) => {
+  const built = await priceFixtureSite({}, { languageFixture: true });
+  const fixture = await mkdtemp(join(tmpdir(), 'valstara-seo-language-'));
+  t.after(() => rm(fixture, { recursive: true, force: true }));
+  for (const directory of ['src', 'config', 'data', 'packages'])
+    await cp(join(built.root, directory), join(fixture, directory), {
+      recursive: true,
+    });
+  await symlink(join(root, 'node_modules'), join(fixture, 'node_modules'));
+  const copyPath = join(fixture, 'src/copy/languages', `${fixtureLanguage}.ts`);
+  const original = await readFile(copyPath, 'utf8');
+  await checkSeoBuild(fixture);
+  const replaceMonthlyDescription = (description: string) =>
+    writeFile(
+      copyPath,
+      `
+${original.replace('export default {', 'const fixture = {')}
+const pricesCopy = fixture.prices.pricesCopy;
+export default {
+  ...fixture,
+  prices: { pricesCopy: {
+    ...pricesCopy,
+    monthly: { ...pricesCopy.monthly, description: ${description} },
+  } },
+};`,
+    );
+  await replaceMonthlyDescription('(month) => `${month} ${"x".repeat(156)}`');
+  await assert.rejects(
+    checkSeoBuild(fixture),
+    /SEO price description exceeds 155 characters for \/price-index\//u,
+  );
+  await replaceMonthlyDescription('() => "Doppelter Monatsbericht"');
+  await assert.rejects(
+    checkSeoBuild(fixture),
+    /SEO metadata is missing or duplicated for \/price-index\//u,
+  );
+  await writeFile(copyPath, original);
+  await checkSeoBuild(fixture);
+});
+
+test('the build writes the price sitemap from the data: generated pages only, each with its verification date', async (t) => {
   const fixture = await priceFixture();
   try {
     await generateSitemap(fixture);
@@ -886,10 +1110,11 @@ test('the build writes the price sitemap from the data: generated pages only, ea
       await readFile(join(fixture, 'public', childSitemaps.pages), 'utf8'),
       await readFile(join(root, 'public', childSitemaps.pages), 'utf8'),
     );
-    assert.equal(
-      await readFile(join(fixture, 'public/sitemap.xml'), 'utf8'),
-      sitemapIndexXml(),
-    );
+    const { port, dispose } = await startPriceAuditServer({
+      label: 'Price sitemap index',
+    });
+    t.after(dispose);
+    assert.equal(await servedPageText(port, '/sitemap.xml'), sitemapIndexXml());
     // With the repository's data (no latest.json yet), the price sitemap is
     // an empty set.
     await copyPriceData(fixture);

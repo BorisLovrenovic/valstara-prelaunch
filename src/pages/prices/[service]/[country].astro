@@ -4,7 +4,7 @@ import Container from '../../../components/container.astro';
 import Icon from '../../../components/icon.astro';
 import Pill from '../../../components/pill.astro';
 import TextLink from '../../../components/text-link.astro';
-import { pricesCopy } from '../../../copy/prices.ts';
+import { pricesCopy as englishPricesCopy } from '../../../copy/prices.ts';
 import SignupForm from '../../../islands/SignupForm.astro';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import TaskCard from '../../../layouts/task-card.astro';
@@ -21,6 +21,12 @@ import { bundledPriceSite } from '../../../server/prices/bundled.ts';
 import { pricesPausedRetryAfterSeconds } from '../../../server/prices/route.ts';
 import { createReferralCaptureService } from '../../../server/referral/capture.ts';
 import { jsonLd } from '../../../server/seo.ts';
+import { pageCopy } from '../../../server/languages/copy.ts';
+import { localPageHref } from '../../../server/languages/routes.ts';
+
+const { pricesCopy } = pageCopy(Astro.locals.pageLanguage, 'prices', {
+  pricesCopy: englishPricesCopy,
+});
 
 // The service × market price page (E11.6-10). Server-rendered on request from
 // the price data bundled at build (D1), through the origin render cache, with
@@ -58,11 +64,18 @@ if (!pagesEnabled) {
 const path = `/prices/${Astro.params.service ?? ''}/${Astro.params.country ?? ''}`;
 // A retired URL that generates no page answers 301 to the hub the ledger
 // records (E11.6-12, D2 and D-037 Q2); a generated page is always served.
-const retiredTo = pagesEnabled ? bundledPriceSite().redirect(path) : null;
+const retiredTo = pagesEnabled
+  ? bundledPriceSite(Astro.locals.pageLanguage).redirect(path)
+  : null;
 if (retiredTo !== null) {
-  return Astro.redirect(retiredTo, 301);
+  return Astro.redirect(
+    localPageHref(Astro.locals.pageLanguage, retiredTo),
+    301,
+  );
 }
-const view = pagesEnabled ? bundledPriceSite().route(path) : null;
+const view = pagesEnabled
+  ? bundledPriceSite(Astro.locals.pageLanguage).route(path)
+  : null;
 // A pair that is neither generated nor in the ledger answers the branded 404.
 if (pagesEnabled && view === null) {
   return new Response(null, { status: 404 });
@@ -115,7 +128,9 @@ const lastCrumb = view === null ? -1 : view.breadcrumbs.length - 1;
         line={pricesCopy.paused.body}
       >
         <div class="task-card__actions">
-          <Button href="/">{pricesCopy.paused.home}</Button>
+          <Button href={localPageHref(Astro.locals.pageLanguage, '/')}>
+            {pricesCopy.paused.home}
+          </Button>
         </div>
       </TaskCard>
     </BaseLayout>

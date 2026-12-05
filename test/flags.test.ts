@@ -137,7 +137,7 @@ async function createDatabaseFixture(): Promise<DatabaseFixture> {
   };
 }
 
-test('the code registry declares exactly the seventeen documented keys and defaults', async () => {
+test('the code registry declares exactly the eighteen documented keys and defaults', async () => {
   const featureIndex = await readFile(
     new URL('../docs/features/README.md', import.meta.url),
     'utf8',
@@ -147,7 +147,7 @@ test('the code registry declares exactly the seventeen documented keys and defau
     ([, key, state]) => [key, state === 'on'] as const,
   );
 
-  assert.equal(campaignFlagKeys.length, 17);
+  assert.equal(campaignFlagKeys.length, 18);
   assert.equal(
     Object.values(campaignFlagRegistry).every(
       (value) => typeof value === 'boolean',
@@ -214,6 +214,8 @@ test('a database lookup failure returns every code-declared default except price
   assert.equal(await service.isEnabled('prices.pages'), false);
   assert.equal(campaignFlagRegistry['landing.offers'], true);
   assert.equal(await service.isEnabled('landing.offers'), false);
+  assert.equal(campaignFlagRegistry['site.languages'], false);
+  assert.equal(await service.isEnabled('site.languages'), false);
 });
 
 test('set invalidates the local cache immediately and records the supplied actor', async () => {

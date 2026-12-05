@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
+import {
+  servedPageText,
+  startPriceAuditServer,
+} from './helpers/price-audit.mjs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -62,17 +66,18 @@ test('trust content transcribes the founder-approved pages with source notes', a
 });
 
 test(
-  'the two unchanged trust URLs build as static pages with only the approved page-view script',
+  'the two unchanged trust URLs are served with only the approved page-view script',
   { timeout: 120_000 },
-  async () => {
+  async (t) => {
     await ensureAppBuild();
+    const { port, dispose } = await startPriceAuditServer({
+      label: 'Trust pages',
+    });
+    t.after(dispose);
     // E9-08 exercises /legit at runtime.
     for (const slug of ['guarantee', 'about']) {
       const { title, description } = approvedPage(slug);
-      const html = await readFile(
-        join(root, `dist/client/${slug}/index.html`),
-        'utf8',
-      );
+      const html = await servedPageText(port, `/${slug}`);
       assert.match(html, new RegExp(`<title>${title}</title>`, 'u'));
       assert.ok(html.includes(`content="${description}"`));
       assert.match(html, /<h1[^>]*>/u);

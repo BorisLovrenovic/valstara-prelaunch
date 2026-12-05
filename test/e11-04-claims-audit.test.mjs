@@ -4,11 +4,30 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import test, { before } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { DomUtils } from 'htmlparser2';
 import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
 import { landingCopy } from '../src/copy/landing.ts';
 import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { giveawayCard, renderLanding } from './helpers/landing-render.mjs';
+import {
+  documentOf,
+  elements,
+  elementWith,
+  servedPageText,
+  startPriceAuditServer,
+} from './helpers/price-audit.mjs';
+
+import {
+  priceFixtureInputs,
+  priceFixtureSite,
+} from './helpers/price-fixture-site.mjs';
+import { fixtureLanguage } from './helpers/language-fixture.mjs';
+import { createPriceSite } from '../src/server/prices/site.ts';
+import { readPriceSiteInputs } from '../src/server/prices/files.ts';
+import { publishedLanguages } from '../src/server/languages/config.ts';
+import { languagePath } from '../src/server/languages/routes.ts';
+import { formatLanguageDate } from '../src/server/languages/locale.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const currentVersion = 'VAL-GW-LAUNCH-20261126-r1';
@@ -133,14 +152,14 @@ test('E11.8-05: the current revision changes only the dates and metadata of the 
   );
 });
 
-test('E11.8-05: no current surface states the superseded giveaway dates', async () => {
+test('E11.8-05: no current surface states the superseded giveaway dates', async (t) => {
   const oldDates =
     /\b(?:1|2) March 2027\b|\b1 April 2027\b|\b(?:1|2) Mar 2027\b|\b1 Apr 2027\b|2027-03-0[12]|2027-04-01/u;
   // The copy layer, every content file except the archived revisions, and
   // the email templates.
   for (const { path, source } of await customerSources()) {
     if (
-      path.startsWith(join('src/content/giveaway-rules')) &&
+      /^src\/content\/(?:languages\/[a-z]{2}\/)?giveaway-rules\//u.test(path) &&
       !path.endsWith(`${currentVersion}.md`)
     )
       continue;
@@ -152,22 +171,36 @@ test('E11.8-05: no current surface states the superseded giveaway dates', async 
   const pages = (await readdir(client, { recursive: true })).filter((name) =>
     name.endsWith('.html'),
   );
-  const archived = pages.filter(
-    (name) =>
-      name.includes('giveaway/rules/VAL-GW-') && !name.includes(currentVersion),
-  );
+  const versions = (await readdir(rulesDirectory))
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => `/giveaway/rules/${name.slice(0, -3)}`);
+  const archived = versions.filter((path) => !path.endsWith(currentVersion));
   assert.equal(archived.length, 3, archived.join(', '));
   let checked = 0;
   for (const name of pages) {
-    if (archived.includes(name)) continue;
     const html = await readFile(join(client, name), 'utf8');
     assert.doesNotMatch(html, oldDates, name);
     checked += 1;
   }
-  assert.ok(
-    pages.some((name) => name === join('giveaway/rules/index.html')),
-    'the current rules page is built',
-  );
+  const { port, dispose } = await startPriceAuditServer({
+    label: 'Claims audit',
+  });
+  t.after(dispose);
+  for (const path of [
+    '/about',
+    '/guarantee',
+    '/privacy',
+    '/privacy/storage',
+    '/terms',
+    '/partners',
+    '/giveaway/rules',
+    ...versions,
+  ]) {
+    const html = await servedPageText(port, path);
+    if (archived.includes(path)) continue;
+    assert.doesNotMatch(html, oldDates, path);
+    checked += 1;
+  }
   assert.ok(checked > archived.length);
   const rendered = await renderLanding({
     flags: [{ key: 'giveaway.open', enabled: true }],
@@ -652,3 +685,226 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
     new RegExp(`first order, and last ${couponLadder.expiryYears} years`, 'u'),
   );
 });
+
+function claimSections(html) {
+  const document = documentOf(html);
+  const rules = elementWith(document, 'article', 'data-rules-version');
+  const article = rules ?? elementWith(document, 'article');
+  assert.ok(article, 'claim-bearing page has an article');
+  // The English rules article also includes its revision notice before section 1.
+  const start =
+    rules === null
+      ? 0
+      : article.children.findIndex((child) => child.name === 'h2');
+  assert.notEqual(start, -1, 'rules have numbered sections');
+  const sections = [''];
+  for (const child of article.children.slice(start)) {
+    const text = DomUtils.textContent(child).replace(/\s+/gu, ' ').trim();
+    if (child.name === 'h2') sections.push('');
+    sections[sections.length - 1] += ` ${text}`;
+  }
+  return sections;
+}
+
+function claimValues(text) {
+  return (
+    text.match(/\b\d{2}:\d{2}(?::\d{2})?\b|\d+(?:[., ’]\d{3}(?!\d))*/gu) ?? []
+  )
+    .map((value) => (value.includes(':') ? value : value.replace(/\D/gu, '')))
+    .sort();
+}
+
+const hourUnits = {
+  en: 'hours?',
+  de: 'Stunden?|Std\\.?|h',
+  es: 'horas?|h',
+  fr: 'heures?|h',
+  it: 'or[ae]|h',
+  pl: 'godzin(?:a|y|ę)?|godz\\.?|h',
+  sv: 'timme|timmar|tim\\.?|h',
+};
+
+function hourAmounts(text, language) {
+  const hours = new RegExp(
+    `(?<![\\p{L}\\p{N}])(\\d+)[\\s-]*(?:${hourUnits[language]})(?![\\p{L}\\p{M}\\p{N}])`,
+    'giu',
+  );
+  return Array.from(text.matchAll(hours), ([, amount]) => amount).sort();
+}
+
+function checkLocalizedClaims(path, language, english, localized) {
+  const source = claimSections(english);
+  const translation = claimSections(localized);
+  const label = `${language} ${path}`;
+  assert.equal(translation.length, source.length, `${label} claim sections`);
+  for (const [index, section] of source.entries()) {
+    let translated = translation[index];
+    const dates = section.match(/\b\d{1,2} [A-Z][a-z]+ \d{4}\b/gu) ?? [];
+    let previousDate = -1;
+    for (const date of dates) {
+      const iso = new Date(`${date} UTC`).toISOString().slice(0, 10);
+      const accepted = [
+        formatLanguageDate(language, iso, { dateStyle: 'long' }),
+        formatLanguageDate(language, iso, { dateStyle: 'short' }),
+        iso,
+      ];
+      const displayed = accepted.find((value) => translated.includes(value));
+      assert.ok(displayed, `${label} must preserve the date ${date}`);
+      const position = translated.indexOf(displayed);
+      assert.ok(
+        position > previousDate,
+        `${label} keeps the order of giveaway dates`,
+      );
+      previousDate = position;
+      translated = translated.replace(displayed, date);
+    }
+    assert.deepEqual(
+      claimValues(translated),
+      claimValues(section),
+      `${label} figures in section ${index}`,
+    );
+    const deliveryHours = hourAmounts(section, 'en');
+    if (deliveryHours.length > 0) {
+      assert.deepEqual(
+        hourAmounts(translated, language),
+        deliveryHours,
+        `${label} preserves the delivery promise in hours in section ${index}`,
+      );
+    }
+    for (const fact of [
+      '3NITY DIGITAL LIMITED',
+      'support@valstara.com',
+      'PCI',
+      'UTC',
+    ]) {
+      if (section.toLowerCase().includes(fact.toLowerCase()))
+        assert.ok(
+          translated.toLowerCase().includes(fact.toLowerCase()),
+          `${label} preserves ${fact} in section ${index}`,
+        );
+    }
+    if (section.includes('€')) {
+      assert.equal(
+        translated.match(/€|\bEUR\b/gu)?.length,
+        section.match(/€/gu)?.length,
+        `${label} keeps the prize amounts in euros`,
+      );
+    }
+  }
+}
+
+test(
+  'published language claims match the English rules, trust claims and exact source prices',
+  { timeout: 180_000 },
+  async (t) => {
+    const fixture = await priceFixtureSite({}, { languageFixture: true });
+    const fixtureSite = createPriceSite(await priceFixtureInputs());
+    const audit = async (buildRoot, languages, site) => {
+      const { port, dispose } = await startPriceAuditServer({
+        root: buildRoot,
+        flags: { 'site.languages': true },
+      });
+      t.after(dispose);
+      const generated = site.routes.filter(
+        (route) => route.kind === 'generated',
+      );
+      assert.ok(generated.length > 0);
+      const rulesPath = '/giveaway/rules';
+      const claimPaths = [
+        rulesPath,
+        `/giveaway/rules/${currentVersion}`,
+        '/guarantee',
+        '/legit',
+        '/about',
+      ];
+      const english = new Map();
+      for (const path of claimPaths)
+        english.set(path, await servedPageText(port, path));
+      for (const language of languages) {
+        for (const path of claimPaths) {
+          const localized = await servedPageText(
+            port,
+            languagePath(language, path),
+          );
+          checkLocalizedClaims(path, language, english.get(path), localized);
+          if (path === rulesPath || path.startsWith(`${rulesPath}/`)) {
+            assert.match(
+              localized,
+              new RegExp(`data-rules-version="${currentVersion}"`, 'u'),
+            );
+            assert.doesNotMatch(localized, /data-rules-sha256=/u);
+            assert.doesNotMatch(localized, /2027-03-0[12]|2027-04-01/u);
+          }
+          if (buildRoot === fixture.root && path === rulesPath) {
+            const deadline = elements(
+              documentOf(localized),
+              (node) => node.name === 'strong',
+            ).find((node) =>
+              DomUtils.textContent(node).includes('31. August 2027'),
+            );
+            assert.ok(deadline, 'the fixture renders the localized deadline');
+            const changed = localized.replace(
+              '31. August 2027',
+              '30. August 2027',
+            );
+            assert.throws(
+              () =>
+                checkLocalizedClaims(
+                  path,
+                  language,
+                  english.get(path),
+                  changed,
+                ),
+              /must preserve the date 31 August 2027/u,
+            );
+          }
+          if (buildRoot === fixture.root && path === '/guarantee') {
+            const changed = localized.replace(
+              'Delivered within 24 Stunden.',
+              'Delivered within 24 Tage.',
+            );
+            assert.notEqual(changed, localized, 'fixture delivery promise');
+            assert.throws(
+              () =>
+                checkLocalizedClaims(
+                  path,
+                  language,
+                  english.get(path),
+                  changed,
+                ),
+              /preserves the delivery promise in hours/u,
+            );
+          }
+        }
+        for (const route of generated) {
+          const html = await servedPageText(
+            port,
+            languagePath(language, route.path),
+          );
+          for (const row of route.rows) {
+            const precision = row.amount.split('.')[1]?.length ?? 0;
+            const price = new Intl.NumberFormat(language, {
+              style: 'currency',
+              currency: row.currency,
+              currencyDisplay: 'code',
+              minimumFractionDigits: precision,
+              maximumFractionDigits: precision,
+            }).format(Number(row.amount));
+            assert.ok(
+              html.includes(price),
+              `${language} ${route.path} preserves ${row.currency} and the published amount`,
+            );
+          }
+        }
+      }
+    };
+    await audit(fixture.root, [fixtureLanguage], fixtureSite);
+    if (publishedLanguages.length > 0) {
+      await audit(
+        root,
+        publishedLanguages,
+        createPriceSite(await readPriceSiteInputs(root)),
+      );
+    }
+  },
+);

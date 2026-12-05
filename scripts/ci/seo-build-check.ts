@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   access,
@@ -10,10 +11,38 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { createServer, type RequestListener } from 'node:http';
+import { once } from 'node:events';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { inflateSync } from 'node:zlib';
+import { DomUtils, parseDocument } from 'htmlparser2';
+import { Pool } from 'pg';
 import sharp from 'sharp';
+import {
+  checkLanguageCompleteness,
+  readLanguageCopy,
+} from './language-check.ts';
+import {
+  isSupportedLanguage,
+  readPublishedLanguages,
+  type PublishedLanguage,
+} from '../../src/server/languages/config.ts';
+import { pageCopy } from '../../src/server/languages/copy.ts';
+import {
+  isLanguagePage,
+  languagePath,
+  type PageLanguage,
+} from '../../src/server/languages/routes.ts';
+import {
+  checkLanguagePairs,
+  languageAlternates,
+  type LanguageSearchPage,
+} from '../../src/server/languages/search.ts';
+import { trustLedgerEntryFile } from '../../src/server/trust-ledger/ledger.ts';
+import { priceCopyFor } from '../../src/server/prices/language-copy.ts';
+import { parsePartnerProgrammeContent } from '../../src/server/partner/programme-content.ts';
 import { dsrCopy } from '../../src/copy/dsr.ts';
 import { errorPagesCopy } from '../../src/copy/error-pages.ts';
 import { giveawayAwardCopy } from '../../src/copy/giveaway-award.ts';
@@ -39,7 +68,6 @@ import {
   routeFromPageFile,
   canonicalUrl,
   rulesPageMetadata,
-  sitemapIndexXml,
   urlsetXml,
   socialFallbackImageUrl,
   socialImageUrl,
@@ -106,8 +134,14 @@ const expandedRouteFiles = new Set([
  * the hubs and `/prices` (E11.6-12), and the monthly reports (E11.6-13). A
  * retired URL that generates no page answers 301 and has none.
  */
-export async function priceSeoPages(root: string): Promise<PageMetadata[]> {
-  const site = createPriceSite(await readPriceSiteInputs(root));
+export async function priceSeoPages(
+  root: string,
+  context?: PageLanguage,
+): Promise<PageMetadata[]> {
+  const site = createPriceSite(
+    await readPriceSiteInputs(root),
+    priceCopyFor(context),
+  );
   return [...site.routes, ...site.hubs, site.index, ...site.monthlyReports].map(
     (route) => ({
       pathname: route.path,
@@ -122,6 +156,8 @@ export interface PriceSearchPage extends PageMetadata {
   heading?: string;
   intro?: string;
 }
+
+type PriceSearchMetadata = PageMetadata & Pick<PriceSearchPage, 'kind'>;
 
 /** The price views covered by E11.10-03. */
 export function priceSearchPages(site: PriceSite): PriceSearchPage[] {
@@ -147,29 +183,37 @@ function opensWithService(text: string, serviceName: string): boolean {
   );
 }
 
+function checkPriceSearchMetadata(
+  { kind, pathname, title, description }: PriceSearchMetadata,
+  descriptions: Map<string, string>,
+): void {
+  // FOUNDER-INPUT P-020, FOUNDER-INPUT P-024 and FOUNDER-INPUT P-028: enforce the cap on these three kinds once the founder picks their titles.
+  const titleLengthDeferred =
+    kind === 'generated' || kind === 'service-hub' || kind === 'market-hub';
+  if (!titleLengthDeferred && Array.from(title).length > 60) {
+    throw new Error(`SEO price title exceeds 60 characters for ${pathname}`);
+  }
+  if (Array.from(description).length > 155) {
+    throw new Error(
+      `SEO price description exceeds 155 characters for ${pathname}`,
+    );
+  }
+  const descriptionText = description.replace(/\s+/gu, ' ').trim();
+  const sameDescription = descriptions.get(descriptionText);
+  if (sameDescription !== undefined) {
+    throw new Error(
+      `SEO price description is shared by ${sameDescription} and ${pathname}`,
+    );
+  }
+  descriptions.set(descriptionText, pathname);
+}
+
 export function checkPriceSearchCopy(pages: readonly PriceSearchPage[]): void {
   const descriptions = new Map<string, string>();
   const intros = new Map<string, string>();
-  for (const {
-    kind,
-    pathname,
-    title,
-    description,
-    heading,
-    intro,
-    serviceName,
-  } of pages) {
-    // FOUNDER-INPUT P-020, FOUNDER-INPUT P-024 and FOUNDER-INPUT P-028: enforce the cap on these three kinds once the founder picks their titles.
-    const titleLengthDeferred =
-      kind === 'generated' || kind === 'service-hub' || kind === 'market-hub';
-    if (!titleLengthDeferred && Array.from(title).length > 60) {
-      throw new Error(`SEO price title exceeds 60 characters for ${pathname}`);
-    }
-    if (Array.from(description).length > 155) {
-      throw new Error(
-        `SEO price description exceeds 155 characters for ${pathname}`,
-      );
-    }
+  for (const page of pages) {
+    const { kind, pathname, title, heading, intro, serviceName } = page;
+    checkPriceSearchMetadata(page, descriptions);
     if (
       (kind === 'generated' || kind === 'service-hub') &&
       (!serviceName ||
@@ -180,15 +224,6 @@ export function checkPriceSearchCopy(pages: readonly PriceSearchPage[]): void {
         `SEO price title and H1 must open with the catalogue service name for ${pathname}`,
       );
     }
-    const descriptionText = description.replace(/\s+/gu, ' ').trim();
-    const sameDescription = descriptions.get(descriptionText);
-    if (sameDescription !== undefined) {
-      throw new Error(
-        `SEO price description is shared by ${sameDescription} and ${pathname}`,
-      );
-    }
-    descriptions.set(descriptionText, pathname);
-
     const introText = intro?.replace(/\s+/gu, ' ').trim();
     if (kind !== 'monthly' && introText) {
       const sameIntro = intros.get(introText);
@@ -219,6 +254,7 @@ function page(
 export async function collectSeoPages(
   root = projectRoot,
   requireAllRoutes = true,
+  context?: PageLanguage,
 ): Promise<{
   routes: string[];
   pages: PageMetadata[];
@@ -230,10 +266,14 @@ export async function collectSeoPages(
   const routes = files
     .map((file) => routeFromPageFile(`src/pages/${file}`))
     .filter((route): route is string => route !== null && !route.includes('['));
+  const contentDirectory =
+    context === undefined
+      ? join(root, 'src/content')
+      : join(root, 'src/content/languages', context.language);
   const trustPaths = ['legit', 'guarantee', 'about'] as const;
   // E11.6-13: the methodology's metadata is its content file's frontmatter.
   const methodologySource = await readFile(
-    join(root, 'src/content/price-index-methodology.md'),
+    join(contentDirectory, 'price-index-methodology.md'),
     'utf8',
   );
   const methodology = page('/price-index', {
@@ -243,7 +283,7 @@ export async function collectSeoPages(
   // E11.8-01: the Trust Ledger's metadata is its "How we count" content
   // file's frontmatter, whether or not an entry is committed yet.
   const trustLedgerSource = await readFile(
-    join(root, 'src/content/trust-ledger-how-we-count.md'),
+    join(contentDirectory, 'trust-ledger-how-we-count.md'),
     'utf8',
   );
   const trustLedger = page('/trust-ledger', {
@@ -253,7 +293,7 @@ export async function collectSeoPages(
   const trust = await Promise.all(
     trustPaths.map(async (name) => {
       const source = await readFile(
-        join(root, `src/content/${name}.md`),
+        join(contentDirectory, `${name}.md`),
         'utf8',
       );
       return page(`/${name}`, {
@@ -262,7 +302,7 @@ export async function collectSeoPages(
       });
     }),
   );
-  const rulesDirectory = join(root, 'src/content/giveaway-rules');
+  const rulesDirectory = join(contentDirectory, 'giveaway-rules');
   const ruleFiles = (await readdir(rulesDirectory)).filter((file) =>
     file.endsWith('.md'),
   );
@@ -282,37 +322,100 @@ export async function collectSeoPages(
     .at(-1);
   if (!current) throw new Error('SEO metadata is missing for /giveaway/rules');
   const pages: PageMetadata[] = [
-    page('/', landingCopy.meta),
+    page('/', pageCopy(context, 'landing', { landingCopy }).landingCopy.meta),
     ...trust,
     trustLedger,
     methodology,
-    page('/terms', legalPageCopy.terms),
-    page('/privacy', legalPageCopy.privacy),
-    page('/privacy/storage', legalPageCopy.storage),
-    page('/leaderboard', leaderboardCopy.meta),
-    page('/me', memberStatusCopy.meta),
-    page('/verify', verificationCopy.meta),
-    page('/unsubscribe', unsubscribeCopy.meta),
-    page('/dsr', dsrCopy),
-    page('/giveaway/award', giveawayAwardCopy.meta),
-    page('/partners', partnerProgrammeContent),
-    page('/partners/apply', partnersCopy.apply),
-    page('/partners/dashboard', partnerDashboardCopy),
-    page('/partners/dashboard/flyer', partnerDashboardCopy.flyer),
+    page(
+      '/terms',
+      pageCopy(context, 'legal', { legalPageCopy }).legalPageCopy.terms,
+    ),
+    page(
+      '/privacy',
+      pageCopy(context, 'legal', { legalPageCopy }).legalPageCopy.privacy,
+    ),
+    page(
+      '/privacy/storage',
+      pageCopy(context, 'legal', { legalPageCopy }).legalPageCopy.storage,
+    ),
+    page(
+      '/leaderboard',
+      pageCopy(context, 'leaderboard', { leaderboardCopy }).leaderboardCopy
+        .meta,
+    ),
+    page(
+      '/me',
+      pageCopy(context, 'member-status', { memberStatusCopy }).memberStatusCopy
+        .meta,
+    ),
+    page(
+      '/verify',
+      pageCopy(context, 'verification', { verificationCopy }).verificationCopy
+        .meta,
+    ),
+    page(
+      '/unsubscribe',
+      pageCopy(context, 'unsubscribe', { unsubscribeCopy }).unsubscribeCopy
+        .meta,
+    ),
+    page('/dsr', pageCopy(context, 'dsr', { dsrCopy }).dsrCopy),
+    page(
+      '/giveaway/award',
+      pageCopy(context, 'giveaway-award', { giveawayAwardCopy })
+        .giveawayAwardCopy.meta,
+    ),
+    page(
+      '/partners',
+      context === undefined
+        ? partnerProgrammeContent
+        : parsePartnerProgrammeContent(
+            JSON.parse(
+              await readFile(
+                join(contentDirectory, 'partner-programme.json'),
+                'utf8',
+              ),
+            ),
+          ),
+    ),
+    page(
+      '/partners/apply',
+      pageCopy(context, 'partners', { partnersCopy }).partnersCopy.apply,
+    ),
+    page(
+      '/partners/dashboard',
+      pageCopy(context, 'partner-dashboard', { partnerDashboardCopy })
+        .partnerDashboardCopy,
+    ),
+    page(
+      '/partners/dashboard/flyer',
+      pageCopy(context, 'partner-dashboard', { partnerDashboardCopy })
+        .partnerDashboardCopy.flyer,
+    ),
     page('/404', errorPagesCopy.notFound.meta),
     page('/500', errorPagesCopy.serverError.meta),
-    page('/giveaway/rules', rulesPageMetadata(current, true)),
+    page(
+      '/giveaway/rules',
+      rulesPageMetadata(
+        current,
+        true,
+        pageCopy(context, 'seo', { seoCopy }).seoCopy,
+      ),
+    ),
     ...revisions.map((revision) =>
       page(
         `/giveaway/rules/${revision.rulesVersion}`,
-        rulesPageMetadata(revision, false),
+        rulesPageMetadata(
+          revision,
+          false,
+          pageCopy(context, 'seo', { seoCopy }).seoCopy,
+        ),
       ),
     ),
   ];
   // The price route's pages, from the data the build bundles (E11.6-10),
   // with the hubs and `/prices` (E11.6-12).
   const prices = files.includes('prices/[service]/[country].astro')
-    ? await priceSeoPages(root)
+    ? await priceSeoPages(root, context)
     : [];
   pages.push(...prices);
   const publishedRoutes = [
@@ -326,6 +429,250 @@ export async function collectSeoPages(
     pages,
   );
   return { routes, pages };
+}
+
+async function publishedLanguagesAt(root: string) {
+  const config = await readFile(
+    join(root, 'config/languages.json'),
+    'utf8',
+  ).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT' && root !== projectRoot) return '[]';
+    throw error;
+  });
+  return readPublishedLanguages(JSON.parse(config));
+}
+
+async function indexedLanguagePaths(
+  root: string,
+  files: readonly string[],
+  site: PriceSite,
+) {
+  const versions = (await readdir(join(root, 'src/content/giveaway-rules')))
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => file.slice(0, -3));
+  const hasLedger = (
+    await readdir(join(root, 'src/content/trust-ledger'))
+  ).some((file) => trustLedgerEntryFile.test(file));
+  return [
+    ...sitemapPaths(
+      files.map((file) => `src/pages/${file}`),
+      versions,
+    ),
+    ...[
+      site.sitemap,
+      site.hubSitemaps.index,
+      site.hubSitemaps.markets,
+      site.hubSitemaps.services,
+      site.monthlySitemap,
+    ]
+      .flat()
+      .map((entry) => entry.path),
+    ...(hasLedger ? ['/trust-ledger'] : []),
+  ];
+}
+
+async function checkPublishedLanguageSeo(
+  root: string,
+  files: readonly string[],
+  published: readonly PublishedLanguage[],
+) {
+  const inputs = await readPriceSiteInputs(root);
+  const indexed = await indexedLanguagePaths(
+    root,
+    files,
+    createPriceSite(inputs),
+  );
+  for (const language of published) {
+    const context = {
+      language,
+      published,
+      copy: await readLanguageCopy(root, language),
+    };
+    const { pages } = await collectSeoPages(root, true, context);
+    const paths = new Set(pages.map((page) => page.pathname));
+    const translatedSite = createPriceSite(inputs, priceCopyFor(context));
+    checkPriceSearchCopy(priceSearchPages(translatedSite));
+    for (const path of indexed) {
+      if (!isLanguagePage(path) || !paths.has(path))
+        throw new Error(
+          `Missing language page ${languagePath(language, path)}`,
+        );
+    }
+  }
+}
+
+/** Check the actual response for every expected indexable language variant. */
+export async function checkRenderedLanguagePages(
+  paths: readonly string[],
+  published: readonly PublishedLanguage[],
+  fetchPage: (path: string) => Promise<Response>,
+  pricePages: readonly Pick<PriceSearchPage, 'pathname' | 'kind'>[],
+): Promise<void> {
+  const pages: LanguageSearchPage[] = [];
+  const priceKinds = new Map(
+    pricePages.map(({ pathname, kind }) => [pathname, kind]),
+  );
+  for (const language of ['en', ...published] as const) {
+    const metadata: PageMetadata[] = [];
+    const priceDescriptions = new Map<string, string>();
+    for (const path of paths) {
+      const pathname = languagePath(language, path);
+      const response = await fetchPage(pathname);
+      if (response.status !== 200) {
+        await response.body?.cancel();
+        throw new Error(
+          `Missing language page ${pathname}: HTTP ${response.status}`,
+        );
+      }
+      const html = await response.text();
+      const headEnd = html.indexOf('</head>');
+      const document = parseDocument(html.slice(0, headEnd + '</head>'.length));
+      const root = DomUtils.findOne(
+        (tag) => tag.name === 'html',
+        document.children,
+      );
+      if (root?.attribs.lang !== language)
+        throw new Error(`Wrong lang at ${pathname}`);
+      const head = DomUtils.findOne(
+        (tag) => tag.name === 'head',
+        root.children,
+      );
+      const links = DomUtils.findAll(
+        (tag) => tag.name === 'link',
+        head?.children ?? [],
+      );
+      const [canonical, ...duplicates] = links.filter(
+        (tag) => tag.attribs.rel === 'canonical',
+      );
+      const href = canonicalUrl(pathname);
+      if (canonical?.attribs.href !== href || duplicates.length > 0)
+        throw new Error(`Invalid language canonical at ${pathname}`);
+      const alternates = links
+        .filter(
+          (tag) =>
+            tag.attribs.rel === 'alternate' &&
+            Object.hasOwn(tag.attribs, 'hreflang'),
+        )
+        .map(({ attribs }) => {
+          const code = attribs.hreflang;
+          if (
+            code !== 'en' &&
+            code !== 'x-default' &&
+            !isSupportedLanguage(code)
+          )
+            throw new Error(`Invalid hreflang at ${pathname}: ${code}`);
+          return { language: code, href: attribs.href };
+        });
+      pages.push({ href, language, alternates });
+      if (language === 'en') continue;
+
+      const titles = DomUtils.findAll(
+        (tag) => tag.name === 'title',
+        head?.children ?? [],
+      );
+      const descriptions = DomUtils.findAll(
+        (tag) => tag.name === 'meta' && tag.attribs.name === 'description',
+        head?.children ?? [],
+      );
+      if (titles.length !== 1 || descriptions.length !== 1) {
+        throw new Error(
+          `SEO metadata is missing or duplicated for ${pathname}`,
+        );
+      }
+      const rendered = {
+        pathname,
+        title: DomUtils.textContent(titles[0]),
+        description: descriptions[0].attribs.content ?? '',
+      };
+      const kind = priceKinds.get(path);
+      if (kind !== undefined) {
+        checkPriceSearchMetadata({ ...rendered, kind }, priceDescriptions);
+      }
+      metadata.push(rendered);
+    }
+    if (language !== 'en') {
+      validatePageMetadata(
+        paths.map((path) => languagePath(language, path)),
+        metadata,
+      );
+    }
+  }
+  checkLanguagePairs(pages);
+  const byHref = new Map(pages.map((page) => [page.href, page]));
+  for (const path of paths) {
+    const expected = languageAlternates(path, published);
+    for (const { language, href } of expected) {
+      if (language === 'x-default') continue;
+      const links = byHref.get(href)?.alternates ?? [];
+      if (
+        links.length !== expected.length ||
+        expected.some(
+          (link) =>
+            !links.some(
+              (actual) =>
+                actual.language === link.language && actual.href === link.href,
+            ),
+        )
+      )
+        throw new Error(`Incomplete language alternates at ${href}`);
+    }
+  }
+}
+
+export async function checkBuiltLanguageResponses(handler: RequestListener) {
+  // The image build has no database. Only this checker process supplies flag
+  // rows to the built app. The normal middleware, routes and layouts render them.
+  let unexpectedQuery = false;
+  Object.defineProperty(Pool.prototype, 'query', {
+    value: async (statement: string) => {
+      if (/^SELECT key, enabled\s+FROM campaign_flag\b/u.test(statement)) {
+        return {
+          rows: [
+            { key: 'site.languages', enabled: true },
+            { key: 'trust_ledger.page', enabled: true },
+          ],
+        };
+      }
+      unexpectedQuery = true;
+      throw new Error(
+        'Unexpected database query during language SEO build check',
+      );
+    },
+  });
+  const root = process.cwd();
+  const published = await publishedLanguagesAt(root);
+  const files = (
+    await readdir(join(root, 'src/pages'), { recursive: true })
+  ).filter((file) => file.endsWith('.astro'));
+  const site = createPriceSite(await readPriceSiteInputs(root));
+  const paths = await indexedLanguagePaths(root, files, site);
+  const pricePages = priceSearchPages(site);
+  const server = createServer(handler);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    if (address === null || typeof address === 'string')
+      throw new Error(
+        'Language SEO build check could not open a loopback port',
+      );
+    await checkRenderedLanguagePages(
+      paths,
+      published,
+      (path) =>
+        fetch(`http://127.0.0.1:${address.port}${path}`, {
+          redirect: 'manual',
+          signal: AbortSignal.timeout(10_000),
+        }),
+      pricePages,
+    );
+    if (unexpectedQuery)
+      throw new Error(
+        'Unexpected database query during language SEO build check',
+      );
+  } finally {
+    await promisify(server.close.bind(server))();
+  }
 }
 
 function tokenValue(tokens: string, name: string): string {
@@ -945,19 +1292,71 @@ export async function checkSeoBuild(
     const site = createPriceSite(await readPriceSiteInputs(root));
     checkPriceSearchCopy(priceSearchPages(site));
   }
+  const published = await publishedLanguagesAt(root);
+  if (published.length > 0) {
+    await checkPublishedLanguageSeo(root, files, published);
+    if (checkRendered) {
+      try {
+        await promisify(execFile)(
+          process.execPath,
+          [
+            '--import',
+            'tsx',
+            '--input-type=module',
+            '--eval',
+            `import { handler } from './dist/server/entry.mjs';
+             import { checkBuiltLanguageResponses } from './scripts/ci/seo-build-check.ts';
+             await checkBuiltLanguageResponses(handler);`,
+          ],
+          {
+            cwd: root,
+            timeout: 180_000,
+            env: {
+              PATH: process.env.PATH,
+              NODE_ENV: 'test',
+              ASTRO_NODE_AUTOSTART: 'disabled',
+              ADMIN_CREDENTIAL: 'seo-build-admin-credential-local-only',
+              ADMIN_TOTP_SECRET: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+              DATABASE_URL: 'postgresql://seo-build:unused@127.0.0.1:1/unused',
+              EMAIL_BASE_URL: 'http://localhost:4321',
+              EMAIL_TOKEN_SECRET: 'seo-build-email-token-secret-local-only',
+              IP_PREFIX_PEPPER: 'seo-build-prefix-pepper',
+              REFERRAL_SIGNING_SECRET: 'seo-build-referral-secret',
+              RESEND_API_KEY: 'seo-build-resend-key',
+              RESEND_WEBHOOK_SECRET:
+                'whsec_bG9jYWwtb25seS1yZXNlbmQtd2ViaG9vay1rZXk=',
+              RESEND_DKIM_EXPECTED_VALUE: 'p=test-public-key',
+              RESEND_KEY_MODE: 'test',
+              RESEND_RSEND_CNAME_EXPECTED_TARGET: 'rsend-euw1.forge.rmta.net',
+              RESEND_SEND_CNAME_EXPECTED_TARGET: 'send.forge.rmta.net',
+              RESEND_SENDING_DOMAIN: 'send.valstara.com',
+              BREVO_WEBHOOK_TOKEN: 'seo-build-brevo-webhook-token-local-only',
+              TURNSTILE_SECRET_KEY: 'seo-build-turnstile-secret',
+            },
+          },
+        );
+      } catch (error) {
+        throw new Error('Built language responses failed SEO validation', {
+          cause: error,
+        });
+      }
+    }
+  }
 
   if (checkRendered) {
     const renderedDirectory = join(root, 'dist/client');
     const renderedFiles = (
       await readdir(renderedDirectory, { recursive: true })
-    ).filter((file) => file.endsWith('/index.html'));
+    ).filter(
+      (file) => file.endsWith('/index.html') || /^(404|500)\.html$/u.test(file),
+    );
     if (renderedFiles.length === 0) {
       throw new Error('SEO rendered pages are missing');
     }
     const renderedTitles = new Set<string>();
     const renderedDescriptions = new Set<string>();
     for (const file of renderedFiles) {
-      const pathname = `/${file.slice(0, -'/index.html'.length)}`;
+      const pathname = `/${file.replace(/(?:\/index)?\.html$/u, '')}`;
       if (!pages.some((metadata) => metadata.pathname === pathname)) {
         throw new Error(`SEO rendered route is unknown: ${pathname}`);
       }
@@ -1034,7 +1433,6 @@ export async function generateSitemap(root = projectRoot): Promise<void> {
     join(root, 'public', childSitemaps.priceIndexMonthly),
     urlsetXml(prices.monthlySitemap),
   );
-  await writeFile(join(root, 'public/sitemap.xml'), sitemapIndexXml());
 }
 
 if (
@@ -1044,6 +1442,7 @@ if (
 ) {
   if (process.argv.includes('--check')) await checkSeoBuild(projectRoot, true);
   else if (process.argv.includes('--sitemap')) {
+    await checkLanguageCompleteness(projectRoot);
     const pendingBuildFile = 'data/price-index/.pending-build.json';
     const interrupted = await access(join(projectRoot, pendingBuildFile)).then(
       () => true,

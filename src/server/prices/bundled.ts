@@ -4,6 +4,9 @@ import valstaraPrices from '../../../config/valstara-prices.json';
 import changes from '../../../data/price-index/changes.json';
 import ledger from '../../../data/price-index/published-urls.json';
 
+import type { SiteLanguage } from '../languages/config.ts';
+import type { PageLanguage } from '../languages/routes.ts';
+import { priceCopyFor } from './language-copy.ts';
 import { createPriceSite, type PriceSite } from './site.ts';
 
 // The price data bundled into the server at build time (E11.6-10, D1). The
@@ -22,23 +25,31 @@ const monthlyModules = import.meta.glob<unknown>(
   { eager: true, import: 'default' },
 );
 
-let site: PriceSite | undefined;
+const sites = new Map<SiteLanguage, PriceSite>();
 
 /** The build's price site, validated once per process. */
-export function bundledPriceSite(): PriceSite {
-  site ??= createPriceSite({
-    latest: Object.values(latestModules)[0] ?? null,
-    catalogue,
-    markets,
-    ledger,
-    changes,
-    valstaraPrices,
-    monthly: Object.fromEntries(
-      Object.entries(monthlyModules).map(([path, report]) => [
-        path.slice(path.lastIndexOf('/') + 1),
-        report,
-      ]),
-    ),
-  });
+export function bundledPriceSite(context?: PageLanguage): PriceSite {
+  const language = context?.language ?? 'en';
+  const cached = sites.get(language);
+  if (cached !== undefined) return cached;
+
+  const site = createPriceSite(
+    {
+      latest: Object.values(latestModules)[0] ?? null,
+      catalogue,
+      markets,
+      ledger,
+      changes,
+      valstaraPrices,
+      monthly: Object.fromEntries(
+        Object.entries(monthlyModules).map(([path, report]) => [
+          path.slice(path.lastIndexOf('/') + 1),
+          report,
+        ]),
+      ),
+    },
+    priceCopyFor(context),
+  );
+  sites.set(language, site);
   return site;
 }

@@ -1,11 +1,22 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { chromium } from 'playwright';
+import axe from 'axe-core';
+import { languagePath, languageRoute } from '../src/server/languages/routes.ts';
+import { publishedLanguages } from '../src/server/languages/config.ts';
+import {
+  trustLedgerDirectory,
+  trustLedgerEntryFile,
+} from '../src/server/trust-ledger/ledger.ts';
+import { trustLedgerPath } from '../src/server/trust-ledger/route.ts';
+import { fixtureLanguage } from './helpers/language-fixture.mjs';
+import { trustLedgerFixtureSite } from './helpers/trust-ledger-fixture-site.mjs';
 import { Pool } from 'pg';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
@@ -368,10 +379,17 @@ async function crawl(
     // E11.7-15: the asset kit shows only while the partner is active
     // (E11.7-11); a paused partner's authenticated dashboard has none.
     partnerKit = true,
+    auditLanguage = false,
   } = {},
 ) {
   const pageUrl = new URL(`http://valstara.test${path}`);
-  const expectedForms = serverError ? 0 : expectedProtectedFormCount(pageUrl);
+  const language = languageRoute(pageUrl.pathname);
+  const englishUrl = new URL(pageUrl);
+  if (language !== null) englishUrl.pathname = language.path;
+  const pathname = englishUrl.pathname;
+  const expectedForms = serverError
+    ? 0
+    : expectedProtectedFormCount(englishUrl);
   const page = await browser.newPage();
   const requests = [];
   const turnstileResponses = [];
@@ -519,7 +537,7 @@ async function crawl(
       expectedForms,
       `${path} protected-form count`,
     );
-    if (pageUrl.pathname === '/') {
+    if (pathname === '/') {
       // Bring the hero and Products logos into view, then open the desktop
       // Products menu so its lazy logos load as well.
       await page.evaluate(async () => {
@@ -569,7 +587,7 @@ async function crawl(
         '/ loads every provider logo from its own origin',
       );
     }
-    if (pageUrl.pathname === '/' || pricePagePaths.has(pageUrl.pathname)) {
+    if (pathname === '/' || pricePagePaths.has(pathname)) {
       await page.waitForFunction(
         () =>
           globalThis.document.querySelector('valstara-signup-form form')
@@ -578,7 +596,7 @@ async function crawl(
       await page.locator('#signup-email').fill('privacy-probe@example.test');
       // Each form starts its own Turnstile widget on its first typed input,
       // so the landing page's closing form is typed into too.
-      if (pageUrl.pathname === '/')
+      if (pathname === '/')
         await page
           .locator('#signup-close-email')
           .fill('privacy-probe@example.test');
@@ -654,7 +672,6 @@ async function crawl(
       );
     }
     assert.ok(response, `${path} has a response`);
-    const pathname = pageUrl.pathname;
     const html = await page.content();
     if (serverError) {
       assert.equal(response.status(), 500, `${path} induced render error`);
@@ -718,7 +735,9 @@ async function crawl(
         );
         assert.equal(
           await page
-            .locator('a[href="/partners/apply?operation=dashboard-recovery"]')
+            .locator(
+              `a[href="${languagePath(language?.language ?? 'en', '/partners/apply?operation=dashboard-recovery')}"]`,
+            )
             .count(),
           1,
         );
@@ -735,7 +754,9 @@ async function crawl(
         );
         assert.equal(
           await page
-            .locator('a[href="/partners/apply?operation=dashboard-recovery"]')
+            .locator(
+              `a[href="${languagePath(language?.language ?? 'en', '/partners/apply?operation=dashboard-recovery')}"]`,
+            )
             .count(),
           authenticated ? 0 : 1,
         );
@@ -846,7 +867,29 @@ async function crawl(
       assert.ok(!hosts.has(turnstileHost), `${path} loaded Turnstile`);
     }
     if (pathname === '/legit') {
-      assert.match(html, /We do not show a Trustpilot star rating/u);
+      if (language === null) {
+        assert.match(html, /We do not show a Trustpilot star rating/u);
+      } else {
+        const profile = page.locator(
+          'main a[href="https://www.trustpilot.com/review/valstara.com"]',
+        );
+        const notice = profile.locator(
+          'xpath=parent::p/preceding-sibling::*[1][self::p]',
+        );
+        assert.ok(
+          await notice.isVisible(),
+          `${path} shows the localized Reviews notice beside the profile link`,
+        );
+        assert.equal(
+          await page
+            .locator(
+              'main .trustpilot-widget, main [data-businessunit-id], main [itemprop="aggregateRating"]',
+            )
+            .count(),
+          0,
+          `${path} shows a Trustpilot link without a rating widget or aggregate rating`,
+        );
+      }
       assert.match(
         html,
         /href="https:\/\/www\.trustpilot\.com\/review\/valstara\.com" rel="noopener"/u,
@@ -894,6 +937,43 @@ async function crawl(
         [],
         `${path} without a protected form accessed storage beyond the theme preference`,
       );
+    }
+    if (auditLanguage && language !== null) {
+      assert.equal(
+        await page.locator('html').getAttribute('lang'),
+        language.language,
+        path,
+      );
+      const menu = page.locator('button[popovertarget="site-language-menu"]');
+      const initialRequests = requests.length;
+      await menu.click();
+      assert.ok(
+        await page
+          .locator('#site-language-menu a[aria-current="page"]')
+          .isVisible(),
+        path,
+      );
+      assert.equal(
+        requests.length,
+        initialRequests,
+        `${path} loaded a resource when the menu opened`,
+      );
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.addScriptTag({ content: axe.source });
+      const violations = await page.evaluate(async () =>
+        (
+          await globalThis.axe.run(globalThis.document, {
+            runOnly: {
+              type: 'tag',
+              values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
+            },
+          })
+        ).violations.map((violation) => ({
+          id: violation.id,
+          nodes: violation.nodes.map((node) => node.target),
+        })),
+      );
+      assert.deepEqual(violations, [], path);
     }
     return { path, status: response.status(), offOrigin };
   } finally {
@@ -1217,6 +1297,129 @@ test(
         });
       });
     } finally {
+      await remote.close();
+    }
+  },
+);
+
+test(
+  'E11.10-04 crawls each page kind in the fixture and published languages and checks axe',
+  { timeout: 600_000 },
+  async () => {
+    const fixture = await priceFixtureSite({}, { languageFixture: true });
+    const ledger = await trustLedgerFixtureSite(undefined, {
+      languageFixture: true,
+    });
+    const fixtureSite = createPriceSite(await priceFixtureInputs());
+    const { routes } = await sourcePagePaths();
+    const pricePaths = (site) => {
+      const generated = site.routes.find((route) => route.kind === 'generated');
+      assert.ok(generated);
+      const unavailable = site.routes.find(
+        (route) => route.kind === 'unavailable',
+      );
+      if (unavailable !== undefined) pricePagePaths.add(unavailable.path);
+      pricePagePaths.add(generated.path);
+      return [
+        generated.path,
+        ...(unavailable === undefined ? [] : [unavailable.path]),
+        ...['service-hub', 'market-hub'].map((kind) => {
+          const hub = site.hubs.find((candidate) => candidate.kind === kind);
+          assert.ok(hub);
+          return hub.path;
+        }),
+        '/price-index',
+        '/prices',
+        ...site.monthlyReports.slice(0, 1).map((report) => report.path),
+      ];
+    };
+    const remote = await startBrowser();
+    try {
+      await withDatabase(async (database, databaseUrl) => {
+        const tokens = await seedEmailLinkedPages(database);
+        await database.query(`INSERT INTO campaign_flag (key, enabled, updated_by)
+        VALUES ('site.languages', true, 'language-crawl'), ('trust_ledger.page', true, 'language-crawl')`);
+        await database.query(`UPDATE subscriber SET marketing_consent_at = '2026-11-01Z',
+        marketing_consent_source = 'signup', marketing_consent_version = 'v1'
+        WHERE email_normalised = 'privacy-owner@example.test'`);
+        const privatePages = new Map([
+          ['/me', `/me?t=${tokens.status}`],
+          ['/verify', `/verify?token=${tokens.verify}`],
+          ['/unsubscribe', `/unsubscribe?t=${tokens.unsubscribe}`],
+          [
+            '/giveaway/award',
+            `/giveaway/award?award=${tokens.awardId}&t=${tokens.status}`,
+          ],
+          ['/partners/dashboard', `/partners/dashboard?t=${tokens.dashboard}`],
+          [
+            '/partners/dashboard/flyer',
+            `/partners/dashboard/flyer?t=${tokens.dashboard}`,
+          ],
+        ]);
+        const crawlLanguages = async (origin, codes, pages, buildRoot) => {
+          const entries = await readdir(join(buildRoot, trustLedgerDirectory));
+          const liveLedger = entries.some((file) =>
+            trustLedgerEntryFile.test(file),
+          );
+          const livePages = liveLedger ? [...pages, trustLedgerPath] : pages;
+          const visited = [];
+          for (const code of codes) {
+            const localizedPages = await inPool(livePages, 4, async (path) => {
+              const localized = languagePath(code, path);
+              const observation = await crawl(
+                remote.browser,
+                origin,
+                localized,
+                undefined,
+                { auditLanguage: true },
+              );
+              assert.equal(observation.status, 200, localized);
+              return localized;
+            });
+            visited.push(...localizedPages);
+          }
+          return visited;
+        };
+        const documents = routes
+          .filter((path) => path !== '/404' && path !== '/500')
+          .map((path) => privatePages.get(path) ?? path);
+        await withServer(
+          databaseUrl,
+          (origin) =>
+            crawlLanguages(
+              origin,
+              [fixtureLanguage],
+              [...documents, ...pricePaths(fixtureSite)],
+              fixture.root,
+            ),
+          fixture.root,
+        );
+        await withServer(
+          databaseUrl,
+          async (origin) => {
+            const visited = await crawlLanguages(
+              origin,
+              [fixtureLanguage],
+              [],
+              ledger.root,
+            );
+            assert.deepEqual(visited, [
+              languagePath(fixtureLanguage, trustLedgerPath),
+            ]);
+          },
+          ledger.root,
+        );
+        if (publishedLanguages.length > 0) {
+          await ensureAppBuild();
+          const { site } = await committedPriceData();
+          const pages = [...documents, ...pricePaths(site)];
+          await withServer(databaseUrl, (origin) =>
+            crawlLanguages(origin, publishedLanguages, pages, root),
+          );
+        }
+      });
+    } finally {
+      pricePagePaths.clear();
       await remote.close();
     }
   },

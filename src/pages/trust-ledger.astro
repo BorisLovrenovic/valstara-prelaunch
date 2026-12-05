@@ -1,5 +1,11 @@
 ---
 import { getEntry, render } from 'astro:content';
+import { trustLedgerCopy } from '../copy/trust-ledger.ts';
+import { pageCopy } from '../server/languages/copy.ts';
+import {
+  languageDocument,
+  languageMarkdown,
+} from '../server/languages/content.ts';
 import TrustPage from '../layouts/trust-page.astro';
 import { getFlagService } from '../server/flags/app-service.ts';
 import { bundledTrustLedger } from '../server/trust-ledger/bundled.ts';
@@ -22,12 +28,38 @@ const ledger = bundledTrustLedger();
 if (!trustLedgerVisible(await getFlagService().list(), ledger)) {
   return new Response(null, { status: 404 });
 }
-const entry = await getEntry('trustLedger', 'trust-ledger-how-we-count');
+const english = await getEntry('trustLedger', 'trust-ledger-how-we-count');
+if (!english) throw new Error('Missing English document.');
+const translated = await languageMarkdown(
+  Astro.locals.pageLanguage,
+  'trust-ledger-how-we-count.md',
+);
+const entry =
+  translated === null
+    ? english
+    : {
+        data: { ...english.data, ...translated.data },
+        rendered: { html: translated.html },
+      };
 if (!entry || entry.data.portTarget !== '/trust-ledger') {
   throw new Error('Missing or misrouted /trust-ledger content.');
 }
-const entries = trustLedgerView(ledger);
-const { Content } = await render(entry);
+const context = Astro.locals.pageLanguage;
+const language = context?.language;
+const { trustLedgerCopy: copy } = pageCopy(context, 'trust-ledger', {
+  trustLedgerCopy,
+});
+const entries = trustLedgerView(
+  {
+    ...ledger,
+    entries: ledger.entries.map((month) =>
+      languageDocument(context, `trust-ledger/${month.month}.json`, month),
+    ),
+  },
+  copy,
+  language === 'en' ? undefined : language,
+);
+const { Content } = translated ?? (await render(english));
 ---
 
 <TrustPage

@@ -1,4 +1,7 @@
 import { landingCopy } from '../../copy/landing.ts';
+import { pageCopy } from '../languages/copy.ts';
+import { formatLanguageDate } from '../languages/locale.ts';
+import type { PageLanguage } from '../languages/routes.ts';
 import type { GiveawayBoxPolicy } from './age-policy.ts';
 import type { RulesRevision } from './rules.ts';
 
@@ -9,8 +12,10 @@ export function landingGiveaway(
   >,
   referralEnabled: boolean,
   policy: GiveawayBoxPolicy,
+  context?: PageLanguage,
 ) {
-  const copy = landingCopy.rewards;
+  const copy = pageCopy(context, 'landing', { landingCopy }).landingCopy
+    .rewards;
   // The published article supplies the date, including when a newer revision
   // supersedes it. Match the draw sentence in the validated, hashed article.
   const date =
@@ -45,7 +50,13 @@ export function landingGiveaway(
   return {
     heading: copy.prize(rules),
     prizeCount: rules.prizeCount,
-    drawDate: copy.draw(date),
+    drawDate: copy.draw(
+      context === undefined || context.language === 'en'
+        ? date
+        : formatLanguageDate(context.language, `${date} UTC`, {
+            dateStyle: 'long',
+          }),
+    ),
     entry,
     ownEntryCondition,
     referralEntry,

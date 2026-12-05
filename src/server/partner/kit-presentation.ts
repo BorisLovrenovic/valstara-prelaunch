@@ -25,9 +25,9 @@ export interface PartnerKitDownloads {
 /** The files and video links, or null when the kit lists none. */
 export function presentKitDownloads(
   kit: PartnerKit = partnerKit,
+  copy = partnerDashboardCopy.kit,
 ): PartnerKitDownloads | null {
   if (!hasKitDownloads(kit)) return null;
-  const copy = partnerDashboardCopy.kit;
   return {
     files: kit.files.map((file) => ({
       href: `/${file.path}`,
@@ -54,9 +54,10 @@ export function presentPartnerKit(
   bearer: string,
   referralEnabled: boolean,
   kit: PartnerKit = partnerKit,
+  templates = partnerMessageTemplates,
+  copy = partnerDashboardCopy,
 ) {
   if (row.status !== 'active' || !row.active_code) return null;
-  const copy = partnerDashboardCopy;
   const link = new URL(`/r/${row.code}`, siteOrigin).href;
   const flyer = new URL(flyerPath, siteOrigin);
   flyer.searchParams.set('t', bearer);
@@ -69,7 +70,7 @@ export function presentPartnerKit(
     qrSvg: downloads.svg,
     qrFileName: `valstara-${row.code.toLowerCase()}-qr`,
     flyerHref: `${flyer.pathname}${flyer.search}`,
-    messages: partnerMessageTemplates.map((template) => ({
+    messages: templates.map((template) => ({
       id: template.id,
       title: template.title,
       body: fillPartnerMessage(template, { code: row.code, link }),
@@ -82,7 +83,7 @@ export function presentPartnerKit(
           partnerWelcomeDiscount(0, row.partner_type),
         )
       : null,
-    downloads: presentKitDownloads(kit),
+    downloads: presentKitDownloads(kit, copy.kit),
   };
 }
 

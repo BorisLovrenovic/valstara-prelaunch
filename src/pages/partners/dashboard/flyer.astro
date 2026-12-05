@@ -6,7 +6,7 @@
 // one page of A4 or US Letter. Zero JavaScript: printing is the browser's own.
 import PartnerKitDownloads from '../../../components/partner-kit-downloads.astro';
 import TextLink from '../../../components/text-link.astro';
-import { partnerDashboardCopy as copy } from '../../../copy/partner-dashboard.ts';
+import { partnerDashboardCopy as englishPartnerDashboardCopy } from '../../../copy/partner-dashboard.ts';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import TaskCard from '../../../layouts/task-card.astro';
 import { getFlagService } from '../../../server/flags/app-service.ts';
@@ -15,8 +15,15 @@ import {
   dashboardRecoveryPath,
 } from '../../../server/partner/config.ts';
 import { presentPartnerDashboard } from '../../../server/partner/dashboard-presentation.ts';
-import { presentPartnerKit } from '../../../server/partner/kit-presentation.ts';
+import { partnerKitForPage } from '../../../server/partner/kit-page.ts';
 import { partnerDashboard } from '../../../server/partner/runtime.ts';
+import { pageCopy } from '../../../server/languages/copy.ts';
+
+const { partnerDashboardCopy: copy } = pageCopy(
+  Astro.locals.pageLanguage,
+  'partner-dashboard',
+  { partnerDashboardCopy: englishPartnerDashboardCopy },
+);
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 Astro.response.headers.set('Referrer-Policy', 'no-referrer');
@@ -33,14 +40,25 @@ const referralEnabled =
     .isEnabled('referral.enabled')
     .catch(() => false));
 const kit =
-  row === null ? null : presentPartnerKit(row, bearer, referralEnabled);
+  row === null
+    ? null
+    : partnerKitForPage(
+        Astro.locals.pageLanguage,
+        row,
+        bearer,
+        referralEnabled,
+        copy,
+      );
 const dashboard = new URLSearchParams({ t: bearer });
 const line =
   kit !== null
     ? copy.flyer.printLine
     : row !== null
-      ? (presentPartnerDashboard(row, referralEnabled).linkNotice ??
-        copy.sharing.inactive)
+      ? (presentPartnerDashboard(
+          row,
+          referralEnabled,
+          Astro.locals.pageLanguage,
+        ).linkNotice ?? copy.sharing.inactive)
       : view.kind === 'paused'
         ? copy.paused
         : view.kind === 'unavailable'

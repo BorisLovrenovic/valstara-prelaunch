@@ -1,15 +1,32 @@
 ---
 import { getEntry, render } from 'astro:content';
-import { legalPageCopy } from '../copy/legal.ts';
+import EnglishBinding from '../components/languages/english-binding.astro';
+import { languageMarkdown } from '../server/languages/content.ts';
+import { legalPageCopy as englishLegalPageCopy } from '../copy/legal.ts';
 import TrustPage from '../layouts/trust-page.astro';
+import { pageCopy } from '../server/languages/copy.ts';
 
-export const prerender = true;
+const { legalPageCopy } = pageCopy(Astro.locals.pageLanguage, 'legal', {
+  legalPageCopy: englishLegalPageCopy,
+});
 
-const entry = await getEntry('legal', 'terms');
+const english = await getEntry('legal', 'terms');
+if (!english) throw new Error('Missing English document.');
+const translated = await languageMarkdown(
+  Astro.locals.pageLanguage,
+  'terms.md',
+);
+const entry =
+  translated === null
+    ? english
+    : {
+        data: { ...english.data, ...translated.data },
+        rendered: { html: translated.html },
+      };
 if (!entry || entry.data.portTarget !== '/terms') {
   throw new Error('Missing or misrouted /terms content.');
 }
-const { Content } = await render(entry);
+const { Content } = translated ?? (await render(english));
 ---
 
 <TrustPage
@@ -19,5 +36,6 @@ const { Content } = await render(entry);
   summary={legalPageCopy.terms.description}
   renderedHtml={entry.rendered?.html ?? ''}
 >
+  <EnglishBinding />
   <Content />
 </TrustPage>

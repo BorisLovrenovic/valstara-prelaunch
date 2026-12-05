@@ -34,7 +34,8 @@ Status: authoritative. This describes the **store launch**, which happens after 
 | `/` | Waitlist landing page | Storefront home — **same URL, new content** |
 | `/legit`, `/guarantee`, `/about` | Trust content | Ported, same URLs; `200` |
 | `/trust-ledger` (E11.8-01) | The Trust Ledger and every past entry, rendered on request from the entries in `src/content/trust-ledger/` and `src/content/trust-ledger-how-we-count.md`, behind `trust_ledger.page` (`404` while the flag is off or no entry is committed) | A permanent URL the storefront keeps: ported, same URL; `200`; past entries never edited |
-| `/sitemaps/trust-ledger.xml` (E11.8-01) | The Trust Ledger's child sitemap, rendered on request: `/trust-ledger` while `trust_ledger.page` is on and an entry is committed, else an empty `<urlset>`. `/sitemap.xml` and the other `/sitemaps/*.xml` are static files, not routes | Not ported as a file; the storefront's own sitemap lists `/trust-ledger` |
+| `/sitemaps/trust-ledger.xml` (E11.8-01) | The Trust Ledger's child sitemap, rendered on request: `/trust-ledger` while `trust_ledger.page` is on and an entry is committed, else an empty `<urlset>`. | Not ported as a file; the storefront's own sitemap lists `/trust-ledger` |
+| `/sitemap.xml`, `/sitemaps/language/[language].xml`, `/robots.txt` (E11.10-04) | Request-time search files. Published language sitemaps and language robots exclusions follow `site.languages` | The storefront serves its own sitemap index, child sitemaps and robots rules |
 | `/terms`, `/privacy`, `/privacy/storage` | Legal and storage inventory | Ported and revised in place; `200` |
 | `/giveaway/rules`, `/giveaway/rules/<rules_version>` | The global rules page and all four immutable revisions (ADR-026) | **Kept live** with `200` for 12 months after the final award, then `410`; revisions kept internally for 6 years |
 | `/waitlist`, `/leaderboard` | Campaign mechanics | `301` to storefront `/` |

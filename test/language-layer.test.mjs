@@ -1,0 +1,770 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { Pool } from 'pg';
+import {
+  checkContentSections,
+  checkLanguageCompleteness,
+  checkTranslationShape,
+} from '../scripts/ci/language-check.ts';
+import { leaderboardCopy } from '../src/copy/leaderboard.ts';
+import { parseLeaderboardSnapshot } from '../src/islands/leaderboard.ts';
+import { createLeaderboardRoute } from '../src/pages/api/leaderboard.ts';
+import { createSignupRoute } from '../src/pages/api/signup.ts';
+import { createMarketingRoute } from '../src/pages/api/me/marketing.ts';
+import {
+  formatLanguageDate,
+  formatLanguagePrice,
+} from '../src/server/languages/locale.ts';
+import {
+  canonicalUrl,
+  childSitemaps,
+  sitemapIndexXml,
+} from '../src/server/seo.ts';
+import { languagePath } from '../src/server/languages/routes.ts';
+import {
+  createRenderCache,
+  documentKinds,
+  serveCachedRender,
+} from '../src/server/cache/render.ts';
+import {
+  deriveEmailToken,
+  hashEmailToken,
+} from '../src/server/verification/token-derivation.ts';
+import { displayNameDisclosureVersion } from '../src/server/partner/config.ts';
+import { fixtureLanguage } from './helpers/language-fixture.mjs';
+import { priceFixtureSite } from './helpers/price-fixture-site.mjs';
+import { seedPartnerDashboard } from './helpers/partner-dashboard-fixture.mjs';
+import { trustLedgerFixtureSite } from './helpers/trust-ledger-fixture-site.mjs';
+import {
+  elements,
+  documentOf,
+  elementWith,
+  fetchRoutes,
+  startPriceAuditServer,
+} from './helpers/price-audit.mjs';
+
+const language = fixtureLanguage;
+const foreign = (path) => languagePath(language, path);
+const child = `/sitemaps/language/${language}.xml`;
+const htmlLang = (page) =>
+  elementWith(documentOf(page.body), 'html')?.attribs.lang;
+const tags = (html, name) =>
+  elements(documentOf(html), (element) => element.name === name);
+const alternatives = (page) =>
+  Object.fromEntries(
+    tags(page.body, 'link')
+      .filter((link) => link.attribs.rel === 'alternate')
+      .map(({ attribs }) => [attribs.hreflang, attribs.href]),
+  );
+const sitemap = (xml) =>
+  [...xml.matchAll(/<loc>([^<]+)<\/loc>/gu)].map(
+    (match) => new URL(match[1]).pathname,
+  );
+const foreignCanonicalPath = (path) =>
+  new URL(canonicalUrl(foreign(path))).pathname;
+
+test('language copy and content checks reject an incomplete key or section and accept it restored', () => {
+  const english = { layout: { menu: 'Language', items: ['English'] } };
+  const translated = { layout: { menu: 'Sprache', items: ['English'] } };
+  assert.throws(
+    () =>
+      checkTranslationShape(english, { layout: { items: ['English'] } }, 'de'),
+    /Missing de\.layout\.menu/u,
+  );
+  checkTranslationShape(english, translated, 'de');
+  const source =
+    '# Heading\n\nFirst paragraph.\n\n## A section\n\nSecond paragraph.';
+  const complete =
+    '# Überschrift\n\nErster Absatz.\n\n## Ein Abschnitt\n\nZweiter Absatz.';
+  assert.throws(
+    () =>
+      checkContentSections(
+        source,
+        '# Überschrift\n\nErster Absatz.',
+        'de/page.md',
+      ),
+    /Missing content section/u,
+  );
+  checkContentSections(source, complete, 'de/page.md');
+});
+
+test('the build completeness check reads each published copy module and document', async (t) => {
+  const fixture = await mkdtemp(join(tmpdir(), 'valstara-language-check-'));
+  t.after(() => rm(fixture, { recursive: true, force: true }));
+  for (const [kind, translation, document] of [
+    ['missing-key', 'export default { layout: {} };', '# Inhalt\n\nText.'],
+    [
+      'missing-section',
+      "export default { layout: { menu: 'Sprache' } };",
+      '# Inhalt',
+    ],
+    [
+      'complete',
+      "export default { layout: { menu: 'Sprache' } };",
+      '# Inhalt\n\nText.',
+    ],
+  ]) {
+    const root = join(fixture, kind);
+    const files = {
+      'package.json': '{"type":"module"}',
+      'config/languages.json': '["de"]',
+      'src/copy/layout.ts': "export const menu = 'Language';",
+      'src/copy/languages/de.ts': translation,
+      'src/content/page.md': '# Content\n\nText.',
+      'src/content/languages/de/page.md': document,
+    };
+    for (const [path, value] of Object.entries(files)) {
+      await mkdir(join(root, path, '..'), { recursive: true });
+      await writeFile(join(root, path), value);
+    }
+    const result = checkLanguageCompleteness(root);
+    if (kind === 'complete') await result;
+    else
+      await assert.rejects(
+        result,
+        kind === 'missing-key'
+          ? /Missing de.copy.layout.menu/u
+          : /Missing content section/u,
+      );
+  }
+});
+
+test('the server formats dates in UTC and keeps the supplied currency and precision', () => {
+  assert.equal(
+    formatLanguageDate('de', '2026-12-05', { dateStyle: 'long' }),
+    '5. Dezember 2026',
+  );
+  assert.match(
+    formatLanguagePrice('de', '1234.50', 'SEK'),
+    /^1\.234,50\sSEK$/u,
+  );
+});
+
+test('the existing leaderboard poll supplies localized display values beside the anonymous snapshot', async () => {
+  const request = new globalThis.Request(
+    'https://valstara.com/api/leaderboard',
+  );
+  const snapshot = {
+    asOf: '2026-12-05T09:00:00.000Z',
+    entries: [{ rank: 1, displayHandle: 'handle', confirmedReferrals: 2345 }],
+  };
+  const copy = {
+    ...leaderboardCopy,
+    rankLabel: 'Platz',
+    handle: (handle) => `Anonym ${handle}`,
+    confirmedReferralsLabel: () => 'bestätigte Empfehlungen',
+    snapshotAsOf: 'Momentaufnahme vom',
+    snapshotAge: (seconds) => `Alter: ${seconds} Sekunden.`,
+  };
+  const route = createLeaderboardRoute({
+    flags: { isEnabled: async () => true },
+    snapshot: { read: () => snapshot },
+    clock: () => new Date('2026-12-05T09:00:02.000Z'),
+    language: async () => ({
+      language,
+      published: [language],
+      copy: { leaderboard: { leaderboardCopy: copy } },
+    }),
+  });
+  const response = await route({ request });
+  const body = await response.json();
+  assert.deepEqual(Object.keys(body).sort(), [
+    'as_of',
+    'entries',
+    'presentation',
+  ]);
+  assert.deepEqual(Object.keys(body.presentation).sort(), [
+    'age',
+    'rankLabel',
+    'rows',
+    'taken',
+    'timestamp',
+  ]);
+  assert.deepEqual(Object.keys(body.presentation.rows[0]).sort(), [
+    'count',
+    'countLabel',
+    'handle',
+    'rank',
+  ]);
+  const result = parseLeaderboardSnapshot(body);
+  assert.deepEqual(result.entries, snapshot.entries);
+  assert.equal(result.presentation.rankLabel, 'Platz');
+  assert.match(result.presentation.timestamp, /0?5\. Dez\. 2026/u);
+  assert.equal(result.presentation.age, 'Alter: 2 Sekunden.');
+  assert.deepEqual(result.presentation.rows, [
+    {
+      rank: '1',
+      handle: 'Anonym handle',
+      count: '2.345',
+      countLabel: 'bestätigte Empfehlungen',
+    },
+  ]);
+});
+
+test(
+  'published language pages mirror English crawl eligibility, with reciprocal metadata and the native menu',
+  { timeout: 180_000 },
+  async (t) => {
+    const { root } = await priceFixtureSite({}, { languageFixture: true });
+    const { port, dispose } = await startPriceAuditServer({
+      root,
+      flags: { 'site.languages': true },
+    });
+    t.after(dispose);
+    const maps = await fetchRoutes(port, [
+      '/sitemap.xml',
+      '/robots.txt',
+      child,
+      ...Object.values(childSitemaps),
+    ]);
+    assert.equal(maps.get('/sitemap.xml').body, sitemapIndexXml([child]));
+    const indexable = Object.values(childSitemaps).flatMap((path) =>
+      sitemap(maps.get(path).body),
+    );
+    assert.ok(indexable.includes('/price-index'));
+    assert.ok(indexable.some((path) => path.startsWith('/prices/')));
+    assert.deepEqual(
+      sitemap(maps.get(child).body).sort(),
+      indexable.map(foreignCanonicalPath).sort(),
+    );
+    for (const path of ['/me', '/verify', '/partners/dashboard']) {
+      assert.ok(
+        maps.get('/robots.txt').body.includes(`Disallow: ${foreign(path)}\n`),
+      );
+    }
+    const privatePaths = [
+      '/me',
+      '/verify',
+      '/partners/dashboard',
+      '/partners/dashboard/flyer',
+    ];
+    const paths = [...indexable, ...privatePaths];
+    const served = await fetchRoutes(
+      port,
+      paths.flatMap((path) => [path, foreign(path)]),
+    );
+    for (const path of paths) {
+      const english = served.get(path);
+      const translated = served.get(foreign(path));
+      assert.equal(translated.status, 200, path);
+      assert.equal(htmlLang(english), 'en', path);
+      assert.equal(htmlLang(translated), language, path);
+      assert.equal(translated.headers.get('set-cookie'), null, path);
+      assert.ok(translated.body.includes('Sprache'), path);
+      const canonical = tags(translated.body, 'link').find(
+        (link) => link.attribs.rel === 'canonical',
+      );
+      assert.equal(canonical?.attribs.href, canonicalUrl(foreign(path)), path);
+      const current = tags(translated.body, 'a').find(
+        (link) =>
+          link.attribs.lang === language &&
+          link.attribs['aria-current'] === 'page',
+      );
+      assert.equal(current?.attribs.href, foreign(path), path);
+      const pair = indexable.includes(path)
+        ? {
+            en: canonicalUrl(path),
+            [language]: canonicalUrl(foreign(path)),
+            'x-default': canonicalUrl(path),
+          }
+        : {};
+      assert.deepEqual(alternatives(translated), pair, path);
+      assert.deepEqual(alternatives(english), pair, path);
+    }
+    assert.match(
+      served.get(foreign('/')).body,
+      /<title>Valstara Warteliste<\/title>/u,
+    );
+    assert.doesNotMatch(
+      served.get(foreign('/')).body,
+      /name="marketing_opt_in"/u,
+    );
+    for (const form of tags(served.get(foreign('/')).body, 'form')) {
+      const languageFields = elements(
+        form,
+        (element) => element.attribs.name === 'language',
+      );
+      assert.deepEqual(
+        languageFields.map((field) => field.attribs.value),
+        [language],
+      );
+    }
+    assert.match(served.get('/').body, /name="marketing_opt_in"/u);
+    assert.match(
+      served.get(foreign('/privacy')).body,
+      /Die englische Fassung ist verbindlich\./u,
+    );
+    assert.doesNotMatch(
+      served.get(foreign('/giveaway/rules')).body,
+      /data-rules-sha256=/u,
+    );
+    assert.match(served.get('/giveaway/rules').body, /data-rules-sha256=/u);
+  },
+);
+
+test(
+  'the flag off keeps English, the exact robots and index, and the error pages on disk',
+  { timeout: 180_000 },
+  async (t) => {
+    const { root } = await priceFixtureSite({}, { languageFixture: true });
+    const { port, dispose } = await startPriceAuditServer({
+      root,
+      flags: { 'site.languages': false },
+    });
+    t.after(dispose);
+    const paths = [
+      '/',
+      '/about',
+      '/guarantee',
+      '/privacy',
+      '/privacy/storage',
+      '/terms',
+      '/giveaway/rules',
+      '/partners',
+    ];
+    const routes = await fetchRoutes(port, [
+      '/robots.txt',
+      '/sitemap.xml',
+      child,
+      '/de/missing',
+      ...paths.flatMap((path) => [path, foreign(path)]),
+    ]);
+    assert.equal(
+      routes.get('/robots.txt').body,
+      'User-agent: *\nDisallow: /api/admin/\nDisallow: /api/\nDisallow: /me\nDisallow: /verify\nDisallow: /partners/dashboard\n',
+    );
+    assert.equal(routes.get('/sitemap.xml').body, sitemapIndexXml());
+    assert.equal(routes.get(child).status, 404);
+    for (const path of paths) {
+      const english = routes.get(path);
+      assert.equal(english.status, 200, path);
+      assert.equal(htmlLang(english), 'en', path);
+      assert.deepEqual(alternatives(english), {}, path);
+      assert.doesNotMatch(english.body, /site-language-menu/u, path);
+      if (path !== '/')
+        assert.equal(
+          english.headers.get('cache-control'),
+          'public, max-age=0',
+          path,
+        );
+      assert.equal(routes.get(foreign(path)).status, 404, path);
+    }
+    const notFound = routes.get('/de/missing');
+    assert.equal(notFound.status, 404);
+    assert.equal(
+      notFound.body,
+      await readFile(`${root}/dist/client/404.html`, 'utf8'),
+    );
+    for (const code of [404, 500]) {
+      const page = await readFile(`${root}/dist/client/${code}.html`, 'utf8');
+      assert.match(page, /<html lang="en"/u);
+      assert.match(page, /<meta name="robots" content="noindex"/u);
+      assert.doesNotMatch(page, /hreflang|site-language-menu/u);
+    }
+  },
+);
+
+test('warmed trust and legal pages retain their cache policy and are isolated by language and flag', async () => {
+  const documents = Object.fromEntries(
+    documentKinds.map((kind) => [kind, createRenderCache()]),
+  );
+  let enabled = true;
+  const dependencies = {
+    cache: createRenderCache(),
+    priceCache: createRenderCache(),
+    documents,
+    flags: async () => [{ key: 'site.languages', enabled }],
+  };
+  const serve = (code, render) =>
+    serveCachedRender(
+      {
+        method: 'GET',
+        url: new URL('https://valstara.com/privacy'),
+        locals: {
+          pageLanguage: {
+            language: code,
+            published: enabled ? [language] : [],
+          },
+        },
+      },
+      render,
+      dependencies,
+    );
+  const html = (code) => async () =>
+    new globalThis.Response(`<html lang="${code}"></html>`, {
+      headers: { 'Content-Type': 'text/html' },
+    });
+  const initial = await serve(language, html(language));
+  const english = await serve('en', html('en'));
+  assert.equal(initial.headers.get('cache-control'), 'public, max-age=0');
+  assert.equal(english.headers.get('cache-control'), 'public, max-age=0');
+  assert.match(await english.text(), /lang="en"/u);
+  const warmedBody = await initial.text();
+  const duringOutage = await serve(language, async () => {
+    throw new Error('The upstream renderer is unavailable');
+  });
+  assert.equal(duringOutage.status, 200);
+  assert.equal(duringOutage.headers.get('cache-control'), 'public, max-age=0');
+  assert.equal(await duringOutage.text(), warmedBody);
+  enabled = false;
+  const off = await serve('en', html('en-off'));
+  assert.match(await off.text(), /lang="en-off"/u);
+});
+
+test(
+  'a prices pause preserves the sitemap and returns a localized 503 without hreflang',
+  { timeout: 180_000 },
+  async (t) => {
+    const { root } = await priceFixtureSite({}, { languageFixture: true });
+    const { port, dispose } = await startPriceAuditServer({
+      root,
+      flags: { 'site.languages': true, 'prices.pages': false },
+    });
+    t.after(dispose);
+    const maps = await fetchRoutes(port, [
+      child,
+      ...Object.values(childSitemaps),
+    ]);
+    const listed = Object.values(childSitemaps).flatMap((path) =>
+      sitemap(maps.get(path).body),
+    );
+    assert.deepEqual(
+      sitemap(maps.get(child).body).sort(),
+      listed.map(foreignCanonicalPath).sort(),
+    );
+    const path = listed.find((item) => item.startsWith('/prices/netflix/'));
+    assert.ok(path);
+    const page = (await fetchRoutes(port, [foreign(path)])).get(foreign(path));
+    assert.equal(page.status, 503);
+    assert.equal(page.headers.get('retry-after'), '3600');
+    assert.equal(page.headers.get('x-robots-tag'), 'noindex');
+    assert.equal(htmlLang(page), language);
+    assert.deepEqual(alternatives(page), {});
+  },
+);
+
+test(
+  'the localized Trust Ledger follows the English publication flag',
+  { timeout: 180_000 },
+  async (t) => {
+    const { root } = await trustLedgerFixtureSite(undefined, {
+      languageFixture: true,
+    });
+    const { port, dispose } = await startPriceAuditServer({
+      root,
+      flags: { 'site.languages': true, 'trust_ledger.page': true },
+    });
+    t.after(dispose);
+    const localized = foreign('/trust-ledger');
+    const pages = await fetchRoutes(port, ['/trust-ledger', localized, child]);
+    assert.equal(pages.get('/trust-ledger').status, 200);
+    assert.equal(pages.get(localized).status, 200);
+    assert.equal(htmlLang(pages.get(localized)), language);
+    assert.equal(
+      alternatives(pages.get(localized)).en,
+      canonicalUrl('/trust-ledger'),
+    );
+    assert.ok(sitemap(pages.get(child).body).includes(localized));
+  },
+);
+
+function post(path, fields) {
+  return {
+    clientAddress: '192.0.2.1',
+    request: new globalThis.Request(`https://valstara.com${path}`, {
+      method: 'POST',
+      body: new globalThis.URLSearchParams({
+        turnstile_token: 'fixture',
+        language,
+        ...fields,
+      }),
+    }),
+  };
+}
+
+test('signup refuses language-page grants after challenge and rate limit ahead of any subscriber work', async () => {
+  const order = [];
+  const signup = createSignupRoute({
+    isSignupEnabled: async () => true,
+    verifyTurnstile: async () => {
+      order.push('challenge');
+      return 'verified';
+    },
+    consumeIpRateLimit: async () => {
+      order.push('limit');
+      return 'ok';
+    },
+    signup: async () => {
+      throw new Error('A refused grant must never reach signup');
+    },
+    flagChallengeTimeout: async () => {
+      throw new Error('A refused grant must never flag anyone');
+    },
+    ipPrefixPepper: 'fixture-prefix-pepper',
+  });
+  const replies = [];
+  for (const status of ['unknown', 'pending', 'verified']) {
+    const response = await signup(
+      post('/api/signup', {
+        email: `${status}@example.test`,
+        marketing_opt_in: 'v1',
+      }),
+    );
+    assert.equal(response.status, 400);
+    const body = await response.json();
+    assert.equal(body.error.code, 'invalid_input');
+    replies.push(body);
+  }
+  assert.deepEqual(replies, [replies[0], replies[0], replies[0]]);
+  assert.deepEqual(order, [
+    'challenge',
+    'limit',
+    'challenge',
+    'limit',
+    'challenge',
+    'limit',
+  ]);
+});
+
+test('the member endpoint rejects all language-page grants before token work and accepts a withdrawal', async () => {
+  const changes = [];
+  const marketing = createMarketingRoute({
+    verifyTurnstile: async () => 'verified',
+    change: async (input) => {
+      changes.push(input.marketing);
+      return 'accepted';
+    },
+    ipPrefixPepper: 'fixture-prefix-pepper',
+  });
+  let first;
+  for (const t of ['valid-link-fixture', 'tampered-link-fixture']) {
+    const response = await marketing(
+      post('/api/me/marketing', { t, marketing: 'on' }),
+    );
+    assert.equal(response.status, 400);
+    const body = await response.json();
+    assert.equal(body.error.code, 'invalid_input');
+    first ??= body;
+    assert.deepEqual(body, first);
+  }
+  assert.deepEqual(changes, []);
+  const response = await marketing(
+    post('/api/me/marketing', { t: 'valid-link-fixture', marketing: 'off' }),
+  );
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).status, 'accepted');
+  assert.deepEqual(changes, ['off']);
+});
+
+test(
+  'localized native consent forms refuse grants and allow withdrawal against PostgreSQL',
+  { timeout: 180_000 },
+  async (t) => {
+    const { root } = await priceFixtureSite({}, { languageFixture: true });
+    const app = await startPriceAuditServer({
+      root,
+      flags: { 'site.languages': true },
+      turnstileFixture: true,
+    });
+    const db = new Pool({ connectionString: app.ownerDatabaseUrl });
+    t.after(async () => {
+      await db.end();
+      await app.dispose();
+    });
+    const subscriberId = randomUUID();
+    const pendingId = randomUUID();
+    await db.query(
+      `INSERT INTO subscriber
+    (id, email, email_normalised, email_domain, status, verified_at, referral_code, access_window)
+    VALUES ($1, 'verified@example.test', 'verified@example.test', 'example.test', 'verified',
+            '2026-11-01Z', 'LANGUAGE2345', 'wave-1'),
+           ($2, 'pending@example.test', 'pending@example.test', 'example.test', 'pending',
+            NULL, NULL, NULL)`,
+      [subscriberId, pendingId],
+    );
+    const statusId = randomUUID();
+    const secret = process.env.EMAIL_TOKEN_SECRET;
+    const statusToken = deriveEmailToken(statusId, secret);
+    await db.query(
+      `INSERT INTO verification_token (id, subscriber_id, purpose, token_hash, expires_at)
+    VALUES ($1, $2, 'status', $3, '2099-01-01Z')`,
+      [statusId, subscriberId, hashEmailToken(statusToken)],
+    );
+    const partner = await seedPartnerDashboard(db, subscriberId, secret);
+    const origin = `http://127.0.0.1:${app.port}`;
+    const get = async (path) => (await fetchRoutes(app.port, [path])).get(path);
+    const submit = (path, fields) =>
+      globalThis.fetch(origin + path, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: { Origin: origin },
+        body: new globalThis.URLSearchParams({
+          language,
+          turnstile_token: 'fixture',
+          ...fields,
+        }),
+      });
+    const me = foreign(`/me?t=${statusToken}`);
+    assert.doesNotMatch(
+      (await get(me)).body,
+      /name="marketing"|name="marketing_age_affirmed"/u,
+    );
+    const grants = [];
+    for (const status of ['unknown', 'pending', 'verified']) {
+      const response = await submit('/api/signup', {
+        email: `${status}@example.test`,
+        marketing_opt_in: 'v1',
+      });
+      assert.equal(response.status, 400);
+      grants.push(await response.json());
+    }
+    assert.equal(grants[0].error.code, 'invalid_input');
+    assert.equal(grants[0].error.message, 'Prüfen Sie die Eingabe.');
+    assert.deepEqual(grants, [grants[0], grants[0], grants[0]]);
+    const subscribers = () =>
+      db
+        .query(
+          `SELECT email_normalised, marketing_consent_version,
+    marketing_opt_in_pending_version FROM subscriber ORDER BY email_normalised`,
+        )
+        .then((result) => result.rows);
+    assert.deepEqual(
+      (await subscribers()).map((row) => Object.values(row)),
+      [
+        ['pending@example.test', null, null],
+        ['verified@example.test', null, null],
+      ],
+    );
+    const memberGrants = [];
+    for (const token of [statusToken, 'tampered']) {
+      const response = await submit('/api/me/marketing', {
+        t: token,
+        marketing: 'on',
+      });
+      assert.equal(response.status, 400);
+      memberGrants.push(await response.json());
+    }
+    assert.equal(memberGrants[0].error.code, 'invalid_input');
+    assert.deepEqual(memberGrants, [memberGrants[0], memberGrants[0]]);
+    assert.equal((await subscribers())[1].marketing_consent_version, null);
+    await db.query(
+      `UPDATE subscriber SET marketing_consent_at = '2026-11-04Z',
+    marketing_consent_source = 'signup', marketing_consent_version = 'v1'
+    WHERE id = $1`,
+      [subscriberId],
+    );
+    assert.match((await get(me)).body, /name="marketing"[^>]*value="off"/u);
+    const withdrew = await submit('/api/me/marketing', {
+      t: statusToken,
+      marketing: 'off',
+    });
+    assert.equal(withdrew.status, 200);
+    assert.equal((await withdrew.json()).status, 'accepted');
+    assert.equal((await subscribers())[1].marketing_consent_version, null);
+
+    const resend = await submit('/api/resend-verification', {
+      email: 'absent@example.test',
+    });
+    assert.equal(resend.status, 200);
+    assert.equal(
+      (await resend.json()).message,
+      'Die Antwort folgt per E-Mail.',
+    );
+
+    const dashboard = foreign('/partners/dashboard');
+    const getSettings = async () => {
+      const response = await get(`${dashboard}?t=${partner.token}`);
+      assert.equal(response.status, 200);
+      assert.doesNotMatch(
+        response.body,
+        /name="confirm_leaderboard_name"|name="show_on_leaderboard"/u,
+      );
+      const fields = tags(response.body, 'input');
+      const val = (name) =>
+        fields.find((field) => field.attribs.name === name)?.attribs;
+      assert.equal(val('display_name')?.type, 'hidden');
+      return {
+        settings_token: val('settings_token')?.value,
+        display_name: val('display_name')?.value,
+      };
+    };
+    const settings = () =>
+      db
+        .query(
+          `SELECT display_name, display_name_disclosure_version,
+    show_on_leaderboard, nonessential_email_enabled FROM partner WHERE id = $1`,
+          [partner.partnerId],
+        )
+        .then((result) => result.rows[0]);
+    async function refuse(fields) {
+      const before = await settings();
+      const response = await submit(dashboard, {
+        ...(await getSettings()),
+        nonessential_email_enabled: before.nonessential_email_enabled
+          ? ''
+          : 'yes',
+        ...fields,
+      });
+      assert.equal(response.status, 400);
+      assert.match(await response.text(), /This settings form has expired/u);
+      assert.deepEqual(await settings(), before);
+    }
+    await refuse({ display_name: 'New display name' });
+    await db.query(
+      "UPDATE partner SET display_name = 'Saved name' WHERE id = $1",
+      [partner.partnerId],
+    );
+    await refuse({ display_name: 'Changed display name' });
+    await refuse({ show_on_leaderboard: 'yes' });
+    await refuse({ confirm_leaderboard_name: 'yes' });
+    await db.query(
+      `UPDATE partner SET display_name_disclosure_version = $2, show_on_leaderboard = true
+    WHERE id = $1`,
+      [partner.partnerId, displayNameDisclosureVersion],
+    );
+    const saved = await submit(dashboard, {
+      ...(await getSettings()),
+      hide_leaderboard_name: 'yes',
+      nonessential_email_enabled: 'yes',
+    });
+    assert.equal(saved.status, 303);
+    assert.ok(saved.headers.get('location').startsWith(dashboard + '?'));
+    assert.deepEqual(await settings(), {
+      display_name: 'Saved name',
+      display_name_disclosure_version: displayNameDisclosureVersion,
+      show_on_leaderboard: false,
+      nonessential_email_enabled: true,
+    });
+    await db.query(
+      "DELETE FROM rate_limit_bucket WHERE key LIKE 'partner-dashboard:settings:ip:%'",
+    );
+    assert.equal(
+      (
+        await submit(dashboard, {
+          ...(await getSettings()),
+          clear_display_name: 'yes',
+        })
+      ).status,
+      303,
+    );
+    assert.deepEqual(await settings(), {
+      display_name: null,
+      display_name_disclosure_version: null,
+      show_on_leaderboard: false,
+      nonessential_email_enabled: false,
+    });
+    await db.query(
+      'ALTER TABLE verification_token RENAME TO test_unavailable_verification_token',
+    );
+    const outage = await get(me);
+    assert.equal(outage.status, 500);
+    assert.equal(
+      outage.body,
+      await readFile(`${root}/dist/client/500.html`, 'utf8'),
+    );
+  },
+);

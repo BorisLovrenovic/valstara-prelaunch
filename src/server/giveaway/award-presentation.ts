@@ -1,4 +1,4 @@
-import { giveawayAwardCopy as copy } from '../../copy/giveaway-award.ts';
+import { giveawayAwardCopy as englishCopy } from '../../copy/giveaway-award.ts';
 import type { AwardOutcome, OwnAward } from './award.ts';
 
 export type AwardPageOutcome =
@@ -25,7 +25,10 @@ export interface AwardNotice {
  * same message the page has always shown, with an icon and a tone, so the
  * outcome never relies on colour alone (E11.5-10). Presentation only.
  */
-export function awardNotice(outcome: AwardPageOutcome): AwardNotice | null {
+export function awardNotice(
+  outcome: AwardPageOutcome,
+  copy = englishCopy,
+): AwardNotice | null {
   switch (outcome) {
     case null:
       return null;
@@ -63,7 +66,10 @@ export function awardCardState(award: OwnAward | null): {
 }
 
 /** The confirmed award's line: cash, replacement or a plain confirmation. */
-export function confirmedAwardMessage(award: OwnAward): string {
+export function confirmedAwardMessage(
+  award: OwnAward,
+  copy = englishCopy,
+): string {
   if (award.state === 'replaced') return copy.replaced;
   return award.substitutionState === 'cash'
     ? copy.cash

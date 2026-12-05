@@ -41,7 +41,7 @@ export interface PartnerCountry {
   readonly name: string;
 }
 
-function parseCountries(value: unknown): readonly PartnerCountry[] {
+export function parseCountries(value: unknown): readonly PartnerCountry[] {
   const countries = (value as { countries?: unknown }).countries;
   if (!Array.isArray(countries) || countries.length === 0) {
     throw new Error('The partner country list is empty.');

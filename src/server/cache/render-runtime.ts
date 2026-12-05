@@ -4,6 +4,7 @@ import { createReferralCaptureService } from '../referral/capture.ts';
 
 import {
   createRenderCache,
+  documentKinds,
   priceRenderCacheMaxEntries,
   serveCachedRender,
   type RenderCacheDependencies,
@@ -20,6 +21,9 @@ export function serveRender(
   dependencies ??= {
     cache: createRenderCache(),
     priceCache: createRenderCache(priceRenderCacheMaxEntries),
+    documents: Object.fromEntries(
+      documentKinds.map((kind) => [kind, createRenderCache()]),
+    ) as NonNullable<RenderCacheDependencies['documents']>,
     flags: () => getFlagService().list(),
     referral: createReferralCaptureService(getConfig().referralSigningSecret),
   };

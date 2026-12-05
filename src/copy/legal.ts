@@ -11,4 +11,8 @@ export const legalPageCopy = {
     title: 'Cookie and storage inventory',
     description: 'The browser storage used by the Valstara waitlist site.',
   },
+  englishBinding: {
+    line: 'The English version is binding.',
+    link: 'Read the English version',
+  },
 } as const;

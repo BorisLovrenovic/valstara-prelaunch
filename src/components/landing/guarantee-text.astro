@@ -1,6 +1,11 @@
 ---
 import TextLink from '../text-link.astro';
-import { landingCopy } from '../../copy/landing.ts';
+import { landingCopy as englishLandingCopy } from '../../copy/landing.ts';
+import { pageCopy } from '../../server/languages/copy.ts';
+
+const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {
+  landingCopy: englishLandingCopy,
+});
 
 // A landing sentence. Where it names the guarantee, the name links to the
 // section that explains it.

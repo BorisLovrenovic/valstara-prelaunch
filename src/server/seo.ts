@@ -76,10 +76,11 @@ export function organisationData() {
 export function rulesPageMetadata(
   revision: Pick<RulesRevision, 'title' | 'description' | 'rulesVersion'>,
   current: boolean,
+  copy = seoCopy,
 ) {
   const suffix = current
-    ? seoCopy.currentRulesSuffix
-    : `${seoCopy.revisionRulesPrefix}${revision.rulesVersion}`;
+    ? copy.currentRulesSuffix
+    : `${copy.revisionRulesPrefix}${revision.rulesVersion}`;
   return {
     title: `${revision.title}${suffix}`,
     description: `${revision.description}${suffix}`,
@@ -195,8 +196,10 @@ export function urlsetXml(
 }
 
 /** The `<sitemapindex>` over every child sitemap. */
-export function sitemapIndexXml(): string {
-  const children = Object.values(childSitemaps)
+export function sitemapIndexXml(
+  languageSitemaps: readonly string[] = [],
+): string {
+  const children = [...Object.values(childSitemaps), ...languageSitemaps]
     .map(
       (path) =>
         `  <sitemap><loc>${xmlText(canonicalUrl(path))}</loc></sitemap>`,

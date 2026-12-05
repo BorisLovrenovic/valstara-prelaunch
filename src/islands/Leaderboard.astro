@@ -1,14 +1,30 @@
 ---
-import { leaderboardCopy, leaderboardPanelCopy } from '../copy/leaderboard.ts';
+import {
+  leaderboardCopy as englishLeaderboardCopy,
+  leaderboardPanelCopy as englishLeaderboardPanelCopy,
+} from '../copy/leaderboard.ts';
 import Button from '../components/button.astro';
 import Card from '../components/card.astro';
 import Icon from '../components/icon.astro';
 import LeaderboardPaused from '../layouts/leaderboard-paused.astro';
+import { pageCopy } from '../server/languages/copy.ts';
+import { localPageHref } from '../server/languages/routes.ts';
+
+const { leaderboardCopy, leaderboardPanelCopy } = pageCopy(
+  Astro.locals.pageLanguage,
+  'leaderboard',
+  {
+    leaderboardCopy: englishLeaderboardCopy,
+    leaderboardPanelCopy: englishLeaderboardPanelCopy,
+  },
+);
 
 // The explanation and the call to action sit inside the flagged section, so
 // the kill switch removes the whole surface, as it always has. The paused
 // card that takes its place is outside it (E11.5-11r decision 3).
 const skeletonRows = 5;
+const language = Astro.locals.pageLanguage?.language;
+const localized = language !== undefined && language !== 'en';
 ---
 
 <section class="leaderboard-section" data-leaderboard-section>
@@ -21,6 +37,9 @@ const skeletonRows = 5;
       class="leaderboard-board"
       data-endpoint="/api/leaderboard"
       data-state="loading"
+      data-language={localized ? language : undefined}
+      data-empty={localized ? leaderboardCopy.empty : undefined}
+      data-unavailable={localized ? leaderboardCopy.unavailable : undefined}
     >
       {
         /* The canvas's static skeleton: five rows of --wash-strong bars, with
@@ -80,7 +99,9 @@ const skeletonRows = 5;
       </Card>
       <Card class="leaderboard-panel" data-leaderboard-cta>
         <h2>{leaderboardPanelCopy.cta.heading}</h2>
-        <Button href="/#join" full>{leaderboardPanelCopy.cta.join}</Button>
+        <Button href={localPageHref(Astro.locals.pageLanguage, '/#join')} full
+          >{leaderboardPanelCopy.cta.join}</Button
+        >
         <p>{leaderboardPanelCopy.cta.member}</p>
       </Card>
     </div>
@@ -170,7 +191,12 @@ const skeletonRows = 5;
         }
         const response = await globalThis.fetch(endpoint, {
           cache: 'no-store',
-          headers: { Accept: 'application/json' },
+          headers: {
+            Accept: 'application/json',
+            ...(this.dataset.language === undefined
+              ? {}
+              : { 'X-Valstara-Language': this.dataset.language }),
+          },
         });
         const body: unknown = await response.json().catch(() => null);
 
@@ -216,6 +242,7 @@ const skeletonRows = 5;
     }
 
     #render(snapshot: PublicLeaderboardSnapshot): void {
+      const presentation = snapshot.presentation;
       const list = this.querySelector('[data-leaderboard-entries]');
       const meta = this.querySelector('[data-leaderboard-meta]');
       const taken = this.querySelector('[data-leaderboard-taken]');
@@ -231,7 +258,8 @@ const skeletonRows = 5;
       }
 
       list.replaceChildren(
-        ...snapshot.entries.map((entry) => {
+        ...snapshot.entries.map((entry, index) => {
+          const display = presentation?.rows[index];
           const item = document.createElement('li');
           item.className = 'leaderboard-row leaderboard-entry';
 
@@ -240,13 +268,19 @@ const skeletonRows = 5;
           // "7 confirmed referrals", exactly as the copy layer words them.
           const rank = span('leaderboard-rank');
           rank.append(
-            span('leaderboard-rank-label', leaderboardCopy.rankLabel),
+            span(
+              'leaderboard-rank-label',
+              presentation?.rankLabel ?? leaderboardCopy.rankLabel,
+            ),
             ' ',
-            span('leaderboard-rank-figure tabular-figure', String(entry.rank)),
+            span(
+              'leaderboard-rank-figure tabular-figure',
+              display?.rank ?? String(entry.rank),
+            ),
           );
           const handle = span('leaderboard-handle');
           const [before, displayHandle, after] = splitOnFigure(
-            leaderboardCopy.handle(entry.displayHandle),
+            display?.handle ?? leaderboardCopy.handle(entry.displayHandle),
             entry.displayHandle,
           );
           const handleFigure = document.createElement('b');
@@ -256,12 +290,15 @@ const skeletonRows = 5;
           count.append(
             span(
               'leaderboard-count-figure tabular-figure',
-              String(entry.confirmedReferrals),
+              display?.count ?? String(entry.confirmedReferrals),
             ),
             ' ',
             span(
               'leaderboard-count-label',
-              leaderboardCopy.confirmedReferralsLabel(entry.confirmedReferrals),
+              display?.countLabel ??
+                leaderboardCopy.confirmedReferralsLabel(
+                  entry.confirmedReferrals,
+                ),
             ),
           );
 
@@ -270,14 +307,18 @@ const skeletonRows = 5;
         }),
       );
 
-      const timestamp = formatSnapshotTimestamp(snapshot.asOf);
+      const timestamp =
+        presentation?.timestamp ?? formatSnapshotTimestamp(snapshot.asOf);
       const seconds = snapshotAgeSeconds(snapshot.asOf, new Date());
       taken.replaceChildren(
-        withFigure(`${leaderboardCopy.snapshotAsOf} ${timestamp}`, timestamp),
+        withFigure(
+          presentation?.taken ?? `${leaderboardCopy.snapshotAsOf} ${timestamp}`,
+          timestamp,
+        ),
       );
       age.replaceChildren(
         withFigure(
-          leaderboardCopy.snapshotAge(seconds),
+          presentation?.age ?? leaderboardCopy.snapshotAge(seconds),
           String(snapshotAgeFigure(seconds)),
         ),
       );
@@ -285,7 +326,9 @@ const skeletonRows = 5;
       this.dataset.state = snapshot.entries.length === 0 ? 'empty' : 'rows';
       if (status instanceof HTMLElement) {
         status.textContent =
-          snapshot.entries.length === 0 ? leaderboardCopy.empty : '';
+          snapshot.entries.length === 0
+            ? (this.dataset.empty ?? leaderboardCopy.empty)
+            : '';
       }
     }
 
@@ -297,7 +340,8 @@ const skeletonRows = 5;
       this.dataset.state = 'unavailable';
       const status = this.querySelector('[data-leaderboard-status]');
       if (status instanceof HTMLElement) {
-        status.textContent = leaderboardCopy.unavailable;
+        status.textContent =
+          this.dataset.unavailable ?? leaderboardCopy.unavailable;
       }
     }
   }
