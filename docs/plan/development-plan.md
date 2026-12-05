@@ -5700,7 +5700,7 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **No E11.10 ticket changes layout, tokens or components** beyond placing the text its Build names with existing classes, and the language menu E11.10-04 adds to the header from existing components. This is copy work, not design work, so the Taste Skill (E11.9 decision 6) is not required.
 
-**Goal:** `/guarantee` and `/about` say what they must in the fewest, clearest words the founder chose. Every price page's title, heading, description and opening lines match what people search for, say only what that page's data shows, and differ from every other page. Every page and every email reads in the visitor's or member's language: English, German, French, Polish, Swedish, Italian or Spanish. *17 tickets.*
+**Goal:** `/guarantee` and `/about` say what they must in the fewest, clearest words the founder chose. Every price page's title, heading, description and opening lines match what people search for, say only what that page's data shows, and differ from every other page. Every page and every email reads in the visitor's or member's language: English, German, French, Polish, Swedish, Italian or Spanish. *18 tickets* (E11.10-06a added by the tech lead under the founder's standing rule of 2026-12-02).
 
 **Exit criteria:**
 
@@ -5989,10 +5989,12 @@ The picked text replaces the `/about` section of the P3b source in the same comm
   - The English-prevails line of E11.10-04 is written for each legal page.
 - **Price-page search copy** follows E11.10-03's rules: phrase first, length limits, unique, only the page's own data. It uses the German, Austrian and Swiss rows of the founder's keyword research (`preis`, `kosten`, `preiserhöhung`) under the epic's founder decision 3.
 - **`docs/translations/de/forbidden.md`** lists the German equivalents of `docs/brand/copy-rules.md`'s forbidden strings, for E11.10-07 to add to the scan.
+- **`docs/translations/de/markets.md`** gives every market in `config/markets.json` its German name, in a table `Code | English | German | German in a sentence`. The last column is filled only where German needs a different form inside a sentence, as English does for "the United States". It is written to fit the German price-page templates this ticket writes. Country names live in `config/markets.json`, not in `src/copy` or `src/content`, so the file-per-source rule above would miss them; E11.10-06a builds the place they go, and E11.10-07 puts them in. *(decided by the tech lead under the founder's standing rule of 2026-12-02)*
 - **Approval.** The pre-PR review is a fresh session on a development account that did not write the text; it reads the translation against the English, as P15 (d) asks. Once its findings are fixed, the session stops with `BLOCKED:` and asks the founder to approve the translation (`founder_only`). The founder approves or lists changes.
 
 **Acceptance criteria:**
 - Every English source file has its German file.
+- Every market in `config/markets.json` has its German name in `docs/translations/de/markets.md`.
 - Every key and every section is translated, and every placeholder is kept.
 - Every figure and promise matches English.
 - No keyword volume appears.
@@ -6005,11 +6007,42 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 
 **Docs:** the epic's "How the copy is written" (the skill sets) · `docs/brand/copy-rules.md` · E11.10-03 · E11.10-04
 
+### E11.10-06a — Country names in each language on the price pages
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` (from E11.10-04) · **Area:** data, server, frontend
+*Why this ticket exists: the price pages take country names from `config/markets.json` and `data/price-index/published-urls.json`, not from `src/copy` or `src/content`. So E11.10-04's language layer, its completeness check and the translation tickets all missed them, and a German page would show English country names. (decided by the tech lead under the founder's standing rule of 2026-12-02)*
+
+**Build:**
+- **The data.**
+  - Each market in `config/markets.json` gains an optional `names` field, keyed by language code.
+  - Each entry holds the market's `name` in that language and, only where that language needs a different form inside a sentence, its `name_in_sentence`. This mirrors English's two fields (E11.6-10, D-032 Q1).
+  - The schema in `packages/price-index/src/schema/` accepts only the six language codes of E11.10-04.
+  - English's `name` and `name_in_sentence` do not change. The ledger `data/price-index/published-urls.json` does not change: it stays append-only and English.
+- **Where the names show.** On a page in a published language, every market name on the price pages is that language's name, looked up by market code. This covers:
+  - the service × market pages: title, heading, table caption, breadcrumbs, questions, the cheapest and dearest rows and the related links;
+  - the service hubs' country rows and the market hubs;
+  - the `/prices` country list and `/price-index`;
+  - the monthly reports' rows and sentences;
+  - the cards and structured data of those pages.
+
+  A sentence uses the language's `name_in_sentence` where it has one, else its `name`. A list of countries is sorted with that language's collator, not English's.
+- **The completeness check.** E11.10-04's check also fails the build if a published language lacks a name for any market in `config/markets.json`, as E11.10-05 added emails to it.
+- **No translating.** This ticket writes no country name. Its tests use E11.10-04's fixture language. Each language's names come from `docs/translations/<language>/markets.md` (E11.10-06's Build) and are put in by that language's build ticket.
+- **Out of scope:** English pages, which do not change, and every other copy.
+
+**Acceptance criteria:**
+- With the flag on and the fixture language published, every market name on the fixture-language price pages, hubs, `/prices`, `/price-index` and monthly reports is the fixture name, and every country list is sorted by it.
+- The completeness check fails when a fixture-language market name is removed, and passes when it is restored.
+- English pages, the ledger and the site with the flag off are unchanged.
+
+**Tests:** `test/price-index/config-schema.test.ts` (the new field accepted, an unknown language code refused) · `test/price-index/price-pages.test.ts`, `test/price-index/price-hubs.test.ts` and `test/price-index/monthly-report.test.ts` (fixture-language names and order; English unchanged) · `test/language-layer.test.mjs` (the completeness check for market names, failing and passing).
+
+**Docs:** `docs/features/price-index.md` (Markets) · ADR-034
+
 ### E11.10-07 — German, built into every page and every email
 **Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` (from E11.10-04) · **Area:** content, frontend
 
 **Build:** the German text from `docs/translations/de/` (E11.10-06), built in **exactly as written**.
-- **Where it goes:** the per-language copy modules, content files and email templates that E11.10-04 and E11.10-05 set up.
+- **Where it goes:** the per-language copy modules, content files and email templates that E11.10-04 and E11.10-05 set up. The country names in `docs/translations/de/markets.md` go into `config/markets.json`, in the field E11.10-06a adds. *(decided by the tech lead under the founder's standing rule of 2026-12-02)*
 - **No translating.** This session translates, rewrites and shortens nothing. A missing, unclear or overflowing text stops the session with `BLOCKED:`, naming the file and key, and the tech lead supplies the text through a decision.
 - **The scan.** `docs/translations/de/forbidden.md` is added to the forbidden-string scan.
 - **Publish.** `de` is listed in `config/languages.json`.
@@ -6105,7 +6138,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 
 **Exit criteria:** the site serves from the VPS behind Cloudflare, a rollback has been timed under five minutes, a restore from R2 has been verified, the drills have run against real limits, and the launch gate passes on the real host.
 
-**Prerequisite: the VPS is provisioned and reachable, and E11.5, E11.6, E11.7, E11.8 (except E11.8-07) E11.9 and E11.10 are merged, with GATE-10 at GO.** No ticket here starts before both hold, so E12 deploys, load-tests and gates the final build (founder-authorised 2026-10-19; E11.6 and E11.7 added 2026-11-17; E11.8 added 2026-11-24). E11.8-07 is left out because it runs after E12-07 (founder, 2026-11-25). E11.9 and GATE-9 are named because the founder placed them before E12 (founder-authorised 2026-11-29). *(decided by the tech lead under the founder's standing rule of 2026-12-02)* E11.10 and GATE-10 are named because the founder placed them before E12 too (founder-authorised 2026-12-04), with all seventeen of its tickets (founder, 2026-12-05).
+**Prerequisite: the VPS is provisioned and reachable, and E11.5, E11.6, E11.7, E11.8 (except E11.8-07) E11.9 and E11.10 are merged, with GATE-10 at GO.** No ticket here starts before both hold, so E12 deploys, load-tests and gates the final build (founder-authorised 2026-10-19; E11.6 and E11.7 added 2026-11-17; E11.8 added 2026-11-24). E11.8-07 is left out because it runs after E12-07 (founder, 2026-11-25). E11.9 and GATE-9 are named because the founder placed them before E12 (founder-authorised 2026-11-29). *(decided by the tech lead under the founder's standing rule of 2026-12-02)* E11.10 and GATE-10 are named because the founder placed them before E12 too (founder-authorised 2026-12-04), with all seventeen of its tickets (founder, 2026-12-05) and E11.10-06a *(decided by the tech lead under the founder's standing rule of 2026-12-02)*.
 
 ### E12-01 — Provision the host and run the production stack on it
 **Model:** Opus 5.5 — Low · **Priority:** Highest · **Flag:** — · **Area:** infra
@@ -6385,7 +6418,8 @@ The founder's brief targeted 40–60 hours for the partner programme. The founde
 | E11.10-04 The language layer: every page in seven languages, the language menu and hreflang | 03 | 16 h |
 | E11.10-05 Emails in the member's language | 04 | 10 h |
 | E11.10-06 The German translation, written by the tech lead | 05 | 6 h |
-| E11.10-07 German, built into every page and every email | 06 | 4 h |
+| E11.10-06a Country names in each language on the price pages | 05 | 4 h |
+| E11.10-07 German, built into every page and every email | 06, 06a | 4 h |
 | E11.10-08 The French translation, written by the tech lead | 07 | 6 h |
 | E11.10-09 French, built into every page and every email | 08 | 4 h |
 | E11.10-10 The Polish translation, written by the tech lead | 09 | 6 h |
@@ -6396,7 +6430,7 @@ The founder's brief targeted 40–60 hours for the partner programme. The founde
 | E11.10-15 Italian, built into every page and every email | 14 | 4 h |
 | E11.10-16 The Spanish translation, written by the tech lead | 15 | 6 h |
 | E11.10-17 Spanish, built into every page and every email | 16 | 4 h |
-| **E11.10 total** | | **101 h** |
+| **E11.10 total** | | **105 h** |
 
 ---
 
