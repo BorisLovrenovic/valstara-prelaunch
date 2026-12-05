@@ -1,10 +1,13 @@
 import { emailCopy } from '../../copy/email.ts';
-import { partnersCopy } from '../../copy/partners.ts';
 import { verificationCopy } from '../../copy/verification.ts';
 import { formatSnapshotTimestamp } from '../../islands/leaderboard.ts';
 import { createPartnerDigestRepository } from '../db/partner-digest.ts';
 import { createPartnerLeaderboardRepository } from '../db/partner-leaderboard.ts';
 import type { DatabaseConnection } from '../db/pool.ts';
+import { emailLayoutCopy, emailTemplates } from '../email/template-copy.ts';
+import { pageCopy } from '../languages/copy.ts';
+import { formatLanguageDate } from '../languages/locale.ts';
+import type { PageLanguage } from '../languages/routes.ts';
 import type { TemplateRenderer } from '../email/service.ts';
 import { renderEmailDocument } from '../email/template-layout.ts';
 import { currentSurveyVersion } from '../survey/questions.ts';
@@ -101,23 +104,35 @@ export async function partnerDigestDispatchEligible(
   );
 }
 
-function periodName(label: PeriodLabel): string {
-  const copy = partnersCopy.email.digest;
+function periodName(
+  copy: ReturnType<typeof emailTemplates.partner_digest>,
+  label: PeriodLabel,
+): string {
   return label.kind === 'month'
     ? copy.monthLabel(copy.months[label.month]!, label.year)
     : copy.weekLabel(label.week, label.year);
 }
 
-function rankLine(rank: PartnerDigestData['rank']): string {
-  const copy = partnersCopy.email.digest;
-  switch (rank.kind) {
-    case 'ranked':
-      return copy.rank(rank.rank, formatSnapshotTimestamp(rank.asOf));
-    case 'unranked':
-      return copy.unranked(formatSnapshotTimestamp(rank.asOf));
-    case 'unavailable':
-      return copy.rankUnavailable;
-  }
+function rankLine(
+  copy: ReturnType<typeof emailTemplates.partner_digest>,
+  rank: PartnerDigestData['rank'],
+  language?: PageLanguage,
+): string {
+  if (rank.kind === 'unavailable') return copy.rankUnavailable;
+  const asOf =
+    language === undefined || language.language === 'en'
+      ? formatSnapshotTimestamp(rank.asOf)
+      : formatLanguageDate(language.language, rank.asOf, {
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          month: 'short',
+          timeZoneName: 'short',
+          year: 'numeric',
+        });
+  return rank.kind === 'ranked'
+    ? copy.rank(rank.rank, asOf)
+    : copy.unranked(asOf);
 }
 
 export function partnerDigestRenderer(
@@ -133,7 +148,7 @@ export function partnerDigestRenderer(
       recipient.status === 'verified'
         ? eligible(connection, subscriberId)
         : Promise.resolve(false),
-    async render({ email, payload, token, unsubscribePageUrl }) {
+    async render({ email, payload, token, unsubscribePageUrl, language }) {
       const { period, status_token_id: statusTokenId } = payload;
       if (
         typeof period !== 'string' ||
@@ -152,12 +167,15 @@ export function partnerDigestRenderer(
       if (data === null) throw new Error('email_token_missing');
       const status = new URL('/me', origin);
       status.searchParams.set('t', await token(statusTokenId));
-      const copy = partnersCopy.email.digest;
-      const name = periodName(range.label);
+      const copy = emailTemplates.partner_digest(language);
+      const name = periodName(copy, range.label);
+      const survey = pageCopy(language, 'verification', { verificationCopy })
+        .verificationCopy.survey;
       return renderEmailDocument({
         from,
         to: email,
         unsubscribePageUrl,
+        language,
         document: {
           subject: copy.subject(name),
           preheader: copy.preheader,
@@ -171,9 +189,9 @@ export function partnerDigestRenderer(
           facts: [
             copy.confirmedInPeriod(name, data.confirmedInPeriod),
             copy.confirmedTotal(data.confirmedTotal),
-            rankLine(data.rank),
+            rankLine(copy, data.rank, language),
             copy.categories,
-            ...verificationCopy.survey.categoryOptions.map(({ label, value }) =>
+            ...survey.categoryOptions.map(({ label, value }) =>
               copy.category(label, data.categories[value] ?? 0),
             ),
             copy.waitlistInPeriod(name, data.waitlistVerifiedInPeriod),
@@ -184,7 +202,7 @@ export function partnerDigestRenderer(
               label: copy.action,
               url: new URL(dashboardRecoveryPath, origin).toString(),
             },
-            { label: emailCopy.status, url: status.toString() },
+            { label: emailLayoutCopy(language).status, url: status.toString() },
           ],
         },
       });

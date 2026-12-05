@@ -1,4 +1,4 @@
-import { dsrCopy } from '../../copy/dsr.ts';
+import { emailTemplates } from '../email/template-copy.ts';
 import { renderEmailDocument } from '../email/template-layout.ts';
 import type { TemplateRenderer } from '../email/service.ts';
 export function dsrRenderers(
@@ -13,6 +13,7 @@ export function dsrRenderers(
         async render(input: Parameters<TemplateRenderer['render']>[0]) {
           if (typeof input.payload.token_id !== 'string')
             throw new Error('dsr_token_missing');
+          const copy = emailTemplates[`dsr_${operation}`](input.language);
           const url = new URL('/dsr', baseUrl);
           url.searchParams.set('operation', operation);
           url.searchParams.set('t', await input.token(input.payload.token_id));
@@ -20,13 +21,12 @@ export function dsrRenderers(
             from: `hello@${sendingDomain}`,
             to: input.email,
             unsubscribePageUrl: input.unsubscribePageUrl,
+            language: input.language,
             document: {
-              subject: dsrCopy[operation].subject,
-              preheader: dsrCopy[operation].preheader,
-              paragraphs: [dsrCopy.emailBody],
-              links: [
-                { label: dsrCopy[operation].button, url: url.toString() },
-              ],
+              subject: copy.subject,
+              preheader: copy.preheader,
+              paragraphs: [copy.body],
+              links: [{ label: copy.button, url: url.toString() }],
             },
           });
         },

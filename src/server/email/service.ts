@@ -10,6 +10,8 @@ import {
   type EmailQuotaConfiguration,
 } from '../config.ts';
 
+import type { PageLanguage } from '../languages/routes.ts';
+
 import { quotaHealth } from './quota.ts';
 
 export interface Message {
@@ -69,6 +71,7 @@ export interface TemplateRenderer {
     readonly payload: Readonly<Record<string, unknown>>;
     readonly token: (id: string) => Promise<string>;
     readonly unsubscribePageUrl: string;
+    readonly language?: PageLanguage | undefined;
   }): Promise<Message>;
 }
 
@@ -99,6 +102,9 @@ export interface EmailServiceDependencies {
   readonly renderers: ReadonlyMap<string, TemplateRenderer>;
   readonly quotaConfiguration?: EmailQuotaConfiguration;
   readonly isBroadcastEnabled: () => Promise<boolean>;
+  readonly renderLanguage?: (
+    template: string,
+  ) => Promise<PageLanguage | undefined>;
   readonly operatorTask: (input: {
     readonly emailSendId: string;
     readonly code: string;
@@ -167,6 +173,7 @@ export async function prepareDispatchMessage(input: {
   readonly recipient: string;
   readonly renderer: TemplateRenderer;
   readonly baseUrl: string;
+  readonly language?: PageLanguage | undefined;
   readonly token: (id: string, purpose?: string) => Promise<string>;
 }): Promise<{ message: Message; headers: Readonly<Record<string, string>> }> {
   const { row, recipient, renderer, baseUrl, token } = input;
@@ -179,6 +186,7 @@ export async function prepareDispatchMessage(input: {
     payload: row.payload,
     token: (id) => token(id),
     unsubscribePageUrl: targets.pageUrl,
+    language: input.language,
   });
   if (typeof message.text !== 'string' || message.text.trim() === '') {
     throw new Error('text_alternative_missing');
@@ -320,6 +328,7 @@ export function createEmailService(
           recipient: initialRecipient.email,
           renderer,
           baseUrl: base.origin,
+          language: await dependencies.renderLanguage?.(candidate.template),
           token: (id, purpose) =>
             verifiedToken(database, id, candidate.subscriber_id, purpose),
         });

@@ -6,6 +6,12 @@ Seven transactional templates through **Resend on `send.valstara.com`**, and bro
 ## Feature flag
 `email.broadcast` — **default off** until domain authentication is verified end to end. **Transactional mail has no flag** — verification cannot be switched off.
 
+## Email language (E11.10-05)
+
+Every email goes in English until the founder approves storing the language. Each fresh render selects a language using `site.languages` and the publication list. English is the fallback for a flag that is off, an unavailable flag lookup or an unpublished language. The weekly frame renders per recipient. The founder's weekly note, partner announcement and Trust Ledger text keep their wording and links. Application-supplied links to language pages, including the unsubscribe confirmation, take the language prefix and keep their query strings. The permanent referral link and one-click unsubscribe endpoint keep their URLs.
+
+A retry after a definite refusal uses the current language and flag. If they change the bound envelope after an ambiguous provider outcome, the send is held for operator reconciliation under the existing email rules.
+
 ## The seven transactional templates
 1. **Verification** — the only mail an unverified row may receive, besides its reminders
 2. **Verification reminder** — the ladder at +1h, +24h, +72h

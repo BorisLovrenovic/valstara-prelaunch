@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createServer } from 'vite';
+import { emailTemplates } from '../../src/server/email/template-copy.ts';
 import {
   readPublishedLanguages,
   type PublishedLanguage,
@@ -154,6 +155,20 @@ export function checkContentSections(
   }
 }
 
+function checkEmailTemplates(language: PublishedLanguage, copy: LanguageCopy) {
+  const context = { language, published: [language], copy };
+  for (const [template, read] of Object.entries(emailTemplates)) {
+    const path = `${language}.email.${template}`;
+    let translated: unknown;
+    try {
+      translated = read(context);
+    } catch (cause) {
+      throw new Error(`Missing ${path}`, { cause });
+    }
+    checkTranslationShape(read(), translated, path);
+  }
+}
+
 export async function checkLanguageCompleteness(root: string): Promise<void> {
   const published = readPublishedLanguages(
     JSON.parse(await readFile(join(root, 'config/languages.json'), 'utf8')),
@@ -165,6 +180,9 @@ export async function checkLanguageCompleteness(root: string): Promise<void> {
   ]);
   for (const language of published) {
     const translated = await readLanguageCopy(root, language);
+    // The site has an email copy module. Copy-only check fixtures may omit it.
+    if (Object.hasOwn(english, 'email'))
+      checkEmailTemplates(language, translated);
     checkTranslationShape(english, translated, `${language}.copy`);
     for (const relative of contentFiles) {
       const [source, text] = await Promise.all([

@@ -58,6 +58,8 @@ Commission is **shown in copy and never calculated here** (founder, 2026-11-22):
 
 The reward ladder and the wave-1 rule sit behind the existing `referral.enabled`.
 
+Every email goes in English until the founder approves storing the language. The partner application's page language can affect the form response and navigation. Dispatch classifies programme mail as partner mail and the auto-invite as waitlist member mail.
+
 ## Partner lifecycle
 
 `applied` → `approved` → `contract_sent` → **`active`** → `paused` | `terminated`, plus `rejected`. `reactivate` returns a `paused` partner to `active`. The exact transitions are the eleven listed under "As built (E11.7-06)" below.
