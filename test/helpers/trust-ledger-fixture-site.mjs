@@ -17,7 +17,10 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import { inputDigest, inputPaths } from '../../scripts/ci/app-build.mjs';
-import { writeLanguageFixture } from './language-fixture.mjs';
+import {
+  writeGermanLanguageFixture,
+  writeLanguageFixture,
+} from './language-fixture.mjs';
 
 // E11.8-01: the site built with Trust Ledger entries committed. The
 // repository commits no entry until December 2026 (D-076 Q2), so the page,
@@ -87,9 +90,11 @@ export async function trustLedgerFixtureSite(
     .update(`${months.length}\0`)
     .update(updatedHowWeCount ?? '');
   if (languageFixture)
-    hash.update(
-      await readFile(new URL('./language-fixture.mjs', import.meta.url)),
-    );
+    hash
+      .update(String(languageFixture))
+      .update(
+        await readFile(new URL('./language-fixture.mjs', import.meta.url)),
+      );
   for (const month of months) {
     hash
       .update(`${month}\0`)
@@ -161,7 +166,18 @@ export async function trustLedgerFixtureSite(
   if (await exists(cards))
     await cp(cards, join(root, '.cache/social-cards'), { recursive: true });
   await symlink(join(projectRoot, 'node_modules'), join(root, 'node_modules'));
-  if (languageFixture) await writeLanguageFixture(root);
+  if (languageFixture === 'german') {
+    await writeGermanLanguageFixture(root);
+    // The app has no committed Ledger entries. Reuse the test-only founder
+    // entries to exercise the German page shell and its locale formatting.
+    await cp(
+      entryDirectory,
+      join(root, 'src/content/languages/de/trust-ledger'),
+      {
+        recursive: true,
+      },
+    );
+  } else if (languageFixture) await writeLanguageFixture(root);
   try {
     await executeFile('npm', ['run', 'build'], {
       cwd: root,

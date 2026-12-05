@@ -1885,13 +1885,15 @@ export function createPriceSite(
       : {
           markets: configuredMarkets.markets.map((market) => {
             const name = market.names?.[language];
-            return name === undefined
-              ? market
-              : {
-                  ...market,
-                  name: name.name,
-                  name_in_sentence: name.name_in_sentence ?? name.name,
-                };
+            if (name === undefined) return market;
+            const nameFromCopy = pricesCopy.marketName(market.name);
+            const displayName =
+              nameFromCopy === market.name ? name.name : nameFromCopy;
+            return {
+              ...market,
+              name: displayName,
+              name_in_sentence: name.name_in_sentence ?? displayName,
+            };
           }),
         };
 

@@ -22,4 +22,6 @@ Language storage awaits founder approval of the privacy notice row (D-152). Ever
 
 E11.10-06a extends the completeness check to the market names in `config/markets.json`. Price views, structured data and page-specific price cards use the name for the selected language. Existing alphabetical lists use its collator. The English URL ledger supplies the historical name after a market leaves the config (D-154).
 
+E11.10-07 installs German copy, documents, email templates and market names for direct verification. Publication awaits founder approval (D-155, P-041). The price copy's table-name lookup applies to configured markets. Historical ledger names and code fallbacks retain their spelling when a market is absent from the config.
+
 The build keeps localized price PNGs in the server output. Their image requests use the same publication list and `site.languages` check as the pages. The responses use `private, no-store` so a cached PNG cannot bypass that check.

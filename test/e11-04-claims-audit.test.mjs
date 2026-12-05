@@ -899,6 +899,8 @@ test(
       }
     };
     await audit(fixture.root, [fixtureLanguage], fixtureSite);
+    const german = await priceFixtureSite({}, { languageFixture: 'german' });
+    await audit(german.root, ['de'], fixtureSite);
     if (publishedLanguages.length > 0) {
       await audit(
         root,
