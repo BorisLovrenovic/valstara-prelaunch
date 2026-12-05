@@ -360,6 +360,11 @@ test(
       );
       assert.equal(image.status, 200, path);
       assert.equal(image.headers.get('content-type'), 'image/png', path);
+      assert.equal(
+        image.headers.get('cache-control'),
+        'private, no-store',
+        path,
+      );
       assert.ok((await image.arrayBuffer()).byteLength > 0, path);
       if (path === pricePath || path === hubPath)
         assert.ok(
@@ -367,6 +372,15 @@ test(
           path,
         );
     }
+    const unavailableCard = new URL(
+      socialImageUrl(foreign('/prices/spotify/finland')),
+    ).pathname;
+    const unavailable = await globalThis.fetch(
+      `http://127.0.0.1:${port}${unavailableCard}`,
+    );
+    assert.equal(unavailable.status, 200);
+    assert.equal(unavailable.headers.get('content-type'), 'image/png');
+    await unavailable.arrayBuffer();
   },
 );
 
@@ -405,6 +419,33 @@ test(
     assert.match(price.body, /Spotify Premium price in the United States/u);
     assert.doesNotMatch(price.body, /Gamma/u);
     assert.equal(routes.get(foreign(pricePath)).status, 404);
+    const cardPath = (path) => new URL(socialImageUrl(path)).pathname;
+    const cards = await fetchRoutes(port, [
+      cardPath(pricePath),
+      ...[
+        pricePath,
+        '/prices/spotify/finland',
+        '/prices/spotify',
+        '/prices/countries/united-kingdom',
+        '/prices',
+        '/price-index',
+        '/price-index/2026-10',
+      ].map((path) => cardPath(foreign(path))),
+    ]);
+    assert.equal(cards.get(cardPath(pricePath)).status, 200);
+    assert.equal(
+      cards.get(cardPath(pricePath)).headers.get('content-type'),
+      'image/png',
+    );
+    for (const [path, card] of cards) {
+      if (path === cardPath(pricePath)) continue;
+      assert.equal(card.status, 404, path);
+      assert.equal(
+        card.headers.get('cache-control'),
+        'private, no-store',
+        path,
+      );
+    }
     assert.equal(
       routes.get('/robots.txt').body,
       'User-agent: *\nDisallow: /api/admin/\nDisallow: /api/\nDisallow: /me\nDisallow: /verify\nDisallow: /partners/dashboard\n',

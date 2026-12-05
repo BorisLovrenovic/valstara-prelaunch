@@ -48,6 +48,8 @@ Each market has its ISO 3166-1 alpha-2 code, display name, URL slug, ISO 4217 cu
 
 The optional `names` object holds localized names keyed by `de`, `fr`, `pl`, `sv`, `it` and `es`. Each entry has a `name` and can supply `name_in_sentence` for use in sentences. A published language needs a name for every configured market, including disabled markets. The build checks this before publishing. The price pages, hubs, methodology's structured data, monthly reports and page-specific social cards use the page language's names. Existing alphabetical lists use the page language's collator. Ranked rows, monthly change order and catalogue and config order are preserved.
 
+Localized social cards keep the full name by wrapping and reducing the title's font size as needed. Their image URLs serve PNGs only for active languages. When `site.languages` is off, the URLs return `404`.
+
 The URL ledger keeps its English names. A market removed from the config uses its ledger name on an unavailable page and in historical reports. A report uses the market code if the ledger has no name. Switch a market off to retain its localized name on past pages. This follows D-154.
 
 E11.6-01 also captures country pages for 18 further countries (Belgium, Bosnia and Herzegovina, Cyprus, Czech Republic, Estonia, Greece, Hungary, Iceland, Latvia, Liechtenstein, Lithuania, Luxembourg, Malta, New Zealand, North Macedonia, Serbia, Slovakia, Slovenia). **They are parser fixtures, not markets.** They cover more number and currency formats, and they make adding one of those markets later a config change. Enabling a market stays a founder decision.

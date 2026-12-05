@@ -69,6 +69,7 @@ import {
   canonicalUrl,
   rulesPageMetadata,
   urlsetXml,
+  localizedPriceCardLanguage,
   socialFallbackImageUrl,
   socialImageUrl,
   socialPageKind,
@@ -695,17 +696,12 @@ function xml(value: string): string {
     .replaceAll("'", '&apos;');
 }
 
-/**
- * A card title in lines of at most 20 characters. Beyond `maxLines`, the
- * last line is shortened to keep the title's final words (E9-07).
- */
-function titleLines(title: string, maxLines = 3): string[] {
+function wrapTitle(words: readonly string[], width: number): string[] {
   const lines: string[] = [];
   let line = '';
-  const words = title.trim().split(/\s+/u);
   for (const word of words) {
     const next = line ? `${line} ${word}` : word;
-    if (next.length > 20 && line) {
+    if (next.length > width && line) {
       lines.push(line);
       line = word;
     } else {
@@ -713,6 +709,28 @@ function titleLines(title: string, maxLines = 3): string[] {
     }
   }
   if (line) lines.push(line);
+  return lines;
+}
+
+/** English price and general card titles keep their existing shortening. */
+function titleLines(
+  title: string,
+  maxLines: number,
+  keepFullTitle: boolean,
+): string[] {
+  const words = title.trim().split(/\s+/u);
+  const lines = wrapTitle(words, 20);
+  if (keepFullTitle && lines.length > maxLines) {
+    // Find the narrowest wrap that fits every word within the line budget.
+    let minimum = 21;
+    let maximum = title.length;
+    while (minimum < maximum) {
+      const width = Math.floor((minimum + maximum) / 2);
+      if (wrapTitle(words, width).length > maxLines) minimum = width + 1;
+      else maximum = width;
+    }
+    return wrapTitle(words, minimum);
+  }
   if (lines.length > maxLines) {
     const remainder = lines.slice(maxLines - 1).join(' ');
     const suffix = words.at(-1) ?? '';
@@ -767,17 +785,27 @@ export function socialCardSvg(
   tokens: SocialCardTokens,
   priceLine: string | null = null,
   priceCard = false,
+  keepFullTitle = false,
 ): string {
-  const lines = titleLines(title, priceCard ? 4 : 3);
+  const lines = titleLines(title, priceCard ? 4 : 3, keepFullTitle);
   const firstBaseline =
     lines.length > 3
       ? titleLastBaseline - (lines.length - 1) * titleLineStep
       : titleFirstBaseline;
   const lastBaseline = firstBaseline + (lines.length - 1) * titleLineStep;
+  // The PNG rasteriser ignores textLength. Size the localized title against
+  // the longest line, allowing 1.25 em per character for wide Latin glyphs.
+  const titleFontSize = keepFullTitle
+    ? Math.min(
+        64,
+        830 /
+          (1.25 * Math.max(1, ...lines.map((line) => Array.from(line).length))),
+      )
+    : 64;
   const titleMarkup = lines
     .map(
       (line, index) =>
-        `<tspan x="112" y="${firstBaseline + index * titleLineStep}" textLength="${Math.min(830, line.length * 34)}" lengthAdjust="spacingAndGlyphs">${xml(line)}</tspan>`,
+        `<tspan x="112" y="${firstBaseline + index * titleLineStep}"${keepFullTitle ? '' : ` textLength="${Math.min(830, line.length * 34)}" lengthAdjust="spacingAndGlyphs"`}>${xml(line)}</tspan>`,
     )
     .join('');
   // E11.6-14: a service × market card's price line, set in the monospace
@@ -793,7 +821,7 @@ export function socialCardSvg(
     const y = lastBaseline + titleLineStep + 4;
     priceMarkup = `<text x="112" y="${y}" fill="${xml(tokens.ink)}" font-family="${xml(tokens.mono)}" font-size="${priceLineFontSize(priceLine)}" font-weight="600">${xml(priceLine)}</text>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${xml(tokens.paper)}"/><path d="M944 0h256v150z" fill="${xml(tokens.coral)}"/><circle cx="1120" cy="518" r="80" fill="${xml(tokens.coral)}"/><rect x="104" y="88" width="128" height="12" rx="6" fill="${xml(tokens.coral)}"/><text x="112" y="${lastBaseline}" fill="${xml(tokens.ink)}" font-family="${xml(tokens.font)}" font-size="64" font-weight="650">${titleMarkup}</text>${priceMarkup}<text x="112" y="548" fill="${xml(tokens.ink)}" font-family="${xml(tokens.font)}" font-size="30" font-weight="600">${xml(seoCopy.organisationName)}</text></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="${xml(tokens.paper)}"/><path d="M944 0h256v150z" fill="${xml(tokens.coral)}"/><circle cx="1120" cy="518" r="80" fill="${xml(tokens.coral)}"/><rect x="104" y="88" width="128" height="12" rx="6" fill="${xml(tokens.coral)}"/><text x="112" y="${lastBaseline}" fill="${xml(tokens.ink)}" font-family="${xml(tokens.font)}" font-size="${titleFontSize}" font-weight="650">${titleMarkup}</text>${priceMarkup}<text x="112" y="548" fill="${xml(tokens.ink)}" font-family="${xml(tokens.font)}" font-size="30" font-weight="600">${xml(seoCopy.organisationName)}</text></svg>`;
 }
 
 function sfntFromWoff(woff: Buffer): Buffer {
@@ -892,9 +920,9 @@ async function registerSocialCardFont(font: SocialCardFont): Promise<void> {
   registeredSocialCardFonts.add(font.digest);
 }
 
-/** One card to render: its file under `public/`, its title, its price line. */
+/** One card to render: its URL path, title and price line. */
 export interface SocialCard {
-  /** For example `images/og/<page-key>.png` or `images/og/fallback/prices.png`. */
+  /** URL path relative to the site root, e.g. `images/og/<page-key>.png`. */
   readonly output: string;
   readonly title: string;
   /** The page's first plan row (D-038 Q1), or null for a title-only card. */
@@ -904,6 +932,20 @@ export interface SocialCard {
    * (D-039 Q1). Absent on E9-07's cards and the typed fallbacks.
    */
   readonly priceCard?: boolean;
+}
+
+export function drawSocialCard(
+  card: SocialCard,
+  tokens: SocialCardTokens,
+): string {
+  const priceCard = card.priceCard === true;
+  return socialCardSvg(
+    card.title,
+    tokens,
+    card.priceLine,
+    priceCard,
+    priceCard && localizedPriceCardLanguage(card.output) !== null,
+  );
 }
 
 /**
@@ -978,8 +1020,8 @@ const sha256 = (value: Buffer | string) =>
   createHash('sha256').update(value).digest('hex');
 
 /**
- * Renders `cards` into `public/` under `root`, reusing every image whose
- * content key is unchanged. The key covers everything that changes a card's
+ * Renders `cards` into the cache and places public cards under `public/`.
+ * The content key covers everything that changes a card's
  * pixels: its text, the token values and font file bytes it uses, the card
  * template's source and the rasteriser's version.
  */
@@ -1018,6 +1060,7 @@ export async function renderSocialCards(
         title: card.title,
         priceLine: card.priceLine,
         priceCard: card.priceCard === true,
+        localized: localizedPriceCardLanguage(card.output) !== null,
         tokens: card.priceLine === null ? tokens : { ...tokens, mono },
         fonts:
           card.priceLine === null
@@ -1036,8 +1079,6 @@ export async function renderSocialCards(
   let reused = 0;
   for (const card of cards) {
     const key = keyOf(card);
-    const outputPath = join(root, 'public', card.output);
-    await mkdir(join(outputPath, '..'), { recursive: true });
     const cachedPath = join(cacheDirectory, `${key}.png`);
     let image: Buffer | null = null;
     const expected = images[key] ?? previous.images[key];
@@ -1056,14 +1097,7 @@ export async function renderSocialCards(
         fontsRegistered = true;
       }
       image = await sharp(
-        Buffer.from(
-          socialCardSvg(
-            card.title,
-            { ...tokens, mono },
-            card.priceLine,
-            card.priceCard === true,
-          ),
-        ),
+        Buffer.from(drawSocialCard(card, { ...tokens, mono })),
       )
         .png({ compressionLevel: 9 })
         .toBuffer();
@@ -1078,7 +1112,11 @@ export async function renderSocialCards(
       title: card.title,
       priceLine: card.priceLine,
     };
-    await writeFile(outputPath, image);
+    if (localizedPriceCardLanguage(card.output) === null) {
+      const outputPath = join(root, 'public', card.output);
+      await mkdir(join(outputPath, '..'), { recursive: true });
+      await writeFile(outputPath, image);
+    }
   }
   const manifest: SocialCardManifest = { version: 1, images, cards: placed };
   const temporary = join(cacheDirectory, `${socialCardManifestFile}.tmp`);
@@ -1091,6 +1129,19 @@ export async function renderSocialCards(
     }
   }
   return { rendered, reused };
+}
+
+/** Keep localized cards out of the Node adapter's static directory. */
+async function placeLocalizedPriceCards(root: string) {
+  const cache = join(root, socialCardCacheDirectory);
+  const { cards } = await readSocialCardManifest(cache);
+  const server = join(root, 'dist/server');
+  await mkdir(join(server, 'images/og'), { recursive: true });
+  for (const [output, { key }] of Object.entries(cards)) {
+    if (localizedPriceCardLanguage(output) !== null) {
+      await copyFile(join(cache, `${key}.png`), join(server, output));
+    }
+  }
 }
 
 /**
@@ -1356,6 +1407,7 @@ export async function checkSeoBuild(
   if (published.length > 0) {
     await checkPublishedLanguageSeo(root, files, published);
     if (checkRendered) {
+      await placeLocalizedPriceCards(root);
       try {
         await promisify(execFile)(
           process.execPath,

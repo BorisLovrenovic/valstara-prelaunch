@@ -1,5 +1,6 @@
 import { seoCopy } from '../copy/seo.ts';
 import { compareRulesRevisions, type RulesRevision } from './giveaway/rules.ts';
+import { languageRoute } from './languages/routes.ts';
 
 export const siteOrigin = 'https://valstara.com';
 export const organisationId = `${siteOrigin}/#organization`;
@@ -44,6 +45,17 @@ function socialImageKey(pathname: string): string {
 
 export function socialImageUrl(pathname: string): string {
   return `${siteOrigin}/images/og/${socialImageKey(socialPathname(pathname))}.png`;
+}
+
+export function localizedPriceCardLanguage(output: string) {
+  const key = /^images\/og\/([A-Za-z0-9_-]+)\.png$/u.exec(output)?.[1];
+  if (key === undefined) return null;
+  const pathname = Buffer.from(key, 'base64url').toString('utf8');
+  if (socialImageKey(pathname) !== key) return null;
+  const route = languageRoute(pathname);
+  return route !== null && socialPageKind(route.path) === 'prices'
+    ? route.language
+    : null;
 }
 
 export function socialFallbackImageUrl(kind: SocialPageKind): string {

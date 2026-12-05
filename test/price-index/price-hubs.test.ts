@@ -435,7 +435,7 @@ test('unranked markets follow the ranked ones, alphabetically by name, not by co
   );
 });
 
-test('localized hubs sort only alphabetical lists and localize Dataset coverage in config order', async () => {
+test('localized hubs sort only alphabetical lists and localize Dataset coverage in config order', async (t) => {
   const data = await dataset();
   const original = createPriceSite(data);
   const input = { ...data, markets: marketsWithFixtureNames(data.markets) };
@@ -496,6 +496,31 @@ test('localized hubs sort only alphabetical lists and localize Dataset coverage 
   assert.deepEqual(
     hubRows(createPriceSite(input)).map(({ marketName }) => marketName),
     ['United States', 'France', 'Sweden', 'United Kingdom'],
+  );
+
+  // Default German and English agree for these fixtures. Use German phonebook
+  // order in the test so falling back to English changes the result.
+  const sweden = input.markets.markets.find(({ code }) => code === 'SE');
+  const france = input.markets.markets.find(({ code }) => code === 'FR');
+  assert.ok(sweden?.names && france?.names);
+  sweden.names[fixtureLanguage] = { name: 'Älpha' };
+  france.names[fixtureLanguage] = { name: 'Affenland' };
+  const Collator = Intl.Collator;
+  t.mock.method(Intl, 'Collator', function (locale: string) {
+    return new Collator(
+      locale === fixtureLanguage ? 'de-u-co-phonebk' : locale,
+    );
+  });
+  const tailored = createPriceSite(input, undefined, fixtureLanguage);
+  assert.deepEqual(
+    tailored.index.markets.map(({ label }) => label),
+    ['Älpha', 'Affenland', 'Beta', 'Gamma'],
+    '/prices country list uses the fixture-language collator',
+  );
+  assert.deepEqual(
+    hubRows(tailored).map(({ marketName }) => marketName),
+    ['Gamma', 'Älpha', 'Affenland', 'Beta'],
+    'the service hub uses the fixture-language collator for its unranked rows',
   );
 });
 

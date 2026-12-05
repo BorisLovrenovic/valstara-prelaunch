@@ -14,7 +14,9 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { marketsFileSchema } from '../packages/price-index/src/schema/markets.ts';
 import {
+  drawSocialCard,
   generateOpenGraphImages,
   priceCardLine,
   priceLineFontSize,
@@ -34,6 +36,11 @@ import {
   socialImageUrl,
   socialPageKinds,
 } from '../src/server/seo.ts';
+import { languagePath } from '../src/server/languages/routes.ts';
+import {
+  fixtureLanguage,
+  marketsWithFixtureNames,
+} from './helpers/language-fixture.mjs';
 
 // E11.6-14: the price pages' social cards, their content-hash cache
 // (D-038 Q3) and the 60-second cold-render budget (D-038 Q2). The price
@@ -531,6 +538,55 @@ function drawnTitle(svg: string): { y: number; text: string }[] {
     (match) => ({ y: Number(match[1]), text: unescapeXml(match[2]) }),
   );
 }
+
+test('a localized price card draws the entire long fixture country name', async () => {
+  const fixture = await priceCardRoot();
+  try {
+    const inputs = await readPriceSiteInputs(fixture);
+    const markets = marketsWithFixtureNames(
+      marketsFileSchema.parse(inputs.markets),
+    );
+    const market = markets.markets.find(({ code }) => code === 'US');
+    assert.ok(market?.names);
+    const country = 'Große Föderation der Nördlichen und Südlichen Inseln';
+    market.names[fixtureLanguage] = { name: country };
+    const site = createPriceSite(
+      { ...inputs, markets },
+      undefined,
+      fixtureLanguage,
+    );
+    const path = '/prices/spotify/united-states';
+    const page = site.route(path);
+    assert.ok(page?.kind === 'generated');
+    const card = priceSocialCard(
+      outputOf(languagePath(fixtureLanguage, path)),
+      page.cardTitle,
+      priceCardLine(page),
+    );
+    assert.ok(card.title.includes(country));
+    const lines = drawnTitle(drawSocialCard(card, tokens));
+    assert.equal(lines.map(({ text }) => text).join(' '), card.title);
+    assert.equal(lines.length, 4);
+    assert.equal(lines.at(-1)?.y, 416);
+
+    // Check the actual raster near the title's right edge. No ornament
+    // crosses this part of the card and the title must stay left of it.
+    await renderSocialCards(fixture, [card]);
+    const cache = join(fixture, socialCardCacheDirectory);
+    const manifest = JSON.parse(
+      await readFile(join(cache, socialCardManifestFile), 'utf8'),
+    );
+    const image = join(cache, `${manifest.cards[card.output].key}.png`);
+    const edge = await sharp(image)
+      .extract({ left: 942, top: 151, width: 258, height: 287 })
+      .removeAlpha()
+      .raw()
+      .toBuffer();
+    assert.ok(edge.every((channel, index) => channel === edge[index % 3]));
+  } finally {
+    await rm(fixture, { recursive: true, force: true });
+  }
+});
 
 test('every price card title shows its service, market and month in full, in every month', async () => {
   const brandSuffix = ` — ${seoCopy.organisationName}`;
