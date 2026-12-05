@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 
 import { memberStatusCopy as englishCopy } from '../../copy/member-status.ts';
-import { formCopy } from '../languages/copy.ts';
+import { formCopy } from '../languages/form-copy.ts';
 import { DatabaseUnavailableError } from '../db/errors.ts';
 import { hashedIpPrefix } from '../ratelimit/ip-prefix.ts';
 import type { TurnstileOutcome } from '../turnstile/verify.ts';

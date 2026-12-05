@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 
 import { memberStatusCopy as englishCopy } from '../../../copy/member-status.ts';
-import { formCopy } from '../../../server/languages/copy.ts';
+import { formCopy } from '../../../server/languages/form-copy.ts';
 import { createAnalyticsService } from '../../../server/analytics/service.ts';
 import { getConfig, getP1AlertConfiguration } from '../../../server/config.ts';
 import { createPool, type DatabasePool } from '../../../server/db/pool.ts';

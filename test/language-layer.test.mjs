@@ -171,7 +171,26 @@ test('the existing leaderboard poll supplies localized display values beside the
     }),
   });
   const response = await route({ request });
-  const result = parseLeaderboardSnapshot(await response.json());
+  const body = await response.json();
+  assert.deepEqual(Object.keys(body).sort(), [
+    'as_of',
+    'entries',
+    'presentation',
+  ]);
+  assert.deepEqual(Object.keys(body.presentation).sort(), [
+    'age',
+    'rankLabel',
+    'rows',
+    'taken',
+    'timestamp',
+  ]);
+  assert.deepEqual(Object.keys(body.presentation.rows[0]).sort(), [
+    'count',
+    'countLabel',
+    'handle',
+    'rank',
+  ]);
+  const result = parseLeaderboardSnapshot(body);
   assert.deepEqual(result.entries, snapshot.entries);
   assert.equal(result.presentation.rankLabel, 'Platz');
   assert.match(result.presentation.timestamp, /0?5\. Dez\. 2026/u);

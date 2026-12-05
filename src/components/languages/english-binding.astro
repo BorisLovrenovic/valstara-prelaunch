@@ -1,7 +1,7 @@
 ---
-import { legalPageCopy } from '../copy/legal.ts';
-import { pageCopy } from '../server/languages/copy.ts';
-import { normalPagePath } from '../server/languages/routes.ts';
+import { legalPageCopy } from '../../copy/legal.ts';
+import { pageCopy } from '../../server/languages/copy.ts';
+import { normalPagePath } from '../../server/languages/routes.ts';
 
 const context = Astro.locals.pageLanguage;
 const isTranslated = context !== undefined && context.language !== 'en';

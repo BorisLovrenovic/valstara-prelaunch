@@ -13,7 +13,7 @@ import {
 import { getConfig, getGiveawayEntryPeriodStart } from '../server/config.ts';
 import { giveawayEntriesOpen } from '../server/giveaway/member-entry.ts';
 import { pageCopy } from '../server/languages/copy.ts';
-import LanguageField from '../components/language-field.astro';
+import LanguageField from '../components/languages/language-field.astro';
 import { localPageHref } from '../server/languages/routes.ts';
 
 const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {

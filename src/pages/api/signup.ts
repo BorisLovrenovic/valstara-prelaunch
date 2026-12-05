@@ -10,7 +10,8 @@ import {
 import { sourceBucket } from '../../server/analytics/funnel.ts';
 import { createAnalyticsService } from '../../server/analytics/service.ts';
 import { signupCopy as englishSignupCopy } from '../../copy/signup.ts';
-import { pageCopy, readFormLanguage } from '../../server/languages/copy.ts';
+import { pageCopy } from '../../server/languages/copy.ts';
+import { readFormLanguage } from '../../server/languages/form-copy.ts';
 import type { PageLanguage } from '../../server/languages/routes.ts';
 import { getConfig } from '../../server/config.ts';
 import { DatabaseUnavailableError } from '../../server/db/errors.ts';

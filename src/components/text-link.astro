@@ -14,15 +14,16 @@ type Props = HTMLAttributes<'a'> & {
 const {
   arrow = false,
   class: className,
-  href,
   variant = 'default',
   ...attributes
-} = Astro.props;
+} = {
+  ...Astro.props,
+  href: localPageHref(Astro.locals.pageLanguage, Astro.props.href),
+};
 ---
 
 <a
   {...attributes}
-  href={localPageHref(Astro.locals.pageLanguage, href)}
   class:list={[
     'text-link',
     variant === 'on-midnight' && 'text-link--on-midnight',

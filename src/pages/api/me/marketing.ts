@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 
 import { memberStatusCopy as englishMemberStatusCopy } from '../../../copy/member-status.ts';
-import { pageCopy, readFormLanguage } from '../../../server/languages/copy.ts';
+import { pageCopy } from '../../../server/languages/copy.ts';
+import { readFormLanguage } from '../../../server/languages/form-copy.ts';
 import type { PageLanguage } from '../../../server/languages/routes.ts';
 import { marketingOptInCopy } from '../../../copy/marketing.ts';
 import { createAnalyticsService } from '../../../server/analytics/service.ts';

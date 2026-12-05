@@ -15,7 +15,7 @@ import {
 import { hashedIpPrefix } from '../server/ratelimit/ip-prefix.ts';
 import { createUnsubscribeOperatorTaskTransport } from '../server/verification-rate/p1-webhook.ts';
 import { pageCopy } from '../server/languages/copy.ts';
-import LanguageField from '../components/language-field.astro';
+import LanguageField from '../components/languages/language-field.astro';
 
 const { unsubscribeCopy } = pageCopy(Astro.locals.pageLanguage, 'unsubscribe', {
   unsubscribeCopy: englishUnsubscribeCopy,

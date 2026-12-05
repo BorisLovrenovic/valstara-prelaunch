@@ -23,7 +23,7 @@ import {
 import { hashedIpPrefix } from '../../server/ratelimit/ip-prefix.ts';
 import { verifyTurnstileToken } from '../../server/turnstile/verify.ts';
 import { pageCopy } from '../../server/languages/copy.ts';
-import LanguageField from '../../components/language-field.astro';
+import LanguageField from '../../components/languages/language-field.astro';
 
 const { giveawayAwardCopy: copy } = pageCopy(
   Astro.locals.pageLanguage,

@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 
 import { surveyCopy as englishCopy } from '../../copy/survey.ts';
-import { formCopy } from '../../server/languages/copy.ts';
+import { formCopy } from '../../server/languages/form-copy.ts';
 import { createAnalyticsService } from '../../server/analytics/service.ts';
 import { getConfig } from '../../server/config.ts';
 import { DatabaseUnavailableError } from '../../server/db/errors.ts';

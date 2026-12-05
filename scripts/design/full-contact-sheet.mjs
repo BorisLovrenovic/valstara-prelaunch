@@ -126,6 +126,8 @@ export const flagAnalysis = Object.freeze({
     'read by the landing hero only; off removes its prices and discounts, checked by test/hero-price-cards-rendered.test.mjs',
   'waitlist.age_13':
     'landing variant: the joining age, 16+ marketing wording and the separate 18+ giveaway box; also price signup, /me and /partners/apply',
+  'site.languages':
+    'read by the shared layout; the language menu is covered on the published-language fixture by test/language-layer.test.mjs',
   'survey.enabled': 'not read by the landing; /verify and /me (the survey)',
   'member.dashboard':
     'not read by the landing; /me (the dashboard is unavailable)',

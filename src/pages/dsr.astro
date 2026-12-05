@@ -17,7 +17,7 @@ import {
 import { runDsr } from '../server/dsr/runtime.ts';
 import { hashedIpPrefix } from '../server/ratelimit/ip-prefix.ts';
 import { pageCopy } from '../server/languages/copy.ts';
-import LanguageField from '../components/language-field.astro';
+import LanguageField from '../components/languages/language-field.astro';
 import { localPageHref } from '../server/languages/routes.ts';
 
 const { dsrCopy } = pageCopy(Astro.locals.pageLanguage, 'dsr', {

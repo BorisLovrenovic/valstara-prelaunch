@@ -115,7 +115,11 @@ test('every customer-visible layout string comes from the copy layer', async () 
   const source = await layoutSource();
   assert.match(
     source,
-    /import\s+\{\s*layoutCopy\s*\}\s+from\s+'\.\.\/copy\/layout\.ts'/u,
+    /import\s+\{\s*layoutCopy as englishLayout\s*\}\s+from\s+'\.\.\/copy\/layout\.ts'/u,
+  );
+  assert.match(
+    source,
+    /pageCopy\([^,]+, 'layout', \{\s*layoutCopy: englishLayout,?\s*\}\)/u,
   );
   for (const reference of [
     'layoutCopy.skipToContent',

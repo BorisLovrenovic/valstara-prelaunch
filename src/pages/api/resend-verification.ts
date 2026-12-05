@@ -3,7 +3,7 @@ import { setTimeout as systemSleep } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
 
 import { resendVerificationCopy as englishCopy } from '../../copy/resend-verification.ts';
-import { formCopy } from '../../server/languages/copy.ts';
+import { formCopy } from '../../server/languages/form-copy.ts';
 import { getConfig } from '../../server/config.ts';
 import { createFraudFlagRepository } from '../../server/db/fraud-flag.ts';
 import { createPool, type DatabasePool } from '../../server/db/pool.ts';
