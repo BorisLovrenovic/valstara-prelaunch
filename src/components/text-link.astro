@@ -1,6 +1,7 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
 import Icon from './icon.astro';
+import { localPageHref } from '../server/languages/routes.ts';
 
 type Props = HTMLAttributes<'a'> & {
   href: string;
@@ -13,6 +14,7 @@ type Props = HTMLAttributes<'a'> & {
 const {
   arrow = false,
   class: className,
+  href,
   variant = 'default',
   ...attributes
 } = Astro.props;
@@ -20,6 +22,7 @@ const {
 
 <a
   {...attributes}
+  href={localPageHref(Astro.locals.pageLanguage, href)}
   class:list={[
     'text-link',
     variant === 'on-midnight' && 'text-link--on-midnight',

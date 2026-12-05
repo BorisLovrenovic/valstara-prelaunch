@@ -5,5 +5,6 @@ declare namespace App {
     adminActor?: string;
     /** A cacheable page's report of its own render (G7-1-I4). */
     renderCache?: import('./server/cache/render.ts').RenderCacheReport;
+    pageLanguage?: import('./server/languages/routes.ts').PageLanguage;
   }
 }

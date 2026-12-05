@@ -1,5 +1,6 @@
-import { memberStatusCopy } from '../../copy/member-status.ts';
-import { referralLadderCopy } from '../../copy/referral-ladder.ts';
+import { pageCopy } from '../languages/copy.ts';
+import { memberStatusCopy as englishMemberStatusCopy } from '../../copy/member-status.ts';
+import { referralLadderCopy as englishReferralLadderCopy } from '../../copy/referral-ladder.ts';
 
 import {
   earlyAccess,
@@ -14,17 +15,32 @@ export function presentReferralStatus(
   status: ReferralStatus,
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ) {
+  const { referralLadderCopy } = pageCopy(
+    configuration.pageLanguage,
+    'referral-ladder',
+    { referralLadderCopy: englishReferralLadderCopy },
+  );
+  const { memberStatusCopy } = pageCopy(
+    configuration.pageLanguage,
+    'member-status',
+    { memberStatusCopy: englishMemberStatusCopy },
+  );
+  const language = configuration.pageLanguage?.language;
+  const number = (value: number) =>
+    language === undefined || language === 'en'
+      ? String(value)
+      : new Intl.NumberFormat(language).format(value);
   const values = {
     subscriberStatus:
       memberStatusCopy.authenticated.statusValues[status.subscriberStatus],
-    confirmedReferrals: String(status.confirmedReferrals),
+    confirmedReferrals: number(status.confirmedReferrals),
     ownRank:
       status.ownRank === null
         ? memberStatusCopy.authenticated.rankUnavailable
-        : String(status.ownRank),
+        : number(status.ownRank),
     accessWindow:
       status.accessWindow ?? memberStatusCopy.authenticated.wavePending,
-    giveawayEntries: String(status.giveawayEntries),
+    giveawayEntries: number(status.giveawayEntries),
   };
   const ladder = ladderProgress(status.confirmedReferrals, configuration);
   const access = earlyAccess(status, configuration);

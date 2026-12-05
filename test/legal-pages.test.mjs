@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { startAppServer } from './helpers/listen-port.mjs';
+import { servedPageText } from './helpers/price-audit.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -475,39 +476,10 @@ test('the draft policy states the separate marketing choice and winner-only loca
 });
 
 test(
-  'legal pages use founder-authorised draft content at permanent static URLs',
+  'legal pages use founder-authorised draft content at permanent URLs',
   { timeout: 150_000 },
   async () => {
     await ensureAppBuild();
-
-    for (const slug of ['terms', 'privacy']) {
-      const content = await read(`src/content/${slug}.md`);
-      const html = await read(`dist/client/${slug}/index.html`);
-      assert.match(content, new RegExp(`^portTarget: /${slug}$`, 'mu'));
-      assert.match(content, /\*\*Draft notice\.\*\*/u);
-      assert.match(html, /Draft notice\./u);
-      assert.match(html, /<h1[^>]*>/u);
-      const dataBlocks = [
-        ...html.matchAll(
-          /<script type="application\/ld\+json">([\s\S]*?)<\/script>/gu,
-        ),
-      ];
-      assert.equal(dataBlocks.length, 1);
-      assert.equal(JSON.parse(dataBlocks[0][1])['@type'], 'Organization');
-      const emitter = html.match(
-        /<script defer src="\/page-view\.js" data-website-id="[a-f0-9-]{36}"><\/script>/u,
-      );
-      assert.ok(emitter, 'the legal page needs the approved page-view emitter');
-      assert.doesNotMatch(
-        html.replace(dataBlocks[0][0], '').replace(emitter[0], ''),
-        /<script\b|\.js(?:["?]|$)/iu,
-      );
-      assert.doesNotMatch(content, /representative/iu);
-    }
-    const signupRoute = await read('src/pages/api/signup.ts');
-    assert.match(signupRoute, /createSignupRoute/u);
-    assert.doesNotMatch(signupRoute, /representative|article.?27/iu);
-    assert.doesNotMatch(await read('src/content/legit.md'), /representative/iu);
 
     // A real HTTP request enters Astro middleware before reaching the signup
     // route. Missing Turnstile is rejected by the route's challenge boundary;
@@ -541,6 +513,41 @@ test(
     });
     const origin = `http://127.0.0.1:${app.port}`;
     try {
+      for (const slug of ['terms', 'privacy']) {
+        const content = await read(`src/content/${slug}.md`);
+        const html = await servedPageText(app.port, `/${slug}`);
+        assert.match(content, new RegExp(`^portTarget: /${slug}$`, 'mu'));
+        assert.match(content, /\*\*Draft notice\.\*\*/u);
+        assert.match(html, /Draft notice\./u);
+        assert.match(html, /<h1[^>]*>/u);
+        const dataBlocks = [
+          ...html.matchAll(
+            /<script type="application\/ld\+json">([\s\S]*?)<\/script>/gu,
+          ),
+        ];
+        assert.equal(dataBlocks.length, 1);
+        assert.equal(JSON.parse(dataBlocks[0][1])['@type'], 'Organization');
+        const emitter = html.match(
+          /<script defer src="\/page-view\.js" data-website-id="[a-f0-9-]{36}"><\/script>/u,
+        );
+        assert.ok(
+          emitter,
+          'the legal page needs the approved page-view emitter',
+        );
+        assert.doesNotMatch(
+          html.replace(dataBlocks[0][0], '').replace(emitter[0], ''),
+          /<script\b|\.js(?:["?]|$)/iu,
+        );
+        assert.doesNotMatch(content, /representative/iu);
+      }
+      const signupRoute = await read('src/pages/api/signup.ts');
+      assert.match(signupRoute, /createSignupRoute/u);
+      assert.doesNotMatch(signupRoute, /representative|article.?27/iu);
+      assert.doesNotMatch(
+        await read('src/content/legit.md'),
+        /representative/iu,
+      );
+
       const response = await globalThis.fetch(`${origin}/api/signup`, {
         method: 'POST',
         headers: {

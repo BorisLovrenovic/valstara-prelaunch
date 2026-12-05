@@ -154,6 +154,8 @@ E7-02 publishes the approved P4 text from `src/content/giveaway-rules/VAL-GW-LAU
 
 ## 5. Marketing consent and the SubSlush list
 
+Language pages offer marketing withdrawal only until the founder decides how to record translated consent. A grant from a language page gets `400 invalid_input` at signup or on the member marketing endpoint before subscriber or status-token work. Translated partner dashboards allow clearing a saved name, withdrawing full-name sharing and changing optional programme email. The founder will decide how to record grants for name sharing from translated dashboards.
+
 The ~100 SubSlush addresses are **existing customers of the predecessor business**. The founder sends the announcement manually under that relationship, outside the Valstara system and its email providers (ADR-028). It **asks them to opt in to the Valstara list rather than assuming it**: a recipient joins only by signing up through the normal double opt-in. The SubSlush list is never imported.
 
 That is a stricter reading than the soft-opt-in rules of some jurisdictions require. It is the right one for a brand whose entire proposition is trustworthiness, and it costs perhaps a few dozen addresses.

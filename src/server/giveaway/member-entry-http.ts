@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 
-import { memberStatusCopy } from '../../copy/member-status.ts';
+import { memberStatusCopy as englishCopy } from '../../copy/member-status.ts';
+import { formCopy } from '../languages/copy.ts';
 import { DatabaseUnavailableError } from '../db/errors.ts';
 import { hashedIpPrefix } from '../ratelimit/ip-prefix.ts';
 import type { TurnstileOutcome } from '../turnstile/verify.ts';
@@ -53,25 +54,27 @@ function errorResponse(
 export function createGiveawayEntryRoute(
   dependencies: GiveawayEntryRouteDependencies,
 ): APIRoute {
-  const copy = memberStatusCopy.giveaway;
   return async ({ clientAddress, request }) => {
     let formData: FormData;
     try {
       formData = await request.formData();
     } catch {
-      return errorResponse('invalid_input', copy.invalidInput);
+      return errorResponse('invalid_input', englishCopy.giveaway.invalidInput);
     }
 
     const turnstileToken = formData.get('turnstile_token');
-    if (typeof turnstileToken !== 'string' || turnstileToken === '') {
-      return errorResponse('challenge_failed', copy.challengeFailed);
+    let challenge: TurnstileOutcome = 'rejected';
+    if (typeof turnstileToken === 'string' && turnstileToken !== '') {
+      try {
+        challenge = await dependencies.verifyTurnstile(turnstileToken);
+      } catch {
+        challenge = 'unavailable';
+      }
     }
-    let challenge: TurnstileOutcome;
-    try {
-      challenge = await dependencies.verifyTurnstile(turnstileToken);
-    } catch {
-      challenge = 'unavailable';
-    }
+    const { memberStatusCopy } = await formCopy(formData, 'member-status', {
+      memberStatusCopy: englishCopy,
+    });
+    const copy = memberStatusCopy.giveaway;
     if (challenge === 'rejected') {
       return errorResponse('challenge_failed', copy.challengeFailed);
     }

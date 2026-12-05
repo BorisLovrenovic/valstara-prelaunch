@@ -1,15 +1,31 @@
 ---
 import { getEntry, render } from 'astro:content';
-import { legalPageCopy } from '../../copy/legal.ts';
+import { languageMarkdown } from '../../server/languages/content.ts';
+import { legalPageCopy as englishLegalPageCopy } from '../../copy/legal.ts';
 import TrustPage from '../../layouts/trust-page.astro';
+import { pageCopy } from '../../server/languages/copy.ts';
 
-export const prerender = true;
+const { legalPageCopy } = pageCopy(Astro.locals.pageLanguage, 'legal', {
+  legalPageCopy: englishLegalPageCopy,
+});
 
-const entry = await getEntry('legal', 'privacy-storage');
+const english = await getEntry('legal', 'privacy-storage');
+if (!english) throw new Error('Missing English document.');
+const translated = await languageMarkdown(
+  Astro.locals.pageLanguage,
+  'privacy-storage.md',
+);
+const entry =
+  translated === null
+    ? english
+    : {
+        data: { ...english.data, ...translated.data },
+        rendered: { html: translated.html },
+      };
 if (!entry || entry.data.portTarget !== '/privacy/storage') {
   throw new Error('Missing or misrouted /privacy/storage content.');
 }
-const { Content } = await render(entry);
+const { Content } = translated ?? (await render(english));
 ---
 
 <TrustPage

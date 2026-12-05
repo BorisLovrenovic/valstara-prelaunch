@@ -1,8 +1,13 @@
 ---
 import Container from '../container.astro';
 import Icon from '../icon.astro';
-import { landingCopy } from '../../copy/landing.ts';
+import { landingCopy as englishLandingCopy } from '../../copy/landing.ts';
 import type { landingReferralProgress } from '../../server/referral/ladder-presentation.ts';
+import { pageCopy } from '../../server/languages/copy.ts';
+
+const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {
+  landingCopy: englishLandingCopy,
+});
 
 interface Props {
   referralProgress: ReturnType<typeof landingReferralProgress> | null;

@@ -15,7 +15,7 @@ import { jsonLd } from '../../server/seo.ts';
 // them.
 
 const result = priceIndexRoute(
-  bundledPriceSite,
+  () => bundledPriceSite(Astro.locals.pageLanguage),
   `/price-index/${Astro.params.month ?? ''}`,
   Astro.url,
   await getFlagService().list(),

@@ -1,7 +1,12 @@
 ---
 import Container from '../container.astro';
-import { landingCopy } from '../../copy/landing.ts';
+import { landingCopy as englishLandingCopy } from '../../copy/landing.ts';
 import { sellerLetters } from './seller-letters.ts';
+import { pageCopy } from '../../server/languages/copy.ts';
+
+const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {
+  landingCopy: englishLandingCopy,
+});
 
 const { heading, supportingLine } = landingCopy.seller;
 const words = sellerLetters(heading);

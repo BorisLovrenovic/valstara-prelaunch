@@ -1,6 +1,6 @@
 ---
 import Button from '../../components/button.astro';
-import { partnerDashboardCopy } from '../../copy/partner-dashboard.ts';
+import { partnerDashboardCopy as englishPartnerDashboardCopy } from '../../copy/partner-dashboard.ts';
 import Field from '../../components/field.astro';
 import Icon from '../../components/icon.astro';
 import Input from '../../components/input.astro';
@@ -9,9 +9,11 @@ import TextLink from '../../components/text-link.astro';
 import TaskCard from '../../layouts/task-card.astro';
 import TaskNotice from '../../layouts/task-notice.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { partnersCopy } from '../../copy/partners.ts';
-import { verificationCopy } from '../../copy/verification.ts';
+import { partnersCopy as englishPartnersCopy } from '../../copy/partners.ts';
+import { verificationCopy as englishVerificationCopy } from '../../copy/verification.ts';
 import { getConfig, getGiveawayEntryPeriodStart } from '../../server/config.ts';
+import countryDocument from '../../content/partner-countries.json';
+import { languageDocument } from '../../server/languages/content.ts';
 import { getFlagService } from '../../server/flags/app-service.ts';
 import { giveawayEntriesOpen } from '../../server/giveaway/member-entry.ts';
 import type { PartnerApplicationOutcome } from '../../server/partner/application.ts';
@@ -25,7 +27,7 @@ import type { PartnerConfirmationOutcome } from '../../server/partner/confirm.ts
 import { presentDashboardRecovery } from '../../server/partner/dashboard-presentation.ts';
 import {
   emptyPartnerApplicationValues,
-  partnerCountries,
+  parseCountries,
 } from '../../server/partner/fields.ts';
 import { currentRules } from '../../server/giveaway/rules-catalog.ts';
 import {
@@ -38,6 +40,23 @@ import {
   runPartnerConfirmation,
   runPartnerDashboardRecovery,
 } from '../../server/partner/runtime.ts';
+import { pageCopy as translatedCopy } from '../../server/languages/copy.ts';
+import LanguageField from '../../components/language-field.astro';
+import { localPageHref } from '../../server/languages/routes.ts';
+
+const { partnerDashboardCopy } = translatedCopy(
+  Astro.locals.pageLanguage,
+  'partner-dashboard',
+  { partnerDashboardCopy: englishPartnerDashboardCopy },
+);
+const { partnersCopy } = translatedCopy(Astro.locals.pageLanguage, 'partners', {
+  partnersCopy: englishPartnersCopy,
+});
+const { verificationCopy } = translatedCopy(
+  Astro.locals.pageLanguage,
+  'verification',
+  { verificationCopy: englishVerificationCopy },
+);
 
 // E11.7-05: the partner application. The page handles its own POST, as /dsr
 // does: the application form is Turnstile-protected and rate-limited, and the
@@ -57,6 +76,13 @@ const copy = partnersCopy.apply;
 const recoveryCopy = partnerDashboardCopy.recovery;
 const pageCopy = recovery ? recoveryCopy : copy;
 const fields = copy.fields;
+const partnerCountries = parseCountries(
+  languageDocument(
+    Astro.locals.pageLanguage,
+    'partner-countries.json',
+    countryDocument,
+  ),
+);
 const tokenParameter = Astro.url.searchParams.get('token');
 const flags = getFlagService();
 const isOn = (key: 'partners.enabled' | 'giveaway.open' | 'waitlist.age_13') =>
@@ -74,6 +100,7 @@ const recoveryView = recovery
         : (await isOn('partners.enabled'))
           ? null
           : 'paused',
+      partnerDashboardCopy,
     )
   : null;
 if (!recovery && Astro.request.method === 'POST') {
@@ -107,13 +134,16 @@ const enabled =
 // E11.7-12 (D-070): the auto-invite's link pre-fills one form field from its
 // own query value, checked and never stored. The E11-05 guard exempts only
 // this exact call on this page.
-const view = partnerApplyView({
-  enabled,
-  token: tokenParameter,
-  application,
-  confirmation,
-  prefillEmail: partnerApplyPrefillEmail(Astro.url.searchParams.get('email')),
-});
+const view = partnerApplyView(
+  {
+    enabled,
+    token: tokenParameter,
+    application,
+    confirmation,
+    prefillEmail: partnerApplyPrefillEmail(Astro.url.searchParams.get('email')),
+  },
+  copy,
+);
 Astro.response.status = recoveryView?.status ?? view.status;
 const confirmToken = postedToken ?? tokenParameter ?? '';
 const showMembership = !recovery && view.form === 'application';
@@ -123,11 +153,14 @@ const giveawayOpen =
   giveawayEntriesOpen(new Date(), getGiveawayEntryPeriodStart());
 // E11.8-06 (decisions 1 and 8): what confirming does for the giveaway
 // follows the age flag and the published rules in force.
-const membership = partnerMembershipLine({
-  ageThirteen: showMembership && (await isOn('waitlist.age_13')),
-  giveawayOpen,
-  rulesRequireBox: currentRules().entryRequiresGiveawayBox === true,
-});
+const membership = partnerMembershipLine(
+  {
+    ageThirteen: showMembership && (await isOn('waitlist.age_13')),
+    giveawayOpen,
+    rulesRequireBox: currentRules().entryRequiresGiveawayBox === true,
+  },
+  copy,
+);
 const values = view.values;
 const errors = view.errors;
 const errorId = (field: string) =>
@@ -164,6 +197,7 @@ const outcome = Astro.request.method === 'POST';
               method="post"
               action={dashboardRecoveryPath}
             >
+              <LanguageField />
               <Field
                 controlId="dashboard-recovery-address"
                 label={recoveryCopy.address}
@@ -190,7 +224,12 @@ const outcome = Astro.request.method === 'POST';
           </>
         )
       ) : view.form === 'confirm' ? (
-        <form class="task-card__form" method="post" action="/partners/apply">
+        <form
+          class="task-card__form"
+          method="post"
+          action={localPageHref(Astro.locals.pageLanguage, '/partners/apply')}
+        >
+          <LanguageField />
           <input type="hidden" name="token" value={confirmToken} />
           <div class="task-card__actions">
             <Button type="submit">{copy.confirm.button}</Button>
@@ -204,9 +243,10 @@ const outcome = Astro.request.method === 'POST';
           <form
             class="task-card__form partner-apply"
             method="post"
-            action="/partners/apply"
+            action={localPageHref(Astro.locals.pageLanguage, '/partners/apply')}
             data-partner-application
           >
+            <LanguageField />
             <Field
               controlId="partner-full-name"
               label={fields.fullName}
@@ -563,10 +603,16 @@ const outcome = Astro.request.method === 'POST';
                 </p>
               )}
               <div class="partner-apply__links">
-                <TextLink href="/partners" arrow>
+                <TextLink
+                  href={localPageHref(Astro.locals.pageLanguage, '/partners')}
+                  arrow
+                >
                   {copy.summaryLink}
                 </TextLink>
-                <TextLink href="/privacy" arrow>
+                <TextLink
+                  href={localPageHref(Astro.locals.pageLanguage, '/privacy')}
+                  arrow
+                >
                   {fields.privacyLink}
                 </TextLink>
               </div>
@@ -578,7 +624,12 @@ const outcome = Astro.request.method === 'POST';
                 <>
                   {' '}
                   {copy.freeEntryDisclosure}{' '}
-                  <TextLink href="/giveaway/rules">
+                  <TextLink
+                    href={localPageHref(
+                      Astro.locals.pageLanguage,
+                      '/giveaway/rules',
+                    )}
+                  >
                     {copy.giveawayRulesLink}
                   </TextLink>
                   {copy.giveawayRulesLinkEnd}
@@ -600,7 +651,11 @@ const outcome = Astro.request.method === 'POST';
     }
     {
       recoveryView === null && view.applyAgain ? (
-        <TextLink class="task-card__link" href="/partners/apply" arrow>
+        <TextLink
+          class="task-card__link"
+          href={localPageHref(Astro.locals.pageLanguage, '/partners/apply')}
+          arrow
+        >
           {copy.invalid.apply}
         </TextLink>
       ) : null

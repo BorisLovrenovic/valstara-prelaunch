@@ -1,5 +1,6 @@
 import { campaignFlagRegistry } from '../flags/registry.ts';
 import type { Flag } from '../flags/types.ts';
+import { normalPagePath, type PageLanguage } from '../languages/routes.ts';
 import {
   referralPrefill,
   type ReferralCaptureService,
@@ -39,6 +40,7 @@ export interface RenderCacheReport {
 
 export interface RenderCacheLocals {
   renderCache?: RenderCacheReport;
+  pageLanguage?: PageLanguage;
 }
 
 interface CachedRender {
@@ -147,6 +149,7 @@ export interface RenderCacheDependencies {
   readonly cache: RenderCache;
   /** The service × market price pages' own cache (E11.6-10). */
   readonly priceCache: RenderCache;
+  readonly documents?: Readonly<Record<DocumentKind, RenderCache>>;
   readonly flags: () => Promise<readonly Flag[]>;
   readonly referral: Pick<ReferralCaptureService, 'capture' | 'signRef'>;
 }
@@ -162,6 +165,22 @@ function toHeaders(entries: readonly (readonly [string, string])[]): Headers {
 const servicePricePath =
   /^\/prices\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
+export const documentKinds = ['trust', 'legal', 'rules', 'partners'] as const;
+type DocumentKind = (typeof documentKinds)[number];
+
+function documentKind(path: string): DocumentKind | null {
+  if (path === '/about' || path === '/guarantee') return 'trust';
+  if (path === '/privacy' || path === '/privacy/storage' || path === '/terms')
+    return 'legal';
+  if (path === '/giveaway/rules' || path.startsWith('/giveaway/rules/'))
+    return 'rules';
+  if (path === '/partners') return 'partners';
+  return null;
+}
+
+// The Astro Node static handler used the send library's default cache header.
+export const documentCacheControl = 'public, max-age=0';
+
 function cacheRoute(url: URL): 'landing' | 'leaderboard' | 'prices' | null {
   if (url.pathname === '/') return 'landing';
   if (url.pathname === '/leaderboard') return 'leaderboard';
@@ -170,34 +189,45 @@ function cacheRoute(url: URL): 'landing' | 'leaderboard' | 'prices' | null {
 }
 
 /**
- * Serves a GET for `/`, `/leaderboard` or a service × market price page from
- * the cache, or renders it with `next` and stores the result. Anything else
- * passes straight to `next`.
+ * Serves a cacheable GET or renders it with `next` and stores the result.
  */
 export async function serveCachedRender(
   request: RenderCacheRequest,
   next: () => Promise<Response>,
   dependencies: RenderCacheDependencies,
 ): Promise<Response> {
+  const path = normalPagePath(request.url.pathname);
+  const document = documentKind(path);
+  const documentCache =
+    document === null ? undefined : dependencies.documents?.[document];
+  if (request.method !== 'GET') {
+    const response = await next();
+    if (documentCache !== undefined && request.method === 'HEAD')
+      response.headers.set('Cache-Control', documentCacheControl);
+    return response;
+  }
   const route = cacheRoute(request.url);
-  if (request.method !== 'GET' || route === null) return next();
+  if (route === null && documentCache === undefined) return next();
 
   const flags = await dependencies.flags();
   const generation = landingFlagGeneration(flags);
   // A price page carries the landing's signed referral field (D1, E4-02).
   const field =
-    route === 'leaderboard'
-      ? null
-      : landingReferralField(dependencies.referral, request.url, flags);
+    route === 'landing' || route === 'prices'
+      ? landingReferralField(dependencies.referral, request.url, flags)
+      : null;
   if (field !== null && !signedFieldPattern.test(field)) return next();
   const key = [
-    route === 'prices' ? `prices:${request.url.pathname}` : route,
+    route === 'prices' || documentCache !== undefined ? path : route,
+    request.locals.pageLanguage?.language ?? 'en',
+    request.locals.pageLanguage?.published.join(',') ?? '',
     field === null ? 'plain' : 'field',
     request.url.searchParams.has('ref') ? 'ref' : 'no-ref',
     generation,
   ].join('|');
   const cache =
-    route === 'prices' ? dependencies.priceCache : dependencies.cache;
+    documentCache ??
+    (route === 'prices' ? dependencies.priceCache : dependencies.cache);
 
   const cached = cache.get(key);
   if (cached !== undefined) {
@@ -213,6 +243,8 @@ export async function serveCachedRender(
   }
 
   const response = await next();
+  if (documentCache !== undefined)
+    response.headers.set('Cache-Control', documentCacheControl);
   const contentType = response.headers.get('content-type') ?? '';
   if (
     response.status !== 200 ||
@@ -230,7 +262,10 @@ export async function serveCachedRender(
   // Store only a render that matches this request's key: the page saw the
   // same flag generation and signed a field exactly when this request needs
   // one. A flag flip between the two reads simply skips the store.
-  const report = request.locals.renderCache;
+  const report =
+    documentCache === undefined
+      ? request.locals.renderCache
+      : { generation, field: null };
   if (report === undefined || report.generation !== generation) return rendered;
   if ((report.field === null) !== (field === null)) return rendered;
   // Each signup form has two matching inputs, and the landing has two forms.

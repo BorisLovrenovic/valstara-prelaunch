@@ -3,13 +3,35 @@ import Button from '../components/button.astro';
 import Container from '../components/container.astro';
 import TextLink from '../components/text-link.astro';
 import GuaranteePromise from '../components/landing/guarantee-promise.astro';
-import { documentPagesCopy } from '../copy/document-pages.ts';
-import { landingCopy } from '../copy/landing.ts';
-import { layoutCopy } from '../copy/layout.ts';
-import { partnersCopy } from '../copy/partners.ts';
-import { trustLedgerCopy } from '../copy/trust-ledger.ts';
+import { documentPagesCopy as englishDocumentPagesCopy } from '../copy/document-pages.ts';
+import { landingCopy as englishLandingCopy } from '../copy/landing.ts';
+import { layoutCopy as englishLayoutCopy } from '../copy/layout.ts';
+import { partnersCopy as englishPartnersCopy } from '../copy/partners.ts';
+import { trustLedgerCopy as englishTrustLedgerCopy } from '../copy/trust-ledger.ts';
 import type { ContentsEntry } from '../server/content/contents.ts';
 import { bundledTrustLedger } from '../server/trust-ledger/bundled.ts';
+import { pageCopy } from '../server/languages/copy.ts';
+import { localPageHref } from '../server/languages/routes.ts';
+
+const { documentPagesCopy } = pageCopy(
+  Astro.locals.pageLanguage,
+  'document-pages',
+  { documentPagesCopy: englishDocumentPagesCopy },
+);
+const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {
+  landingCopy: englishLandingCopy,
+});
+const { layoutCopy } = pageCopy(Astro.locals.pageLanguage, 'layout', {
+  layoutCopy: englishLayoutCopy,
+});
+const { partnersCopy } = pageCopy(Astro.locals.pageLanguage, 'partners', {
+  partnersCopy: englishPartnersCopy,
+});
+const { trustLedgerCopy } = pageCopy(
+  Astro.locals.pageLanguage,
+  'trust-ledger',
+  { trustLedgerCopy: englishTrustLedgerCopy },
+);
 
 interface Props {
   kind: 'trust' | 'legal' | 'rules' | 'partners';
@@ -115,7 +137,10 @@ const trustLedgerLine =
                     {trustLedgerCopy.link.lead}
                     <TextLink
                       class="document__ledger-link"
-                      href="/trust-ledger"
+                      href={localPageHref(
+                        Astro.locals.pageLanguage,
+                        '/trust-ledger',
+                      )}
                     >
                       {trustLedgerCopy.link.label}
                     </TextLink>
@@ -126,7 +151,10 @@ const trustLedgerLine =
                   {!onGuarantee && (
                     <TextLink
                       class="document__card-link"
-                      href="/guarantee"
+                      href={localPageHref(
+                        Astro.locals.pageLanguage,
+                        '/guarantee',
+                      )}
                       arrow
                     >
                       {documentPagesCopy.guarantee.readLink}
@@ -164,7 +192,10 @@ const trustLedgerLine =
                     {trustLedgerCopy.link.lead}
                     <TextLink
                       class="document__ledger-link"
-                      href="/trust-ledger"
+                      href={localPageHref(
+                        Astro.locals.pageLanguage,
+                        '/trust-ledger',
+                      )}
                     >
                       {trustLedgerCopy.link.label}
                     </TextLink>
@@ -172,7 +203,13 @@ const trustLedgerLine =
                   </p>
                 )}
                 <div class="document__card-actions">
-                  <Button href="/partners/apply" full>
+                  <Button
+                    href={localPageHref(
+                      Astro.locals.pageLanguage,
+                      '/partners/apply',
+                    )}
+                    full
+                  >
                     {partnersCopy.programme.apply}
                   </Button>
                 </div>

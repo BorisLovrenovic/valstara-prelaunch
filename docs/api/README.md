@@ -78,6 +78,8 @@ Body: the signed `status` token, question-set `version`, and the two answers. Ei
 ### `GET /api/leaderboard`
 Uses `Cache-Control: private, no-store` so erasure-pending handles are not retained by browser or intermediary caches. Returns the **anonymised top-10** snapshot: a deterministic SHA-256-derived display handle, confirmed referral count, rank, and the snapshot's `as_of` timestamp. **No email, country, referral code or subscriber ID.** Flagged and disqualified subscribers are excluded. Returns `503` with honest copy when `leaderboard.public` is off.
 
+A published language page sends its explicit choice in `X-Valstara-Language` on the existing leaderboard poll. While `site.languages` is on, the same snapshot includes server-formatted display values for that language. The anonymous entries and their numeric values are the same.
+
 ### `GET /me?t=…` and `POST /me?t=…` *(page route)*
 `GET` authenticates the signed, expiring status link. No password, no session.
 It renders the bearer's own status: verified state, confirmed referrals, own

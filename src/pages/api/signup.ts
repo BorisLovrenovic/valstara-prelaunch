@@ -9,12 +9,15 @@ import {
 } from '../../copy/marketing.ts';
 import { sourceBucket } from '../../server/analytics/funnel.ts';
 import { createAnalyticsService } from '../../server/analytics/service.ts';
-import { signupCopy } from '../../copy/signup.ts';
+import { signupCopy as englishSignupCopy } from '../../copy/signup.ts';
+import { pageCopy, readFormLanguage } from '../../server/languages/copy.ts';
+import type { PageLanguage } from '../../server/languages/routes.ts';
 import { getConfig } from '../../server/config.ts';
 import { DatabaseUnavailableError } from '../../server/db/errors.ts';
 import { createFraudFlagRepository } from '../../server/db/fraud-flag.ts';
 import { createPool, type DatabasePool } from '../../server/db/pool.ts';
 import { getFlagService } from '../../server/flags/app-service.ts';
+import { allowsMarketingGrant } from '../../server/languages/consent.ts';
 import {
   currentAgePolicy,
   isAgePolicy,
@@ -69,17 +72,22 @@ export const signupErrorCatalogue = {
 
 export type SignupErrorCode = keyof typeof signupErrorCatalogue;
 
-const errorMessages: Record<SignupErrorCode, string> = {
-  blocked_domain: signupCopy.blockedDomain,
-  invalid_input: signupCopy.invalidInput,
-  invalid_email: signupCopy.invalidEmail,
-  challenge_failed: signupCopy.challengeFailed,
-  rate_limited: signupCopy.rateLimited,
-  unavailable: signupCopy.unavailable,
-  internal: signupCopy.internal,
-};
+function errorMessages(
+  signupCopy: typeof englishSignupCopy,
+): Record<SignupErrorCode, string> {
+  return {
+    blocked_domain: signupCopy.blockedDomain,
+    invalid_input: signupCopy.invalidInput,
+    invalid_email: signupCopy.invalidEmail,
+    challenge_failed: signupCopy.challengeFailed,
+    rate_limited: signupCopy.rateLimited,
+    unavailable: signupCopy.unavailable,
+    internal: signupCopy.internal,
+  };
+}
 
 export interface SignupRouteDependencies {
+  readonly language?: (form: FormData) => Promise<PageLanguage | undefined>;
   readonly onRejected?: (reason: SignupErrorCode) => void;
   readonly isSignupEnabled: () => Promise<boolean>;
   /**
@@ -159,12 +167,13 @@ function jsonResponse(status: number, body: Record<string, unknown>): Response {
 
 function errorResponse(
   code: SignupErrorCode,
-  retryAfterSeconds?: number,
+  retryAfterSeconds: number | undefined,
+  signupCopy: typeof englishSignupCopy,
 ): Response {
   const message =
     code === 'rate_limited' && retryAfterSeconds !== undefined
       ? signupCopy.rateLimitedWait(Math.ceil(retryAfterSeconds / 60))
-      : errorMessages[code];
+      : errorMessages(signupCopy)[code];
   const response = jsonResponse(signupErrorCatalogue[code], {
     error: { code, message },
   });
@@ -199,7 +208,8 @@ function validateBody(formData: FormData): ValidBody | null {
   const marketingOptIn = formData.get('marketing_opt_in');
   if (
     marketingOptIn !== null &&
-    (typeof marketingOptIn !== 'string' ||
+    (!formData.getAll('language').every(allowsMarketingGrant) ||
+      typeof marketingOptIn !== 'string' ||
       !Object.hasOwn(marketingOptInWordingByVersion, marketingOptIn))
   ) {
     return null;
@@ -242,24 +252,20 @@ export function createSignupRoute(
     dependencies.monotonicClock ??
     (() => Number(process.hrtime.bigint() / 1_000_000n));
   const sleep = dependencies.sleep ?? systemSleep;
-  const rejected = (
-    reason: SignupErrorCode,
-    retryAfterSeconds?: number,
-  ): Response => {
-    try {
-      dependencies.onRejected?.(reason);
-    } catch {
-      /* Analytics is best-effort. */
-    }
-    return errorResponse(reason, retryAfterSeconds);
-  };
-  const dependencyRejection = (error: unknown): Response => {
-    return rejected(
-      error instanceof DatabaseUnavailableError ? 'unavailable' : 'internal',
-    );
-  };
-
   return async ({ clientAddress, request }) => {
+    let signupCopy = englishSignupCopy;
+    const rejected = (reason: SignupErrorCode, retryAfterSeconds?: number) => {
+      try {
+        dependencies.onRejected?.(reason);
+      } catch {
+        /* Analytics is best-effort. */
+      }
+      return errorResponse(reason, retryAfterSeconds, signupCopy);
+    };
+    const dependencyRejection = (error: unknown): Response =>
+      rejected(
+        error instanceof DatabaseUnavailableError ? 'unavailable' : 'internal',
+      );
     let formData: FormData;
     try {
       formData = await request.formData();
@@ -272,10 +278,14 @@ export function createSignupRoute(
     // does not reject a real person — it accepts under strict limits and flags
     // the row further down (ADR-006).
     const turnstileToken = formData.get('turnstile_token');
-    if (typeof turnstileToken !== 'string' || turnstileToken === '') {
-      return rejected('challenge_failed');
-    }
-    const challenge = await dependencies.verifyTurnstile(turnstileToken);
+    const challenge =
+      typeof turnstileToken === 'string' && turnstileToken !== ''
+        ? await dependencies.verifyTurnstile(turnstileToken)
+        : 'rejected';
+    const language = await dependencies.language?.(formData);
+    signupCopy = pageCopy(language, 'signup', {
+      signupCopy: englishSignupCopy,
+    }).signupCopy;
     if (challenge === 'rejected') {
       return rejected('challenge_failed');
     }
@@ -366,6 +376,7 @@ export function createSignupRoute(
     try {
       outcome = await dependencies.signup({
         email: body.email,
+        ...(language === undefined ? {} : { language: language.language }),
         marketingOptInVersion: body.marketingOptInVersion,
         referralCode: referral.code,
         referralMethod: referral.method,
@@ -427,6 +438,7 @@ function defaultDependencies(): SignupRouteDependencies {
   const config = getConfig();
   const analytics = createAnalyticsService();
   return {
+    language: readFormLanguage,
     onRejected: (reason) => {
       void analytics
         .track('signup_rejected', { reason_code: reason })

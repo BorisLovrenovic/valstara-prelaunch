@@ -81,6 +81,8 @@ export async function startPriceAuditServer({
   label = 'Price audit',
   host = '127.0.0.1',
   root = projectRoot,
+  flags = {},
+  turnstileFixture = false,
 } = {}) {
   // Another root is a built copy of the site (the price fixture site).
   if (root === projectRoot) await ensureAppBuild();
@@ -115,6 +117,16 @@ export async function startPriceAuditServer({
         },
       },
     );
+    const owner = new Pool({ connectionString: url.toString() });
+    try {
+      for (const [key, enabled] of Object.entries(flags))
+        await owner.query(
+          "INSERT INTO campaign_flag (key, enabled, updated_by) VALUES ($1, $2, 'test:rendered')",
+          [key, enabled],
+        );
+    } finally {
+      await owner.end();
+    }
     server = await startAppServer({
       label,
       readyPath: '/robots.txt',
@@ -127,6 +139,19 @@ export async function startPriceAuditServer({
       nodeArguments: [
         '--import',
         'data:text/javascript,process.once("SIGTERM",()=>process.exit(0))',
+        ...(turnstileFixture
+          ? [
+              '--import',
+              'data:text/javascript,' +
+                encodeURIComponent(`
+                const network = globalThis.fetch;
+                globalThis.fetch = (url, options) =>
+                  url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+                    ? Promise.resolve(Response.json({ success: true }))
+                    : network(url, options);
+              `),
+            ]
+          : []),
       ],
       env: () => ({
         ADMIN_CREDENTIAL: 'price-audit-admin-credential-32-chars',
@@ -156,6 +181,15 @@ export async function startPriceAuditServer({
     ownerDatabaseUrl: url.toString(),
     dispose,
   };
+}
+
+export async function servedPageText(port, path) {
+  const response = await globalThis.fetch(`http://127.0.0.1:${port}${path}`, {
+    signal: globalThis.AbortSignal.timeout(20_000),
+  });
+  if (response.status !== 200)
+    throw new Error(`${path} answered ${response.status}, expected 200`);
+  return response.text();
 }
 
 /** Runs `work` over `items`, at most `limit` at a time, in input order. */

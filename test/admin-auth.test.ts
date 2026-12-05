@@ -17,6 +17,10 @@ import {
   defineAdminRouteRegistry,
 } from '../src/server/admin-auth/route-registry.ts';
 import { generateTotp } from '../src/server/admin-auth/totp.ts';
+import {
+  servedPageText,
+  startPriceAuditServer,
+} from './helpers/price-audit.mjs';
 
 const credential = 'test-admin-credential-with-32-characters';
 const totpSecret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
@@ -229,11 +233,12 @@ test('the admin registry exactly covers every real admin route source', async ()
   }
 });
 
-test('admin routes are excluded from robots and unlinked from rendered public surfaces', async () => {
-  const robots = await readFile(
-    new URL('../public/robots.txt', import.meta.url),
-    'utf8',
-  );
+test('admin routes are excluded from robots and unlinked from rendered public surfaces', async (t) => {
+  const { port, dispose } = await startPriceAuditServer({
+    label: 'Admin robots exclusions',
+  });
+  t.after(dispose);
+  const robots = await servedPageText(port, '/robots.txt');
   assert.match(robots, /^Disallow: \/api\/admin\/$/mu);
 
   const publicSurfacePaths = [

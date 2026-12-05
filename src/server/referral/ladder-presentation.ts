@@ -1,6 +1,8 @@
-import { landingCopy } from '../../copy/landing.ts';
-import { layoutCopy } from '../../copy/layout.ts';
-import { referralLadderCopy } from '../../copy/referral-ladder.ts';
+import type { PageLanguage } from '../languages/routes.ts';
+import { pageCopy } from '../languages/copy.ts';
+import { landingCopy as englishLandingCopy } from '../../copy/landing.ts';
+import { layoutCopy as englishLayoutCopy } from '../../copy/layout.ts';
+import { referralLadderCopy as englishReferralLadderCopy } from '../../copy/referral-ladder.ts';
 
 import {
   accessWindowBands,
@@ -24,6 +26,7 @@ import type { PartnerWaveReason } from './status.ts';
  * figures through this, so changing the configuration changes the copy.
  */
 export interface LadderPresentationConfiguration {
+  readonly pageLanguage?: PageLanguage;
   readonly ladder: CouponLadder;
   readonly waveOneReferrals: number;
   readonly bands: readonly AccessWindowBand[];
@@ -36,10 +39,21 @@ export const ladderPresentationConfiguration: LadderPresentationConfiguration =
     bands: accessWindowBands,
   });
 
+export function ladderPresentationFor(
+  pageLanguage?: PageLanguage,
+): LadderPresentationConfiguration {
+  return pageLanguage === undefined || pageLanguage.language === 'en'
+    ? ladderPresentationConfiguration
+    : { ...ladderPresentationConfiguration, pageLanguage };
+}
+
 /** Illustrative progress, one confirmed referral short of wave 1. */
 export function landingReferralProgress(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ) {
+  const { landingCopy } = pageCopy(configuration.pageLanguage, 'landing', {
+    landingCopy: englishLandingCopy,
+  });
   const target = configuration.waveOneReferrals;
   const count = target - 1;
   return {
@@ -55,6 +69,9 @@ export function landingHeroNote(
   referralEnabled: boolean,
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): string {
+  const { landingCopy } = pageCopy(configuration.pageLanguage, 'landing', {
+    landingCopy: englishLandingCopy,
+  });
   const members = waveOneMembers(configuration);
   return referralEnabled
     ? landingCopy.hero.note(members, configuration.waveOneReferrals)
@@ -65,6 +82,9 @@ export function landingHeroNote(
 export function landingLaunchLine(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): string {
+  const { landingCopy } = pageCopy(configuration.pageLanguage, 'landing', {
+    landingCopy: englishLandingCopy,
+  });
   return landingCopy.final.launch(launchDates(configuration).publicLaunch);
 }
 
@@ -85,7 +105,11 @@ function waveOneMembers(
   if (limit === null) {
     throw new RangeError('Wave 1 requires a verification-order limit.');
   }
-  return limit.toLocaleString('en-US');
+  return limit.toLocaleString(
+    configuration.pageLanguage?.language === 'en'
+      ? 'en-US'
+      : (configuration.pageLanguage?.language ?? 'en-US'),
+  );
 }
 
 /** Every count at which the ladder changes, ascending. */
@@ -125,6 +149,11 @@ export function ladderProgress(
   confirmedReferrals: number,
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): LadderProgress {
+  const { referralLadderCopy } = pageCopy(
+    configuration.pageLanguage,
+    'referral-ladder',
+    { referralLadderCopy: englishReferralLadderCopy },
+  );
   const { ladder } = configuration;
   const coupons = computeCouponLadder(confirmedReferrals, ladder);
   const marks = ladderMarks(ladder);
@@ -196,6 +225,11 @@ export function earlyAccess(
   },
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): EarlyAccess {
+  const { referralLadderCopy } = pageCopy(
+    configuration.pageLanguage,
+    'referral-ladder',
+    { referralLadderCopy: englishReferralLadderCopy },
+  );
   const threshold = configuration.waveOneReferrals;
   const inWaveOne =
     state.partnerWaveReason !== undefined ||
@@ -263,6 +297,11 @@ export interface LandingLadder {
 export function landingLadder(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): LandingLadder {
+  const { referralLadderCopy } = pageCopy(
+    configuration.pageLanguage,
+    'referral-ladder',
+    { referralLadderCopy: englishReferralLadderCopy },
+  );
   const { ladder } = configuration;
   assertCouponLadder(ladder);
   const [threshold, ...later] = ladder.unlocks as [number, ...number[]];
@@ -299,6 +338,14 @@ export function landingLadder(
 export function landingRewardLadder(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ) {
+  const { landingCopy } = pageCopy(configuration.pageLanguage, 'landing', {
+    landingCopy: englishLandingCopy,
+  });
+  const { referralLadderCopy } = pageCopy(
+    configuration.pageLanguage,
+    'referral-ladder',
+    { referralLadderCopy: englishReferralLadderCopy },
+  );
   const { ladder, waveOneReferrals } = configuration;
   const labels = landingCopy.rewards;
   const presentation = landingLadder(configuration);
@@ -377,7 +424,17 @@ export function launchDates(
   ) {
     throw new RangeError('The public-launch date must be a valid YYYY-MM-DD.');
   }
-  return { publicLaunch: dayLabel.format(launchDate) };
+  const language = configuration.pageLanguage?.language;
+  const label =
+    language === undefined || language === 'en'
+      ? dayLabel
+      : new Intl.DateTimeFormat(language, {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        });
+  return { publicLaunch: label.format(launchDate) };
 }
 
 /** One landing-page FAQ item, as the page renders it. */
@@ -415,6 +472,12 @@ export function landingFaq(
   state: LandingFaqState,
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): readonly LandingFaqItem[] {
+  const { landingCopy } = pageCopy(configuration.pageLanguage, 'landing', {
+    landingCopy: englishLandingCopy,
+  });
+  const { layoutCopy } = pageCopy(configuration.pageLanguage, 'layout', {
+    layoutCopy: englishLayoutCopy,
+  });
   const { questions, answers } = landingCopy.faq;
   if (state.giveawayOpen && state.rules === null) {
     throw new RangeError('The open giveaway requires its rules revision.');

@@ -1,5 +1,6 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
+import { localPageHref } from '../server/languages/routes.ts';
 
 type Variant = 'primary' | 'secondary' | 'on-midnight';
 // The component sheet's sizes: 48px by default, h44 and xs at 44px.
@@ -29,6 +30,8 @@ const classes = [
   full && 'button--full',
   className,
 ];
+if (attributes.href !== undefined)
+  attributes.href = localPageHref(Astro.locals.pageLanguage, attributes.href);
 ---
 
 {

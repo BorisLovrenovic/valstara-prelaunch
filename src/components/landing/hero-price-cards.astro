@@ -1,7 +1,12 @@
 ---
 import GuaranteeText from './guarantee-text.astro';
-import { landingCopy } from '../../copy/landing.ts';
+import { landingCopy as englishLandingCopy } from '../../copy/landing.ts';
 import type { HeroCards } from '../../server/prices/hero.ts';
+import { pageCopy } from '../../server/languages/copy.ts';
+
+const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {
+  landingCopy: englishLandingCopy,
+});
 
 interface Props {
   hero: HeroCards;

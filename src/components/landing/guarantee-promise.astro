@@ -1,7 +1,12 @@
 ---
 import type { HTMLAttributes } from 'astro/types';
 import Icon from '../icon.astro';
-import { landingCopy } from '../../copy/landing.ts';
+import { landingCopy as englishLandingCopy } from '../../copy/landing.ts';
+import { pageCopy } from '../../server/languages/copy.ts';
+
+const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {
+  landingCopy: englishLandingCopy,
+});
 
 // One Triple Guarantee card (E11.9-08): the coral numeral, the promise's
 // title and line, and the panel with its drawn interface, from

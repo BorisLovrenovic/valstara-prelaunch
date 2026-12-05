@@ -9,6 +9,20 @@ import { landingCopy } from '../src/copy/landing.ts';
 import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { giveawayCard, renderLanding } from './helpers/landing-render.mjs';
+import {
+  servedPageText,
+  startPriceAuditServer,
+} from './helpers/price-audit.mjs';
+
+import {
+  priceFixtureInputs,
+  priceFixtureSite,
+} from './helpers/price-fixture-site.mjs';
+import { fixtureLanguage } from './helpers/language-fixture.mjs';
+import { createPriceSite } from '../src/server/prices/site.ts';
+import { readPriceSiteInputs } from '../src/server/prices/files.ts';
+import { publishedLanguages } from '../src/server/languages/config.ts';
+import { languagePath } from '../src/server/languages/routes.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const currentVersion = 'VAL-GW-LAUNCH-20261126-r1';
@@ -133,14 +147,14 @@ test('E11.8-05: the current revision changes only the dates and metadata of the 
   );
 });
 
-test('E11.8-05: no current surface states the superseded giveaway dates', async () => {
+test('E11.8-05: no current surface states the superseded giveaway dates', async (t) => {
   const oldDates =
     /\b(?:1|2) March 2027\b|\b1 April 2027\b|\b(?:1|2) Mar 2027\b|\b1 Apr 2027\b|2027-03-0[12]|2027-04-01/u;
   // The copy layer, every content file except the archived revisions, and
   // the email templates.
   for (const { path, source } of await customerSources()) {
     if (
-      path.startsWith(join('src/content/giveaway-rules')) &&
+      /^src\/content\/(?:languages\/[a-z]{2}\/)?giveaway-rules\//u.test(path) &&
       !path.endsWith(`${currentVersion}.md`)
     )
       continue;
@@ -152,22 +166,36 @@ test('E11.8-05: no current surface states the superseded giveaway dates', async 
   const pages = (await readdir(client, { recursive: true })).filter((name) =>
     name.endsWith('.html'),
   );
-  const archived = pages.filter(
-    (name) =>
-      name.includes('giveaway/rules/VAL-GW-') && !name.includes(currentVersion),
-  );
+  const versions = (await readdir(rulesDirectory))
+    .filter((name) => name.endsWith('.md'))
+    .map((name) => `/giveaway/rules/${name.slice(0, -3)}`);
+  const archived = versions.filter((path) => !path.endsWith(currentVersion));
   assert.equal(archived.length, 3, archived.join(', '));
   let checked = 0;
   for (const name of pages) {
-    if (archived.includes(name)) continue;
     const html = await readFile(join(client, name), 'utf8');
     assert.doesNotMatch(html, oldDates, name);
     checked += 1;
   }
-  assert.ok(
-    pages.some((name) => name === join('giveaway/rules/index.html')),
-    'the current rules page is built',
-  );
+  const { port, dispose } = await startPriceAuditServer({
+    label: 'Claims audit',
+  });
+  t.after(dispose);
+  for (const path of [
+    '/about',
+    '/guarantee',
+    '/privacy',
+    '/privacy/storage',
+    '/terms',
+    '/partners',
+    '/giveaway/rules',
+    ...versions,
+  ]) {
+    const html = await servedPageText(port, path);
+    if (archived.includes(path)) continue;
+    assert.doesNotMatch(html, oldDates, path);
+    checked += 1;
+  }
   assert.ok(checked > archived.length);
   const rendered = await renderLanding({
     flags: [{ key: 'giveaway.open', enabled: true }],
@@ -652,3 +680,63 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
     new RegExp(`first order, and last ${couponLadder.expiryYears} years`, 'u'),
   );
 });
+
+test(
+  'published language claims keep the English rules revision and exact source prices',
+  { timeout: 180_000 },
+  async (t) => {
+    const fixture = await priceFixtureSite({}, { languageFixture: true });
+    const fixtureSite = createPriceSite(await priceFixtureInputs());
+    const audit = async (buildRoot, languages, site) => {
+      const { port, dispose } = await startPriceAuditServer({
+        root: buildRoot,
+        flags: { 'site.languages': true },
+      });
+      t.after(dispose);
+      const generated = site.routes.filter(
+        (route) => route.kind === 'generated',
+      );
+      assert.ok(generated.length > 0);
+      for (const language of languages) {
+        const rules = await servedPageText(
+          port,
+          languagePath(language, '/giveaway/rules'),
+        );
+        assert.match(
+          rules,
+          new RegExp(`data-rules-version="${currentVersion}"`, 'u'),
+        );
+        assert.doesNotMatch(rules, /data-rules-sha256=/u);
+        assert.doesNotMatch(rules, /2027-03-0[12]|2027-04-01/u);
+        for (const route of generated) {
+          const html = await servedPageText(
+            port,
+            languagePath(language, route.path),
+          );
+          for (const row of route.rows) {
+            const precision = row.amount.split('.')[1]?.length ?? 0;
+            const price = new Intl.NumberFormat(language, {
+              style: 'currency',
+              currency: row.currency,
+              currencyDisplay: 'code',
+              minimumFractionDigits: precision,
+              maximumFractionDigits: precision,
+            }).format(Number(row.amount));
+            assert.ok(
+              html.includes(price),
+              `${language} ${route.path} preserves ${row.currency} and the published amount`,
+            );
+          }
+        }
+      }
+    };
+    await audit(fixture.root, [fixtureLanguage], fixtureSite);
+    if (publishedLanguages.length > 0) {
+      await audit(
+        root,
+        publishedLanguages,
+        createPriceSite(await readPriceSiteInputs(root)),
+      );
+    }
+  },
+);

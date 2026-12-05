@@ -21,6 +21,7 @@ import {
   partnerConfirmationIpLimit,
 } from './config.ts';
 import { readPartnerLeaderboard } from './leaderboard.ts';
+import type { SiteLanguage } from '../languages/config.ts';
 
 export const displayNameMaxLength = 200;
 
@@ -155,12 +156,18 @@ interface DashboardDependencies {
 }
 
 class Rollback extends Error {
-  readonly kind: 'rate_limited' | 'paused';
+  readonly kind: 'rate_limited' | 'paused' | 'invalid';
 
-  constructor(kind: 'rate_limited' | 'paused') {
+  constructor(kind: 'rate_limited' | 'paused' | 'invalid') {
     super(kind);
     this.kind = kind;
   }
+}
+
+function settingsSecret(secret: string, language: SiteLanguage): string {
+  return language === 'en'
+    ? secret
+    : deriveEmailToken(`partner_dashboard_language:${language}`, secret);
 }
 
 export function createPartnerDashboardService(
@@ -171,7 +178,7 @@ export function createPartnerDashboardService(
   const clock = dependencies.clock ?? (() => new Date());
 
   return {
-    async read(bearer: string) {
+    async read(bearer: string, language: SiteLanguage = 'en') {
       if (!(await isEnabled())) return { kind: 'paused' } as const;
       if (!bearerShape.test(bearer)) return { kind: 'invalid' } as const;
 
@@ -190,7 +197,12 @@ export function createPartnerDashboardService(
       return {
         kind: 'authenticated',
         row,
-        settingsToken: signSettings(row.id, row.link_id, row, tokenSecret),
+        settingsToken: signSettings(
+          row.id,
+          row.link_id,
+          row,
+          settingsSecret(tokenSecret, language),
+        ),
         needsNameConfirmation,
         leaderboard: await readPartnerLeaderboard(database, row.id),
       } as const;
@@ -199,11 +211,13 @@ export function createPartnerDashboardService(
     async save(
       form: FormData,
       hashedPrefix: string | null,
+      language: SiteLanguage = 'en',
     ): Promise<DashboardSettingsOutcome> {
+      const secret = settingsSecret(tokenSecret, language);
       const token = form.get('settings_token');
       const claims =
         typeof token === 'string' && form.getAll('settings_token').length === 1
-          ? verifySettings(token, tokenSecret)
+          ? verifySettings(token, secret)
           : null;
 
       try {
@@ -252,7 +266,7 @@ export function createPartnerDashboardService(
 
           if (
             !signaturesMatch(
-              nameSettingsTag(claims.nonce, link, tokenSecret),
+              nameSettingsTag(claims.nonce, link, secret),
               claims.tag,
             )
           ) {
@@ -261,12 +275,33 @@ export function createPartnerDashboardService(
           const bearer = deriveEmailToken(link.link_id, tokenSecret);
           const settings = readPartnerSettings(form);
           if (settings === null) return { kind: 'invalid_input', bearer };
-          if (
-            (await repository.saveSettings(
-              link.id,
-              qualifyName(settings, link),
-            )) !== 1
-          ) {
+          let next = qualifyName(settings, link);
+          // FOUNDER-INPUT P-039: translated dashboard forms can withdraw name sharing.
+          if (language !== 'en') {
+            if (
+              (settings.displayName !== null &&
+                settings.displayName !== link.display_name) ||
+              (form.has('show_on_leaderboard') && !link.show_on_leaderboard) ||
+              settings.confirmLeaderboardName
+            ) {
+              throw new Rollback('invalid');
+            }
+            const clear =
+              settings.displayName === null ||
+              form.get('clear_display_name') === 'yes';
+            next = {
+              displayName: clear ? null : link.display_name,
+              displayNameDisclosureVersion: clear
+                ? null
+                : link.display_name_disclosure_version,
+              showOnLeaderboard:
+                !clear &&
+                link.show_on_leaderboard &&
+                form.get('hide_leaderboard_name') !== 'yes',
+              nonessentialEmailEnabled: settings.nonessentialEmailEnabled,
+            };
+          }
+          if ((await repository.saveSettings(link.id, next)) !== 1) {
             throw new Error('The partner settings could not be updated.');
           }
           return { kind: 'saved', bearer };

@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 
-import { surveyCopy } from '../../copy/survey.ts';
+import { surveyCopy as englishCopy } from '../../copy/survey.ts';
+import { formCopy } from '../../server/languages/copy.ts';
 import { createAnalyticsService } from '../../server/analytics/service.ts';
 import { getConfig } from '../../server/config.ts';
 import { DatabaseUnavailableError } from '../../server/db/errors.ts';
@@ -45,6 +46,7 @@ function errorResponse(
     | 'rate_limited'
     | 'token_invalid'
     | 'unavailable',
+  surveyCopy = englishCopy,
 ): Response {
   const status =
     code === 'invalid_input' || code === 'token_invalid'
@@ -102,27 +104,33 @@ export function createSurveyRoute(
       version: typeof version === 'string' ? version : '',
     };
 
+    const languageCopy = () =>
+      formCopy(formData, 'survey', { surveyCopy: englishCopy });
     let outcome: SurveyCaptureOutcome;
     try {
       outcome = await dependencies.capture(input);
     } catch (error) {
       return errorResponse(
         error instanceof DatabaseUnavailableError ? 'unavailable' : 'internal',
+        (await languageCopy()).surveyCopy,
       );
     }
 
+    const { surveyCopy } = await languageCopy();
     if (outcome === 'saved' || outcome === 'skipped') {
       return jsonResponse(200, {
         message: outcome === 'skipped' ? surveyCopy.skipped : surveyCopy.saved,
         status: outcome,
       });
     }
-    if (outcome === 'invalid_input') return errorResponse('invalid_input');
-    if (outcome === 'rate_limited') return errorResponse('rate_limited');
+    if (outcome === 'invalid_input')
+      return errorResponse('invalid_input', surveyCopy);
+    if (outcome === 'rate_limited')
+      return errorResponse('rate_limited', surveyCopy);
     if (outcome === 'token_invalid' || outcome === 'unverified') {
-      return errorResponse('token_invalid');
+      return errorResponse('token_invalid', surveyCopy);
     }
-    return errorResponse('unavailable');
+    return errorResponse('unavailable', surveyCopy);
   };
 }
 

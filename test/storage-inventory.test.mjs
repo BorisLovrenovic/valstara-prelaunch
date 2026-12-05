@@ -4,6 +4,10 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import {
+  servedPageText,
+  startPriceAuditServer,
+} from './helpers/price-audit.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path) => readFile(join(root, path), 'utf8');
@@ -124,7 +128,7 @@ test('a planted second storage write fails the inventory reconciliation and the 
 test(
   'the inventory page renders at its permanent route with plain no-banner reasoning',
   { timeout: 120_000 },
-  async () => {
+  async (t) => {
     await ensureAppBuild({
       env: {
         ...process.env,
@@ -148,8 +152,12 @@ test(
         TURNSTILE_SECRET_KEY: 'inventory-test-turnstile-secret',
       },
     });
-    const html = await read('dist/client/privacy/storage/index.html');
-    const privacyHtml = await read('dist/client/privacy/index.html');
+    const { port, dispose } = await startPriceAuditServer({
+      label: 'Storage inventory',
+    });
+    t.after(dispose);
+    const html = await servedPageText(port, '/privacy/storage');
+    const privacyHtml = await servedPageText(port, '/privacy');
     assert.match(
       html,
       /No non-essential information is stored on or accessed from your device/u,

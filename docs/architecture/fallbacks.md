@@ -107,7 +107,7 @@ Everything else announces itself. These two look exactly like ordinary underperf
 
 | Failure | Detection | Fallback | Visitor sees | Alert |
 |---|---|---|---|---|
-| **★ VPS or container down** | Uptime probe, health check | **Static pages continue to serve from Cloudflare's cache**; writes fail honestly. Trust and legal pages stay readable, which matters more than the form during an outage | Content yes, signup no | **P1** |
+| **★ VPS or container down** | Uptime probe, health check | **Cloudflare's cache continues to serve warmed public pages**. The trust, legal, rules and public partner pages moved to request-time rendering in E11.10-04 keep `Cache-Control: public, max-age=0`, so the existing outage fallback still applies. Writes fail honestly | Cached content remains readable. Signup is unavailable | **P1** |
 | Box OOM-kills the container | Restart, memory metric | Compose restarts it. **Recurrence is a capacity signal, not a restart loop to tolerate** | Brief unavailability | **P1** on recurrence |
 | Cloudflare proxy or DNS down | Uptime probe | Nothing to fall back to | Site unreachable | **P1** |
 | Umami unavailable | Ingest errors | **Analytics is lost; nothing else is.** No page ever blocks on an analytics call | Nothing | P3 |

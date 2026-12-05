@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 
-import { memberStatusCopy } from '../../../copy/member-status.ts';
+import { memberStatusCopy as englishCopy } from '../../../copy/member-status.ts';
+import { formCopy } from '../../../server/languages/copy.ts';
 import { createAnalyticsService } from '../../../server/analytics/service.ts';
 import { getConfig, getP1AlertConfiguration } from '../../../server/config.ts';
 import { createPool, type DatabasePool } from '../../../server/db/pool.ts';
@@ -48,24 +49,22 @@ export function createLeaveRoute(
       return json(400, {
         error: {
           code: 'invalid_input',
-          message: memberStatusCopy.leave.invalidInput,
+          message: englishCopy.leave.invalidInput,
         },
       });
     }
     const challengeToken = form.get('turnstile_token');
-    if (typeof challengeToken !== 'string' || challengeToken === '')
-      return json(400, {
-        error: {
-          code: 'challenge_failed',
-          message: memberStatusCopy.leave.challengeFailed,
-        },
-      });
-    let challenge: TurnstileOutcome;
-    try {
-      challenge = await dependencies.verifyTurnstile(challengeToken);
-    } catch {
-      challenge = 'unavailable';
+    let challenge: TurnstileOutcome = 'rejected';
+    if (typeof challengeToken === 'string' && challengeToken !== '') {
+      try {
+        challenge = await dependencies.verifyTurnstile(challengeToken);
+      } catch {
+        challenge = 'unavailable';
+      }
     }
+    const { memberStatusCopy } = await formCopy(form, 'member-status', {
+      memberStatusCopy: englishCopy,
+    });
     if (challenge === 'rejected')
       return json(400, {
         error: {

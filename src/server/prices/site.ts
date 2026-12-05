@@ -45,7 +45,8 @@ import {
 import type { ValstaraPricesFile } from '../../../packages/price-index/src/schema/valstara-prices.ts';
 import type { z } from 'zod';
 
-import { pricesCopy } from '../../copy/prices.ts';
+import { pricesCopy as englishPrices } from '../../copy/prices.ts';
+type PriceCopy = typeof englishPrices;
 import { canonicalUrl } from '../seo.ts';
 
 // The price pages' view model (E11.6-10). One pure function of the four
@@ -551,10 +552,12 @@ function verificationDate(record: PublishedRecord): string {
 /** The methodology, where every price page says how its prices are checked. */
 export const priceIndexPath = '/price-index';
 
-const methodologyLink: HubLink = {
-  path: priceIndexPath,
-  label: pricesCopy.page.methodologyLink,
-};
+function methodologyLink(pricesCopy: PriceCopy): HubLink {
+  return {
+    path: priceIndexPath,
+    label: pricesCopy.page.methodologyLink,
+  };
+}
 
 function breadcrumbData(
   breadcrumbs: readonly PriceBreadcrumb[],
@@ -572,6 +575,7 @@ function breadcrumbData(
 }
 
 function trail(
+  pricesCopy: PriceCopy,
   path: string,
   serviceName: string,
   marketName: string,
@@ -586,7 +590,11 @@ function trail(
 }
 
 /** Valstara → Prices → the hub; `/prices` itself ends at Prices. */
-function hubTrail(path: string, name: string | null): PriceBreadcrumb[] {
+function hubTrail(
+  pricesCopy: PriceCopy,
+  path: string,
+  name: string | null,
+): PriceBreadcrumb[] {
   return [
     { name: pricesCopy.home, url: canonicalUrl('/') },
     { name: pricesCopy.hubs.pricesCrumb, url: canonicalUrl('/prices') },
@@ -638,6 +646,7 @@ function decimalText(minor: bigint, currency: string): string {
  * newest first. A plan the gate leaves off the page shows no history.
  */
 function historyItems(
+  pricesCopy: PriceCopy,
   page: GeneratedPage,
   rows: readonly PlanRow[],
   changes: readonly ChangeEntry[],
@@ -710,6 +719,7 @@ function historyItems(
 }
 
 function extreme(
+  pricesCopy: PriceCopy,
   ranked: ReturnType<typeof rankMarkets>[number],
   markets: MarketsFile,
 ): MarketExtreme {
@@ -741,6 +751,7 @@ function extreme(
  * report's rule: rank 1, and the first market by code of the last rank.
  */
 function planComparisons(
+  pricesCopy: PriceCopy,
   page: GeneratedPage,
   rows: readonly PlanRow[],
   serviceName: string,
@@ -794,8 +805,12 @@ function planComparisons(
           lastRank === 1
             ? null
             : {
-                mostExpensive: extreme(mostExpensive, context.markets),
-                cheapest: extreme(cheapest, context.markets),
+                mostExpensive: extreme(
+                  pricesCopy,
+                  mostExpensive,
+                  context.markets,
+                ),
+                cheapest: extreme(pricesCopy, cheapest, context.markets),
               },
       },
     ];
@@ -804,6 +819,7 @@ function planComparisons(
 
 /** Generated pages of the same category in the same market, never itself. */
 function relatedLinks(
+  pricesCopy: PriceCopy,
   page: GeneratedPage,
   marketName: string,
   catalogue: CatalogueFile,
@@ -834,6 +850,7 @@ function relatedLinks(
  * own sentences (the newest change of each plan).
  */
 function faqEntries(
+  pricesCopy: PriceCopy,
   serviceName: string,
   marketName: string,
   rows: readonly PlanRow[],
@@ -921,6 +938,7 @@ function faqData(
  * overstates. Null when no entry is comparable.
  */
 function valstaraComparison(
+  pricesCopy: PriceCopy,
   page: GeneratedPage,
   serviceName: string,
   marketName: string,
@@ -1006,6 +1024,7 @@ function valstaraComparison(
 }
 
 function generatedRoute(
+  pricesCopy: PriceCopy,
   page: GeneratedPage,
   context: ContentContext,
 ): GeneratedPriceRoute {
@@ -1048,13 +1067,14 @@ function generatedRoute(
   const oldest = dates[0] as string;
   const newest = dates.at(-1) as string;
   const marketName = market.name_in_sentence ?? market.name;
-  const breadcrumbs = trail(page.path, service.name, marketName);
+  const breadcrumbs = trail(pricesCopy, page.path, service.name, marketName);
   const verifiedLine =
     oldest === newest
       ? pricesCopy.page.verifiedOn(newest)
       : pricesCopy.page.verifiedBetween(oldest, newest);
-  const history = historyItems(page, rows, context.changes);
+  const history = historyItems(pricesCopy, page, rows, context.changes);
   const comparisons = planComparisons(
+    pricesCopy,
     page,
     rows,
     service.name,
@@ -1062,6 +1082,7 @@ function generatedRoute(
     context,
   );
   const faq = faqEntries(
+    pricesCopy,
     service.name,
     marketName,
     rows,
@@ -1102,14 +1123,21 @@ function generatedRoute(
         label: pricesCopy.hubs.market.name(marketName),
       },
     ],
-    methodologyLink,
+    methodologyLink: methodologyLink(pricesCopy),
     lastmod: newest,
     history,
     comparisons,
-    related: relatedLinks(page, marketName, catalogue, context.pages),
+    related: relatedLinks(
+      pricesCopy,
+      page,
+      marketName,
+      catalogue,
+      context.pages,
+    ),
     faq,
     faqStructuredData: faqData(faq),
     valstara: valstaraComparison(
+      pricesCopy,
       page,
       service.name,
       marketName,
@@ -1120,6 +1148,7 @@ function generatedRoute(
 }
 
 function unavailableRoute(
+  pricesCopy: PriceCopy,
   entry: PublishedUrl,
   catalogue: CatalogueFile,
   markets: MarketsFile,
@@ -1135,7 +1164,7 @@ function unavailableRoute(
     configured === undefined
       ? entry.market_name
       : (configured.name_in_sentence ?? configured.name);
-  const breadcrumbs = trail(entry.path, serviceName, marketName);
+  const breadcrumbs = trail(pricesCopy, entry.path, serviceName, marketName);
   // Its hubs, while they exist: a removed service or market has none.
   const marketSlug = servicePagePathPattern.exec(entry.path)?.[2] ?? '';
   const hubLinks = [
@@ -1165,12 +1194,12 @@ function unavailableRoute(
     breadcrumbs,
     structuredData: breadcrumbData(breadcrumbs),
     hubLinks,
-    methodologyLink,
+    methodologyLink: methodologyLink(pricesCopy),
   };
 }
 
 /** A published record as a hub shows it, in its own currency. */
-function hubPrice(record: PublishedRecord): HubPrice {
+function hubPrice(pricesCopy: PriceCopy, record: PublishedRecord): HubPrice {
   const verifiedOn = verificationDate(record);
   return {
     planId: record.plan_id,
@@ -1185,7 +1214,10 @@ function hubPrice(record: PublishedRecord): HubPrice {
 }
 
 /** The "Prices verified …" line and the newest date of `dates`. */
-function verifiedSpan(dates: readonly string[]): {
+function verifiedSpan(
+  pricesCopy: PriceCopy,
+  dates: readonly string[],
+): {
   line: string;
   newest: string;
 } {
@@ -1218,6 +1250,7 @@ function categoryOrder(
  * alphabetically by name. A plan no live page publishes is left out.
  */
 function serviceHub(
+  pricesCopy: PriceCopy,
   serviceId: string,
   pages: readonly GeneratedPage[],
   context: ContentContext,
@@ -1279,7 +1312,7 @@ function serviceHub(
             ? null
             : pricesCopy.hubs.service.orderNote(ranked.length, unranked.length),
         rows: [...ranked, ...unranked].map(({ page, record }) => ({
-          ...hubPrice(record),
+          ...hubPrice(pricesCopy, record),
           market: page.market,
           marketName: page.market_name,
           path: page.path,
@@ -1289,10 +1322,12 @@ function serviceHub(
     ];
   });
   const span = verifiedSpan(
+    pricesCopy,
     plans.flatMap((plan) => plan.rows.map((row) => row.verifiedOn)),
   );
   const path = serviceHubPath(serviceId);
   const breadcrumbs = hubTrail(
+    pricesCopy,
     path,
     pricesCopy.hubs.service.name(service.name),
   );
@@ -1325,6 +1360,7 @@ function serviceHub(
  * local price, linking to the page.
  */
 function marketHub(
+  pricesCopy: PriceCopy,
   marketSlug: string,
   pages: readonly GeneratedPage[],
   context: ContentContext,
@@ -1358,7 +1394,7 @@ function marketHub(
               );
             }
             return {
-              ...hubPrice(record),
+              ...hubPrice(pricesCopy, record),
               serviceId: service.service_id,
               planLabel: pricesCopy.planLabel(service.name, plan.name),
               path: page.path,
@@ -1383,12 +1419,17 @@ function marketHub(
     },
   );
   const span = verifiedSpan(
+    pricesCopy,
     categories.flatMap((category) =>
       category.rows.map((row) => row.verifiedOn),
     ),
   );
   const path = marketHubPath(marketSlug);
-  const breadcrumbs = hubTrail(path, pricesCopy.hubs.market.name(marketName));
+  const breadcrumbs = hubTrail(
+    pricesCopy,
+    path,
+    pricesCopy.hubs.market.name(marketName),
+  );
   return {
     kind: 'market-hub',
     path,
@@ -1415,6 +1456,7 @@ function marketHub(
  * sitemap, so the footer's link always reaches a page that is there.
  */
 function priceIndex(
+  pricesCopy: PriceCopy,
   pages: readonly GeneratedPage[],
   catalogue: CatalogueFile,
 ): PriceIndex {
@@ -1447,8 +1489,8 @@ function priceIndex(
       label: page.market_name,
     }));
   const dates = pages.flatMap((page) => page.records.map(verificationDate));
-  const span = dates.length === 0 ? null : verifiedSpan(dates);
-  const breadcrumbs = hubTrail('/prices', null);
+  const span = dates.length === 0 ? null : verifiedSpan(pricesCopy, dates);
+  const breadcrumbs = hubTrail(pricesCopy, '/prices', null);
   return {
     kind: 'index',
     path: '/prices',
@@ -1512,6 +1554,7 @@ function monthlyReportFiles(
  * otherwise by its identifier, and never linked.
  */
 function reportNamer(
+  pricesCopy: PriceCopy,
   catalogue: CatalogueFile,
   markets: MarketsFile,
   ledger: z.infer<typeof publishedUrlsFileSchema>,
@@ -1561,6 +1604,7 @@ function reportNamer(
  * holds no USD figure and no converted price (E11.6-09).
  */
 function monthlyReportPage(
+  pricesCopy: PriceCopy,
   report: MonthlyReportFile,
   pages: readonly GeneratedPage[],
   hubs: ReadonlySet<string>,
@@ -1705,6 +1749,7 @@ function monthlyReportPage(
  * describe, so there is none.
  */
 function datasetData(
+  pricesCopy: PriceCopy,
   pages: readonly GeneratedPage[],
   markets: MarketsFile,
 ): Readonly<Record<string, unknown>> | null {
@@ -1735,6 +1780,7 @@ function datasetData(
 }
 
 function priceIndexLanding(
+  pricesCopy: PriceCopy,
   pages: readonly GeneratedPage[],
   markets: MarketsFile,
   reports: readonly MonthlyReportPage[],
@@ -1749,12 +1795,13 @@ function priceIndexLanding(
     path: priceIndexPath,
     breadcrumbs,
     structuredData: breadcrumbData(breadcrumbs),
-    dataset: datasetData(pages, markets),
+    dataset: datasetData(pricesCopy, pages, markets),
     reports: reports.map((report) => ({
       path: report.path,
       label: pricesCopy.priceIndex.reportLink(report.month),
     })),
-    verifiedLine: dates.length === 0 ? null : verifiedSpan(dates).line,
+    verifiedLine:
+      dates.length === 0 ? null : verifiedSpan(pricesCopy, dates).line,
     notAffiliated: pricesCopy.hubs.notAffiliated,
   };
 }
@@ -1765,7 +1812,10 @@ function priceIndexLanding(
  * `PublishGateError` for latest.json) and publishes nothing. `latest` is
  * null before the first `build-data`, which generates no page.
  */
-export function createPriceSite(inputs: PriceSiteInputs): PriceSite {
+export function createPriceSite(
+  inputs: PriceSiteInputs,
+  pricesCopy: PriceCopy = englishPrices,
+): PriceSite {
   const catalogue = parse(
     catalogueFileSchema,
     inputs.catalogue,
@@ -1828,13 +1878,13 @@ export function createPriceSite(inputs: PriceSiteInputs): PriceSite {
       pages,
     };
     for (const page of pages) {
-      byPath.set(page.path, generatedRoute(page, context));
+      byPath.set(page.path, generatedRoute(pricesCopy, page, context));
     }
     for (const serviceId of new Set(pages.map((page) => page.service_id))) {
-      hubs.push(serviceHub(serviceId, pages, context));
+      hubs.push(serviceHub(pricesCopy, serviceId, pages, context));
     }
     for (const slug of new Set(pages.map((page) => page.market_slug))) {
-      hubs.push(marketHub(slug, pages, context));
+      hubs.push(marketHub(pricesCopy, slug, pages, context));
     }
   }
   for (const entry of ledger.urls) {
@@ -1845,7 +1895,7 @@ export function createPriceSite(inputs: PriceSiteInputs): PriceSite {
     ) {
       byPath.set(
         entry.path,
-        unavailableRoute(entry, catalogue, markets, hubSet),
+        unavailableRoute(pricesCopy, entry, catalogue, markets, hubSet),
       );
     }
   }
@@ -1859,15 +1909,17 @@ export function createPriceSite(inputs: PriceSiteInputs): PriceSite {
   );
   hubs.sort(byPathOrder);
   const hubByPath = new Map(hubs.map((hub) => [hub.path, hub]));
-  const index = priceIndex(pages, catalogue);
+  const index = priceIndex(pricesCopy, pages, catalogue);
   const hubEntries = (kind: PriceHub['kind']) =>
     hubs
       .filter((hub) => hub.kind === kind)
       .map((hub) => ({ path: hub.path, lastmod: hub.lastmod }));
   // E11.6-13: the monthly reports, newest first, and `/price-index`.
-  const names = reportNamer(catalogue, markets, ledger);
+  const names = reportNamer(pricesCopy, catalogue, markets, ledger);
   const monthlyReports = monthlyReportFiles(inputs.monthly ?? {})
-    .map((report) => monthlyReportPage(report, pages, hubSet, names))
+    .map((report) =>
+      monthlyReportPage(pricesCopy, report, pages, hubSet, names),
+    )
     .reverse();
   const monthlyByPath = new Map(
     monthlyReports.map((report) => [report.path, report]),
@@ -1905,7 +1957,7 @@ export function createPriceSite(inputs: PriceSiteInputs): PriceSite {
   };
   return {
     heroPlan,
-    priceIndex: priceIndexLanding(pages, markets, monthlyReports),
+    priceIndex: priceIndexLanding(pricesCopy, pages, markets, monthlyReports),
     monthlyReports,
     monthlyReport: (path) => monthlyByPath.get(path) ?? null,
     monthlySitemap: monthlyReports

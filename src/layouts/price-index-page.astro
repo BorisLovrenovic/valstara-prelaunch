@@ -1,11 +1,17 @@
 ---
 import Container from '../components/container.astro';
 import TextLink from '../components/text-link.astro';
-import { pricesCopy } from '../copy/prices.ts';
+import { pricesCopy as englishPricesCopy } from '../copy/prices.ts';
 import type {
   MonthlyReportPage,
   PriceIndexLanding,
 } from '../server/prices/site.ts';
+import { pageCopy } from '../server/languages/copy.ts';
+import { localPageHref } from '../server/languages/routes.ts';
+
+const { pricesCopy } = pageCopy(Astro.locals.pageLanguage, 'prices', {
+  pricesCopy: englishPricesCopy,
+});
 
 // The body of `/price-index` and of a monthly report (E11.6-13), rendered
 // from the view model in src/server/prices/site.ts. On `/price-index` the
@@ -107,7 +113,11 @@ const monthly = pricesCopy.monthly;
             )}
           </section>
           <p class="price-report__note">
-            <TextLink href="/prices" class="price-link" data-prices-link>
+            <TextLink
+              href={localPageHref(Astro.locals.pageLanguage, '/prices')}
+              class="price-link"
+              data-prices-link
+            >
               {pricesCopy.priceIndex.pricesLink}
             </TextLink>
           </p>
@@ -269,7 +279,7 @@ const monthly = pricesCopy.monthly;
           </section>
           <p class="price-report__note">
             <TextLink
-              href="/price-index"
+              href={localPageHref(Astro.locals.pageLanguage, '/price-index')}
               class="price-link"
               data-methodology-link
             >

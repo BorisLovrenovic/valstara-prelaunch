@@ -3,6 +3,8 @@ export const layoutCopy = {
   siteName: 'Valstara',
   headerNavLabel: 'Page sections',
   menuLabel: 'Menu',
+  languageMenuLabel: 'Language',
+  englishLanguageName: 'English',
   productsMenuLabel: 'Browse product groups',
   headerLinks: [
     { anchor: '#products', label: 'Products' },

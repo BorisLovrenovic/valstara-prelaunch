@@ -14,6 +14,23 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
 import sharp from 'sharp';
+import {
+  checkLanguageCompleteness,
+  readLanguageCopy,
+} from './language-check.ts';
+import { readPublishedLanguages } from '../../src/server/languages/config.ts';
+import { pageCopy } from '../../src/server/languages/copy.ts';
+import {
+  isLanguagePage,
+  languagePath,
+  type PageLanguage,
+} from '../../src/server/languages/routes.ts';
+import {
+  checkLanguagePairs,
+  languageAlternates,
+} from '../../src/server/languages/search.ts';
+import { priceCopyFor } from '../../src/server/prices/language-copy.ts';
+import { parsePartnerProgrammeContent } from '../../src/server/partner/programme-content.ts';
 import { dsrCopy } from '../../src/copy/dsr.ts';
 import { errorPagesCopy } from '../../src/copy/error-pages.ts';
 import { giveawayAwardCopy } from '../../src/copy/giveaway-award.ts';
@@ -39,7 +56,6 @@ import {
   routeFromPageFile,
   canonicalUrl,
   rulesPageMetadata,
-  sitemapIndexXml,
   urlsetXml,
   socialFallbackImageUrl,
   socialImageUrl,
@@ -106,8 +122,14 @@ const expandedRouteFiles = new Set([
  * the hubs and `/prices` (E11.6-12), and the monthly reports (E11.6-13). A
  * retired URL that generates no page answers 301 and has none.
  */
-export async function priceSeoPages(root: string): Promise<PageMetadata[]> {
-  const site = createPriceSite(await readPriceSiteInputs(root));
+export async function priceSeoPages(
+  root: string,
+  context?: PageLanguage,
+): Promise<PageMetadata[]> {
+  const site = createPriceSite(
+    await readPriceSiteInputs(root),
+    priceCopyFor(context),
+  );
   return [...site.routes, ...site.hubs, site.index, ...site.monthlyReports].map(
     (route) => ({
       pathname: route.path,
@@ -219,6 +241,7 @@ function page(
 export async function collectSeoPages(
   root = projectRoot,
   requireAllRoutes = true,
+  context?: PageLanguage,
 ): Promise<{
   routes: string[];
   pages: PageMetadata[];
@@ -230,10 +253,14 @@ export async function collectSeoPages(
   const routes = files
     .map((file) => routeFromPageFile(`src/pages/${file}`))
     .filter((route): route is string => route !== null && !route.includes('['));
+  const contentDirectory =
+    context === undefined
+      ? join(root, 'src/content')
+      : join(root, 'src/content/languages', context.language);
   const trustPaths = ['legit', 'guarantee', 'about'] as const;
   // E11.6-13: the methodology's metadata is its content file's frontmatter.
   const methodologySource = await readFile(
-    join(root, 'src/content/price-index-methodology.md'),
+    join(contentDirectory, 'price-index-methodology.md'),
     'utf8',
   );
   const methodology = page('/price-index', {
@@ -243,7 +270,7 @@ export async function collectSeoPages(
   // E11.8-01: the Trust Ledger's metadata is its "How we count" content
   // file's frontmatter, whether or not an entry is committed yet.
   const trustLedgerSource = await readFile(
-    join(root, 'src/content/trust-ledger-how-we-count.md'),
+    join(contentDirectory, 'trust-ledger-how-we-count.md'),
     'utf8',
   );
   const trustLedger = page('/trust-ledger', {
@@ -253,7 +280,7 @@ export async function collectSeoPages(
   const trust = await Promise.all(
     trustPaths.map(async (name) => {
       const source = await readFile(
-        join(root, `src/content/${name}.md`),
+        join(contentDirectory, `${name}.md`),
         'utf8',
       );
       return page(`/${name}`, {
@@ -262,7 +289,7 @@ export async function collectSeoPages(
       });
     }),
   );
-  const rulesDirectory = join(root, 'src/content/giveaway-rules');
+  const rulesDirectory = join(contentDirectory, 'giveaway-rules');
   const ruleFiles = (await readdir(rulesDirectory)).filter((file) =>
     file.endsWith('.md'),
   );
@@ -282,37 +309,100 @@ export async function collectSeoPages(
     .at(-1);
   if (!current) throw new Error('SEO metadata is missing for /giveaway/rules');
   const pages: PageMetadata[] = [
-    page('/', landingCopy.meta),
+    page('/', pageCopy(context, 'landing', { landingCopy }).landingCopy.meta),
     ...trust,
     trustLedger,
     methodology,
-    page('/terms', legalPageCopy.terms),
-    page('/privacy', legalPageCopy.privacy),
-    page('/privacy/storage', legalPageCopy.storage),
-    page('/leaderboard', leaderboardCopy.meta),
-    page('/me', memberStatusCopy.meta),
-    page('/verify', verificationCopy.meta),
-    page('/unsubscribe', unsubscribeCopy.meta),
-    page('/dsr', dsrCopy),
-    page('/giveaway/award', giveawayAwardCopy.meta),
-    page('/partners', partnerProgrammeContent),
-    page('/partners/apply', partnersCopy.apply),
-    page('/partners/dashboard', partnerDashboardCopy),
-    page('/partners/dashboard/flyer', partnerDashboardCopy.flyer),
+    page(
+      '/terms',
+      pageCopy(context, 'legal', { legalPageCopy }).legalPageCopy.terms,
+    ),
+    page(
+      '/privacy',
+      pageCopy(context, 'legal', { legalPageCopy }).legalPageCopy.privacy,
+    ),
+    page(
+      '/privacy/storage',
+      pageCopy(context, 'legal', { legalPageCopy }).legalPageCopy.storage,
+    ),
+    page(
+      '/leaderboard',
+      pageCopy(context, 'leaderboard', { leaderboardCopy }).leaderboardCopy
+        .meta,
+    ),
+    page(
+      '/me',
+      pageCopy(context, 'member-status', { memberStatusCopy }).memberStatusCopy
+        .meta,
+    ),
+    page(
+      '/verify',
+      pageCopy(context, 'verification', { verificationCopy }).verificationCopy
+        .meta,
+    ),
+    page(
+      '/unsubscribe',
+      pageCopy(context, 'unsubscribe', { unsubscribeCopy }).unsubscribeCopy
+        .meta,
+    ),
+    page('/dsr', pageCopy(context, 'dsr', { dsrCopy }).dsrCopy),
+    page(
+      '/giveaway/award',
+      pageCopy(context, 'giveaway-award', { giveawayAwardCopy })
+        .giveawayAwardCopy.meta,
+    ),
+    page(
+      '/partners',
+      context === undefined
+        ? partnerProgrammeContent
+        : parsePartnerProgrammeContent(
+            JSON.parse(
+              await readFile(
+                join(contentDirectory, 'partner-programme.json'),
+                'utf8',
+              ),
+            ),
+          ),
+    ),
+    page(
+      '/partners/apply',
+      pageCopy(context, 'partners', { partnersCopy }).partnersCopy.apply,
+    ),
+    page(
+      '/partners/dashboard',
+      pageCopy(context, 'partner-dashboard', { partnerDashboardCopy })
+        .partnerDashboardCopy,
+    ),
+    page(
+      '/partners/dashboard/flyer',
+      pageCopy(context, 'partner-dashboard', { partnerDashboardCopy })
+        .partnerDashboardCopy.flyer,
+    ),
     page('/404', errorPagesCopy.notFound.meta),
     page('/500', errorPagesCopy.serverError.meta),
-    page('/giveaway/rules', rulesPageMetadata(current, true)),
+    page(
+      '/giveaway/rules',
+      rulesPageMetadata(
+        current,
+        true,
+        pageCopy(context, 'seo', { seoCopy }).seoCopy,
+      ),
+    ),
     ...revisions.map((revision) =>
       page(
         `/giveaway/rules/${revision.rulesVersion}`,
-        rulesPageMetadata(revision, false),
+        rulesPageMetadata(
+          revision,
+          false,
+          pageCopy(context, 'seo', { seoCopy }).seoCopy,
+        ),
       ),
     ),
   ];
   // The price route's pages, from the data the build bundles (E11.6-10),
   // with the hubs and `/prices` (E11.6-12).
   const prices = files.includes('prices/[service]/[country].astro')
-    ? await priceSeoPages(root)
+    ? await priceSeoPages(root, context)
     : [];
   pages.push(...prices);
   const publishedRoutes = [
@@ -326,6 +416,71 @@ export async function collectSeoPages(
     pages,
   );
   return { routes, pages };
+}
+
+async function checkPublishedLanguageSeo(
+  root: string,
+  files: readonly string[],
+) {
+  const config = await readFile(
+    join(root, 'config/languages.json'),
+    'utf8',
+  ).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT' && root !== projectRoot) return '[]';
+    throw error;
+  });
+  const published = readPublishedLanguages(JSON.parse(config));
+  if (published.length === 0) return;
+  const versions = (await readdir(join(root, 'src/content/giveaway-rules')))
+    .filter((file) => file.endsWith('.md'))
+    .map((file) => file.slice(0, -3));
+  const site = createPriceSite(await readPriceSiteInputs(root));
+  const indexed = [
+    ...sitemapPaths(
+      files.map((file) => `src/pages/${file}`),
+      versions,
+    ),
+    ...[
+      site.sitemap,
+      site.hubSitemaps.index,
+      site.hubSitemaps.markets,
+      site.hubSitemaps.services,
+      site.monthlySitemap,
+    ]
+      .flat()
+      .map((entry) => entry.path),
+  ];
+  const searchPages = indexed.map((path) => ({
+    href: canonicalUrl(path),
+    language: 'en' as 'en' | (typeof published)[number],
+    alternates: languageAlternates(path, published),
+  }));
+  for (const language of published) {
+    const context = {
+      language,
+      published,
+      copy: await readLanguageCopy(root, language),
+    };
+    const { pages } = await collectSeoPages(root, true, context);
+    const paths = new Set(pages.map((page) => page.pathname));
+    const translatedSite = createPriceSite(
+      await readPriceSiteInputs(root),
+      priceCopyFor(context),
+    );
+    checkPriceSearchCopy(priceSearchPages(translatedSite));
+    for (const path of indexed) {
+      if (!isLanguagePage(path) || !paths.has(path))
+        throw new Error(
+          `Missing language page ${languagePath(language, path)}`,
+        );
+      searchPages.push({
+        href: canonicalUrl(languagePath(language, path)),
+        language,
+        alternates: languageAlternates(path, published),
+      });
+    }
+  }
+  checkLanguagePairs(searchPages);
 }
 
 function tokenValue(tokens: string, name: string): string {
@@ -945,19 +1100,22 @@ export async function checkSeoBuild(
     const site = createPriceSite(await readPriceSiteInputs(root));
     checkPriceSearchCopy(priceSearchPages(site));
   }
+  await checkPublishedLanguageSeo(root, files);
 
   if (checkRendered) {
     const renderedDirectory = join(root, 'dist/client');
     const renderedFiles = (
       await readdir(renderedDirectory, { recursive: true })
-    ).filter((file) => file.endsWith('/index.html'));
+    ).filter(
+      (file) => file.endsWith('/index.html') || /^(404|500)\.html$/u.test(file),
+    );
     if (renderedFiles.length === 0) {
       throw new Error('SEO rendered pages are missing');
     }
     const renderedTitles = new Set<string>();
     const renderedDescriptions = new Set<string>();
     for (const file of renderedFiles) {
-      const pathname = `/${file.slice(0, -'/index.html'.length)}`;
+      const pathname = `/${file.replace(/(?:\/index)?\.html$/u, '')}`;
       if (!pages.some((metadata) => metadata.pathname === pathname)) {
         throw new Error(`SEO rendered route is unknown: ${pathname}`);
       }
@@ -1034,7 +1192,6 @@ export async function generateSitemap(root = projectRoot): Promise<void> {
     join(root, 'public', childSitemaps.priceIndexMonthly),
     urlsetXml(prices.monthlySitemap),
   );
-  await writeFile(join(root, 'public/sitemap.xml'), sitemapIndexXml());
 }
 
 if (
@@ -1044,6 +1201,7 @@ if (
 ) {
   if (process.argv.includes('--check')) await checkSeoBuild(projectRoot, true);
   else if (process.argv.includes('--sitemap')) {
+    await checkLanguageCompleteness(projectRoot);
     const pendingBuildFile = 'data/price-index/.pending-build.json';
     const interrupted = await access(join(projectRoot, pendingBuildFile)).then(
       () => true,

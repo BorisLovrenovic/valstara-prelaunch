@@ -1,8 +1,13 @@
 ---
-import { pricesCopy } from '../copy/prices.ts';
+import { pricesCopy as englishPricesCopy } from '../copy/prices.ts';
 import type { PriceHub, PriceIndex } from '../server/prices/site.ts';
 import Container from '../components/container.astro';
 import TextLink from '../components/text-link.astro';
+import { pageCopy } from '../server/languages/copy.ts';
+
+const { pricesCopy } = pageCopy(Astro.locals.pageLanguage, 'prices', {
+  pricesCopy: englishPricesCopy,
+});
 
 // The body of a price hub (E11.6-12): `/prices`, a service hub or a market
 // hub, rendered from its view model in src/server/prices/site.ts. Every

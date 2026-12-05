@@ -5,8 +5,18 @@ import {
   landingGroups,
   type Provider,
 } from '../../content/provider-showcase.ts';
-import { landingCopy } from '../../copy/landing.ts';
-import { providerShowcaseCopy } from '../../copy/provider-showcase.ts';
+import { landingCopy as englishLandingCopy } from '../../copy/landing.ts';
+import { providerShowcaseCopy as englishProviderShowcaseCopy } from '../../copy/provider-showcase.ts';
+import { pageCopy } from '../../server/languages/copy.ts';
+
+const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {
+  landingCopy: englishLandingCopy,
+});
+const { providerShowcaseCopy } = pageCopy(
+  Astro.locals.pageLanguage,
+  'provider-showcase',
+  { providerShowcaseCopy: englishProviderShowcaseCopy },
+);
 
 interface Props {
   providers: Provider[];

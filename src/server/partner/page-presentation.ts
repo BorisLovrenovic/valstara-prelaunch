@@ -37,8 +37,6 @@ export interface PartnerApplyView {
   readonly status: number;
 }
 
-const copy = partnersCopy.apply;
-
 const blank = {
   values: emptyPartnerApplicationValues,
   errors: {},
@@ -48,6 +46,7 @@ const blank = {
 
 function fieldMessages(
   errors: Readonly<Partial<Record<PartnerApplicationField, PartnerFormError>>>,
+  copy: typeof partnersCopy.apply,
 ): Partial<Record<PartnerApplicationField, string>> {
   return Object.fromEntries(
     Object.entries(errors).map(([field, error]) => [
@@ -57,17 +56,19 @@ function fieldMessages(
   );
 }
 
-const paused: PartnerApplyView = {
-  ...blank,
-  state: 'paused',
-  heading: copy.pausedHeading,
-  icon: 'pause',
-  tone: 'neutral',
-  line: null,
-  notice: { tone: 'info', message: copy.paused },
-  form: null,
-  status: 200,
-};
+function paused(copy: typeof partnersCopy.apply): PartnerApplyView {
+  return {
+    ...blank,
+    state: 'paused',
+    heading: copy.pausedHeading,
+    icon: 'pause',
+    tone: 'neutral',
+    line: null,
+    notice: { tone: 'info', message: copy.paused },
+    form: null,
+    status: 200,
+  };
+}
 
 /**
  * E11.7-12: the auto-invite's link pre-fills the email field from its
@@ -90,12 +91,15 @@ export interface PartnerMembershipLine {
   readonly giveawayDisclosure: boolean;
 }
 
-export function partnerMembershipLine(input: {
-  readonly ageThirteen: boolean;
-  readonly giveawayOpen: boolean;
-  readonly rulesRequireBox: boolean;
-}): PartnerMembershipLine {
-  const membership = partnersCopy.apply.membership;
+export function partnerMembershipLine(
+  input: {
+    readonly ageThirteen: boolean;
+    readonly giveawayOpen: boolean;
+    readonly rulesRequireBox: boolean;
+  },
+  copy = partnersCopy.apply,
+): PartnerMembershipLine {
+  const membership = copy.membership;
   if (input.ageThirteen) {
     return input.giveawayOpen
       ? {
@@ -140,14 +144,17 @@ export function partnerApplyPrefillEmail(value: string | null): string {
  * what was typed, each field's reason and the code's alternatives, all
  * rendered on the server. Presentation only.
  */
-export function partnerApplyView(input: {
-  readonly enabled: boolean;
-  readonly token: string | null;
-  readonly application: PartnerApplicationOutcome | null;
-  readonly confirmation: PartnerConfirmationOutcome | null;
-  /** E11.7-12: the invite link's address, already checked; empty for none. */
-  readonly prefillEmail?: string;
-}): PartnerApplyView {
+export function partnerApplyView(
+  input: {
+    readonly enabled: boolean;
+    readonly token: string | null;
+    readonly application: PartnerApplicationOutcome | null;
+    readonly confirmation: PartnerConfirmationOutcome | null;
+    /** E11.7-12: the invite link's address, already checked; empty for none. */
+    readonly prefillEmail?: string;
+  },
+  copy = partnersCopy.apply,
+): PartnerApplyView {
   const { application, confirmation } = input;
   if (confirmation !== null) {
     switch (confirmation.kind) {
@@ -177,7 +184,7 @@ export function partnerApplyView(input: {
           status: 400,
         };
       case 'paused':
-        return paused;
+        return paused(copy);
       case 'rate_limited':
       case 'unavailable':
         return {
@@ -202,7 +209,7 @@ export function partnerApplyView(input: {
   if (application !== null) {
     switch (application.kind) {
       case 'paused':
-        return paused;
+        return paused(copy);
       case 'accepted':
         return {
           ...blank,
@@ -226,7 +233,7 @@ export function partnerApplyView(input: {
           notice: { tone: 'error', message: copy.refused },
           form: 'application',
           values: application.values,
-          errors: fieldMessages(application.errors),
+          errors: fieldMessages(application.errors, copy),
           alternatives: application.alternatives,
           status: 400,
         };
@@ -262,7 +269,7 @@ export function partnerApplyView(input: {
         };
     }
   }
-  if (!input.enabled) return paused;
+  if (!input.enabled) return paused(copy);
   if (input.token !== null) {
     return {
       ...blank,

@@ -1,3 +1,5 @@
+import { formatLanguageDate } from '../languages/locale.ts';
+import type { PublishedLanguage } from '../languages/config.ts';
 import { trustLedgerCopy } from '../../copy/trust-ledger.ts';
 
 import type { TrustLedgerEntry } from './entry-schema.ts';
@@ -59,15 +61,6 @@ export function trustLedgerCount(value: number): string {
   return countFormat.format(value);
 }
 
-const copy = trustLedgerCopy;
-const figure = (label: string, value: number) =>
-  copy.figure(label, trustLedgerCount(value));
-const share = (label: string, part: number, whole: number) =>
-  copy.figure(
-    label,
-    copy.share(trustLedgerCount(part), trustLedgerCount(whole)),
-  );
-
 function paragraphs(values: readonly string[]): TrustLedgerBlock {
   return { kind: 'paragraphs', paragraphs: values };
 }
@@ -78,19 +71,37 @@ function list(values: readonly string[]): TrustLedgerBlock {
 
 function datedOrNone(
   section: TrustLedgerEntry['policyChanges'],
+  copy: typeof trustLedgerCopy,
+  dateLabel: (date: string) => string,
 ): TrustLedgerBlock {
   return 'none' in section
     ? paragraphs([section.none])
     : list(
         section.items.map(({ date, text }) =>
-          copy.datedItem(trustLedgerDateLabel(date), text),
+          copy.datedItem(dateLabel(date), text),
         ),
       );
 }
 
 function sections(
   entry: TrustLedgerEntry,
+  copy: typeof trustLedgerCopy,
+  language?: PublishedLanguage,
 ): [keyof typeof copy.sections, TrustLedgerBlock[]][] {
+  const numberFormat =
+    language === undefined ? countFormat : new Intl.NumberFormat(language);
+  const figure = (label: string, value: number) =>
+    copy.figure(label, numberFormat.format(value));
+  const share = (label: string, part: number, whole: number) =>
+    copy.figure(
+      label,
+      copy.share(numberFormat.format(part), numberFormat.format(whole)),
+    );
+  const dateLabel =
+    language === undefined
+      ? trustLedgerDateLabel
+      : (date: string) =>
+          formatLanguageDate(language, date, { dateStyle: 'long' });
   const { waitlist, supplyReadiness: supply, partnerProgramme } = entry;
   const supplyLines = [
     figure(copy.supply.evaluated, supply.total.evaluated),
@@ -115,9 +126,7 @@ function sections(
     [
       'waitlist',
       [
-        paragraphs([
-          copy.waitlist.countedOn(trustLedgerDateLabel(waitlist.countedOn)),
-        ]),
+        paragraphs([copy.waitlist.countedOn(dateLabel(waitlist.countedOn))]),
         list([
           figure(copy.waitlist.total, waitlist.total),
           figure(copy.waitlist.newThisMonth, waitlist.newThisMonth),
@@ -159,8 +168,8 @@ function sections(
         ]),
       ],
     ],
-    ['policyChanges', [datedOrNone(entry.policyChanges)]],
-    ['corrections', [datedOrNone(entry.corrections)]],
+    ['policyChanges', [datedOrNone(entry.policyChanges, copy, dateLabel)]],
+    ['corrections', [datedOrNone(entry.corrections, copy, dateLabel)]],
     ...(entry.howWeCountChanges === undefined
       ? []
       : ([['howWeCountChanges', [paragraphs(entry.howWeCountChanges)]]] as [
@@ -181,15 +190,23 @@ function kebab(key: string): string {
 /** Every entry of `ledger`, newest first, ready to render. */
 export function trustLedgerView(
   ledger: TrustLedger,
+  copy = trustLedgerCopy,
+  language?: PublishedLanguage,
 ): readonly TrustLedgerEntryView[] {
   return ledger.entries.map((entry, index) => {
     const id = `trust-ledger-${entry.month}`;
     return {
       month: entry.month,
       id,
-      heading: trustLedgerMonthLabel(entry.month),
+      heading:
+        language === undefined
+          ? trustLedgerMonthLabel(entry.month)
+          : formatLanguageDate(language, entry.month + '-01', {
+              month: 'long',
+              year: 'numeric',
+            }),
       newest: index === 0,
-      sections: sections(entry).map(([key, blocks]) => ({
+      sections: sections(entry, copy, language).map(([key, blocks]) => ({
         id: `${id}-${kebab(key)}`,
         heading: copy.sections[key],
         blocks,

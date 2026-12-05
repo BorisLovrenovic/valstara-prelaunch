@@ -4,9 +4,9 @@ import type { PartnerWelcomePerk } from './status.ts';
 
 export function presentPartnerWelcomePerk(
   perk: PartnerWelcomePerk | undefined,
+  copy = referralLadderCopy.partnerWelcome,
 ) {
   if (perk === undefined) return null;
-  const copy = referralLadderCopy.partnerWelcome;
   return perk.code === null
     ? { lead: copy.retained(perk.discount), code: null, benefits: '' }
     : {

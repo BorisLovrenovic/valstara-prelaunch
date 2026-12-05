@@ -1,15 +1,20 @@
 import languages from '../../../config/languages.json' with { type: 'json' };
 
 export const supportedLanguages = {
-  de: 'de',
-  fr: 'fr',
-  pl: 'pl',
-  sv: 'sv',
-  it: 'it',
-  es: 'es',
+  de: 'Deutsch',
+  fr: 'Français',
+  pl: 'Polski',
+  sv: 'Svenska',
+  it: 'Italiano',
+  es: 'Español',
 } as const;
 
 export type PublishedLanguage = keyof typeof supportedLanguages;
+export type SiteLanguage = 'en' | PublishedLanguage;
+
+export function isSupportedLanguage(code: unknown): code is PublishedLanguage {
+  return typeof code === 'string' && Object.hasOwn(supportedLanguages, code);
+}
 
 export function readPublishedLanguages(
   input: unknown,
@@ -18,15 +23,14 @@ export function readPublishedLanguages(
     throw new Error('Published languages must be an array.');
   const published = new Set<PublishedLanguage>();
   for (const code of input) {
-    if (typeof code !== 'string' || !Object.hasOwn(supportedLanguages, code)) {
+    if (!isSupportedLanguage(code)) {
       throw new Error(
         'The language configuration contains an unsupported code.',
       );
     }
-    const language = code as PublishedLanguage;
-    if (published.has(language))
-      throw new Error(`Duplicate published language: ${language}`);
-    published.add(language);
+    if (published.has(code))
+      throw new Error(`Duplicate published language: ${code}`);
+    published.add(code);
   }
   return Object.freeze([...published]);
 }

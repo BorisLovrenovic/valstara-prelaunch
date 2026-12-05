@@ -56,7 +56,10 @@ Architecture decision records for the Valstara pre-launch site. One file per sig
 | 021 | Launch is a host cutover at the DNS layer, not a deploy | Accepted |
 | 022 | The waitlist database is frozen read-only for 90 days after handoff | Accepted |
 
-30 Accepted · 3 Superseded · 0 Proposed.
+| **Languages** | | |
+| 034 | Publish complete language versions on permanent URLs | Accepted |
+
+31 Accepted · 3 Superseded · 0 Proposed.
 
 ## Open items
 

@@ -5,12 +5,24 @@ import Icon from '../components/icon.astro';
 import { svgIntrinsicSize } from '../components/provider-banner.ts';
 import providerData from '../content/provider-showcase.json';
 import { landingGroups, type Provider } from '../content/provider-showcase.ts';
-import { layoutCopy } from '../copy/layout.ts';
-import { providerShowcaseCopy } from '../copy/provider-showcase.ts';
+import { layoutCopy as englishLayout } from '../copy/layout.ts';
+import { providerShowcaseCopy as englishProviders } from '../copy/provider-showcase.ts';
 import ThemeToggle from '../islands/ThemeToggle.astro';
 import PageViewEmitter from './page-view-emitter.astro';
 import { themeBootstrapScript } from '../islands/theme-toggle.ts';
 import { seoCopy } from '../copy/seo.ts';
+import {
+  supportedLanguages,
+  type SiteLanguage,
+} from '../server/languages/config.ts';
+import { pageCopy } from '../server/languages/copy.ts';
+import {
+  languageMenuHref,
+  languagePath,
+  normalPagePath,
+} from '../server/languages/routes.ts';
+import { hasLanguageAlternates } from '../server/languages/sitemaps.ts';
+import { languageAlternates } from '../server/languages/search.ts';
 import { bundledTrustLedger } from '../server/trust-ledger/bundled.ts';
 import {
   canonicalUrl,
@@ -33,8 +45,33 @@ interface Props {
 }
 
 const { title, description, themeToggle = true } = Astro.props;
+const pageLanguage = Astro.locals.pageLanguage;
+const language = pageLanguage?.language ?? 'en';
+const { layoutCopy } = pageCopy(pageLanguage, 'layout', {
+  layoutCopy: englishLayout,
+});
+const { providerShowcaseCopy } = pageCopy(pageLanguage, 'provider-showcase', {
+  providerShowcaseCopy: englishProviders,
+});
+const path = normalPagePath(Astro.url.pathname);
+const published = pageLanguage?.published ?? [];
+const languages: SiteLanguage[] =
+  published.length === 0 ? [] : ['en', ...published];
+const languageLinks = languages.map((code) => ({
+  code,
+  label:
+    code === 'en'
+      ? englishLayout.englishLanguageName
+      : supportedLanguages[code],
+  href: languageMenuHref(code, path, Astro.url.searchParams),
+}));
+const alternates =
+  languages.length > 0 &&
+  hasLanguageAlternates(path, Astro.response.status ?? 200)
+    ? languageAlternates(path, published)
+    : [];
 const isLanding = Astro.url.pathname === '/';
-const sectionPrefix = isLanding ? '' : '/';
+const sectionPrefix = isLanding ? '' : languagePath(language, '/');
 const [productsLink, ...sectionLinks] = layoutCopy.headerLinks;
 const providers = providerData as Provider[];
 const logoSources = import.meta.glob<string>('/public/images/providers/*.svg', {
@@ -57,7 +94,7 @@ const productGroups = landingGroups.map((group) => ({
     }),
 }));
 // The Trust Ledger follows published entries at build time. Prices keep their
-// permanent link during a pause, and /partners is a prerendered page.
+// permanent link during a pause.
 const companyLinks = layoutCopy.footerLinks
   .filter((link) => link.group === 'company')
   .flatMap<{ href: string; label: string }>((link) =>
@@ -79,7 +116,7 @@ const footerGroups = layoutCopy.footerGroups.map((group) => ({
           { href: contactHref, label: layoutCopy.contactHeading },
         ],
 }));
-const canonical = canonicalUrl(Astro.url.pathname);
+const canonical = canonicalUrl(languagePath(language, path));
 const image = socialImageUrl(Astro.url.pathname);
 const fallbackImage = socialFallbackImageUrl(
   socialPageKind(Astro.url.pathname),
@@ -87,13 +124,18 @@ const fallbackImage = socialFallbackImageUrl(
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={language}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {
+      alternates.map(({ language: code, href }) => (
+        <link rel="alternate" hreflang={code} href={href} />
+      ))
+    }
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={seoCopy.organisationName} />
     <meta property="og:title" content={title} />
@@ -132,8 +174,10 @@ const fallbackImage = socialFallbackImageUrl(
     <a class="skip-link" href="#main">{layoutCopy.skipToContent}</a>
     <header class="site-header">
       <Container class="wrap site-header__inner">
-        <a class="site-name" href="/" data-grid-align="start"
-          >{layoutCopy.siteName}</a
+        <a
+          class="site-name"
+          href={languagePath(language, '/')}
+          data-grid-align="start">{layoutCopy.siteName}</a
         >
         <nav class="site-nav" aria-label={layoutCopy.headerNavLabel}>
           <ul class="site-nav__links" role="list">
@@ -247,9 +291,58 @@ const fallbackImage = socialFallbackImageUrl(
                   ))
                 }
               </nav>
+              {
+                languages.length > 0 && (
+                  <nav
+                    class="site-mobile-menu__links"
+                    aria-label={layoutCopy.languageMenuLabel}
+                  >
+                    {languageLinks.map(({ code, label, href }) => (
+                      <a
+                        href={href}
+                        lang={code}
+                        aria-current={language === code ? 'page' : undefined}
+                      >
+                        {label}
+                      </a>
+                    ))}
+                  </nav>
+                )
+              }
               {themeToggle && <ThemeToggle />}
             </div>
           </div>
+          {
+            languages.length > 0 && (
+              <div class="site-language-menu">
+                <button
+                  class="site-menu-toggle"
+                  type="button"
+                  popovertarget="site-language-menu"
+                >
+                  {layoutCopy.languageMenuLabel}
+                </button>
+                <div class="site-menu" id="site-language-menu" popover="auto">
+                  <Container>
+                    <nav
+                      class="site-language-menu__links"
+                      aria-label={layoutCopy.languageMenuLabel}
+                    >
+                      {languageLinks.map(({ code, label, href }) => (
+                        <a
+                          href={href}
+                          lang={code}
+                          aria-current={language === code ? 'page' : undefined}
+                        >
+                          {label}
+                        </a>
+                      ))}
+                    </nav>
+                  </Container>
+                </div>
+              </div>
+            )
+          }
           <Button
             class="site-header__join"
             variant={isLanding ? 'primary' : 'secondary'}
@@ -270,8 +363,9 @@ const fallbackImage = socialFallbackImageUrl(
       <Container class="wrap site-footer__inner">
         <div class="site-footer__grid">
           <div class="site-footer__brand">
-            <a class="site-name site-name--footer" href="/"
-              >{layoutCopy.siteName}</a
+            <a
+              class="site-name site-name--footer"
+              href={languagePath(language, '/')}>{layoutCopy.siteName}</a
             >
             <p>{layoutCopy.footerBoilerplate}</p>
           </div>
@@ -293,7 +387,12 @@ const fallbackImage = socialFallbackImageUrl(
                           class:list={[
                             link.href === contactHref && 'site-footer__contact',
                           ]}
-                          href={link.href}
+                          href={
+                            link.href.startsWith('/') &&
+                            !link.href.startsWith(sectionPrefix || '/#')
+                              ? languagePath(language, link.href)
+                              : link.href
+                          }
                         >
                           {link.label}
                         </a>
@@ -313,7 +412,9 @@ const fallbackImage = socialFallbackImageUrl(
                 {
                   legalLinks.map((link) => (
                     <li>
-                      <a href={link.href}>{link.label}</a>
+                      <a href={languagePath(language, link.href)}>
+                        {link.label}
+                      </a>
                     </li>
                   ))
                 }
@@ -439,6 +540,21 @@ const fallbackImage = socialFallbackImageUrl(
     align-items: center;
   }
 
+  .site-language-menu {
+    display: none;
+  }
+
+  .site-language-menu__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .site-language-menu > .site-menu-toggle {
+    padding-inline: var(--space-1-5);
+  }
+
+  .site-language-menu__links > a,
   .site-nav__links > li > a,
   .site-mobile-menu__links a {
     display: inline-flex;
@@ -796,6 +912,10 @@ const fallbackImage = socialFallbackImageUrl(
   }
 
   @media (min-width: 64rem) {
+    .site-language-menu {
+      display: block;
+    }
+
     .site-menu-toggle--mobile,
     .site-mobile-menu__links {
       display: none;

@@ -1,8 +1,8 @@
 ---
-import { referralLadderCopy } from '../copy/referral-ladder.ts';
-import { verificationCopy } from '../copy/verification.ts';
-import { surveyCopy } from '../copy/survey.ts';
-import { resendVerificationCopy } from '../copy/resend-verification.ts';
+import { referralLadderCopy as englishReferralLadderCopy } from '../copy/referral-ladder.ts';
+import { verificationCopy as englishVerificationCopy } from '../copy/verification.ts';
+import { surveyCopy as englishSurveyCopy } from '../copy/survey.ts';
+import { resendVerificationCopy as englishResendVerificationCopy } from '../copy/resend-verification.ts';
 import Button from '../components/button.astro';
 import Card from '../components/card.astro';
 import Container from '../components/container.astro';
@@ -21,6 +21,7 @@ import {
 } from '../server/verification/complete.ts';
 import { currentSurveyVersion } from '../server/survey/questions.ts';
 import { presentPartnerWelcomePerk } from '../server/referral/partner-welcome-presentation.ts';
+import { ladderPresentationFor } from '../server/referral/ladder-presentation.ts';
 import { verificationReferralFigures } from '../server/referral/verification-presentation.ts';
 import { earlyAccess as presentEarlyAccess } from '../server/referral/ladder-presentation.ts';
 import { createAnalyticsService } from '../server/analytics/service.ts';
@@ -29,6 +30,28 @@ import {
   referrerTierBucket,
   sourceBucket,
 } from '../server/analytics/funnel.ts';
+import { pageCopy } from '../server/languages/copy.ts';
+import LanguageField from '../components/language-field.astro';
+import { localPageHref } from '../server/languages/routes.ts';
+
+const { referralLadderCopy } = pageCopy(
+  Astro.locals.pageLanguage,
+  'referral-ladder',
+  { referralLadderCopy: englishReferralLadderCopy },
+);
+const { verificationCopy } = pageCopy(
+  Astro.locals.pageLanguage,
+  'verification',
+  { verificationCopy: englishVerificationCopy },
+);
+const { surveyCopy } = pageCopy(Astro.locals.pageLanguage, 'survey', {
+  surveyCopy: englishSurveyCopy,
+});
+const { resendVerificationCopy } = pageCopy(
+  Astro.locals.pageLanguage,
+  'resend-verification',
+  { resendVerificationCopy: englishResendVerificationCopy },
+);
 
 const token = Astro.url.searchParams.get('token') ?? '';
 Astro.response.headers.set('Cache-Control', 'private, no-store');
@@ -90,10 +113,16 @@ const completed =
 const referralFigures =
   completion.referralStatus === null
     ? null
-    : verificationReferralFigures(completion.referralStatus);
+    : verificationReferralFigures(
+        completion.referralStatus,
+        ladderPresentationFor(Astro.locals.pageLanguage),
+      );
 const ladderFigures = referralFigures?.ladder ?? null;
 const welcomePerk = referralEnabled
-  ? presentPartnerWelcomePerk(completion.referralStatus?.partnerWelcomePerk)
+  ? presentPartnerWelcomePerk(
+      completion.referralStatus?.partnerWelcomePerk,
+      referralLadderCopy.partnerWelcome,
+    )
   : null;
 // Wave 1 in words, as /me states it (D-109): in, and why, or the
 // referrals still needed. While referrals are paused the page offers no link
@@ -101,7 +130,10 @@ const welcomePerk = referralEnabled
 const earlyAccess =
   completion.referralStatus === null
     ? null
-    : presentEarlyAccess(completion.referralStatus);
+    : presentEarlyAccess(
+        completion.referralStatus,
+        ladderPresentationFor(Astro.locals.pageLanguage),
+      );
 const waveLine =
   earlyAccess !== null && (referralEnabled || earlyAccess.inWaveOne)
     ? earlyAccess.line
@@ -139,7 +171,13 @@ const meterSegments =
 const statusUrl =
   completion.statusToken === null
     ? null
-    : new URL(`/me?t=${encodeURIComponent(completion.statusToken)}`, Astro.url);
+    : new URL(
+        localPageHref(
+          Astro.locals.pageLanguage,
+          `/me?t=${encodeURIComponent(completion.statusToken)}`,
+        ),
+        Astro.url,
+      );
 const showSurvey = surveyEnabled && statusUrl !== null;
 const showConfirmation = !submitted && token !== '';
 const turnstileSiteKey = getConfig().turnstileSiteKey;
@@ -154,7 +192,12 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       {
         showConfirmation ? (
           <div class="verification-task">
-            <form action="/verify" class="verification-confirm" method="post">
+            <form
+              action={localPageHref(Astro.locals.pageLanguage, '/verify')}
+              class="verification-confirm"
+              method="post"
+            >
+              <LanguageField />
               <Card
                 class="verification-task__card"
                 aria-labelledby="verification-title"
@@ -419,6 +462,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                   data-unavailable-message={surveyCopy.unavailable}
                   method="post"
                 >
+                  <LanguageField />
                   <input
                     name="token"
                     type="hidden"
@@ -590,6 +634,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                 data-unavailable-message={resendVerificationCopy.unavailable}
                 method="post"
               >
+                <LanguageField />
                 <Field
                   controlId="resend-email"
                   label={verificationCopy.resend.emailLabel}

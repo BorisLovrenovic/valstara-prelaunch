@@ -8,6 +8,7 @@ import { DomUtils } from 'htmlparser2';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import {
   checkPriceSearchCopy,
+  checkRenderedHead,
   priceSearchPages,
 } from '../scripts/ci/seo-build-check.ts';
 import {
@@ -16,15 +17,20 @@ import {
   elements,
   elementWith,
   inPool,
+  servedPageText,
   startPriceAuditServer,
 } from './helpers/price-audit.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-test('built pages emit unique metadata, permanent canonicals and valid organisation/rules data without changing published article hashes', async () => {
+test('built pages emit unique metadata, permanent canonicals and valid organisation/rules data without changing published article hashes', async (t) => {
   await ensureAppBuild({
     env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1' },
   });
+  const { port, dispose } = await startPriceAuditServer({
+    label: 'Rendered document SEO',
+  });
+  t.after(dispose);
 
   const versions = (await readdir(join(root, 'src/content/giveaway-rules')))
     .filter((file) => file.endsWith('.md'))
@@ -38,20 +44,20 @@ test('built pages emit unique metadata, permanent canonicals and valid organisat
     '/terms',
     '/privacy',
     '/privacy/storage',
+    '/partners',
     '/giveaway/rules',
     ...versions.map((version) => `/giveaway/rules/${version}`),
   ];
   const titles = new Set();
   const descriptions = new Set();
   const structured = new Map();
+  const checkedMetadata = { titles: new Set(), descriptions: new Set() };
   for (const path of paths) {
     // The landing and /legit routes are server-rendered. /legit's emitted
     // metadata is checked by the E9-08 rendered-page test.
     if (path === '/' || path === '/legit') continue;
-    const html = await readFile(
-      join(root, 'dist/client', path, 'index.html'),
-      'utf8',
-    );
+    const html = await servedPageText(port, path);
+    checkRenderedHead(html, path, checkedMetadata);
     const title = /<title>([^<]+)<\/title>/u.exec(html)?.[1];
     const description =
       /<meta name="description" content="([^"]+)"\s*\/?\s*>/u.exec(html)?.[1];
@@ -126,7 +132,7 @@ test('built pages emit unique metadata, permanent canonicals and valid organisat
 
   // E11.6-10: /sitemap.xml is an index; the site's own routes are in
   // pages.xml, unchanged.
-  const index = await readFile(join(root, 'dist/client/sitemap.xml'), 'utf8');
+  const index = await servedPageText(port, '/sitemap.xml');
   assert.match(
     index,
     /<sitemap><loc>https:\/\/valstara\.com\/sitemaps\/pages\.xml<\/loc><\/sitemap>/u,
