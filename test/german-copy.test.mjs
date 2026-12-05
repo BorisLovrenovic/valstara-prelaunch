@@ -45,13 +45,11 @@ function decodeCell(cell) {
     .replaceAll('<br>', '\n');
 }
 
-function copyNodes(source) {
-  const file = ts.createSourceFile(
-    'copy.ts',
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-  );
+function sourceFile(source) {
+  return ts.createSourceFile('copy.ts', source, ts.ScriptTarget.Latest, true);
+}
+
+function copyNodes(file) {
   const nodes = new Map();
   const collect = (key, node) => {
     if (ts.isAsExpression(node)) collect(key, node.expression);
@@ -81,9 +79,31 @@ function copyNodes(source) {
   return nodes;
 }
 
+function helperDeclarations(file) {
+  const declarations = new Map();
+  for (const statement of file.statements) {
+    if (ts.isVariableStatement(statement)) {
+      for (const entry of statement.declarationList.declarations)
+        declarations.set(entry.name.getText(), entry);
+    } else if (
+      ts.isFunctionDeclaration(statement) ||
+      ts.isInterfaceDeclaration(statement) ||
+      ts.isTypeAliasDeclaration(statement)
+    ) {
+      declarations.set(statement.name.text, statement);
+    }
+  }
+  return declarations;
+}
+
 test('every installed German copy key matches the reviewed German cell', async () => {
   const normaliseCode = (code) =>
     format(code, { parser: 'typescript', singleQuote: true });
+  const printer = ts.createPrinter({ removeComments: true });
+  const helperCode = (node, file) => {
+    const code = printer.printNode(ts.EmitHint.Unspecified, node, file);
+    return ts.isVariableDeclaration(node) ? `const ${code};` : code;
+  };
   for (const [module, values] of Object.entries(german)) {
     const [markdown, source] = await Promise.all([
       readFile(join(translations, 'copy', `${module}.md`), 'utf8'),
@@ -92,7 +112,8 @@ test('every installed German copy key matches the reviewed German cell', async (
         'utf8',
       ),
     ]);
-    const nodes = copyNodes(source);
+    const file = sourceFile(source);
+    const nodes = copyNodes(file);
     for (const [keyCell, , germanCell] of tableRows(markdown)) {
       const key = /^`([^`]+)`/u.exec(keyCell)?.[1];
       assert.ok(key, keyCell);
@@ -122,6 +143,31 @@ test('every installed German copy key matches the reviewed German cell', async (
           key,
         );
       }
+    }
+    const helpers = markdown.split(
+      /^## Helpers the German templates use$/mu,
+    )[1];
+    if (helpers === undefined) continue;
+    const block = /^```ts\n([\s\S]*?)^```$/mu.exec(helpers);
+    assert.ok(block, `${module}: documented helper declarations`);
+    const reviewed = sourceFile(block[1]);
+    const installedHelpers = helperDeclarations(file);
+    for (const [name, declaration] of helperDeclarations(reviewed)) {
+      const installed = installedHelpers.get(name);
+      assert.ok(installed, `${module}: ${name}`);
+      let expected = helperCode(declaration, reviewed);
+      if (module === 'prices' && name === 'inMarket') {
+        // D-155 Q2 preserves the English spelling of ledger fallbacks.
+        expected = expected.replace(
+          'return germanMarkets[market]?.in ??',
+          'const entry = germanMarkets[market]; return entry?.name === market ? entry.in :',
+        );
+      }
+      assert.equal(
+        await normaliseCode(helperCode(installed, file)),
+        await normaliseCode(expected),
+        `${module}: ${name}`,
+      );
     }
   }
 });
