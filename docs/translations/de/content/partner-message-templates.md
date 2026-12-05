@@ -12,17 +12,17 @@ The German file is the whole JSON document inside the fence below. Keys, order, 
     {
       "id": "short-post",
       "title": "Kurzer Beitrag",
-      "body": "Ich bin Partner von Valstara. Valstara verkauft digitale Waren direkt, abgesichert durch die Dreifach-Garantie, und die Warteliste ist offen. Trag dich über meinen Link ein und bestätige deine E-Mail-Adresse, dann bekommst du Vorabzugang und einen Willkommensrabatt auf deine erste Bestellung: {link} (oder gib den Code {code} ein). Der Vorabzugang beginnt, sobald die Gewinne des Gewinnspiels vergeben sind und die Übergabe an den Shop geprüft ist. Ich erhalte unter Umständen eine Provision auf deine Einkäufe."
+      "body": "Ich bin Partner von Valstara. Valstara verkauft digitale Waren direkt, abgesichert durch die Dreifach-Garantie, und die Warteliste ist offen. Trag dich über meinen Link ein und bestätige deine E-Mail-Adresse, dann bekommst du Vorabzugang und einen Willkommensrabatt auf deine erste Bestellung: {link} (oder gib den Code {code} ein). Der Vorabzugang beginnt, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und die Übergabe an den Shop geprüft ist. Ich erhalte unter Umständen eine Provision auf deine Einkäufe."
     },
     {
       "id": "direct-message",
       "title": "Direktnachricht",
-      "body": "Hallo, ich bin dem Partnerprogramm von Valstara beigetreten. Valstara verkauft digitale Waren direkt, abgesichert durch die Dreifach-Garantie. Wenn du dich über meinen Link in die Warteliste einträgst und deine E-Mail-Adresse bestätigst, bekommst du Vorabzugang und einen Willkommensrabatt auf deine erste Bestellung: {link}\n\nDu kannst auch meinen Code {code} im Anmeldeformular unter „Hast du einen Einladungscode?“ eingeben. Der Vorabzugang beginnt, sobald die Gewinne des Gewinnspiels vergeben sind und die Übergabe an den Shop geprüft ist. Ich erhalte unter Umständen eine Provision auf deine Einkäufe."
+      "body": "Hallo, ich bin dem Partnerprogramm von Valstara beigetreten. Valstara verkauft digitale Waren direkt, abgesichert durch die Dreifach-Garantie. Wenn du dich über meinen Link in die Warteliste einträgst und deine E-Mail-Adresse bestätigst, bekommst du Vorabzugang und einen Willkommensrabatt auf deine erste Bestellung: {link}\n\nDu kannst auch meinen Code {code} im Anmeldeformular unter „Hast du einen Einladungscode?“ eingeben. Der Vorabzugang beginnt, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und die Übergabe an den Shop geprüft ist. Ich erhalte unter Umständen eine Provision auf deine Einkäufe."
     },
     {
       "id": "community-post",
       "title": "Beitrag für eine Community",
-      "body": "Valstara verkauft digitale Waren direkt, abgesichert durch die Dreifach-Garantie, und hat seine Warteliste geöffnet. Wer sich über meinen Partnerlink einträgt und die E-Mail-Adresse bestätigt, bekommt Vorabzugang und einen Willkommensrabatt auf die erste Bestellung.\n\nLink: {link}\nCode: {code}\n\nDer Vorabzugang beginnt, sobald die Gewinne des Gewinnspiels vergeben sind und die Übergabe an den Shop geprüft ist.\n\nHinweis: Ich bin Partner von Valstara und erhalte unter Umständen eine Provision auf Einkäufe."
+      "body": "Valstara verkauft digitale Waren direkt, abgesichert durch die Dreifach-Garantie, und hat seine Warteliste geöffnet. Wer sich über meinen Partnerlink einträgt und die E-Mail-Adresse bestätigt, bekommt Vorabzugang und einen Willkommensrabatt auf die erste Bestellung.\n\nLink: {link}\nCode: {code}\n\nDer Vorabzugang beginnt, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und die Übergabe an den Shop geprüft ist.\n\nHinweis: Ich bin Partner von Valstara und erhalte unter Umständen eine Provision auf Einkäufe."
     }
   ]
 }

@@ -16,7 +16,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `pricesCopy.page.heading` | `` (service: string, market: string, newest: string) => `${service} price in ${market} (${monthText(newest)})` `` | `` (service: string, market: string, newest: string) => `${service}: Preise ${inMarket(market)} (${monthText(newest)})` `` |
 | `pricesCopy.page.title` | `` (service: string, market: string, newest: string) => `${service} price in ${market} (${monthText(newest)}) — Valstara` `` | `` (service: string, market: string, newest: string) => `${service}: Preise ${inMarket(market)} (${monthText(newest)}) — Valstara` `` |
 | `pricesCopy.page.cardTitle` | `` (service: string, market: string, newest: string) => `${service} price in ${market} (${monthText(newest)})` `` | `` (service: string, market: string, newest: string) => `${service}: Preise ${inMarket(market)} (${monthText(newest)})` `` |
-| `pricesCopy.page.description` | `` (service: string, market: string, newest: string) => `${service} list prices in ${market}, shown in local currency and last verified on ${dayText(newest)}.` `` | `` (service: string, market: string, newest: string) => `Was ${service} ${inMarket(market)} kostet: alle Listenpreise in Landeswährung, zuletzt geprüft am ${dayText(newest)}.` `` |
+| `pricesCopy.page.description` | `` (service: string, market: string, newest: string) => `${service} list prices in ${market}, shown in local currency and last verified on ${dayText(newest)}.` `` | `` (service: string, market: string, newest: string) => `Was ${service} ${inMarket(market)} kostet: Listenpreise in Landeswährung, zuletzt geprüft am ${dayText(newest)}.` `` |
 | `pricesCopy.page.name` | `` (service: string, market: string) => `${service} price in ${market}` `` | `` (service: string, market: string) => `${service}: Preise ${inMarket(market)}` `` |
 | `pricesCopy.page.tableCaption` | `` (service: string, market: string) => `${service} plans and list prices in ${market}` `` | `` (service: string, market: string) => `${service}: Tarife und Listenpreise ${inMarket(market)}` `` |
 | `pricesCopy.page.columns.plan` | Plan | Tarif |
@@ -128,8 +128,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `pricesCopy.monthly.noDirection` | No plan rose or fell this month. | In diesem Monat ist kein Tarif gestiegen oder gesunken. |
 | `pricesCopy.monthly.extremesHeading` | Most and least expensive markets | Länder mit den höchsten und niedrigsten Preisen |
 | `pricesCopy.monthly.extremesBasis` | Markets are ranked by price on a common basis and shown in their own currency. | Wir ordnen die Länder nach dem Preis auf einer gemeinsamen Grundlage und zeigen jeden Preis in der Währung seines Landes. |
-| `pricesCopy.monthly.extremes.most` | : most expensive in&#32; | : am teuersten in&#32; |
-| `pricesCopy.monthly.extremes.least` | , least expensive in&#32; | , am günstigsten in&#32; |
+| `pricesCopy.monthly.extremes.most` | : most expensive in&#32; | . Am teuersten:&#32; |
+| `pricesCopy.monthly.extremes.least` | , least expensive in&#32; | . Am günstigsten:&#32; |
 | `pricesCopy.monthly.extremes.price` | `` (price: string) => ` (${price})` `` | `` (price: string) => ` (${price})` `` |
 | `pricesCopy.monthly.extremes.end` | . | . |
 | `pricesCopy.monthly.noExtremes` | No plan has a published price in two or more markets to compare. | Kein Tarif hat einen veröffentlichten Preis in zwei oder mehr Ländern, den wir vergleichen könnten. |

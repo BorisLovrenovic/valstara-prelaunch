@@ -50,7 +50,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.terms.commission` | You earn 10% of order value on all products from customers you refer during the pre-launch campaign. The rate applies to their orders from early access until one year after public launch. | Du erhältst 10&nbsp;% des Bestellwerts auf alle Produkte von Kunden, die du während der Pre-Launch-Kampagne wirbst. Der Satz gilt für ihre Bestellungen ab dem Vorabzugang bis ein Jahr nach dem offiziellen Start. |
 | `partnerDashboardCopy.terms.level` | Commission is one level and applies to customers you refer directly. | Die Provision gilt auf einer Ebene, für Kunden, die du direkt wirbst. |
 | `partnerDashboardCopy.terms.lock` | Your founding rate is locked for that one year. | Dein Gründungssatz ist für dieses eine Jahr fest. |
-| `partnerDashboardCopy.terms.timing` | Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified. | Die Provision beginnt mit berechtigten Bestellungen im Vorabzugang, sobald die Gewinne des Gewinnspiels vergeben sind und die Übergabe an den Shop geprüft ist. |
+| `partnerDashboardCopy.terms.timing` | Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified. | Die Provision beginnt mit berechtigten Bestellungen im Vorabzugang, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und die Übergabe an den Shop geprüft ist. |
 | `partnerDashboardCopy.terms.date` | Contract signed | Vertrag unterschrieben |
 | `partnerDashboardCopy.terms.version` | Contract version | Vertragsversion |
 | `partnerDashboardCopy.settings.heading` | Settings | Einstellungen |

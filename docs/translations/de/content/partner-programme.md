@@ -26,7 +26,7 @@ The German file is the whole JSON document inside the fence below. Keys, order, 
         "Diese Bestellungen zählen vom Vorabzugang bis ein Jahr nach dem offiziellen Start. Danach wird dir ein Kunde unter diesen Bedingungen nicht mehr zugerechnet.",
         "Nur eine Ebene: Für das Anwerben anderer Partner gibt es keine Provision.",
         "Diese Bedingungen gelten nur für Partner, die während der Vorstart-Kampagne angenommen werden. Der Gründungssatz gilt dieses eine Jahr, und es gibt keine lebenslange Bindung. Für Kunden, die du nach dem offiziellen Start wirbst, gelten die Sätze nach dem Start, die gesondert vereinbart werden.",
-        "Die Provision beginnt mit berechtigten Bestellungen im Vorabzugang, nachdem die Gewinne des Gewinnspiels vergeben sind und die Übergabe an den Shop geprüft ist. Die Provision wird nach dem Start vom Valstara-Shop berechnet und ausgezahlt, nie auf dieser Website."
+        "Die Provision beginnt mit berechtigten Bestellungen im Vorabzugang, nachdem die Gewinnvergabe des Gewinnspiels abgeschlossen ist und die Übergabe an den Shop geprüft ist. Die Provision wird nach dem Start vom Valstara-Shop berechnet und ausgezahlt, nie auf dieser Website."
       ]
     },
     {

@@ -118,9 +118,9 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnersCopy.email.invite.review` | The application link fills in your email address. The founder reviews every application by hand. | Der Bewerbungslink trägt deine E-Mail-Adresse schon ein. Der Gründer prüft jede Bewerbung persönlich. |
 | `partnersCopy.email.invite.action` | Apply to the partner programme | Für das Partnerprogramm bewerben |
 | `partnersCopy.email.invite.programme` | Read about the partner programme | Mehr über das Partnerprogramm |
-| `partnersCopy.email.firstSignup.subject` | Your first confirmed partner signup | Deine erste bestätigte Anmeldung als Partner |
+| `partnersCopy.email.firstSignup.subject` | Your first confirmed partner signup | Die erste von dir geworbene Anmeldung ist bestätigt |
 | `partnersCopy.email.firstSignup.preheader` | Someone you referred has confirmed their email address. | Eine von dir eingeladene Person hat ihre E-Mail-Adresse bestätigt. |
-| `partnersCopy.email.firstSignup.firstLine` | Your first confirmed partner signup is in. | Deine erste bestätigte Anmeldung als Partner ist da. |
+| `partnersCopy.email.firstSignup.firstLine` | Your first confirmed partner signup is in. | Die erste Anmeldung über deinen Partnerlink oder Code ist bestätigt. |
 | `partnersCopy.email.firstSignup.body` | Someone who signed up through your partner link or code has confirmed their email address, so they now count in your confirmed signups. | Jemand, der sich über deinen Partnerlink oder Code angemeldet hat, hat seine E-Mail-Adresse bestätigt und zählt jetzt zu deinen bestätigten Anmeldungen. |
 | `partnersCopy.email.firstSignup.dashboard` | Your private dashboard shows your counts, at the link in your partner welcome email. If you no longer have that link, you can ask for a new one. | Dein privates Dashboard zeigt deine Zahlen. Du öffnest es über den Link in deiner Willkommens-E-Mail als Partner. Wenn du diesen Link nicht mehr hast, kannst du einen neuen anfordern. |
 | `partnersCopy.email.firstSignup.action` | Ask for a new dashboard link | Neuen Dashboard-Link anfordern |
