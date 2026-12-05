@@ -1310,6 +1310,10 @@ test(
     const ledger = await trustLedgerFixtureSite(undefined, {
       languageFixture: true,
     });
+    const german = await priceFixtureSite({}, { languageFixture: 'german' });
+    const germanLedger = await trustLedgerFixtureSite(undefined, {
+      languageFixture: 'german',
+    });
     const fixtureSite = createPriceSite(await priceFixtureInputs());
     const { routes } = await sourcePagePaths();
     const pricePaths = (site) => {
@@ -1408,6 +1412,30 @@ test(
             ]);
           },
           ledger.root,
+        );
+        await withServer(
+          databaseUrl,
+          (origin) =>
+            crawlLanguages(
+              origin,
+              ['de'],
+              [...documents, ...pricePaths(fixtureSite)],
+              german.root,
+            ),
+          german.root,
+        );
+        await withServer(
+          databaseUrl,
+          async (origin) => {
+            const visited = await crawlLanguages(
+              origin,
+              ['de'],
+              [],
+              germanLedger.root,
+            );
+            assert.deepEqual(visited, [languagePath('de', trustLedgerPath)]);
+          },
+          germanLedger.root,
         );
         if (publishedLanguages.length > 0) {
           await ensureAppBuild();

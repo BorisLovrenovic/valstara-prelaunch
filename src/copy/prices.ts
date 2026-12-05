@@ -92,6 +92,7 @@ export const pricesCopy = {
   monthText,
   ordinal,
   planLabel,
+  marketName: (englishName: string) => englishName,
   breadcrumbLabel: 'Breadcrumb',
   home: 'Valstara',
   page: {

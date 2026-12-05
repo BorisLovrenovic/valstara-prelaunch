@@ -6,84 +6,144 @@
       "name_in_sentence": "the United Kingdom",
       "slug": "united-kingdom",
       "currency": "GBP",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Vereinigtes Königreich"
+        }
+      }
     },
     {
       "code": "DE",
       "name": "Germany",
       "slug": "germany",
       "currency": "EUR",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Deutschland"
+        }
+      }
     },
     {
       "code": "ES",
       "name": "Spain",
       "slug": "spain",
       "currency": "EUR",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Spanien"
+        }
+      }
     },
     {
       "code": "FR",
       "name": "France",
       "slug": "france",
       "currency": "EUR",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Frankreich"
+        }
+      }
     },
     {
       "code": "IT",
       "name": "Italy",
       "slug": "italy",
       "currency": "EUR",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Italien"
+        }
+      }
     },
     {
       "code": "PL",
       "name": "Poland",
       "slug": "poland",
       "currency": "PLN",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Polen"
+        }
+      }
     },
     {
       "code": "RO",
       "name": "Romania",
       "slug": "romania",
       "currency": "RON",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Rumänien"
+        }
+      }
     },
     {
       "code": "SE",
       "name": "Sweden",
       "slug": "sweden",
       "currency": "SEK",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Schweden"
+        }
+      }
     },
     {
       "code": "NO",
       "name": "Norway",
       "slug": "norway",
       "currency": "NOK",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Norwegen"
+        }
+      }
     },
     {
       "code": "DK",
       "name": "Denmark",
       "slug": "denmark",
       "currency": "DKK",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Dänemark"
+        }
+      }
     },
     {
       "code": "FI",
       "name": "Finland",
       "slug": "finland",
       "currency": "EUR",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Finnland"
+        }
+      }
     },
     {
       "code": "CH",
       "name": "Switzerland",
       "slug": "switzerland",
       "currency": "CHF",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Schweiz"
+        }
+      }
     },
     {
       "code": "NL",
@@ -91,42 +151,72 @@
       "name_in_sentence": "the Netherlands",
       "slug": "netherlands",
       "currency": "EUR",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Niederlande"
+        }
+      }
     },
     {
       "code": "HR",
       "name": "Croatia",
       "slug": "croatia",
       "currency": "EUR",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Kroatien"
+        }
+      }
     },
     {
       "code": "IE",
       "name": "Ireland",
       "slug": "ireland",
       "currency": "EUR",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Irland"
+        }
+      }
     },
     {
       "code": "AT",
       "name": "Austria",
       "slug": "austria",
       "currency": "EUR",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Österreich"
+        }
+      }
     },
     {
       "code": "PT",
       "name": "Portugal",
       "slug": "portugal",
       "currency": "EUR",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Portugal"
+        }
+      }
     },
     {
       "code": "CA",
       "name": "Canada",
       "slug": "canada",
       "currency": "CAD",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Kanada"
+        }
+      }
     },
     {
       "code": "US",
@@ -134,14 +224,24 @@
       "name_in_sentence": "the United States",
       "slug": "united-states",
       "currency": "USD",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "USA"
+        }
+      }
     },
     {
       "code": "AU",
       "name": "Australia",
       "slug": "australia",
       "currency": "AUD",
-      "enabled": true
+      "enabled": true,
+      "names": {
+        "de": {
+          "name": "Australien"
+        }
+      }
     }
   ]
 }

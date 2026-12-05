@@ -34,7 +34,33 @@ test('the checklist maps every portable Markdown source to one known storefront 
       )
     ).flat();
   }
-  const allContentFiles = await contentFiles('src/content');
+  const contentRoot = 'src/content';
+  const languageFolder = `${contentRoot}/languages/`;
+  const files = await contentFiles(contentRoot);
+  const allContentFiles = files.filter(
+    (file) => !file.startsWith(languageFolder),
+  );
+  const canonicalFiles = new Set(allContentFiles);
+  assert.ok(checklist.includes(`\`${languageFolder}\``));
+  for (const file of files.filter((path) => path.startsWith(languageFolder))) {
+    const relative = /^[a-z]{2}\/([^/].*\.(?:md|json))$/u.exec(
+      file.slice(languageFolder.length),
+    )?.[1];
+    assert.ok(relative, `${file} must be a Markdown or JSON translation`);
+    const canonical = `${contentRoot}/${relative}`;
+    assert.ok(canonicalFiles.has(canonical), `${file} has no English source`);
+    if (file.endsWith('.md')) {
+      const [translation, english] = await Promise.all([
+        readFile(source(file), 'utf8'),
+        readFile(source(canonical), 'utf8'),
+      ]);
+      assert.equal(
+        frontmatterValue(translation, 'portTarget'),
+        frontmatterValue(english, 'portTarget'),
+        `${file} must carry its English source's port target`,
+      );
+    }
+  }
   const rulesFiles = (await readdir(source('src/content/giveaway-rules')))
     .filter((file) => file.endsWith('.md'))
     .map((file) => `src/content/giveaway-rules/${file}`);

@@ -60,6 +60,8 @@ Three rules govern the list itself, and they apply whatever the transcribed term
 
 Published language modules and content files are scanned in the same copy and content trees as English. Each language's build ticket adds its reviewed forbidden-string equivalents. The publication build compares the copy keys and content sections to English.
 
+E11.10-07 adds the terms and replacements from `docs/translations/de/forbidden.md` when the German copy is installed, including while German awaits publication approval.
+
 ## Claims that must stay true
 
 A pre-launch page makes fewer claims than a storefront, and each one is load-bearing because it is being read by someone deciding whether this is a scam.

@@ -1,6 +1,8 @@
 # German translation (E11.10-06)
 
-The German text of the whole site and every email, written by the tech lead. E11.10-07 builds it into the site exactly as written. Nothing here is live until `de` is listed in `config/languages.json` and `site.languages` is on.
+The German text of the whole site and every email, written by the tech lead. E11.10-07 builds it into the site's copy, content and email renderers.
+
+**FOUNDER-INPUT P-041.** The founder reads the German translation merged in PR #252 at `9fecc68` and approves it or lists the changes they want. German stays out of `config/languages.json` until approval.
 
 ## The files
 

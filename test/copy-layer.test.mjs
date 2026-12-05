@@ -11,9 +11,8 @@ import {
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
-// Parse the LOCKED never-use table out of docs/brand/copy-rules.md so the
-// forbidden list is reconciled against the brand guidelines themselves, not
-// against a copy of them transcribed into this test.
+// Reconcile the policy against the English and German tables named in the
+// brand guidelines.
 async function neverUseTable() {
   const source = await readFile(
     resolve(projectRoot, 'docs/brand/copy-rules.md'),
@@ -37,25 +36,33 @@ async function neverUseTable() {
       .map((entry) => entry.trim().toLowerCase())
       .filter(Boolean);
 
-  // term -> the set of replacements the brand guidelines permit for its row.
-  const allowedReplacements = new Map();
-  for (const line of lines.slice(start, end === -1 ? undefined : end)) {
-    const match = /^\|(.+)\|(.+)\|\s*$/.exec(line);
-    if (!match) {
-      continue;
+  function replacementsByTerm(lines, termColumn, header) {
+    const entries = new Map();
+    for (const line of lines) {
+      if (!line.startsWith('|')) continue;
+      const columns = line.split('|').slice(1, -1).map(cell);
+      const termCell = columns[termColumn];
+      if (termCell === header || /^:?-+:?$/.test(termCell)) continue;
+      assert.equal(columns.length, termColumn + 2, `Invalid row: ${line}`);
+      const replacements = new Set(terms(columns[termColumn + 1]));
+      for (const term of terms(termCell)) entries.set(term, replacements);
     }
-    const left = cell(match[1]);
-    if (left === 'Never use' || /^-+$/.test(left)) {
-      continue; // header or separator row
-    }
-    const replacements = new Set(terms(match[2]));
-    for (const term of terms(match[1])) {
-      allowedReplacements.set(term, replacements);
-    }
+    assert.ok(entries.size > 0, `The ${header} table must parse`);
+    return entries;
   }
 
-  assert.ok(allowedReplacements.size > 0, 'the never-use table must parse');
-  return allowedReplacements;
+  const german = await readFile(
+    resolve(projectRoot, 'docs/translations/de/forbidden.md'),
+    'utf8',
+  );
+  return new Map([
+    ...replacementsByTerm(
+      lines.slice(start, end === -1 ? undefined : end),
+      0,
+      'Never use',
+    ),
+    ...replacementsByTerm(german.split('\n'), 1, 'German terms (never use)'),
+  ]);
 }
 
 async function forbiddenList() {
@@ -64,7 +71,7 @@ async function forbiddenList() {
   );
 }
 
-test('forbidden-copy.json covers exactly the never-use table, no invented terms', async () => {
+test('forbidden-copy.json covers exactly the documented never-use terms', async () => {
   const table = await neverUseTable();
   const policy = await forbiddenList();
   const listed = new Set(
@@ -80,7 +87,7 @@ test('forbidden-copy.json covers exactly the never-use table, no invented terms'
   for (const term of listed) {
     assert.ok(
       table.has(term),
-      `forbidden-copy term "${term}" is not in the brand never-use table (invented)`,
+      `forbidden-copy term "${term}" is not in either documented never-use table`,
     );
   }
 });
@@ -100,6 +107,7 @@ test('every forbidden-copy entry names a replacement drawn from its brand row', 
       `"${entry.term}" must name a non-empty replacement`,
     );
     const allowed = table.get(entry.term.toLowerCase());
+    assert.ok(allowed, `"${entry.term}" must have a documented row`);
     assert.ok(
       allowed.has(entry.replacement.trim().toLowerCase()),
       `replacement "${entry.replacement}" for "${entry.term}" is not one the brand guidelines offer`,

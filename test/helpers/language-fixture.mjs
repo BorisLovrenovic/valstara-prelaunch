@@ -8,6 +8,27 @@ import {
 
 export const fixtureLanguage = 'de';
 
+/** Enable the real German copy only in a disposable test build. */
+export async function writeGermanLanguageFixture(root) {
+  const configured = JSON.parse(
+    await readFile(
+      new URL('../../config/markets.json', import.meta.url),
+      'utf8',
+    ),
+  );
+  const markets = join(root, 'config/markets.json');
+  const fixture = JSON.parse(await readFile(markets, 'utf8'));
+  for (const market of fixture.markets) {
+    const german = configured.markets.find(({ code }) => code === market.code)
+      ?.names?.de;
+    if (german === undefined)
+      throw new Error(`Missing German fixture market name for ${market.code}`);
+    market.names = { ...market.names, de: german };
+  }
+  await writeFile(markets, JSON.stringify(fixture));
+  await writeFile(join(root, 'config/languages.json'), '["de"]');
+}
+
 /** @param {import('../../packages/price-index/src/schema/markets.ts').MarketsFile} file */
 export function marketsWithFixtureNames(file) {
   const names = new Map([

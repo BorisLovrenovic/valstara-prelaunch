@@ -15,7 +15,10 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import { inputDigest } from '../../scripts/ci/app-build.mjs';
-import { writeLanguageFixture } from './language-fixture.mjs';
+import {
+  writeGermanLanguageFixture,
+  writeLanguageFixture,
+} from './language-fixture.mjs';
 
 // E11.6-10: the site built over the price-page fixture dataset
 // (test/fixtures/price-index/pages/). The rendered price-page tests assert
@@ -123,9 +126,11 @@ export async function priceFixtureSite(
     .update(await inputDigest(projectRoot, process.env))
     .update(await readFile(fileURLToPath(import.meta.url)));
   if (languageFixture)
-    hash.update(
-      await readFile(new URL('./language-fixture.mjs', import.meta.url)),
-    );
+    hash
+      .update(String(languageFixture))
+      .update(
+        await readFile(new URL('./language-fixture.mjs', import.meta.url)),
+      );
   const contents = new Map();
   for (const name of Object.keys(priceFixtureFiles).sort()) {
     const content = Object.hasOwn(overrides, name)
@@ -167,7 +172,15 @@ export async function priceFixtureSite(
     await writeFile(join(root, target), contents.get(name));
   }
   await symlink(join(projectRoot, 'node_modules'), join(root, 'node_modules'));
-  if (languageFixture) await writeLanguageFixture(root);
+  if (languageFixture === 'german') {
+    await writeGermanLanguageFixture(root);
+    // This fixture uses different catalogue amounts and plans. The hero
+    // document contains those data fields only, in both languages.
+    await copyFile(
+      join(root, 'src/content/landing-hero.json'),
+      join(root, 'src/content/languages/de/landing-hero.json'),
+    );
+  } else if (languageFixture) await writeLanguageFixture(root);
   try {
     await executeFile('npm', ['run', 'build'], {
       cwd: root,
