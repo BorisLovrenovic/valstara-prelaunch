@@ -7,6 +7,7 @@ import {
   readFile,
   readdir,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -17,6 +18,7 @@ import sharp from 'sharp';
 import {
   checkPriceSearchCopy,
   checkRenderedHead,
+  checkRenderedLanguagePages,
   checkSeoBuild,
   collectSeoPages,
   copyMissingCardsFromFallback,
@@ -53,6 +55,8 @@ import {
   servedPageText,
   startPriceAuditServer,
 } from './helpers/price-audit.mjs';
+import { fixtureLanguage } from './helpers/language-fixture.mjs';
+import { priceFixtureSite } from './helpers/price-fixture-site.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const digest = (image: Buffer) =>
@@ -92,6 +96,55 @@ test('the alternate graph rejects a one-way link, a missing target and a wrong l
         ),
       ),
     /Wrong lang/u,
+  );
+});
+
+test('built language responses must have complete reciprocal alternates and the declared lang', async (t) => {
+  const { root } = await priceFixtureSite({}, { languageFixture: true });
+  const { port, dispose } = await startPriceAuditServer({
+    root,
+    flags: { 'site.languages': true },
+  });
+  t.after(dispose);
+  const localized = `/${fixtureLanguage}/about`;
+  const run = (mutate?: (html: string) => Response, at = localized) =>
+    checkRenderedLanguagePages(['/about'], [fixtureLanguage], async (path) => {
+      const html = await servedPageText(port, path);
+      return path === at && mutate !== undefined
+        ? mutate(html)
+        : new Response(html);
+    });
+  await run();
+  await assert.rejects(
+    run(
+      (html) =>
+        new Response(
+          html.replace(/<link rel="alternate" hreflang="de"[^>]*>/u, ''),
+        ),
+      '/about',
+    ),
+    /Nonreciprocal language link/u,
+  );
+  await assert.rejects(
+    run(() => new Response(null, { status: 404 })),
+    /Missing language page.*HTTP 404/u,
+  );
+  await assert.rejects(
+    run(
+      (html) =>
+        new Response(html.replace(`lang="${fixtureLanguage}"`, 'lang="fr"')),
+    ),
+    /Wrong lang/u,
+  );
+  await assert.rejects(
+    run(
+      (html) =>
+        new Response(
+          html.replace(canonicalUrl(localized), canonicalUrl('/de/missing')),
+        ),
+      '/about',
+    ),
+    /Missing language page/u,
   );
 });
 
@@ -889,6 +942,46 @@ test('the SEO build check rejects a price page with an overlong description', as
   } finally {
     await rm(fixture, { recursive: true, force: true });
   }
+});
+
+test('the SEO build rejects long or duplicate metadata in the published language fixture', async (t) => {
+  const built = await priceFixtureSite({}, { languageFixture: true });
+  const fixture = await mkdtemp(join(tmpdir(), 'valstara-seo-language-'));
+  t.after(() => rm(fixture, { recursive: true, force: true }));
+  for (const directory of ['src', 'config', 'data', 'packages'])
+    await cp(join(built.root, directory), join(fixture, directory), {
+      recursive: true,
+    });
+  await symlink(join(root, 'node_modules'), join(fixture, 'node_modules'));
+  const copyPath = join(fixture, 'src/copy/languages', `${fixtureLanguage}.ts`);
+  const original = await readFile(copyPath, 'utf8');
+  await checkSeoBuild(fixture);
+  const replaceMonthlyDescription = (description: string) =>
+    writeFile(
+      copyPath,
+      `
+${original.replace('export default {', 'const fixture = {')}
+const pricesCopy = fixture.prices.pricesCopy;
+export default {
+  ...fixture,
+  prices: { pricesCopy: {
+    ...pricesCopy,
+    monthly: { ...pricesCopy.monthly, description: ${description} },
+  } },
+};`,
+    );
+  await replaceMonthlyDescription('(month) => `${month} ${"x".repeat(156)}`');
+  await assert.rejects(
+    checkSeoBuild(fixture),
+    /SEO price description exceeds 155 characters for \/price-index\//u,
+  );
+  await replaceMonthlyDescription('() => "Doppelter Monatsbericht"');
+  await assert.rejects(
+    checkSeoBuild(fixture),
+    /SEO metadata is missing or duplicated for \/price-index\//u,
+  );
+  await writeFile(copyPath, original);
+  await checkSeoBuild(fixture);
 });
 
 test('the build writes the price sitemap from the data: generated pages only, each with its verification date', async (t) => {

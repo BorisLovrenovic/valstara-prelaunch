@@ -4,12 +4,16 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import test, { before } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { DomUtils } from 'htmlparser2';
 import productsShowcase from './fixtures/products-showcase.json' with { type: 'json' };
 import { landingCopy } from '../src/copy/landing.ts';
 import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import { giveawayCard, renderLanding } from './helpers/landing-render.mjs';
 import {
+  documentOf,
+  elements,
+  elementWith,
   servedPageText,
   startPriceAuditServer,
 } from './helpers/price-audit.mjs';
@@ -23,6 +27,7 @@ import { createPriceSite } from '../src/server/prices/site.ts';
 import { readPriceSiteInputs } from '../src/server/prices/files.ts';
 import { publishedLanguages } from '../src/server/languages/config.ts';
 import { languagePath } from '../src/server/languages/routes.ts';
+import { formatLanguageDate } from '../src/server/languages/locale.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const currentVersion = 'VAL-GW-LAUNCH-20261126-r1';
@@ -681,8 +686,89 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
   );
 });
 
+function claimSections(html) {
+  const document = documentOf(html);
+  const rules = elementWith(document, 'article', 'data-rules-version');
+  const article = rules ?? elementWith(document, 'article');
+  assert.ok(article, 'claim-bearing page has an article');
+  // The English rules article also includes its revision notice before section 1.
+  const start =
+    rules === null
+      ? 0
+      : article.children.findIndex((child) => child.name === 'h2');
+  assert.notEqual(start, -1, 'rules have numbered sections');
+  const sections = [''];
+  for (const child of article.children.slice(start)) {
+    const text = DomUtils.textContent(child).replace(/\s+/gu, ' ').trim();
+    if (child.name === 'h2') sections.push('');
+    sections[sections.length - 1] += ` ${text}`;
+  }
+  return sections;
+}
+
+function claimValues(text) {
+  return (
+    text.match(/\b\d{2}:\d{2}(?::\d{2})?\b|\d+(?:[., ’]\d{3}(?!\d))*/gu) ?? []
+  )
+    .map((value) => (value.includes(':') ? value : value.replace(/\D/gu, '')))
+    .sort();
+}
+
+function checkLocalizedClaims(path, language, english, localized) {
+  const source = claimSections(english);
+  const translation = claimSections(localized);
+  const label = `${language} ${path}`;
+  assert.equal(translation.length, source.length, `${label} claim sections`);
+  for (const [index, section] of source.entries()) {
+    let translated = translation[index];
+    const dates = section.match(/\b\d{1,2} [A-Z][a-z]+ \d{4}\b/gu) ?? [];
+    let previousDate = -1;
+    for (const date of dates) {
+      const iso = new Date(`${date} UTC`).toISOString().slice(0, 10);
+      const accepted = [
+        formatLanguageDate(language, iso, { dateStyle: 'long' }),
+        formatLanguageDate(language, iso, { dateStyle: 'short' }),
+        iso,
+      ];
+      const displayed = accepted.find((value) => translated.includes(value));
+      assert.ok(displayed, `${label} must preserve the date ${date}`);
+      const position = translated.indexOf(displayed);
+      assert.ok(
+        position > previousDate,
+        `${label} keeps the order of giveaway dates`,
+      );
+      previousDate = position;
+      translated = translated.replace(displayed, date);
+    }
+    assert.deepEqual(
+      claimValues(translated),
+      claimValues(section),
+      `${label} figures in section ${index}`,
+    );
+    for (const fact of [
+      '3NITY DIGITAL LIMITED',
+      'support@valstara.com',
+      'PCI',
+      'UTC',
+    ]) {
+      if (section.toLowerCase().includes(fact.toLowerCase()))
+        assert.ok(
+          translated.toLowerCase().includes(fact.toLowerCase()),
+          `${label} preserves ${fact} in section ${index}`,
+        );
+    }
+    if (section.includes('€')) {
+      assert.equal(
+        translated.match(/€|\bEUR\b/gu)?.length,
+        section.match(/€/gu)?.length,
+        `${label} keeps the prize amounts in euros`,
+      );
+    }
+  }
+}
+
 test(
-  'published language claims keep the English rules revision and exact source prices',
+  'published language claims match the English rules, trust claims and exact source prices',
   { timeout: 180_000 },
   async (t) => {
     const fixture = await priceFixtureSite({}, { languageFixture: true });
@@ -697,17 +783,56 @@ test(
         (route) => route.kind === 'generated',
       );
       assert.ok(generated.length > 0);
+      const rulesPath = '/giveaway/rules';
+      const claimPaths = [
+        rulesPath,
+        `/giveaway/rules/${currentVersion}`,
+        '/guarantee',
+        '/legit',
+        '/about',
+      ];
+      const english = new Map();
+      for (const path of claimPaths)
+        english.set(path, await servedPageText(port, path));
       for (const language of languages) {
-        const rules = await servedPageText(
-          port,
-          languagePath(language, '/giveaway/rules'),
-        );
-        assert.match(
-          rules,
-          new RegExp(`data-rules-version="${currentVersion}"`, 'u'),
-        );
-        assert.doesNotMatch(rules, /data-rules-sha256=/u);
-        assert.doesNotMatch(rules, /2027-03-0[12]|2027-04-01/u);
+        for (const path of claimPaths) {
+          const localized = await servedPageText(
+            port,
+            languagePath(language, path),
+          );
+          checkLocalizedClaims(path, language, english.get(path), localized);
+          if (path === rulesPath || path.startsWith(`${rulesPath}/`)) {
+            assert.match(
+              localized,
+              new RegExp(`data-rules-version="${currentVersion}"`, 'u'),
+            );
+            assert.doesNotMatch(localized, /data-rules-sha256=/u);
+            assert.doesNotMatch(localized, /2027-03-0[12]|2027-04-01/u);
+          }
+          if (buildRoot === fixture.root && path === rulesPath) {
+            const deadline = elements(
+              documentOf(localized),
+              (node) => node.name === 'strong',
+            ).find((node) =>
+              DomUtils.textContent(node).includes('31. August 2027'),
+            );
+            assert.ok(deadline, 'the fixture renders the localized deadline');
+            const changed = localized.replace(
+              '31. August 2027',
+              '30. August 2027',
+            );
+            assert.throws(
+              () =>
+                checkLocalizedClaims(
+                  path,
+                  language,
+                  english.get(path),
+                  changed,
+                ),
+              /must preserve the date 31 August 2027/u,
+            );
+          }
+        }
         for (const route of generated) {
           const html = await servedPageText(
             port,

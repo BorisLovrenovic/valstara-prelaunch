@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
   access,
@@ -10,15 +11,24 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { createServer, type RequestListener } from 'node:http';
+import { once } from 'node:events';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { inflateSync } from 'node:zlib';
+import { DomUtils, parseDocument } from 'htmlparser2';
+import { Pool } from 'pg';
 import sharp from 'sharp';
 import {
   checkLanguageCompleteness,
   readLanguageCopy,
 } from './language-check.ts';
-import { readPublishedLanguages } from '../../src/server/languages/config.ts';
+import {
+  isSupportedLanguage,
+  readPublishedLanguages,
+  type PublishedLanguage,
+} from '../../src/server/languages/config.ts';
 import { pageCopy } from '../../src/server/languages/copy.ts';
 import {
   isLanguagePage,
@@ -28,7 +38,9 @@ import {
 import {
   checkLanguagePairs,
   languageAlternates,
+  type LanguageSearchPage,
 } from '../../src/server/languages/search.ts';
+import { trustLedgerEntryFile } from '../../src/server/trust-ledger/ledger.ts';
 import { priceCopyFor } from '../../src/server/prices/language-copy.ts';
 import { parsePartnerProgrammeContent } from '../../src/server/partner/programme-content.ts';
 import { dsrCopy } from '../../src/copy/dsr.ts';
@@ -418,10 +430,7 @@ export async function collectSeoPages(
   return { routes, pages };
 }
 
-async function checkPublishedLanguageSeo(
-  root: string,
-  files: readonly string[],
-) {
+async function publishedLanguagesAt(root: string) {
   const config = await readFile(
     join(root, 'config/languages.json'),
     'utf8',
@@ -429,13 +438,18 @@ async function checkPublishedLanguageSeo(
     if (error.code === 'ENOENT' && root !== projectRoot) return '[]';
     throw error;
   });
-  const published = readPublishedLanguages(JSON.parse(config));
-  if (published.length === 0) return;
+  return readPublishedLanguages(JSON.parse(config));
+}
+
+async function indexedLanguagePaths(root: string, files: readonly string[]) {
   const versions = (await readdir(join(root, 'src/content/giveaway-rules')))
     .filter((file) => file.endsWith('.md'))
     .map((file) => file.slice(0, -3));
   const site = createPriceSite(await readPriceSiteInputs(root));
-  const indexed = [
+  const hasLedger = (
+    await readdir(join(root, 'src/content/trust-ledger'))
+  ).some((file) => trustLedgerEntryFile.test(file));
+  return [
     ...sitemapPaths(
       files.map((file) => `src/pages/${file}`),
       versions,
@@ -449,12 +463,17 @@ async function checkPublishedLanguageSeo(
     ]
       .flat()
       .map((entry) => entry.path),
+    ...(hasLedger ? ['/trust-ledger'] : []),
   ];
-  const searchPages = indexed.map((path) => ({
-    href: canonicalUrl(path),
-    language: 'en' as 'en' | (typeof published)[number],
-    alternates: languageAlternates(path, published),
-  }));
+}
+
+async function checkPublishedLanguageSeo(
+  root: string,
+  files: readonly string[],
+  published: readonly PublishedLanguage[],
+) {
+  const indexed = await indexedLanguagePaths(root, files);
+  const inputs = await readPriceSiteInputs(root);
   for (const language of published) {
     const context = {
       language,
@@ -463,24 +482,146 @@ async function checkPublishedLanguageSeo(
     };
     const { pages } = await collectSeoPages(root, true, context);
     const paths = new Set(pages.map((page) => page.pathname));
-    const translatedSite = createPriceSite(
-      await readPriceSiteInputs(root),
-      priceCopyFor(context),
-    );
+    const translatedSite = createPriceSite(inputs, priceCopyFor(context));
     checkPriceSearchCopy(priceSearchPages(translatedSite));
     for (const path of indexed) {
       if (!isLanguagePage(path) || !paths.has(path))
         throw new Error(
           `Missing language page ${languagePath(language, path)}`,
         );
-      searchPages.push({
-        href: canonicalUrl(languagePath(language, path)),
-        language,
-        alternates: languageAlternates(path, published),
-      });
     }
   }
-  checkLanguagePairs(searchPages);
+}
+
+/** Check the actual response for every expected indexable language variant. */
+export async function checkRenderedLanguagePages(
+  paths: readonly string[],
+  published: readonly PublishedLanguage[],
+  fetchPage: (path: string) => Promise<Response>,
+): Promise<void> {
+  const pages: LanguageSearchPage[] = [];
+  for (const path of paths) {
+    for (const language of ['en', ...published] as const) {
+      const pathname = languagePath(language, path);
+      const response = await fetchPage(pathname);
+      if (response.status !== 200) {
+        await response.body?.cancel();
+        throw new Error(
+          `Missing language page ${pathname}: HTTP ${response.status}`,
+        );
+      }
+      const html = await response.text();
+      const headEnd = html.indexOf('</head>');
+      const document = parseDocument(html.slice(0, headEnd + '</head>'.length));
+      const root = DomUtils.findOne(
+        (tag) => tag.name === 'html',
+        document.children,
+      );
+      if (root?.attribs.lang !== language)
+        throw new Error(`Wrong lang at ${pathname}`);
+      const head = DomUtils.findOne(
+        (tag) => tag.name === 'head',
+        root.children,
+      );
+      const links = DomUtils.findAll(
+        (tag) => tag.name === 'link',
+        head?.children ?? [],
+      );
+      const [canonical, ...duplicates] = links.filter(
+        (tag) => tag.attribs.rel === 'canonical',
+      );
+      const href = canonicalUrl(pathname);
+      if (canonical?.attribs.href !== href || duplicates.length > 0)
+        throw new Error(`Invalid language canonical at ${pathname}`);
+      const alternates = links
+        .filter(
+          (tag) =>
+            tag.attribs.rel === 'alternate' &&
+            Object.hasOwn(tag.attribs, 'hreflang'),
+        )
+        .map(({ attribs }) => {
+          const code = attribs.hreflang;
+          if (
+            code !== 'en' &&
+            code !== 'x-default' &&
+            !isSupportedLanguage(code)
+          )
+            throw new Error(`Invalid hreflang at ${pathname}: ${code}`);
+          return { language: code, href: attribs.href };
+        });
+      pages.push({ href, language, alternates });
+    }
+  }
+  checkLanguagePairs(pages);
+  const byHref = new Map(pages.map((page) => [page.href, page]));
+  for (const path of paths) {
+    const expected = languageAlternates(path, published);
+    for (const { language, href } of expected) {
+      if (language === 'x-default') continue;
+      const links = byHref.get(href)?.alternates ?? [];
+      if (
+        links.length !== expected.length ||
+        expected.some(
+          (link) =>
+            !links.some(
+              (actual) =>
+                actual.language === link.language && actual.href === link.href,
+            ),
+        )
+      )
+        throw new Error(`Incomplete language alternates at ${href}`);
+    }
+  }
+}
+
+export async function checkBuiltLanguageResponses(handler: RequestListener) {
+  // The image build has no database. Only this checker process supplies flag
+  // rows to the built app. The normal middleware, routes and layouts render them.
+  let unexpectedQuery = false;
+  Object.defineProperty(Pool.prototype, 'query', {
+    value: async (statement: string) => {
+      if (/^SELECT key, enabled\s+FROM campaign_flag\b/u.test(statement)) {
+        return {
+          rows: [
+            { key: 'site.languages', enabled: true },
+            { key: 'trust_ledger.page', enabled: true },
+          ],
+        };
+      }
+      unexpectedQuery = true;
+      throw new Error(
+        'Unexpected database query during language SEO build check',
+      );
+    },
+  });
+  const root = process.cwd();
+  const published = await publishedLanguagesAt(root);
+  const files = (
+    await readdir(join(root, 'src/pages'), { recursive: true })
+  ).filter((file) => file.endsWith('.astro'));
+  const paths = await indexedLanguagePaths(root, files);
+  const server = createServer(handler);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const address = server.address();
+    if (address === null || typeof address === 'string')
+      throw new Error(
+        'Language SEO build check could not open a loopback port',
+      );
+    await checkRenderedLanguagePages(paths, published, (path) =>
+      fetch(`http://127.0.0.1:${address.port}${path}`, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(10_000),
+      }),
+    );
+    if (unexpectedQuery)
+      throw new Error(
+        'Unexpected database query during language SEO build check',
+      );
+  } finally {
+    await promisify(server.close.bind(server))();
+  }
 }
 
 function tokenValue(tokens: string, name: string): string {
@@ -1100,7 +1241,56 @@ export async function checkSeoBuild(
     const site = createPriceSite(await readPriceSiteInputs(root));
     checkPriceSearchCopy(priceSearchPages(site));
   }
-  await checkPublishedLanguageSeo(root, files);
+  const published = await publishedLanguagesAt(root);
+  if (published.length > 0) {
+    await checkPublishedLanguageSeo(root, files, published);
+    if (checkRendered) {
+      try {
+        await promisify(execFile)(
+          process.execPath,
+          [
+            '--import',
+            'tsx',
+            '--input-type=module',
+            '--eval',
+            `import { handler } from './dist/server/entry.mjs';
+             import { checkBuiltLanguageResponses } from './scripts/ci/seo-build-check.ts';
+             await checkBuiltLanguageResponses(handler);`,
+          ],
+          {
+            cwd: root,
+            timeout: 180_000,
+            env: {
+              PATH: process.env.PATH,
+              NODE_ENV: 'test',
+              ASTRO_NODE_AUTOSTART: 'disabled',
+              ADMIN_CREDENTIAL: 'seo-build-admin-credential-local-only',
+              ADMIN_TOTP_SECRET: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+              DATABASE_URL: 'postgresql://seo-build:unused@127.0.0.1:1/unused',
+              EMAIL_BASE_URL: 'http://localhost:4321',
+              EMAIL_TOKEN_SECRET: 'seo-build-email-token-secret-local-only',
+              IP_PREFIX_PEPPER: 'seo-build-prefix-pepper',
+              REFERRAL_SIGNING_SECRET: 'seo-build-referral-secret',
+              RESEND_API_KEY: 'seo-build-resend-key',
+              RESEND_WEBHOOK_SECRET:
+                'whsec_bG9jYWwtb25seS1yZXNlbmQtd2ViaG9vay1rZXk=',
+              RESEND_DKIM_EXPECTED_VALUE: 'p=test-public-key',
+              RESEND_KEY_MODE: 'test',
+              RESEND_RSEND_CNAME_EXPECTED_TARGET: 'rsend-euw1.forge.rmta.net',
+              RESEND_SEND_CNAME_EXPECTED_TARGET: 'send.forge.rmta.net',
+              RESEND_SENDING_DOMAIN: 'send.valstara.com',
+              BREVO_WEBHOOK_TOKEN: 'seo-build-brevo-webhook-token-local-only',
+              TURNSTILE_SECRET_KEY: 'seo-build-turnstile-secret',
+            },
+          },
+        );
+      } catch (error) {
+        throw new Error('Built language responses failed SEO validation', {
+          cause: error,
+        });
+      }
+    }
+  }
 
   if (checkRendered) {
     const renderedDirectory = join(root, 'dist/client');

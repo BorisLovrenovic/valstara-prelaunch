@@ -59,8 +59,21 @@ export async function writeLanguageFixture(root) {
     let content = await readFile(join(root, 'src/content', relative), 'utf8');
     if (relative.endsWith('.md')) {
       content = content.replace(/^(# .+)$/mu, '$1 (DE)');
-      if (relative.startsWith('giveaway-rules/'))
+      if (relative === 'legit.md') {
+        content = content.replace(
+          'We do not show a Trustpilot star rating on this site yet.',
+          'Auf dieser Website zeigen wir noch keine Sternebewertung von Trustpilot.',
+        );
+      }
+      if (relative === 'about.md')
+        content = content.replace('1 October 2027', '1. Oktober 2027');
+      if (relative.startsWith('giveaway-rules/')) {
         content = content.replace(/^sha256:.*\n/mu, '');
+        content = content
+          .replace('1 October 2026', '1. Oktober 2026')
+          .replace('31 August 2027', '31. August 2027')
+          .replace('1 September 2027', '1. September 2027');
+      }
     }
     const target = join(
       root,

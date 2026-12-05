@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test from 'node:test';
@@ -9,6 +10,11 @@ import { chromium } from 'playwright';
 import axe from 'axe-core';
 import { languagePath, languageRoute } from '../src/server/languages/routes.ts';
 import { publishedLanguages } from '../src/server/languages/config.ts';
+import {
+  trustLedgerDirectory,
+  trustLedgerEntryFile,
+} from '../src/server/trust-ledger/ledger.ts';
+import { trustLedgerPath } from '../src/server/trust-ledger/route.ts';
 import { fixtureLanguage } from './helpers/language-fixture.mjs';
 import { trustLedgerFixtureSite } from './helpers/trust-ledger-fixture-site.mjs';
 import { Pool } from 'pg';
@@ -861,7 +867,29 @@ async function crawl(
       assert.ok(!hosts.has(turnstileHost), `${path} loaded Turnstile`);
     }
     if (pathname === '/legit') {
-      assert.match(html, /We do not show a Trustpilot star rating/u);
+      if (language === null) {
+        assert.match(html, /We do not show a Trustpilot star rating/u);
+      } else {
+        const profile = page.locator(
+          'main a[href="https://www.trustpilot.com/review/valstara.com"]',
+        );
+        const notice = profile.locator(
+          'xpath=parent::p/preceding-sibling::*[1][self::p]',
+        );
+        assert.ok(
+          await notice.isVisible(),
+          `${path} shows the localized Reviews notice beside the profile link`,
+        );
+        assert.equal(
+          await page
+            .locator(
+              'main .trustpilot-widget, main [data-businessunit-id], main [itemprop="aggregateRating"]',
+            )
+            .count(),
+          0,
+          `${path} shows a Trustpilot link without a rating widget or aggregate rating`,
+        );
+      }
       assert.match(
         html,
         /href="https:\/\/www\.trustpilot\.com\/review\/valstara\.com" rel="noopener"/u,
@@ -1328,17 +1356,29 @@ test(
             `/partners/dashboard/flyer?t=${tokens.dashboard}`,
           ],
         ]);
-        const crawlLanguage = async (origin, code, pages) => {
-          for (const path of pages) {
-            const observation = await crawl(
-              remote.browser,
-              origin,
-              languagePath(code, path),
-              undefined,
-              { auditLanguage: true },
-            );
-            assert.equal(observation.status, 200, path);
+        const crawlLanguages = async (origin, codes, pages, buildRoot) => {
+          const entries = await readdir(join(buildRoot, trustLedgerDirectory));
+          const liveLedger = entries.some((file) =>
+            trustLedgerEntryFile.test(file),
+          );
+          const livePages = liveLedger ? [...pages, trustLedgerPath] : pages;
+          const visited = [];
+          for (const code of codes) {
+            const localizedPages = await inPool(livePages, 4, async (path) => {
+              const localized = languagePath(code, path);
+              const observation = await crawl(
+                remote.browser,
+                origin,
+                localized,
+                undefined,
+                { auditLanguage: true },
+              );
+              assert.equal(observation.status, 200, localized);
+              return localized;
+            });
+            visited.push(...localizedPages);
           }
+          return visited;
         };
         const documents = routes
           .filter((path) => path !== '/404' && path !== '/500')
@@ -1346,25 +1386,36 @@ test(
         await withServer(
           databaseUrl,
           (origin) =>
-            crawlLanguage(origin, fixtureLanguage, [
-              ...documents,
-              ...pricePaths(fixtureSite),
-            ]),
+            crawlLanguages(
+              origin,
+              [fixtureLanguage],
+              [...documents, ...pricePaths(fixtureSite)],
+              fixture.root,
+            ),
           fixture.root,
         );
         await withServer(
           databaseUrl,
-          (origin) => crawlLanguage(origin, fixtureLanguage, ['/trust-ledger']),
+          async (origin) => {
+            const visited = await crawlLanguages(
+              origin,
+              [fixtureLanguage],
+              [],
+              ledger.root,
+            );
+            assert.deepEqual(visited, [
+              languagePath(fixtureLanguage, trustLedgerPath),
+            ]);
+          },
           ledger.root,
         );
         if (publishedLanguages.length > 0) {
           await ensureAppBuild();
           const { site } = await committedPriceData();
           const pages = [...documents, ...pricePaths(site)];
-          await withServer(databaseUrl, async (origin) => {
-            for (const code of publishedLanguages)
-              await crawlLanguage(origin, code, pages);
-          });
+          await withServer(databaseUrl, (origin) =>
+            crawlLanguages(origin, publishedLanguages, pages, root),
+          );
         }
       });
     } finally {
