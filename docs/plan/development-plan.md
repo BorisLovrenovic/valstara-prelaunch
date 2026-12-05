@@ -6002,6 +6002,9 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 
 **Tests:** none run. The review and the founder check the files, and E11.10-07's completeness check proves them.
 
+**Founder decisions (2026-12-06):**
+1. **Country names that a price page prints directly are translated by E11.10-07, from the language's own price module (D-153 Q1 A).** The service-hub rows (`src/layouts/price-hub.astro`, filled at `src/server/prices/site.ts` `serviceHub`), the cheapest and most expensive rows (`src/pages/prices/[service]/[country].astro`), the `/prices` country list (`priceIndex`), the monthly-report rows (`reportNamer.market`) and the Valstara offer rows print a market's English name from `config/markets.json` or the published-URL ledger, outside any copy template. This ticket changes no code: its `docs/translations/de/copy/prices.md` gives the German table form of each name in the `name` column of `germanMarkets`, and states under its helpers that the new copy key returns that `name` for a known English name. `docs/translations/de/README.md` says these places are translated by E11.10-07, not that the question is open. Names come from the translation file, never from `Intl.DisplayNames`. *(accepted under the founder's standing rule of 2026-12-02)*
+
 **Docs:** the epic's "How the copy is written" (the skill sets) · `docs/brand/copy-rules.md` · E11.10-03 · E11.10-04
 
 ### E11.10-06a — Country names in each language on the price pages
@@ -6043,6 +6046,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 - **No translating.** This session translates, rewrites and shortens nothing. A missing, unclear or overflowing text stops the session with `BLOCKED:`, naming the file and key, and the tech lead supplies the text through a decision.
 - **The scan.** `docs/translations/de/forbidden.md` is added to the forbidden-string scan.
 - **Publish.** `de` is listed in `config/languages.json`.
+- **Country names printed directly (D-153).** One new price copy key turns a market's English name into the name shown in the page's language: English returns it unchanged; German returns the `name` column of `germanMarkets` in `docs/translations/de/copy/prices.md`. Every place that prints a market name outside a template uses it: the service-hub rows, the cheapest and most expensive rows, the `/prices` country list, the monthly-report rows and the Valstara offer rows. A list sorted alphabetically by market name sorts by the name shown, with `Intl.Collator` in the page's language; price-ranked orders do not change, and English output stays byte for byte. A name that neither `config/markets.json` nor the published-URL ledger holds (an identifier fallback) is printed as it is. A test asserts that every name in `config/markets.json` and every `market_name` in the ledger has an entry in each published language's map, and that the German service hub and `/prices` list show German names. Later language build tickets inherit this bullet; their translation tickets supply the same table-form names. *(accepted under the founder's standing rule of 2026-12-02)*
 
 **Acceptance criteria:**
 - Every German text on the site and in every email equals its entry in `docs/translations/de/`.

@@ -215,7 +215,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 193 | E11.10-03 | Search copy for the English price pages | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 194 | E11.10-04 | The language layer: every page in seven languages, the language menu and hreflang | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 195 | E11.10-05 | Emails in the member's language | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
-| 196 | E11.10-06 | The German translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 196 | E11.10-06 | The German translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 197 | E11.10-06a | Country names in each language on the price pages | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
 | 198 | E11.10-07 | German, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
 | 199 | E11.10-08 | The French translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
