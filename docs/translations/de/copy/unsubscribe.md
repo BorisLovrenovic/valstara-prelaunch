@@ -1,0 +1,25 @@
+# German copy: src/copy/unsubscribe.ts
+
+- Source: `src/copy/unsubscribe.ts` (English blob `87ed0fb08dc89850edb0a3f0a43379eaaf7168e7`)
+- Language: German (`de`)
+
+One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are German. A key marked "from" reuses another key's value, as the English source does.
+
+| Key | English | German |
+|---|---|---|
+| `unsubscribeCopy.meta.title` | Email preferences | E-Mail-Einstellungen |
+| `unsubscribeCopy.meta.description` | Change what email you receive from Valstara. | Lege fest, welche E-Mails du von Valstara bekommst. |
+| `unsubscribeCopy.confirm.heading` | Choose what to stop | Wähle, was du abbestellen möchtest |
+| `unsubscribeCopy.confirm.body` | A marketing email link stops marketing. A service email link stops all email. You can also leave the waitlist entirely. | Über den Link in einer Werbe-E-Mail bestellst du die Werbung ab. Über den Link in einer Service-E-Mail bestellst du alle E-Mails ab. Du kannst auch ganz von der Warteliste gehen. |
+| `unsubscribeCopy.confirm.message` | Unsubscribe from this email | Diese E-Mails abbestellen |
+| `unsubscribeCopy.confirm.leave` | Leave the waitlist and stop all email | Warteliste verlassen und alle E-Mails abbestellen |
+| `unsubscribeCopy.complete.heading` | Your choice is saved | Deine Wahl ist gespeichert |
+| `unsubscribeCopy.complete.body` | Your email preference has been updated. | Deine E-Mail-Einstellung ist geändert. |
+| `unsubscribeCopy.invalid.heading` | This link is not available | Dieser Link ist nicht verfügbar |
+| `unsubscribeCopy.invalid.body` | This email preference link has expired or is invalid. | Dieser Link zu deinen E-Mail-Einstellungen ist abgelaufen oder ungültig. |
+| `unsubscribeCopy.unavailable.heading` | That did not work | Das hat nicht geklappt |
+| `unsubscribeCopy.unavailable.body` | Your choice was not saved. Please try again. | Deine Wahl wurde nicht gespeichert. Bitte versuch es erneut. |
+| `unsubscribeCopy.unavailable.retry` | Try again | Erneut versuchen |
+| `unsubscribeCopy.rateLimitedHeading` | Please wait a moment | Bitte warte einen Moment |
+| `unsubscribeCopy.rateLimited` | Too many attempts. Please try again in a few minutes. | Zu viele Versuche. Bitte versuch es in ein paar Minuten erneut. |
+| `unsubscribeCopy.invalidInput` | This request could not be used. | Diese Anfrage konnte nicht verwendet werden. |
