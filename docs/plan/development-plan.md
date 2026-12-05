@@ -64,7 +64,7 @@ Items no agent can complete. Each gates something, and the gate is stated so it 
 | **P10** | **Partner asset kit files** — the images and PDFs partners download (committed under `public/partners/kit/`), and the links to any videos, each with the right to share it (founder-authorised 2026-11-17) | Founder input | **Nothing.** E11.7-11 ships without them, and the founder adds files and video links later as a content change (founder, 2026-11-24, amending D-068). No placeholder file ever ships | Any time |
 | **P13** | **Valstara launch prices for the hero's products** — for each product the founder wants in the landing hero (up to three), its Valstara launch price for one market, plan and term, in that market's currency, entered in `config/valstara-prices.json` with its `hero` position (founder-authorised 2026-11-29) | Founder input | **Only switching `prices.valstara_comparison` on.** E11.9-04 builds and tests the cards with fixtures; with no entries the hero shows its no-saving form. No Valstara price is ever invented | Before `prices.valstara_comparison` is switched on |
 | **P14** | **A photograph of the person who answers Valstara support** — a real, recent photograph the founder has the right to publish, with the person's consent, for the questions section (founder-authorised 2026-11-29) | Founder input | **Nothing.** E11.9-11 ships the support card alone until it is supplied; adding it later is a content change. No stock photograph stands in | Any time |
-| **P15** | ~~Local-language price pages: yes or no, and on what terms~~ — **ANSWERED 2026-12-05 (founder), and widened to the whole site.** (a) Yes, now, before launch: **every page and every email** in German, French, Polish, Swedish, Italian and Spanish, beside English. (b) One copy module per language with no i18n library fits `AGENTS.md`'s rule, which stays unchanged; ADR-034 records it. (c) Everything is translated, including the header, footer, signup form and member area. The privacy notice, terms and giveaway rules are translated with a line saying the English version is binding. Visitors choose a language from a menu in the header; there is no automatic redirect and no cookie. (d) No outside reviewer: a fresh AI session reviews each language and the founder approves. This replaces the tech lead's D-146 (2026-12-05), which had moved the language tickets to after launch | Founder decision | E11.10-04 to E11.10-11 | Done |
+| **P15** | ~~Local-language price pages: yes or no, and on what terms~~ — **ANSWERED 2026-12-05 (founder), and widened to the whole site.** (a) Yes, now, before launch: **every page and every email** in German, French, Polish, Swedish, Italian and Spanish, beside English. (b) One copy module per language with no i18n library fits `AGENTS.md`'s rule, which stays unchanged; ADR-034 records it. (c) Everything is translated, including the header, footer, signup form and member area. The privacy notice, terms and giveaway rules are translated with a line saying the English version is binding. Visitors choose a language from a menu in the header; there is no automatic redirect and no cookie. (d) No outside reviewer: a fresh AI session reviews each language and the founder approves. This replaces the tech lead's D-146 (2026-12-05), which had moved the language tickets to after launch | Founder decision | E11.10-04 to E11.10-17 | Done |
 
 **A ticket blocked on one of these reports `BLOCKED:` and stops.** It does not invent a placeholder and it does not build around it. **The one exception is a registered stand-in** (founder-authorised 2026-12-02; `AGENTS.md`, "Stop and ask"): the ticket then carries on, and what is missing is listed for the founder.
 
@@ -5659,7 +5659,7 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **Founder decisions recorded with this epic (2026-12-04):**
 
-1. **The order:** `/guarantee`, then `/about`, then the English price pages, then the language layer, emails in the member's language, and one ticket per language: German, French, Polish, Swedish, Italian and Spanish.
+1. **The order:** `/guarantee`, then `/about`, then the English price pages, then the language layer, emails in the member's language, and two tickets per language: German, French, Polish, Swedish, Italian and Spanish. The tech lead translates, then the code agent builds the translation in.
 2. **The method is the landing page's.** Three skill sets write every section, each version is scored the same way, the founder picks per section, and the page is built once. Nothing from the three versions is kept in the repository or beside it (founder, 2026-12-03).
 3. **The keyword research stays out of the public repository.** It lives at `~/projects/valstara-marketing/keyword-research-semrush-2026-11.csv` on the founder's machine. A ticket may name the phrases it targets, because they appear in the published copy anyway. It never commits the file, and never quotes a search volume or difficulty in the repository, a commit or a pull request.
 
@@ -5667,7 +5667,7 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 1. **The whole site in seven languages, now (P15).** Every page and every email is translated into German, French, Polish, Swedish, Italian and Spanish, beside English, before launch. Nothing moves to after launch. This replaces the tech lead's D-146, which had moved the language tickets after launch and recorded it on the first E11.10-04 branch; that branch is abandoned.
 2. **How.** One copy module per language, no i18n library (`AGENTS.md` unchanged). Legal pages translated with English binding. A language menu, no automatic redirect, no cookie. Each language reviewed by a fresh AI session and approved by the founder.
-3. **The language tickets translate.** They do not use the three-skill method of "How the copy is written": that method wrote the English, and each language translates the final English.
+3. **Claude translates, Codex builds (founder, 2026-12-05).** Each language has two tickets. In the first, the tech lead (Claude Opus 5.5, High) translates the whole site into Markdown files under `docs/translations/<language>/`, with all three skill sets of "How the copy is written" loaded and applied; it writes one translation per text, not three versions. In the second, the code agent (Codex) builds those files into the site exactly as written and translates nothing itself. The orchestrator runs a ticket whose Model line names the tech lead on Claude (orchestrator D-066).
 
 ### How the copy is written (every E11.10 writing ticket)
 
@@ -5692,13 +5692,13 @@ Not restated per ticket. **Violating one fails review.** They replace E11.5's de
 
 **No E11.10 ticket changes layout, tokens or components** beyond placing the text its Build names with existing classes, and the language menu E11.10-04 adds to the header from existing components. This is copy work, not design work, so the Taste Skill (E11.9 decision 6) is not required.
 
-**Goal:** `/guarantee` and `/about` say what they must in the fewest, clearest words the founder chose. Every price page's title, heading, description and opening lines match what people search for, say only what that page's data shows, and differ from every other page. Every page and every email reads in the visitor's or member's language: English, German, French, Polish, Swedish, Italian or Spanish. *11 tickets.*
+**Goal:** `/guarantee` and `/about` say what they must in the fewest, clearest words the founder chose. Every price page's title, heading, description and opening lines match what people search for, say only what that page's data shows, and differ from every other page. Every page and every email reads in the visitor's or member's language: English, German, French, Polish, Swedish, Italian or Spanish. *17 tickets.*
 
 **Exit criteria:**
 
 - `/guarantee` and `/about` carry the founder's picked copy, the P3b source matches them word for word, and the claims audit passes with every promise's meaning unchanged.
 - Every English price page's title, H1, description and intro open with its target phrase, fit the length limits, are unique across all generated pages, and state only values from that page's data.
-- Every page and every email exists in German, French, Polish, Swedish, Italian and Spanish, with reciprocal `hreflang`, a language menu and per-language sitemaps. The completeness check, the claims audit and the forbidden-string scan pass in every language, and each language carries its review and the founder's approval.
+- Every page and every email exists in German, French, Polish, Swedish, Italian and Spanish, with reciprocal `hreflang`, a language menu and per-language sitemaps. The completeness check, the claims audit and the forbidden-string scan pass in every language, and each language carries its review and the founder's approval. Every translated text was written by the tech lead into `docs/translations/`, and the site matches those files.
 - No new route except each page's language paths, and no new dependency, island, script, cookie, storage or third-party request. Nothing from the three skill sets, and no keyword volume, is in the repository.
 
 ### E11.10-01 — The /guarantee copy, written three ways and picked by section
@@ -5939,67 +5939,129 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 
 **Docs:** `docs/data/model.md` · `docs/features/email-campaign.md` · `docs/features/signup.md` · `docs/features/partner-programme.md` · `docs/features/legal-and-dsr.md`
 
-### E11.10-06 — German, on every page and in every email
-**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` (from E11.10-04) · **Area:** content
+### E11.10-06 — The German translation, written by the tech lead
+**Model:** Opus 5.5 — High · **Agent:** the tech lead (Claude) · **Priority:** High · **Flag:** — · **Area:** content
+*Why the tech lead: the founder decided (2026-12-05) that Claude writes every translation, and the code agent only builds what Claude wrote (epic decision 3; orchestrator D-066).*
 
-**Build:**
-- **Translate everything into German, from the final English.** That means:
-  - every copy module;
-  - every content file: the trust pages, the legal pages with E11.10-04's English-prevails line, the giveaway rules' rendering, the Trust Ledger's committed entries, and the price-index method;
-  - every email template.
-- **Meanings stay exact.** Every number, price, date, condition and promise means exactly what it means in English. Legal and consent wording is translated faithfully, never rewritten.
-- **German search copy for the price pages,** by E11.10-03's rules: phrase first, length limits, unique, only the page's own data. It uses the German, Austrian and Swiss rows of the founder's keyword research (`preis`, `kosten`, `preiserhöhung`) under the epic's founder decision 3.
-- **The forbidden-string scan** gains the German equivalents of `docs/brand/copy-rules.md`'s forbidden strings.
-- **Review** (P15 (d)):
-  1. A fresh AI session that did not write the text reads all of it against the English, and lists errors and unnatural wording.
-  2. The writing session fixes every item it lists.
-  3. The session then stops with `BLOCKED:` and asks the founder to approve (`founder_only`), with the review and its fixes. The founder approves or lists changes.
-- **Publish.** Once approved, `de` is listed in `config/languages.json`.
+**Build:** the German translation of the whole site, as Markdown files under `docs/translations/de/`, and nothing else. No source, test or configuration file changes.
+- **One file per source file, in the same tree:**
+  - `docs/translations/de/copy/<module>.md` for each `src/copy/<module>.ts`;
+  - `docs/translations/de/content/<file>.md` for each visitor-facing file in `src/content/`: the trust pages, the legal pages, the giveaway rules' rendering, the Trust Ledger's committed entries and the price-index method;
+  - `docs/translations/de/email/<template>.md` for each email template.
+- **What a file holds.**
+  - Each file opens with its source path, the git blob hash of the English source it was translated from, and the language.
+  - A copy-module file holds a table with one row per key, in source order: `Key | English | German`. Placeholders such as `${service}` are kept exactly.
+  - A content file holds the whole translated document, with the same headings in the same order.
+  - An email file holds its subject, preheader and body.
+- **How it is written.**
+  - The session reads the epic's three pinned skill sets (A, B and C) in full and applies all three while translating. Each text gets one translation, which reads naturally and persuasively in German, never word for word.
+  - It does not write three versions per text, and it does not run C's scripts, which score English only.
+  - Every number, price, date, condition and promise means exactly what it means in English.
+  - Legal and consent wording is translated faithfully, never rewritten.
+  - The English-prevails line of E11.10-04 is written for each legal page.
+- **Price-page search copy** follows E11.10-03's rules: phrase first, length limits, unique, only the page's own data. It uses the German, Austrian and Swiss rows of the founder's keyword research (`preis`, `kosten`, `preiserhöhung`) under the epic's founder decision 3.
+- **`docs/translations/de/forbidden.md`** lists the German equivalents of `docs/brand/copy-rules.md`'s forbidden strings, for E11.10-07 to add to the scan.
+- **Approval.** The pre-PR review is a fresh session on a development account that did not write the text; it reads the translation against the English, as P15 (d) asks. Once its findings are fixed, the session stops with `BLOCKED:` and asks the founder to approve the translation (`founder_only`). The founder approves or lists changes.
 
 **Acceptance criteria:**
+- Every English source file has its German file.
+- Every key and every section is translated, and every placeholder is kept.
+- Every figure and promise matches English.
+- No keyword volume appears.
+- The founder's approval is recorded in the pull request.
+
+**Tests:** none run. The review and the founder check the files, and E11.10-07's completeness check proves them.
+
+**Docs:** the epic's "How the copy is written" (the skill sets) · `docs/brand/copy-rules.md` · E11.10-03 · E11.10-04
+
+### E11.10-07 — German, built into every page and every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` (from E11.10-04) · **Area:** content, frontend
+
+**Build:** the German text from `docs/translations/de/` (E11.10-06), built in **exactly as written**.
+- **Where it goes:** the per-language copy modules, content files and email templates that E11.10-04 and E11.10-05 set up.
+- **No translating.** This session translates, rewrites and shortens nothing. A missing, unclear or overflowing text stops the session with `BLOCKED:`, naming the file and key, and the tech lead supplies the text through a decision.
+- **The scan.** `docs/translations/de/forbidden.md` is added to the forbidden-string scan.
+- **Publish.** `de` is listed in `config/languages.json`.
+
+**Acceptance criteria:**
+- Every German text on the site and in every email equals its entry in `docs/translations/de/`.
 - The completeness check passes for `de`.
 - The claims audit, the forbidden-string scan and the SEO checks pass in German.
 - Every page and every email renders in German.
-- The review and the founder's approval are recorded in the pull request.
 
-**Tests:** the completeness check · `test/e11-04-claims-audit.test.mjs` · `test/seo.test.ts` · `test/e11-05-page-inventory.test.mjs` · the email template suites · axe on one page of each kind in German.
+**Tests:** the completeness check · a test that every German copy key equals its translation-file entry · `test/e11-04-claims-audit.test.mjs` · `test/seo.test.ts` · `test/e11-05-page-inventory.test.mjs` · the email template suites · axe on one page of each kind in German.
 
-**Docs:** `docs/brand/copy-rules.md` (the German forbidden strings) · ADR-034
+**Docs:** `docs/translations/de/` · `docs/brand/copy-rules.md` · ADR-034
 
-### E11.10-07 — French, on every page and in every email
-**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content
+### E11.10-08 — The French translation, written by the tech lead
+**Model:** Opus 5.5 — High · **Agent:** the tech lead (Claude) · **Priority:** High · **Flag:** — · **Area:** content
 
-**Build:** E11.10-06's Build, Acceptance criteria and Tests, for French (`fr`). The price pages' search copy uses the French, Swiss and Belgian rows of the keyword research (`prix`).
-
-**Docs:** as E11.10-06
-
-### E11.10-08 — Polish, on every page and in every email
-**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content
-
-**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Polish (`pl`). The price pages' search copy uses the Polish rows of the keyword research (`cena`, `ile kosztuje`, `cennik`).
+**Build:** E11.10-06's Build, Acceptance criteria and Tests, for French, into `docs/translations/fr/`. The price pages' search copy uses the French, Swiss and Belgian rows of the keyword research (`prix`).
 
 **Docs:** as E11.10-06
 
-### E11.10-09 — Swedish, on every page and in every email
-**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content
+### E11.10-09 — French, built into every page and every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content, frontend
 
-**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Swedish (`sv`). The price pages' search copy uses the Swedish rows of the keyword research (`pris`, `vad kostar`).
+**Build:** E11.10-07's Build, Acceptance criteria and Tests, for French, from `docs/translations/fr/` (E11.10-08). `fr` is listed in `config/languages.json`.
+
+**Docs:** `docs/translations/fr/` · as E11.10-07
+
+### E11.10-10 — The Polish translation, written by the tech lead
+**Model:** Opus 5.5 — High · **Agent:** the tech lead (Claude) · **Priority:** High · **Flag:** — · **Area:** content
+
+**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Polish, into `docs/translations/pl/`. The price pages' search copy uses the Polish rows of the keyword research (`cena`, `ile kosztuje`, `cennik`).
+
+**Docs:** as E11.10-06
+
+### E11.10-11 — Polish, built into every page and every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content, frontend
+
+**Build:** E11.10-07's Build, Acceptance criteria and Tests, for Polish, from `docs/translations/pl/` (E11.10-10). `pl` is listed in `config/languages.json`.
+
+**Docs:** `docs/translations/pl/` · as E11.10-07
+
+### E11.10-12 — The Swedish translation, written by the tech lead
+**Model:** Opus 5.5 — High · **Agent:** the tech lead (Claude) · **Priority:** High · **Flag:** — · **Area:** content
+
+**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Swedish, into `docs/translations/sv/`. The price pages' search copy uses the Swedish rows of the keyword research (`pris`, `vad kostar`).
 
 **Docs:** as E11.10-06
 
-### E11.10-10 — Italian, on every page and in every email
-**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content
+### E11.10-13 — Swedish, built into every page and every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content, frontend
 
-**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Italian (`it`). The price pages' search copy uses the Italian rows of the keyword research (`prezzo`, `quanto costa`, `abbonamento`).
+**Build:** E11.10-07's Build, Acceptance criteria and Tests, for Swedish, from `docs/translations/sv/` (E11.10-12). `sv` is listed in `config/languages.json`.
+
+**Docs:** `docs/translations/sv/` · as E11.10-07
+
+### E11.10-14 — The Italian translation, written by the tech lead
+**Model:** Opus 5.5 — High · **Agent:** the tech lead (Claude) · **Priority:** High · **Flag:** — · **Area:** content
+
+**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Italian, into `docs/translations/it/`. The price pages' search copy uses the Italian rows of the keyword research (`prezzo`, `quanto costa`, `abbonamento`).
 
 **Docs:** as E11.10-06
 
-### E11.10-11 — Spanish, on every page and in every email
-**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content
+### E11.10-15 — Italian, built into every page and every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content, frontend
 
-**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Spanish (`es`). The price pages' search copy uses the Spanish rows of the keyword research (`precio`, `precios`).
+**Build:** E11.10-07's Build, Acceptance criteria and Tests, for Italian, from `docs/translations/it/` (E11.10-14). `it` is listed in `config/languages.json`.
+
+**Docs:** `docs/translations/it/` · as E11.10-07
+
+### E11.10-16 — The Spanish translation, written by the tech lead
+**Model:** Opus 5.5 — High · **Agent:** the tech lead (Claude) · **Priority:** High · **Flag:** — · **Area:** content
+
+**Build:** E11.10-06's Build, Acceptance criteria and Tests, for Spanish, into `docs/translations/es/`. The price pages' search copy uses the Spanish rows of the keyword research (`precio`, `precios`).
 
 **Docs:** as E11.10-06
+
+### E11.10-17 — Spanish, built into every page and every email
+**Model:** Opus 5.5 — Medium · **Priority:** High · **Flag:** `site.languages` · **Area:** content, frontend
+
+**Build:** E11.10-07's Build, Acceptance criteria and Tests, for Spanish, from `docs/translations/es/` (E11.10-16). `es` is listed in `config/languages.json`.
+
+**Docs:** `docs/translations/es/` · as E11.10-07
 
 ## Epic E12 — Production bring-up
 
@@ -6011,7 +6073,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 
 **Exit criteria:** the site serves from the VPS behind Cloudflare, a rollback has been timed under five minutes, a restore from R2 has been verified, the drills have run against real limits, and the launch gate passes on the real host.
 
-**Prerequisite: the VPS is provisioned and reachable, and E11.5, E11.6, E11.7, E11.8 (except E11.8-07) E11.9 and E11.10 are merged, with GATE-10 at GO.** No ticket here starts before both hold, so E12 deploys, load-tests and gates the final build (founder-authorised 2026-10-19; E11.6 and E11.7 added 2026-11-17; E11.8 added 2026-11-24). E11.8-07 is left out because it runs after E12-07 (founder, 2026-11-25). E11.9 and GATE-9 are named because the founder placed them before E12 (founder-authorised 2026-11-29). *(decided by the tech lead under the founder's standing rule of 2026-12-02)* E11.10 and GATE-10 are named because the founder placed them before E12 too (founder-authorised 2026-12-04), with all eleven of its tickets (founder, 2026-12-05).
+**Prerequisite: the VPS is provisioned and reachable, and E11.5, E11.6, E11.7, E11.8 (except E11.8-07) E11.9 and E11.10 are merged, with GATE-10 at GO.** No ticket here starts before both hold, so E12 deploys, load-tests and gates the final build (founder-authorised 2026-10-19; E11.6 and E11.7 added 2026-11-17; E11.8 added 2026-11-24). E11.8-07 is left out because it runs after E12-07 (founder, 2026-11-25). E11.9 and GATE-9 are named because the founder placed them before E12 (founder-authorised 2026-11-29). *(decided by the tech lead under the founder's standing rule of 2026-12-02)* E11.10 and GATE-10 are named because the founder placed them before E12 too (founder-authorised 2026-12-04), with all seventeen of its tickets (founder, 2026-12-05).
 
 ### E12-01 — Provision the host and run the production stack on it
 **Model:** Opus 5.5 — Low · **Priority:** Highest · **Flag:** — · **Area:** infra
@@ -6290,13 +6352,19 @@ The founder's brief targeted 40–60 hours for the partner programme. The founde
 | E11.10-03 Search copy for the English price pages | 02; the keyword research on the founder's machine | 8 h |
 | E11.10-04 The language layer: every page in seven languages, the language menu and hreflang | 03 | 16 h |
 | E11.10-05 Emails in the member's language | 04 | 10 h |
-| E11.10-06 German, on every page and in every email | 05 | 8 h |
-| E11.10-07 French, on every page and in every email | 06 | 8 h |
-| E11.10-08 Polish, on every page and in every email | 07 | 8 h |
-| E11.10-09 Swedish, on every page and in every email | 08 | 8 h |
-| E11.10-10 Italian, on every page and in every email | 09 | 8 h |
-| E11.10-11 Spanish, on every page and in every email | 10 | 8 h |
-| **E11.10 total** | | **89 h** |
+| E11.10-06 The German translation, written by the tech lead | 05 | 6 h |
+| E11.10-07 German, built into every page and every email | 06 | 4 h |
+| E11.10-08 The French translation, written by the tech lead | 07 | 6 h |
+| E11.10-09 French, built into every page and every email | 08 | 4 h |
+| E11.10-10 The Polish translation, written by the tech lead | 09 | 6 h |
+| E11.10-11 Polish, built into every page and every email | 10 | 4 h |
+| E11.10-12 The Swedish translation, written by the tech lead | 11 | 6 h |
+| E11.10-13 Swedish, built into every page and every email | 12 | 4 h |
+| E11.10-14 The Italian translation, written by the tech lead | 13 | 6 h |
+| E11.10-15 Italian, built into every page and every email | 14 | 4 h |
+| E11.10-16 The Spanish translation, written by the tech lead | 15 | 6 h |
+| E11.10-17 Spanish, built into every page and every email | 16 | 4 h |
+| **E11.10 total** | | **101 h** |
 
 ---
 
