@@ -74,6 +74,8 @@ Items no agent can complete. Each gates something, and the gate is stated so it 
 
 **Every session runs on Claude Opus 5.5 — founder-authorised 2026-11-11.** A ticket's **Model** line names Opus 5.5 and a reasoning level; sessions other than implementation take the levels in `docs/engineering/prompts/00-USAGE.md`, and QA gates the levels in §6.
 
+**The tech lead writes a ticket whose Model line names it (founder-authorised 2026-12-05).** A Model line may carry `**Agent:** the tech lead (Claude)`. That ticket's implement, fix and pre-push sessions then run on the tech lead's Claude account, at the level on the line, and its pre-PR review runs on a development account, so the reviewer is never the writer (orchestrator D-066). E11.10's translation tickets use it: Claude writes every translation, and the code agent only builds what Claude wrote.
+
 **Reasoning level:**
 - **Medium** for contained, fully specified work;
 - **High** when the ticket spans several modules, owns a privacy, security or sending-reputation property, or is terminal and operations work;
@@ -5858,7 +5860,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 - **The languages.**
   - English stays the default, at today's URLs.
   - German (`de`), French (`fr`), Polish (`pl`), Swedish (`sv`), Italian (`it`) and Spanish (`es`) are added.
-  - `config/languages.json` lists the published languages. A language is listed only by its own ticket (E11.10-06 to -11), once every text it needs exists. This ticket lists none, and proves the layer with a test-only fixture language.
+  - `config/languages.json` lists the published languages. A language is listed only by its own build ticket (E11.10-07, -09, -11, -13, -15 or -17), once every text it needs exists. This ticket lists none, and proves the layer with a test-only fixture language.
 - **The routes.** Every page a visitor can reach also answers at `/{language}` plus its English path, with the same slugs, which are never translated. For example: `/de/`, `/de/about`, `/de/prices/netflix/germany`, `/de/giveaway/rules`, `/de/me`, `/de/partners/apply`. This covers:
   - the landing page;
   - `/legit`, `/guarantee` and `/about`;
@@ -5899,7 +5901,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
   - no language menu, `hreflang` link or language sitemap is written.
 
   Prerendered pages cannot follow a runtime flag (E11.8-01). So every page that shows the menu or `hreflang`, and every `/{language}` route, must follow the flag, or the session reports `BLOCKED:` with a proposal.
-- **Out of scope:** translating any text (E11.10-06 to -11), and emails (E11.10-05).
+- **Out of scope:** translating any text (the tech lead's translation tickets, E11.10-06, -08, -10, -12, -14 and -16), building it in (E11.10-07, -09, -11, -13, -15 and -17), and emails (E11.10-05).
 
 **Acceptance criteria:**
 - With the flag on and the fixture language published:
@@ -5927,7 +5929,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
   - A language not yet published, or the flag off, sends English.
   - The weekly update is rendered per language.
 - **Founder-written parts stay as written.** The weekly note, partner announcements and Trust Ledger text go out as the founder writes them; a language ticket translates the frame around them.
-- **Out of scope:** translating any template (E11.10-06 to -11).
+- **Out of scope:** translating any template (the tech lead's translation tickets) and building it in (the language build tickets).
 
 **Acceptance criteria:**
 - A member who signed up on a fixture-language page gets every email in it, with links to fixture-language pages. Everyone else gets English.
