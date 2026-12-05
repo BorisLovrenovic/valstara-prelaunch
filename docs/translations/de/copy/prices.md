@@ -144,6 +144,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 
 These declarations sit at the top of the German module, outside the exported copy, exactly as below.
 
+E11.10-07 adds one price copy key that turns a market's English name into the form a table or list shows (D-153). In English it returns the name unchanged; in German it returns `germanMarkets[name].name` (for example "the United Kingdom" → "Vereinigtes Königreich"). `germanMarkets` below has an entry for every name in `config/markets.json` and every `market_name` in `data/price-index/published-urls.json`, with and without "the".
+
 ```ts
 const monthNames = [
   'Januar',
