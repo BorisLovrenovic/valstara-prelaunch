@@ -218,7 +218,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 196 | E11.10-06 | The German translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 197 | E11.10-06a | Country names in each language on the price pages | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 198 | E11.10-07 | German, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
-| 199 | E11.10-08 | The French translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 199 | E11.10-08 | The French translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 200 | E11.10-09 | French, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
 | 201 | E11.10-10 | The Polish translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
 | 202 | E11.10-11 | Polish, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
