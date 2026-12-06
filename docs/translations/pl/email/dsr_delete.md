@@ -1,0 +1,15 @@
+# Polish email: dsr_delete
+
+- Source: `src/copy/dsr.ts` (English blob `b52b870c5cac6e01c002aa76ebde7773f92c3d8b`)
+- Language: Polish (`pl`)
+
+The `dsr_delete` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Polish, as in `copy/dsr.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
+
+| Part | Key | English | Polish |
+|---|---|---|---|
+| Subject | `dsrCopy.delete.subject` | Confirm your erasure request | Potwierdź prośbę o usunięcie danych |
+| Preheader | `dsrCopy.delete.preheader` | Confirm your request to erase your waitlist record. | Potwierdź prośbę o usunięcie swojego wpisu z listy oczekujących. |
+| Body | `dsrCopy.delete.heading` | Erase your data | Usuń swoje dane |
+| Body | `dsrCopy.delete.body` | Confirm to stop processing your waitlist record and request erasure. The privacy notice explains the retained award records, backups and delivery logs. | Potwierdź, aby zatrzymać przetwarzanie twojego wpisu na liście oczekujących i poprosić o jego usunięcie. Polityka prywatności opisuje zachowywane zapisy dotyczące nagród, kopie zapasowe i logi doręczeń. |
+| Body | `dsrCopy.delete.button` | Request erasure | Poproś o usunięcie |
+| Body | `dsrCopy.emailBody` | Use this link to confirm your request. It is valid for 24 hours. If you did not request it, no action is needed. | Użyj tego linku, aby potwierdzić swoją prośbę. Jest ważny przez 24 godziny. Jeśli to nie twoja prośba, nie musisz nic robić. |
