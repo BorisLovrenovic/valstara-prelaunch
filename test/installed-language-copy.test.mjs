@@ -121,6 +121,53 @@ function documentFigures(text) {
   ).sort();
 }
 
+function privacyRetentionFigures(markdown) {
+  const numbers = {
+    one: '1',
+    eines: '1',
+    six: '6',
+    sechs: '6',
+    seven: '7',
+    sieben: '7',
+  };
+  const units = {
+    hour: 'hours',
+    stund: 'hours',
+    day: 'days',
+    tag: 'days',
+    month: 'months',
+    monat: 'months',
+    year: 'years',
+    jahr: 'years',
+  };
+  const durations = (text) =>
+    Array.from(
+      text.matchAll(
+        /\b(\d+|one|eines|six|sechs|seven|sieben)\s+(hour|stund|day|tag|month|monat|year|jahr)(?:s|e|en)?\b/giu,
+      ),
+      ([, number, unit]) =>
+        `${numbers[number.toLowerCase()] ?? number} ${units[unit.toLowerCase()]}`,
+    );
+
+  // Keep the corresponding sections, table rows and cells in document order.
+  return markdown.split(/^## /mu).map((section) => {
+    const lines = section.split('\n');
+    return {
+      prose: durations(
+        lines.filter((line) => !line.startsWith('|')).join('\n'),
+      ),
+      table: lines
+        .filter((line) => line.startsWith('|'))
+        .map((line) =>
+          line
+            .split(/(?<!\\)\|/u)
+            .slice(1, -1)
+            .map(durations),
+        ),
+    };
+  });
+}
+
 function copyFigures(node) {
   const figures = [];
   const visit = (child) => {
@@ -444,6 +491,22 @@ for (const {
         documentFigures(english),
         `${code} ${path} figures`,
       );
+      if (code === 'de' && path === 'privacy.md') {
+        const expected = privacyRetentionFigures(english);
+        assert.deepEqual(
+          privacyRetentionFigures(installed),
+          expected,
+          'German privacy retention durations by section and table cell',
+        );
+        const swapped = installed
+          .replace('30 Tage nach Ablauf', '90 Tage nach Ablauf')
+          .replace('bis zu 90 Tage', 'bis zu 30 Tage');
+        assert.notDeepEqual(
+          privacyRetentionFigures(swapped),
+          expected,
+          'swapping the token and age-policy retention durations is detected',
+        );
+      }
     }
     const privacy = await readFile(
       join(projectRoot, 'src/content/languages', code, 'privacy.md'),
