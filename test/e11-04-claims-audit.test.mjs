@@ -61,6 +61,11 @@ async function customerSources() {
   );
 }
 
+function forbiddenTermPattern(term) {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\b${escaped}\\b`, 'i');
+}
+
 test('full-site customer copy, including email templates, has no forbidden or placeholder prose', async () => {
   const policy = JSON.parse(
     await readFile(join(root, 'scripts/forbidden-copy.json'), 'utf8'),
@@ -68,8 +73,9 @@ test('full-site customer copy, including email templates, has no forbidden or pl
   const sources = await customerSources();
   for (const { path, source } of sources) {
     for (const { term } of policy.entries)
-      assert.ok(
-        !source.toLowerCase().includes(term),
+      assert.doesNotMatch(
+        source,
+        forbiddenTermPattern(term),
         `${path}: forbidden ${term}`,
       );
     assert.doesNotMatch(
@@ -83,6 +89,23 @@ test('full-site customer copy, including email templates, has no forbidden or pl
     encoding: 'utf8',
   });
   assert.equal(gate.status, 0, `${gate.stdout}\n${gate.stderr}`);
+});
+
+test('the claims audit matches forbidden terms at the same word boundaries as the gate', async () => {
+  const policy = JSON.parse(
+    await readFile(join(root, 'scripts/forbidden-copy.json'), 'utf8'),
+  );
+  const matches = (source) =>
+    policy.entries
+      .filter(({ term }) => forbiddenTermPattern(term).test(source))
+      .map(({ term }) => term);
+
+  assert.deepEqual(matches('Supprimés 30 jours après leur expiration'), []);
+  assert.deepEqual(matches('Steam'), []);
+  assert.deepEqual(matches('un compte piraté'), ['pirat']);
+  assert.deepEqual(matches('Team'), ['team']);
+  assert.deepEqual(matches('Teams'), ['Teams']);
+  assert.deepEqual(matches('schwarzmarkt'), ['Schwarzmarkt']);
 });
 
 test('the founder-approved revision changes only the representative sentence and metadata', async () => {
