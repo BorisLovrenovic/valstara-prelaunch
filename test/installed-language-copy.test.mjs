@@ -104,6 +104,22 @@ function helperDeclarations(file) {
   return declarations;
 }
 
+/**
+ * GATE-10: the figures a document states, as a sorted list of digit runs.
+ * Hashes are not figures, and a grouped thousand ("1,500", "1 500", "1.500")
+ * counts as one number, so only the locale's notation may differ.
+ */
+function documentFigures(text) {
+  return Array.from(
+    text
+      .replace(/sha256:\S*/gu, '')
+      .replace(/\b[a-f0-9]{12,}\b/giu, '')
+      .replace(/(\d)[,.\u00a0\u202f ](?=\d{3}(?!\d))/gu, '$1')
+      .matchAll(/\d+/gu),
+    ([figure]) => figure,
+  ).sort();
+}
+
 test('Polish signup copy uses the documented plural forms for wait times', () => {
   const { rateLimitedWait } = polish.signup.signupCopy;
   for (const [minutes, unit] of [
@@ -356,6 +372,41 @@ for (const {
         path,
       );
     }
+  });
+
+  // GATE-10: the claims audit compares the rules, /guarantee, /legit and
+  // /about by section. This covers every other document too, the privacy
+  // notice, the terms and the partner and landing documents included: each
+  // installed document states exactly the figures its English source states.
+  test(`installed ${language} documents state exactly the figures of their English source`, async () => {
+    const paths = await englishContentFiles(projectRoot);
+    assert.ok(paths.includes('privacy.md') && paths.includes('terms.md'));
+    for (const path of paths) {
+      const [english, installed] = await Promise.all([
+        readFile(join(projectRoot, 'src/content', path), 'utf8'),
+        readFile(
+          join(projectRoot, 'src/content/languages', code, path),
+          'utf8',
+        ),
+      ]);
+      assert.deepEqual(
+        documentFigures(installed),
+        documentFigures(english),
+        `${code} ${path} figures`,
+      );
+    }
+    const privacy = await readFile(
+      join(projectRoot, 'src/content/languages', code, 'privacy.md'),
+      'utf8',
+    );
+    const figure = /\d+/u.exec(privacy);
+    assert.ok(figure, 'the privacy notice states a figure');
+    const changed = `${privacy.slice(0, figure.index)}${Number(figure[0]) + 1}${privacy.slice(figure.index + figure[0].length)}`;
+    assert.notDeepEqual(
+      documentFigures(changed),
+      documentFigures(privacy),
+      'one changed figure is detected',
+    );
   });
 
   test(`every reviewed ${language} email translation agrees with its copy-module entry`, async () => {
