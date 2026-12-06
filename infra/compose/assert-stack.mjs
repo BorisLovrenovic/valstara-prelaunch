@@ -39,13 +39,7 @@ async function inspectService(service) {
 }
 
 async function assertRunningServiceSet() {
-  const serviceOutput = await run('docker', [
-    'ps',
-    '--filter',
-    'label=com.docker.compose.project=valstara-prelaunch',
-    '--format',
-    '{{.Label "com.docker.compose.service"}}',
-  ]);
+  const serviceOutput = await compose(['ps', '--services']);
   const runningServices = serviceOutput.split('\n').filter(Boolean).sort();
 
   assert.deepEqual(runningServices, expectedServices);
@@ -79,6 +73,14 @@ function assertHealthy(service, inspection) {
     'healthy',
     `${service} is not healthy`,
   );
+}
+
+function loopbackUrl(service, inspection, containerPort, pathname) {
+  const bindings = inspection.NetworkSettings.Ports[`${containerPort}/tcp`];
+  assert.equal(bindings?.length, 1, `${service} must publish one host port`);
+  const [binding] = bindings;
+  assert.equal(binding.HostIp, '127.0.0.1', `${service} must bind to loopback`);
+  return new URL(pathname, `http://${binding.HostIp}:${binding.HostPort}`);
 }
 
 /**
@@ -237,26 +239,21 @@ export async function assertStack() {
     assertPostgresVersion(),
   ]);
 
-  const [appResponse, proxyResponse, umamiResponse] = await Promise.all([
-    globalThis.fetch('http://127.0.0.1:4321/'),
-    globalThis.fetch('http://127.0.0.1:8080/'),
-    globalThis.fetch('http://127.0.0.1:3000/api/heartbeat'),
-  ]);
-
-  assert.equal(
-    appResponse.ok,
-    true,
-    'the app is not reachable on localhost:4321',
-  );
-  assert.equal(
-    proxyResponse.ok,
-    true,
-    'the local first-party proxy is not reachable on localhost:8080',
-  );
-  assert.equal(
-    umamiResponse.ok,
-    true,
-    'Umami is not reachable on localhost:3000',
+  await Promise.all(
+    [
+      ['app', 4321, '/'],
+      ['caddy', 8080, '/'],
+      ['umami', 3000, '/api/heartbeat'],
+    ].map(async ([service, containerPort, pathname]) => {
+      const url = loopbackUrl(
+        service,
+        inspections.get(service),
+        containerPort,
+        pathname,
+      );
+      const response = await globalThis.fetch(url);
+      assert.equal(response.ok, true, `${service} is not reachable at ${url}`);
+    }),
   );
 }
 

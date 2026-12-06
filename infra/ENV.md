@@ -256,6 +256,12 @@ docker compose -f infra/compose/docker-compose.yml up -d --wait
 npm run test:stack
 ```
 
+For an isolated checkout, set `COMPOSE_PROJECT_NAME` to the same name when
+starting and testing the stack. A Compose port override can publish services on
+unused loopback ports. The stack check probes the selected project's actual
+bindings. Set `TEST_DATABASE_URL` to that project's published PostgreSQL port
+when running integration tests against it.
+
 Compose runs migrations in an isolated one-shot `migrate` service before
 starting the app and the maintenance process. The latter queues verification
 reminders and checks the verification rate and referral-attribution share hourly, and expires unverified rows
