@@ -322,7 +322,7 @@ npm run --silent report:sources -- --from 2026-12-01 --to 2026-12-31 --csv > sou
 
 Almost always PostgreSQL. Check the health endpoint, the container, and memory headroom. **An OOM kill that recurs is a capacity signal, not a restart loop to tolerate** — the box runs with hard limits and no swap deliberately, so contention fails loudly.
 
-Static pages continue serving from Cloudflare throughout, which means **the trust and legal pages stay readable during a database outage.** That is the intended behaviour, not a coincidence.
+The running app renders the trust, legal, giveaway rules and public partner pages on request with fail-safe flag defaults. The [cold-start outage test](../../test/language-layer.test.mjs) starts the built app with PostgreSQL unreachable and verifies HTTP 200 from every moved English page, including every rules revision. A flag read can wait for a database connection attempt to reach the five-second pool timeout. If the app or VPS is also down, use the [VPS outage row](../architecture/fallbacks.md#infrastructure-and-third-parties).
 
 ---
 

@@ -204,6 +204,8 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
+  const { checkTranslationSources } = await import('./language-check.ts');
+  await checkTranslationSources(projectRoot);
   const { built } = await ensureAppBuild();
   console.log(
     built

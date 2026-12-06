@@ -1,5 +1,21 @@
 name: valstara-prelaunch
 
+# Bind the inputs, leaving the workspace itself in the container. A fresh
+# checkout then needs no host .astro or node_modules mount points.
+x-workspace-mounts: &workspace-mounts
+  - ../../astro.config.mjs:/workspace/astro.config.mjs:ro
+  - ../../package.json:/workspace/package.json:ro
+  - ../../package-lock.json:/workspace/package-lock.json:ro
+  - ../../tsconfig.json:/workspace/tsconfig.json:ro
+  - ../../config:/workspace/config:ro
+  - ../../data:/workspace/data:ro
+  - ../../infra:/workspace/infra:ro
+  - ../../packages:/workspace/packages:ro
+  - ../../public:/workspace/public:ro
+  - ../../scripts:/workspace/scripts:ro
+  - ../../src:/workspace/src:ro
+  - app-node-modules:/workspace/node_modules
+
 services:
   postgres:
     build:
@@ -89,9 +105,7 @@ services:
       NPM_CONFIG_FUND: 'false'
     ports:
       - '127.0.0.1:4321:4321'
-    volumes:
-      - ../..:/workspace
-      - app-node-modules:/workspace/node_modules
+    volumes: *workspace-mounts
     depends_on:
       postgres:
         condition: service_healthy
@@ -120,9 +134,7 @@ services:
       NPM_CONFIG_MAXSOCKETS: '4'
       NPM_CONFIG_AUDIT: 'false'
       NPM_CONFIG_FUND: 'false'
-    volumes:
-      - ../..:/workspace
-      - app-node-modules:/workspace/node_modules
+    volumes: *workspace-mounts
     depends_on:
       postgres:
         condition: service_healthy
@@ -165,9 +177,7 @@ services:
       VERIFICATION_RATE_COHORT_HOURS: ${VERIFICATION_RATE_COHORT_HOURS:-24}
       VERIFICATION_RATE_COLLAPSE_PERCENT: ${VERIFICATION_RATE_COLLAPSE_PERCENT:-50}
       VERIFICATION_RATE_MINIMUM_SIGNUPS: ${VERIFICATION_RATE_MINIMUM_SIGNUPS:-50}
-    volumes:
-      - ../..:/workspace
-      - app-node-modules:/workspace/node_modules
+    volumes: *workspace-mounts
     depends_on:
       postgres:
         condition: service_healthy

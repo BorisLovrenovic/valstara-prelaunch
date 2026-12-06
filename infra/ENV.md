@@ -256,6 +256,12 @@ docker compose -f infra/compose/docker-compose.yml up -d --wait
 npm run test:stack
 ```
 
+For an isolated checkout, set `COMPOSE_PROJECT_NAME` to the same name when
+starting and testing the stack. A Compose port override can publish services on
+unused loopback ports. The stack check probes the selected project's actual
+bindings. Set `TEST_DATABASE_URL` to a connection URL using that project's
+published PostgreSQL port when running integration tests against it.
+
 Compose runs migrations in an isolated one-shot `migrate` service before
 starting the app and the maintenance process. The latter queues verification
 reminders and checks the verification rate and referral-attribution share hourly, and expires unverified rows
@@ -363,15 +369,17 @@ the host.
 With both sides on glibc, CI can share one install. `docker-compose.ci.yml`
 replaces the named `app-node-modules` volume with a bind to the runner's own
 `node_modules`, so nothing installs inside a container on CI at all. That
-overlay is **CI-only** — locally the named volume is still correct, because a
-developer's host may not be Linux, and because the containers run as root and
-would leave root-owned files in a host `node_modules`.
+overlay is **CI-only** and mounts the runner's dependencies read-only. The dev
+app, migrator and maintenance worker bind their source inputs read-only.
+The named dependency volume holds the local container install and Vite cache.
+Astro writes its generated state to the app container's own workspace. A fresh
+checkout needs no host cache directories before starting Compose.
 
 The overlay also runs the built server instead of `astro dev`. The dev server
 optimises Vite dependencies on first boot and restarts itself once when it
 does, which races `docker compose up --wait` and fails it intermittently. CI has
 nothing to hot-reload, so both jobs build first and the container runs
-`./dist/server/entry.mjs`.
+`./dist/server/entry.mjs` from a read-only `dist` mount.
 
 ## Production image and origin stack
 

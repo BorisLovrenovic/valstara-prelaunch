@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -8,6 +15,7 @@ import { Pool } from 'pg';
 import {
   checkContentSections,
   checkLanguageCompleteness,
+  checkTranslationSources,
   checkTranslationShape,
 } from '../scripts/ci/language-check.ts';
 import { leaderboardCopy } from '../src/copy/leaderboard.ts';
@@ -41,6 +49,7 @@ import {
   marketsWithFixtureNames,
 } from './helpers/language-fixture.mjs';
 import { priceFixtureSite } from './helpers/price-fixture-site.mjs';
+import { startAppServer } from './helpers/listen-port.mjs';
 import { seedPartnerDashboard } from './helpers/partner-dashboard-fixture.mjs';
 import { trustLedgerFixtureSite } from './helpers/trust-ledger-fixture-site.mjs';
 import {
@@ -94,6 +103,28 @@ test('language copy and content checks reject an incomplete key or section and a
     /Missing content section/u,
   );
   checkContentSections(source, complete, 'de/page.md');
+});
+
+test('the source check rejects stale English blobs for installed, unlisted copy', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'valstara-language-sources-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const source = 'export const menu = "Language";';
+  for (const [path, text] of Object.entries({
+    'config/languages.json': '[]',
+    'src/copy/layout.ts': source,
+    'src/copy/languages/de.ts': 'export default {};',
+    'docs/translations/de/copy/layout.md':
+      '- Source: `src/copy/layout.ts` (English blob `261a220688a15c93ddd38fc026018325a84795df`)\n',
+  })) {
+    await mkdir(join(root, path, '..'), { recursive: true });
+    await writeFile(join(root, path), text);
+  }
+  await checkTranslationSources(root);
+  await writeFile(join(root, 'src/copy/layout.ts'), `${source}\n`);
+  await assert.rejects(
+    checkTranslationSources(root),
+    /docs\/translations\/de\/copy\/layout\.md: stale English source blob for src\/copy\/layout\.ts/u,
+  );
 });
 
 test('the build completeness check reads each published copy module and document', async (t) => {
@@ -527,6 +558,63 @@ test('warmed trust and legal pages retain their cache policy and are isolated by
   const off = await serve('en', html('en-off'));
   assert.match(await off.text(), /lang="en-off"/u);
 });
+
+test(
+  'every moved document renders from a cold app while PostgreSQL is unreachable',
+  { timeout: 180_000 },
+  async (t) => {
+    const { root } = await priceFixtureSite({}, { languageFixture: true });
+    const versions = (await readdir(join(root, 'src/content/giveaway-rules')))
+      .filter((name) => name.endsWith('.md'))
+      .map((name) => `/giveaway/rules/${name.slice(0, -3)}`);
+    assert.ok(versions.length > 0);
+    const app = await startAppServer({
+      label: 'Language layer without PostgreSQL',
+      cwd: root,
+      readyPath: '/sitemaps/pages.xml',
+      env: () => ({
+        ADMIN_CREDENTIAL: 'language-test-admin-credential-32-chars',
+        ADMIN_TOTP_SECRET: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+        DATABASE_URL: 'postgresql://unused:unused@127.0.0.1:1/unreachable',
+        HOST: '127.0.0.1',
+        IP_PREFIX_PEPPER: 'language-test-prefix-pepper',
+        REFERRAL_SIGNING_SECRET: 'language-test-referral-secret',
+        RESEND_API_KEY: 'language-test-resend-key',
+        RESEND_DKIM_EXPECTED_VALUE: 'p=test-public-key',
+        RESEND_KEY_MODE: 'test',
+        RESEND_RSEND_CNAME_EXPECTED_TARGET: 'rsend-euw1.forge.rmta.net',
+        RESEND_SEND_CNAME_EXPECTED_TARGET: 'send.forge.rmta.net',
+        RESEND_SENDING_DOMAIN: 'send.valstara.com',
+        TURNSTILE_SECRET_KEY: 'language-test-turnstile-secret',
+      }),
+    });
+    t.after(app.stop);
+    const paths = [
+      '/about',
+      '/guarantee',
+      '/privacy',
+      '/privacy/storage',
+      '/terms',
+      '/partners',
+      '/giveaway/rules',
+      ...versions,
+    ];
+    const routes = await fetchRoutes(app.port, [...paths, foreign('/privacy')]);
+    for (const path of paths) {
+      const page = routes.get(path);
+      assert.equal(page.status, 200, path);
+      assert.equal(
+        page.headers.get('cache-control'),
+        'public, max-age=0',
+        path,
+      );
+      assert.equal(htmlLang(page), 'en', path);
+      assert.deepEqual(alternatives(page), {}, path);
+      assert.doesNotMatch(page.body, /site-language-menu/u, path);
+    }
+    assert.equal(routes.get(foreign('/privacy')).status, 404);
+  },
+);
 
 test(
   'a prices pause preserves the sitemap and returns a localized 503 without hreflang',

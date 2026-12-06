@@ -60,7 +60,8 @@ function sourceFile(source) {
 function copyNodes(file) {
   const nodes = new Map();
   const collect = (key, node) => {
-    if (ts.isAsExpression(node)) collect(key, node.expression);
+    if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node))
+      collect(key, node.expression);
     else if (ts.isObjectLiteralExpression(node)) {
       for (const property of node.properties) {
         const name = property.name.text;
@@ -102,6 +103,98 @@ function helperDeclarations(file) {
     }
   }
   return declarations;
+}
+
+/**
+ * GATE-10: the figures a document states, as a sorted list of digit runs.
+ * Hashes are not figures, and a grouped thousand ("1,500", "1 500", "1.500")
+ * counts as one number, so only the locale's notation may differ.
+ */
+function documentFigures(text) {
+  return Array.from(
+    text
+      .replace(/sha256:\S*/gu, '')
+      .replace(/\b[a-f0-9]{12,}\b/giu, '')
+      .replace(/(\d)[,.\u00a0\u202f ](?=\d{3}(?!\d))/gu, '$1')
+      .matchAll(/\d+/gu),
+    ([figure]) => figure,
+  ).sort();
+}
+
+function privacyRetentionFigures(markdown) {
+  const numbers = {
+    one: '1',
+    eines: '1',
+    six: '6',
+    sechs: '6',
+    seven: '7',
+    sieben: '7',
+  };
+  const units = {
+    hour: 'hours',
+    stund: 'hours',
+    day: 'days',
+    tag: 'days',
+    month: 'months',
+    monat: 'months',
+    year: 'years',
+    jahr: 'years',
+  };
+  const durations = (text) =>
+    Array.from(
+      text.matchAll(
+        /\b(\d+|one|eines|six|sechs|seven|sieben)\s+(hour|stund|day|tag|month|monat|year|jahr)(?:s|e|en)?\b/giu,
+      ),
+      ([, number, unit]) =>
+        `${numbers[number.toLowerCase()] ?? number} ${units[unit.toLowerCase()]}`,
+    );
+
+  // Keep the corresponding sections, table rows and cells in document order.
+  return markdown.split(/^## /mu).map((section) => {
+    const lines = section.split('\n');
+    return {
+      prose: durations(
+        lines.filter((line) => !line.startsWith('|')).join('\n'),
+      ),
+      table: lines
+        .filter((line) => line.startsWith('|'))
+        .map((line) =>
+          line
+            .split(/(?<!\\)\|/u)
+            .slice(1, -1)
+            .map(durations),
+        ),
+    };
+  });
+}
+
+function copyFigures(node) {
+  const figures = [];
+  const visit = (child) => {
+    if (ts.isStringLiteralLike(child) || ts.isTemplateLiteralToken(child)) {
+      const textFigures = documentFigures(child.text);
+      const parent = child.parent;
+      // Some languages print the singular directly where English interpolates
+      // the count (or vice versa). Both print 1 when the input is 1.
+      if (
+        ts.isConditionalExpression(parent) &&
+        parent.whenTrue === child &&
+        ts.isBinaryExpression(parent.condition) &&
+        parent.condition.operatorToken.kind ===
+          ts.SyntaxKind.EqualsEqualsEqualsToken &&
+        ts.isIdentifier(parent.condition.left) &&
+        ts.isNumericLiteral(parent.condition.right) &&
+        parent.condition.right.text === '1'
+      ) {
+        const singular = textFigures.indexOf('1');
+        if (singular !== -1) textFigures.splice(singular, 1);
+      }
+      figures.push(...textFigures);
+    }
+    ts.forEachChild(child, visit);
+  };
+  if (node) visit(node);
+  return figures.sort();
 }
 
 test('Polish signup copy uses the documented plural forms for wait times', () => {
@@ -255,6 +348,26 @@ for (const {
 ]) {
   const translations = join(projectRoot, 'docs/translations', code);
 
+  test(`installed ${language} copy keys state the same figures as English`, async () => {
+    for (const module of Object.keys(copy)) {
+      const [english, installed] = await Promise.all([
+        readFile(join(projectRoot, 'src/copy', `${module}.ts`), 'utf8'),
+        readFile(
+          join(projectRoot, 'src/copy/languages', code, `${module}.ts`),
+          'utf8',
+        ),
+      ]);
+      const translated = copyNodes(sourceFile(installed));
+      for (const [key, node] of copyNodes(sourceFile(english))) {
+        assert.deepEqual(
+          copyFigures(translated.get(key)),
+          copyFigures(node),
+          `${code} ${module}.${key} figures`,
+        );
+      }
+    }
+  });
+
   test(`every installed ${language} copy key matches the reviewed translation`, async () => {
     // An escaped no-break space renders the same as the literal in Markdown.
     const normaliseCode = (code) =>
@@ -356,6 +469,57 @@ for (const {
         path,
       );
     }
+  });
+
+  // GATE-10: the claims audit compares the rules, /guarantee, /legit and
+  // /about by section. This covers every other document too, the privacy
+  // notice, the terms and the partner and landing documents included: each
+  // installed document states exactly the figures its English source states.
+  test(`installed ${language} documents state exactly the figures of their English source`, async () => {
+    const paths = await englishContentFiles(projectRoot);
+    assert.ok(paths.includes('privacy.md') && paths.includes('terms.md'));
+    for (const path of paths) {
+      const [english, installed] = await Promise.all([
+        readFile(join(projectRoot, 'src/content', path), 'utf8'),
+        readFile(
+          join(projectRoot, 'src/content/languages', code, path),
+          'utf8',
+        ),
+      ]);
+      assert.deepEqual(
+        documentFigures(installed),
+        documentFigures(english),
+        `${code} ${path} figures`,
+      );
+      if (code === 'de' && path === 'privacy.md') {
+        const expected = privacyRetentionFigures(english);
+        assert.deepEqual(
+          privacyRetentionFigures(installed),
+          expected,
+          'German privacy retention durations by section and table cell',
+        );
+        const swapped = installed
+          .replace('30 Tage nach Ablauf', '90 Tage nach Ablauf')
+          .replace('bis zu 90 Tage', 'bis zu 30 Tage');
+        assert.notDeepEqual(
+          privacyRetentionFigures(swapped),
+          expected,
+          'swapping the token and age-policy retention durations is detected',
+        );
+      }
+    }
+    const privacy = await readFile(
+      join(projectRoot, 'src/content/languages', code, 'privacy.md'),
+      'utf8',
+    );
+    const figure = /\d+/u.exec(privacy);
+    assert.ok(figure, 'the privacy notice states a figure');
+    const changed = `${privacy.slice(0, figure.index)}${Number(figure[0]) + 1}${privacy.slice(figure.index + figure[0].length)}`;
+    assert.notDeepEqual(
+      documentFigures(changed),
+      documentFigures(privacy),
+      'one changed figure is detected',
+    );
   });
 
   test(`every reviewed ${language} email translation agrees with its copy-module entry`, async () => {

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createServer } from 'vite';
@@ -5,9 +6,56 @@ import { marketsFileSchema } from '../../packages/price-index/src/schema/markets
 import { emailTemplates } from '../../src/server/email/template-copy.ts';
 import {
   readPublishedLanguages,
+  supportedLanguages,
   type PublishedLanguage,
 } from '../../src/server/languages/config.ts';
 import type { LanguageCopy } from '../../src/server/languages/copy.ts';
+
+/** Check the recorded English revision even while installed copy awaits publication. */
+export async function checkTranslationSources(root: string): Promise<void> {
+  const installed = await readdir(join(root, 'src/copy/languages'));
+  const blobs = new Map<string, string>();
+  for (const language of Object.keys(supportedLanguages)) {
+    if (!installed.includes(`${language}.ts`)) continue;
+    const directory = join('docs/translations', language);
+    const files = await readdir(join(root, directory), { recursive: true });
+    for (const file of files.sort()) {
+      if (
+        !file.endsWith('.md') ||
+        file === 'README.md' ||
+        file === 'forbidden.md'
+      )
+        continue;
+      const path = join(directory, file);
+      const markdown = await readFile(join(root, path), 'utf8');
+      const [, source, recorded] =
+        /^- Source: `(src\/(?:copy|content)\/[\w./-]+|config\/markets\.json)` \(English blob `([a-f0-9]{40})`\)\r?$/mu.exec(
+          markdown,
+        ) ?? [];
+      if (
+        source === undefined ||
+        recorded === undefined ||
+        source.split('/').includes('..')
+      )
+        throw new Error(
+          `${path}: missing or invalid English source blob header`,
+        );
+      let current = blobs.get(source);
+      if (current === undefined) {
+        const bytes = await readFile(join(root, source));
+        current = createHash('sha1')
+          .update(`blob ${bytes.length}\0`)
+          .update(bytes)
+          .digest('hex');
+        blobs.set(source, current);
+      }
+      if (recorded !== current)
+        throw new Error(
+          `${path}: stale English source blob for ${source} (recorded ${recorded}, current ${current})`,
+        );
+    }
+  }
+}
 
 /** Load repository copy in Vite's build environment without serving HTTP. */
 async function loadCopyModules(root: string, files: readonly string[]) {

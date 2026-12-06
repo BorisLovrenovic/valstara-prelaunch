@@ -14,7 +14,9 @@ Translated privacy and terms pages and translated giveaway rules identify the En
 
 ## Consequences
 
-Trust, legal, rules and public partner pages render on request through bounded origin caches with their existing cache policy. The app serves the sitemap index, language sitemaps and robots policy on request. English page and price child sitemaps remain build artifacts.
+Trust, legal, rules and public partner pages render on request through bounded origin caches with their existing cache policy. The running origin uses fail-safe flag defaults if PostgreSQL is unreachable. The [fallback matrix](../fallbacks.md#infrastructure-and-third-parties) records the separate limit of edge caching when the origin itself is down. The app serves the sitemap index, language sitemaps and robots policy on request. English page and price child sitemaps remain build artifacts.
+
+The repository build check verifies each installed language's recorded English source blobs before it builds or reuses the app. It covers installed languages awaiting publication as well.
 
 E11.10-05 adds the email templates to the same copy modules and checks their shape in the build. Dispatch chooses the language at each render under the same publication list and flag. Application-supplied links take the prefix only for first-party language pages. Founder-authored links and the permanent referral, email contact and one-click unsubscribe URLs keep their destinations.
 
