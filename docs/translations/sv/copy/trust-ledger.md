@@ -1,0 +1,42 @@
+# Swedish copy: src/copy/trust-ledger.ts
+
+- Source: `src/copy/trust-ledger.ts` (English blob `b59c2addd266fc24515061d5b728e8cd956c5543`)
+- Language: Swedish (`sv`)
+
+One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
+
+| Key | English | Swedish |
+|---|---|---|
+| `trustLedgerCopy.sections.introduction` | Introduction | Inledning |
+| `trustLedgerCopy.sections.waitlist` | Waitlist | Väntelista |
+| `trustLedgerCopy.sections.buildProgress` | Build progress | Framsteg i arbetet |
+| `trustLedgerCopy.sections.supplyReadiness` | Supply readiness | Leverantörsberedskap |
+| `trustLedgerCopy.sections.partnerProgramme` | Partner programme | Partnerprogrammet |
+| `trustLedgerCopy.sections.policyChanges` | Policy changes | Ändrade riktlinjer |
+| `trustLedgerCopy.sections.corrections` | Corrections | Rättelser |
+| `trustLedgerCopy.sections.launchStatus` | Launch status | Lanseringsstatus |
+| `trustLedgerCopy.sections.whatWentWrong` | What went wrong | Vad som gick fel |
+| `trustLedgerCopy.sections.whatWeChanged` | What we changed | Vad vi ändrade |
+| `trustLedgerCopy.sections.focusForNextMonth` | Focus for next month | Fokus nästa månad |
+| `trustLedgerCopy.sections.howWeCountChanges` | Changes to how we count | Ändringar i hur vi räknar |
+| `trustLedgerCopy.figure` | `` (label: string, value: string) => `${label}: ${value}` `` | `` (label: string, value: string) => `${label}: ${value}` `` |
+| `trustLedgerCopy.share` | `` (part: string, whole: string) => `${part} of ${whole}` `` | `` (part: string, whole: string) => `${part} av ${whole}` `` |
+| `trustLedgerCopy.datedItem` | `` (date: string, text: string) => `${date}: ${text}` `` | `` (date: string, text: string) => `${date}: ${text}` `` |
+| `trustLedgerCopy.waitlist.countedOn` | `` (date: string) => `Counted on ${date}.` `` | `` (date: string) => `Räknat den ${date}.` `` |
+| `trustLedgerCopy.waitlist.total` | Total | Totalt |
+| `trustLedgerCopy.waitlist.newThisMonth` | New this month | Nya den här månaden |
+| `trustLedgerCopy.waitlist.joinedThroughReferral` | Joined through a referral | Gick med via en värvning |
+| `trustLedgerCopy.supply.evaluated` | Suppliers evaluated | Utvärderade leverantörer |
+| `trustLedgerCopy.supply.verified` | Verified | Verifierade |
+| `trustLedgerCopy.supply.rejected` | Rejected | Avvisade |
+| `trustLedgerCopy.supply.evaluatedThisMonth` | Suppliers evaluated this month | Leverantörer utvärderade den här månaden |
+| `trustLedgerCopy.supply.verifiedThisMonth` | Verified this month | Verifierade den här månaden |
+| `trustLedgerCopy.supply.rejectedThisMonth` | Rejected this month | Avvisade den här månaden |
+| `trustLedgerCopy.supply.launchProducts` | Launch products | Produkter vid lanseringen |
+| `trustLedgerCopy.supply.withVerifiedSupply` | Launch products with verified supply | Produkter vid lanseringen med verifierade leverantörer |
+| `trustLedgerCopy.partners.applicationsReceived` | Applications received | Mottagna ansökningar |
+| `trustLedgerCopy.partners.approved` | Approved | Godkända |
+| `trustLedgerCopy.partners.active` | Active | Aktiva |
+| `trustLedgerCopy.link.lead` | We publish our real numbers every month, the bad ones included, in&#32; | Vi publicerar våra verkliga siffror varje månad, även de dåliga, i&#32; |
+| `trustLedgerCopy.link.label` | the Trust Ledger | Trust Ledger |
+| `trustLedgerCopy.link.end` | . | , vår offentliga redovisning. |
