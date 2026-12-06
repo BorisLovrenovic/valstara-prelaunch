@@ -2,7 +2,7 @@
 
 The Swedish text of the whole site and every email, written by the tech lead. E11.10-13 builds it into the site's copy, content and email renderers, exactly as written. Nothing here is live until `sv` is listed in `config/languages.json` and `site.languages` is on.
 
-**Approval.** The founder reads this translation and approves it or lists the changes they want (P15 (d), ADR-034). The pre-PR review comes first: a fresh session that did not write the text reads it against the English. Swedish stays out of `config/languages.json` until the founder's approval is recorded.
+**FOUNDER-INPUT P-044.** The founder reads the Swedish translation merged in PR #261 at `6b13c77` and approves it or lists the changes they want. Swedish stays out of `config/languages.json` until approval is recorded.
 
 ## The files
 

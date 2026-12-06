@@ -16,6 +16,9 @@
         },
         "pl": {
           "name": "Wielka Brytania"
+        },
+        "sv": {
+          "name": "Storbritannien"
         }
       }
     },
@@ -34,6 +37,9 @@
         },
         "pl": {
           "name": "Niemcy"
+        },
+        "sv": {
+          "name": "Tyskland"
         }
       }
     },
@@ -52,6 +58,9 @@
         },
         "pl": {
           "name": "Hiszpania"
+        },
+        "sv": {
+          "name": "Spanien"
         }
       }
     },
@@ -70,6 +79,9 @@
         },
         "pl": {
           "name": "Francja"
+        },
+        "sv": {
+          "name": "Frankrike"
         }
       }
     },
@@ -88,6 +100,9 @@
         },
         "pl": {
           "name": "Włochy"
+        },
+        "sv": {
+          "name": "Italien"
         }
       }
     },
@@ -106,6 +121,9 @@
         },
         "pl": {
           "name": "Polska"
+        },
+        "sv": {
+          "name": "Polen"
         }
       }
     },
@@ -124,6 +142,9 @@
         },
         "pl": {
           "name": "Rumunia"
+        },
+        "sv": {
+          "name": "Rumänien"
         }
       }
     },
@@ -142,6 +163,9 @@
         },
         "pl": {
           "name": "Szwecja"
+        },
+        "sv": {
+          "name": "Sverige"
         }
       }
     },
@@ -160,6 +184,9 @@
         },
         "pl": {
           "name": "Norwegia"
+        },
+        "sv": {
+          "name": "Norge"
         }
       }
     },
@@ -178,6 +205,9 @@
         },
         "pl": {
           "name": "Dania"
+        },
+        "sv": {
+          "name": "Danmark"
         }
       }
     },
@@ -196,6 +226,9 @@
         },
         "pl": {
           "name": "Finlandia"
+        },
+        "sv": {
+          "name": "Finland"
         }
       }
     },
@@ -214,6 +247,9 @@
         },
         "pl": {
           "name": "Szwajcaria"
+        },
+        "sv": {
+          "name": "Schweiz"
         }
       }
     },
@@ -233,6 +269,9 @@
         },
         "pl": {
           "name": "Holandia"
+        },
+        "sv": {
+          "name": "Nederländerna"
         }
       }
     },
@@ -251,6 +290,9 @@
         },
         "pl": {
           "name": "Chorwacja"
+        },
+        "sv": {
+          "name": "Kroatien"
         }
       }
     },
@@ -269,6 +311,9 @@
         },
         "pl": {
           "name": "Irlandia"
+        },
+        "sv": {
+          "name": "Irland"
         }
       }
     },
@@ -287,6 +332,9 @@
         },
         "pl": {
           "name": "Austria"
+        },
+        "sv": {
+          "name": "Österrike"
         }
       }
     },
@@ -305,6 +353,9 @@
         },
         "pl": {
           "name": "Portugalia"
+        },
+        "sv": {
+          "name": "Portugal"
         }
       }
     },
@@ -322,6 +373,9 @@
           "name": "Canada"
         },
         "pl": {
+          "name": "Kanada"
+        },
+        "sv": {
           "name": "Kanada"
         }
       }
@@ -342,6 +396,9 @@
         },
         "pl": {
           "name": "Stany Zjednoczone"
+        },
+        "sv": {
+          "name": "USA"
         }
       }
     },
@@ -360,6 +417,9 @@
         },
         "pl": {
           "name": "Australia"
+        },
+        "sv": {
+          "name": "Australien"
         }
       }
     }
