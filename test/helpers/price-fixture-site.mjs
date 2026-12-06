@@ -172,8 +172,13 @@ export async function priceFixtureSite(
     await writeFile(join(root, target), contents.get(name));
   }
   await symlink(join(projectRoot, 'node_modules'), join(root, 'node_modules'));
-  if (languageFixture === 'german' || languageFixture === 'french') {
-    const language = languageFixture === 'german' ? 'de' : 'fr';
+  const installedLanguages = new Map([
+    ['german', 'de'],
+    ['french', 'fr'],
+    ['polish', 'pl'],
+  ]);
+  const language = installedLanguages.get(languageFixture);
+  if (language !== undefined) {
     await writeInstalledLanguageFixture(root, language);
     // This fixture uses different catalogue amounts and plans. The hero
     // document contains those data fields only, in both languages.

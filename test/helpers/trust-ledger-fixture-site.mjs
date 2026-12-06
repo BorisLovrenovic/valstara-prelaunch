@@ -166,8 +166,13 @@ export async function trustLedgerFixtureSite(
   if (await exists(cards))
     await cp(cards, join(root, '.cache/social-cards'), { recursive: true });
   await symlink(join(projectRoot, 'node_modules'), join(root, 'node_modules'));
-  if (languageFixture === 'german' || languageFixture === 'french') {
-    const language = languageFixture === 'german' ? 'de' : 'fr';
+  const installedLanguages = new Map([
+    ['german', 'de'],
+    ['french', 'fr'],
+    ['polish', 'pl'],
+  ]);
+  const language = installedLanguages.get(languageFixture);
+  if (language !== undefined) {
     await writeInstalledLanguageFixture(root, language);
     // The app has no committed Ledger entries. Reuse the test-only founder
     // entries to exercise the translated page shell and its locale formatting.

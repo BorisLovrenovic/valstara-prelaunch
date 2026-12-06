@@ -221,7 +221,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 199 | E11.10-08 | The French translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 200 | E11.10-09 | French, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 201 | E11.10-10 | The Polish translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
-| 202 | E11.10-11 | Polish, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 202 | E11.10-11 | Polish, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 203 | E11.10-12 | The Swedish translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
 | 204 | E11.10-13 | Swedish, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
 | 205 | E11.10-14 | The Italian translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |

@@ -18,6 +18,8 @@ import german from '../src/copy/languages/de.ts';
 import french from '../src/copy/languages/fr.ts';
 import { frenchMarkets } from '../src/copy/languages/fr/prices.ts';
 import { germanMarkets } from '../src/copy/languages/de/prices.ts';
+import polish from '../src/copy/languages/pl.ts';
+import { polishMarkets } from '../src/copy/languages/pl/prices.ts';
 import { publishedLanguages } from '../src/server/languages/config.ts';
 import { readPriceSiteInputs } from '../src/server/prices/files.ts';
 import { createPriceSite } from '../src/server/prices/site.ts';
@@ -96,6 +98,27 @@ function helperDeclarations(file) {
   return declarations;
 }
 
+test('Polish signup copy uses the documented plural forms for wait times', () => {
+  const { rateLimitedWait } = polish.signup.signupCopy;
+  for (const [minutes, unit] of [
+    [0, 'minut'],
+    [1, 'minutę'],
+    [2, 'minuty'],
+    [5, 'minut'],
+    [12, 'minut'],
+    [13, 'minut'],
+    [14, 'minut'],
+    [22, 'minuty'],
+    [24, 'minuty'],
+    [112, 'minut'],
+  ]) {
+    assert.equal(
+      rateLimitedWait(minutes),
+      `Zbyt wiele prób. Spróbuj ponownie za ${minutes} ${unit}.`,
+    );
+  }
+});
+
 for (const {
   code,
   language,
@@ -126,12 +149,26 @@ for (const {
     description: /en Sweden/u,
     fixture: 'french',
   },
+  {
+    code: 'pl',
+    language: 'Polish',
+    copy: polish,
+    marketNames: polishMarkets,
+    sweden: 'Szwecja',
+    heading: /w Sweden$/u,
+    description: /w Sweden/u,
+    fixture: 'polish',
+  },
 ]) {
   const translations = join(projectRoot, 'docs/translations', code);
 
   test(`every installed ${language} copy key matches the reviewed translation`, async () => {
+    // An escaped no-break space renders the same as the literal in Markdown.
     const normaliseCode = (code) =>
-      format(code, { parser: 'typescript', singleQuote: true });
+      format(code.replaceAll('\u00a0', '\\u00a0'), {
+        parser: 'typescript',
+        singleQuote: true,
+      });
     const printer = ts.createPrinter({ removeComments: true });
     const helperCode = (node, file) => {
       const code = printer.printNode(ts.EmitHint.Unspecified, node, file);
