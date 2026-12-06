@@ -10,6 +10,9 @@
       "names": {
         "de": {
           "name": "Vereinigtes Königreich"
+        },
+        "fr": {
+          "name": "Royaume-Uni"
         }
       }
     },
@@ -22,6 +25,9 @@
       "names": {
         "de": {
           "name": "Deutschland"
+        },
+        "fr": {
+          "name": "Allemagne"
         }
       }
     },
@@ -34,6 +40,9 @@
       "names": {
         "de": {
           "name": "Spanien"
+        },
+        "fr": {
+          "name": "Espagne"
         }
       }
     },
@@ -46,6 +55,9 @@
       "names": {
         "de": {
           "name": "Frankreich"
+        },
+        "fr": {
+          "name": "France"
         }
       }
     },
@@ -58,6 +70,9 @@
       "names": {
         "de": {
           "name": "Italien"
+        },
+        "fr": {
+          "name": "Italie"
         }
       }
     },
@@ -70,6 +85,9 @@
       "names": {
         "de": {
           "name": "Polen"
+        },
+        "fr": {
+          "name": "Pologne"
         }
       }
     },
@@ -82,6 +100,9 @@
       "names": {
         "de": {
           "name": "Rumänien"
+        },
+        "fr": {
+          "name": "Roumanie"
         }
       }
     },
@@ -94,6 +115,9 @@
       "names": {
         "de": {
           "name": "Schweden"
+        },
+        "fr": {
+          "name": "Suède"
         }
       }
     },
@@ -106,6 +130,9 @@
       "names": {
         "de": {
           "name": "Norwegen"
+        },
+        "fr": {
+          "name": "Norvège"
         }
       }
     },
@@ -118,6 +145,9 @@
       "names": {
         "de": {
           "name": "Dänemark"
+        },
+        "fr": {
+          "name": "Danemark"
         }
       }
     },
@@ -130,6 +160,9 @@
       "names": {
         "de": {
           "name": "Finnland"
+        },
+        "fr": {
+          "name": "Finlande"
         }
       }
     },
@@ -142,6 +175,9 @@
       "names": {
         "de": {
           "name": "Schweiz"
+        },
+        "fr": {
+          "name": "Suisse"
         }
       }
     },
@@ -155,6 +191,9 @@
       "names": {
         "de": {
           "name": "Niederlande"
+        },
+        "fr": {
+          "name": "Pays-Bas"
         }
       }
     },
@@ -167,6 +206,9 @@
       "names": {
         "de": {
           "name": "Kroatien"
+        },
+        "fr": {
+          "name": "Croatie"
         }
       }
     },
@@ -179,6 +221,9 @@
       "names": {
         "de": {
           "name": "Irland"
+        },
+        "fr": {
+          "name": "Irlande"
         }
       }
     },
@@ -191,6 +236,9 @@
       "names": {
         "de": {
           "name": "Österreich"
+        },
+        "fr": {
+          "name": "Autriche"
         }
       }
     },
@@ -202,6 +250,9 @@
       "enabled": true,
       "names": {
         "de": {
+          "name": "Portugal"
+        },
+        "fr": {
           "name": "Portugal"
         }
       }
@@ -215,6 +266,9 @@
       "names": {
         "de": {
           "name": "Kanada"
+        },
+        "fr": {
+          "name": "Canada"
         }
       }
     },
@@ -228,6 +282,9 @@
       "names": {
         "de": {
           "name": "USA"
+        },
+        "fr": {
+          "name": "États-Unis"
         }
       }
     },
@@ -240,6 +297,9 @@
       "names": {
         "de": {
           "name": "Australien"
+        },
+        "fr": {
+          "name": "Australie"
         }
       }
     }

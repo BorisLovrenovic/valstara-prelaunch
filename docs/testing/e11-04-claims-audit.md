@@ -30,7 +30,7 @@ Date: 2026-10-09. Scope: current public pages, their interface copy, and transac
 | Pre-checked consent or opt-in | Signup marketing checkbox, survey choices and optional winner publicity checkbox render unchecked; the marketing choice is independent of entry |
 | Dark-pattern unsubscribe | Email includes unsubscribe, and the unsubscribe action has no retention plea or confirmation maze; `/me` exposes a separate leave action |
 
-The forbidden-copy gate covers `src/copy`, `src/content` and Astro markup. The E11-04 scan additionally checks the email template modules and placeholder markers. No placeholder filler was found; the explicitly labelled legal drafts are founder-authorised current copy, with review still due at E11-05. The current rules article has no representative claim. Each historical revision retains its original claim only inside its unchanged, hash-valid article and carries the approved archive notice outside it.
+The forbidden-copy gate covers `src/copy`, `src/content` and Astro markup. The E11-04 scan also checks the email template modules for forbidden terms, word-bounded and case-insensitive as the gate matches (D-157), and checks for placeholder markers. No placeholder filler was found; the explicitly labelled legal drafts are founder-authorised current copy, with review still due at E11-05. The current rules article has no representative claim. Each historical revision retains its original claim only inside its unchanged, hash-valid article and carries the approved archive notice outside it.
 
 ## Browser loading and privacy impact
 
