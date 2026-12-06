@@ -1,0 +1,42 @@
+# Spanish copy: src/copy/trust-ledger.ts
+
+- Source: `src/copy/trust-ledger.ts` (English blob `b59c2addd266fc24515061d5b728e8cd956c5543`)
+- Language: Spanish (`es`)
+
+One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does.
+
+| Key | English | Spanish |
+|---|---|---|
+| `trustLedgerCopy.sections.introduction` | Introduction | Introducción |
+| `trustLedgerCopy.sections.waitlist` | Waitlist | Lista de espera |
+| `trustLedgerCopy.sections.buildProgress` | Build progress | Avance del trabajo |
+| `trustLedgerCopy.sections.supplyReadiness` | Supply readiness | Proveedores listos |
+| `trustLedgerCopy.sections.partnerProgramme` | Partner programme | Programa de partners |
+| `trustLedgerCopy.sections.policyChanges` | Policy changes | Cambios en las normas |
+| `trustLedgerCopy.sections.corrections` | Corrections | Correcciones |
+| `trustLedgerCopy.sections.launchStatus` | Launch status | Estado del lanzamiento |
+| `trustLedgerCopy.sections.whatWentWrong` | What went wrong | Qué salió mal |
+| `trustLedgerCopy.sections.whatWeChanged` | What we changed | Qué hemos cambiado |
+| `trustLedgerCopy.sections.focusForNextMonth` | Focus for next month | Prioridades del mes que viene |
+| `trustLedgerCopy.sections.howWeCountChanges` | Changes to how we count | Cambios en cómo contamos |
+| `trustLedgerCopy.figure` | `` (label: string, value: string) => `${label}: ${value}` `` | `` (label: string, value: string) => `${label}: ${value}` `` |
+| `trustLedgerCopy.share` | `` (part: string, whole: string) => `${part} of ${whole}` `` | `` (part: string, whole: string) => `${part} de ${whole}` `` |
+| `trustLedgerCopy.datedItem` | `` (date: string, text: string) => `${date}: ${text}` `` | `` (date: string, text: string) => `${date}: ${text}` `` |
+| `trustLedgerCopy.waitlist.countedOn` | `` (date: string) => `Counted on ${date}.` `` | `` (date: string) => `Recuento del ${date}.` `` |
+| `trustLedgerCopy.waitlist.total` | Total | Total |
+| `trustLedgerCopy.waitlist.newThisMonth` | New this month | Nuevos este mes |
+| `trustLedgerCopy.waitlist.joinedThroughReferral` | Joined through a referral | Unidos por una invitación |
+| `trustLedgerCopy.supply.evaluated` | Suppliers evaluated | Proveedores evaluados |
+| `trustLedgerCopy.supply.verified` | Verified | Verificados |
+| `trustLedgerCopy.supply.rejected` | Rejected | Rechazados |
+| `trustLedgerCopy.supply.evaluatedThisMonth` | Suppliers evaluated this month | Proveedores evaluados este mes |
+| `trustLedgerCopy.supply.verifiedThisMonth` | Verified this month | Verificados este mes |
+| `trustLedgerCopy.supply.rejectedThisMonth` | Rejected this month | Rechazados este mes |
+| `trustLedgerCopy.supply.launchProducts` | Launch products | Productos para el lanzamiento |
+| `trustLedgerCopy.supply.withVerifiedSupply` | Launch products with verified supply | Productos para el lanzamiento con proveedor verificado |
+| `trustLedgerCopy.partners.applicationsReceived` | Applications received | Solicitudes recibidas |
+| `trustLedgerCopy.partners.approved` | Approved | Aprobadas |
+| `trustLedgerCopy.partners.active` | Active | Activos |
+| `trustLedgerCopy.link.lead` | We publish our real numbers every month, the bad ones included, in&#32; | Cada mes publicamos nuestras cifras reales, también las malas, en nuestro registro público,&#32; |
+| `trustLedgerCopy.link.label` | the Trust Ledger | el Trust Ledger |
+| `trustLedgerCopy.link.end` | . | . |
