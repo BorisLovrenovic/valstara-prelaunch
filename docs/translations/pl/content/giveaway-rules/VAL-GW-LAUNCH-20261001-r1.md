@@ -122,7 +122,7 @@ Jeśli uważasz, że popełniliśmy błąd, napisz na **support@valstara.com w c
 
 ## 12. Informowanie o zwycięzcach
 
-Możemy opublikować liczbę przyznanych nagród oraz imię i pierwszą literę nazwiska każdego zwycięzcy, aby pokazać, że nagrody zostały naprawdę przyznane. Możesz poprosić, abyśmy nie publikowali twojego imienia.
+Możemy opublikować liczbę przyznanych nagród oraz imię i pierwszą literę nazwiska każdego zwycięzcy, aby pokazać, że nagrody zostały naprawdę przyznane. Możesz poprosić, abyśmy nie publikowali ani twojego imienia, ani pierwszej litery twojego nazwiska.
 
 Zdjęcia, opinii lub wizerunku zwycięzcy użyjemy tylko za osobną zgodą, a jej wyrażenie nigdy nie jest warunkiem otrzymania nagrody.
 
