@@ -59,6 +59,7 @@ async function neverUseTable() {
     ['de', 'German'],
     ['fr', 'French'],
     ['pl', 'Polish'],
+    ['sv', 'Swedish'],
   ]) {
     const document = await readFile(
       resolve(projectRoot, `docs/translations/${code}/forbidden.md`),

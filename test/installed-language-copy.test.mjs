@@ -20,6 +20,8 @@ import { frenchMarkets } from '../src/copy/languages/fr/prices.ts';
 import { germanMarkets } from '../src/copy/languages/de/prices.ts';
 import polish from '../src/copy/languages/pl.ts';
 import { polishMarkets } from '../src/copy/languages/pl/prices.ts';
+import swedish from '../src/copy/languages/sv.ts';
+import { swedishMarkets } from '../src/copy/languages/sv/prices.ts';
 import { publishedLanguages } from '../src/server/languages/config.ts';
 import { readPriceSiteInputs } from '../src/server/prices/files.ts';
 import { createPriceSite } from '../src/server/prices/site.ts';
@@ -119,6 +121,23 @@ test('Polish signup copy uses the documented plural forms for wait times', () =>
   }
 });
 
+test('Swedish price copy formats ordinals, dates and amounts', () => {
+  const { dayText, monthText, ordinal, page } = swedish.prices.pricesCopy;
+  assert.deepEqual([1, 2, 3, 11, 12, 21, 22, 23].map(ordinal), [
+    '1:a',
+    '2:a',
+    '3:e',
+    '11:e',
+    '12:e',
+    '21:a',
+    '22:a',
+    '23:e',
+  ]);
+  assert.equal(dayText('2026-11-14'), '14 november 2026');
+  assert.equal(monthText('2026-11-14'), 'november 2026');
+  assert.equal(page.price('149.00', 'SEK'), '149,00\u00a0SEK');
+});
+
 for (const {
   code,
   language,
@@ -158,6 +177,16 @@ for (const {
     heading: /w Sweden$/u,
     description: /w Sweden/u,
     fixture: 'polish',
+  },
+  {
+    code: 'sv',
+    language: 'Swedish',
+    copy: swedish,
+    marketNames: swedishMarkets,
+    sweden: 'Sverige',
+    heading: /i Sweden$/u,
+    description: /i Sweden/u,
+    fixture: 'swedish',
   },
 ]) {
   const translations = join(projectRoot, 'docs/translations', code);

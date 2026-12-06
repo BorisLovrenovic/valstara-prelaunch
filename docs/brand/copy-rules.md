@@ -60,7 +60,7 @@ Three rules govern the list itself, and they apply whatever the transcribed term
 
 Published language modules and content files are scanned in the same copy and content trees as English. Each language's build ticket adds its reviewed forbidden-string equivalents. The publication build compares the copy keys and content sections to English.
 
-E11.10-07 adds the terms and replacements from `docs/translations/de/forbidden.md` when the German copy is installed, including while German awaits publication approval. E11.10-09 adds the corresponding French terms and replacements from `docs/translations/fr/forbidden.md` under the same rule. E11.10-11 adds the Polish terms and replacements from `docs/translations/pl/forbidden.md` under the same rule.
+E11.10-07 adds the terms and replacements from `docs/translations/de/forbidden.md` when the German copy is installed, including while German awaits publication approval. E11.10-09 adds the corresponding French terms and replacements from `docs/translations/fr/forbidden.md` under the same rule. E11.10-11 adds the Polish terms and replacements from `docs/translations/pl/forbidden.md` under the same rule. E11.10-13 adds the Swedish terms and replacements from `docs/translations/sv/forbidden.md`.
 
 ## Claims that must stay true
 

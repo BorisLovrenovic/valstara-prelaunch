@@ -170,6 +170,7 @@ export async function trustLedgerFixtureSite(
     ['german', 'de'],
     ['french', 'fr'],
     ['polish', 'pl'],
+    ['swedish', 'sv'],
   ]);
   const language = installedLanguages.get(languageFixture);
   if (language !== undefined) {
