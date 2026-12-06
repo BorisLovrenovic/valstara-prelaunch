@@ -1,6 +1,6 @@
 # German copy: src/copy/prices.ts
 
-- Source: `src/copy/prices.ts` (English blob `f5aa186c3adaca55d9359e2b18f509b206ca55a7`)
+- Source: `src/copy/prices.ts` (English blob `dffe6c6bce62697999ef438630e5919bc5a9fe38`)
 - Language: German (`de`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are German. A key marked "from" reuses another key's value, as the English source does.

@@ -363,15 +363,17 @@ the host.
 With both sides on glibc, CI can share one install. `docker-compose.ci.yml`
 replaces the named `app-node-modules` volume with a bind to the runner's own
 `node_modules`, so nothing installs inside a container on CI at all. That
-overlay is **CI-only** — locally the named volume is still correct, because a
-developer's host may not be Linux, and because the containers run as root and
-would leave root-owned files in a host `node_modules`.
+overlay is **CI-only** and mounts the runner's dependencies read-only. The dev
+app, migrator and maintenance worker bind their source inputs read-only.
+The named dependency volume holds the local container install and Vite cache.
+Astro writes its generated state to the app container's own workspace. A fresh
+checkout needs no host cache directories before starting Compose.
 
 The overlay also runs the built server instead of `astro dev`. The dev server
 optimises Vite dependencies on first boot and restarts itself once when it
 does, which races `docker compose up --wait` and fails it intermittently. CI has
 nothing to hot-reload, so both jobs build first and the container runs
-`./dist/server/entry.mjs`.
+`./dist/server/entry.mjs` from a read-only `dist` mount.
 
 ## Production image and origin stack
 

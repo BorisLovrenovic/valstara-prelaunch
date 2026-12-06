@@ -21,7 +21,7 @@ services:
     # races `up --wait` and fails it intermittently. The build is also closer to
     # what production runs, and there is nothing in CI to hot-reload.
     # The runner builds before starting the stack, so ./dist is already present
-    # on the bind mount.
+    # for the read-only dist mount.
     command:
       [
         'sh',
@@ -32,15 +32,13 @@ services:
       HOST: '0.0.0.0'
       PORT: '4321'
     volumes:
-      - ../..:/workspace
-      - ../../node_modules:/workspace/node_modules
+      - ../../dist:/workspace/dist:ro
+      - ../../node_modules:/workspace/node_modules:ro
 
   migrate:
     volumes:
-      - ../..:/workspace
-      - ../../node_modules:/workspace/node_modules
+      - ../../node_modules:/workspace/node_modules:ro
 
   maintenance:
     volumes:
-      - ../..:/workspace
-      - ../../node_modules:/workspace/node_modules
+      - ../../node_modules:/workspace/node_modules:ro

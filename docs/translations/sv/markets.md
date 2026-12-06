@@ -1,6 +1,6 @@
 # Swedish market names
 
-- Source: `config/markets.json` (English blob `6f48e4087acc18a74a280ddea51ce154d08cc467`)
+- Source: `config/markets.json` (English blob `8481a7f87bc1b1b006e70044d40f8bb3397f6624`)
 - Language: Swedish (`sv`)
 
 One row per market in `config/markets.json`, in source order. E11.10-06a added the place these names go (the market's `names`), and E11.10-13 puts them in as `names.sv`: the Swedish column becomes `name`, and the last column becomes `name_in_sentence` only where it is filled.

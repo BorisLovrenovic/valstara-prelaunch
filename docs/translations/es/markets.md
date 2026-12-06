@@ -1,6 +1,6 @@
 # Spanish market names
 
-- Source: `config/markets.json` (English blob `9326f8cf695550437199e78ff39f2ab01a425289`)
+- Source: `config/markets.json` (English blob `8481a7f87bc1b1b006e70044d40f8bb3397f6624`)
 - Language: Spanish (`es`)
 
 One row per market in `config/markets.json`, in source order. E11.10-06a added the place these names go (the market's `names`), and E11.10-17 puts them in as `names.es`: the Spanish column becomes `name`, and the last column becomes `name_in_sentence` only where it is filled.

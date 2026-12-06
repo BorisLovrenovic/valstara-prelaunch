@@ -1,6 +1,6 @@
 # Italian market names
 
-- Source: `config/markets.json` (English blob `74e3b7ec2c85e02a961c9100039249dde52f48a2`)
+- Source: `config/markets.json` (English blob `8481a7f87bc1b1b006e70044d40f8bb3397f6624`)
 - Language: Italian (`it`)
 
 One row per market in `config/markets.json`, in source order. E11.10-06a added the place these names go (the market's `names`), and E11.10-15 puts them in as `names.it`: the Italian column becomes `name`, and the last column becomes `name_in_sentence` only where it is filled.

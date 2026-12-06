@@ -1,6 +1,6 @@
 # French market names
 
-- Source: `config/markets.json` (English blob `b468dc09b820b95ca985e81e724e060a37e99960`)
+- Source: `config/markets.json` (English blob `8481a7f87bc1b1b006e70044d40f8bb3397f6624`)
 - Language: French (`fr`)
 
 One row per market in `config/markets.json`, in source order. E11.10-06a added the place these names go (the market's `names`), and E11.10-09 puts them in as `names.fr`: the French column becomes `name`, and the last column becomes `name_in_sentence` only where it is filled.

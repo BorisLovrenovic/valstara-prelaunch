@@ -60,7 +60,8 @@ function sourceFile(source) {
 function copyNodes(file) {
   const nodes = new Map();
   const collect = (key, node) => {
-    if (ts.isAsExpression(node)) collect(key, node.expression);
+    if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node))
+      collect(key, node.expression);
     else if (ts.isObjectLiteralExpression(node)) {
       for (const property of node.properties) {
         const name = property.name.text;
@@ -118,6 +119,35 @@ function documentFigures(text) {
       .matchAll(/\d+/gu),
     ([figure]) => figure,
   ).sort();
+}
+
+function copyFigures(node) {
+  const figures = [];
+  const visit = (child) => {
+    if (ts.isStringLiteralLike(child) || ts.isTemplateLiteralToken(child)) {
+      const textFigures = documentFigures(child.text);
+      const parent = child.parent;
+      // Some languages print the singular directly where English interpolates
+      // the count (or vice versa). Both print 1 when the input is 1.
+      if (
+        ts.isConditionalExpression(parent) &&
+        parent.whenTrue === child &&
+        ts.isBinaryExpression(parent.condition) &&
+        parent.condition.operatorToken.kind ===
+          ts.SyntaxKind.EqualsEqualsEqualsToken &&
+        ts.isIdentifier(parent.condition.left) &&
+        ts.isNumericLiteral(parent.condition.right) &&
+        parent.condition.right.text === '1'
+      ) {
+        const singular = textFigures.indexOf('1');
+        if (singular !== -1) textFigures.splice(singular, 1);
+      }
+      figures.push(...textFigures);
+    }
+    ts.forEachChild(child, visit);
+  };
+  if (node) visit(node);
+  return figures.sort();
 }
 
 test('Polish signup copy uses the documented plural forms for wait times', () => {
@@ -270,6 +300,26 @@ for (const {
   },
 ]) {
   const translations = join(projectRoot, 'docs/translations', code);
+
+  test(`installed ${language} copy keys state the same figures as English`, async () => {
+    for (const module of Object.keys(copy)) {
+      const [english, installed] = await Promise.all([
+        readFile(join(projectRoot, 'src/copy', `${module}.ts`), 'utf8'),
+        readFile(
+          join(projectRoot, 'src/copy/languages', code, `${module}.ts`),
+          'utf8',
+        ),
+      ]);
+      const translated = copyNodes(sourceFile(installed));
+      for (const [key, node] of copyNodes(sourceFile(english))) {
+        assert.deepEqual(
+          copyFigures(translated.get(key)),
+          copyFigures(node),
+          `${code} ${module}.${key} figures`,
+        );
+      }
+    }
+  });
 
   test(`every installed ${language} copy key matches the reviewed translation`, async () => {
     // An escaped no-break space renders the same as the literal in Markdown.
