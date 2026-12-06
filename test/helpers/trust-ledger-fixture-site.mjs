@@ -18,7 +18,7 @@ import { promisify } from 'node:util';
 
 import { inputDigest, inputPaths } from '../../scripts/ci/app-build.mjs';
 import {
-  writeGermanLanguageFixture,
+  writeInstalledLanguageFixture,
   writeLanguageFixture,
 } from './language-fixture.mjs';
 
@@ -166,13 +166,14 @@ export async function trustLedgerFixtureSite(
   if (await exists(cards))
     await cp(cards, join(root, '.cache/social-cards'), { recursive: true });
   await symlink(join(projectRoot, 'node_modules'), join(root, 'node_modules'));
-  if (languageFixture === 'german') {
-    await writeGermanLanguageFixture(root);
+  if (languageFixture === 'german' || languageFixture === 'french') {
+    const language = languageFixture === 'german' ? 'de' : 'fr';
+    await writeInstalledLanguageFixture(root, language);
     // The app has no committed Ledger entries. Reuse the test-only founder
-    // entries to exercise the German page shell and its locale formatting.
+    // entries to exercise the translated page shell and its locale formatting.
     await cp(
       entryDirectory,
-      join(root, 'src/content/languages/de/trust-ledger'),
+      join(root, `src/content/languages/${language}/trust-ledger`),
       {
         recursive: true,
       },

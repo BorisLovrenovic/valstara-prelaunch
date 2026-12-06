@@ -2,7 +2,7 @@
 
 The French text of the whole site and every email, written by the tech lead. E11.10-09 builds it into the site's copy, content and email renderers, exactly as written. Nothing here is live until `fr` is listed in `config/languages.json` and `site.languages` is on.
 
-**Approval.** ADR-034 says the founder approves each translation before its build ticket lists the language. The pre-PR review reads this translation against the English first; then the founder approves it or lists changes. The approval is recorded in the pull request.
+**FOUNDER-INPUT P-042.** The founder reads the French translation merged in PR #256 at `af4d008` and approves it or lists the changes they want. French stays out of `config/languages.json` until approval.
 
 ## The files
 

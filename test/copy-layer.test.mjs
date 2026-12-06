@@ -11,8 +11,7 @@ import {
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
 
-// Reconcile the policy against the English and German tables named in the
-// brand guidelines.
+// Reconcile the policy against every never-use table named in the brand guidelines.
 async function neverUseTable() {
   const source = await readFile(
     resolve(projectRoot, 'docs/brand/copy-rules.md'),
@@ -51,18 +50,28 @@ async function neverUseTable() {
     return entries;
   }
 
-  const german = await readFile(
-    resolve(projectRoot, 'docs/translations/de/forbidden.md'),
-    'utf8',
+  const table = replacementsByTerm(
+    lines.slice(start, end === -1 ? undefined : end),
+    0,
+    'Never use',
   );
-  return new Map([
-    ...replacementsByTerm(
-      lines.slice(start, end === -1 ? undefined : end),
-      0,
-      'Never use',
-    ),
-    ...replacementsByTerm(german.split('\n'), 1, 'German terms (never use)'),
-  ]);
+  for (const [code, language] of [
+    ['de', 'German'],
+    ['fr', 'French'],
+  ]) {
+    const document = await readFile(
+      resolve(projectRoot, `docs/translations/${code}/forbidden.md`),
+      'utf8',
+    );
+    for (const [term, replacements] of replacementsByTerm(
+      document.split('\n'),
+      1,
+      `${language} terms (never use)`,
+    )) {
+      table.set(term, new Set([...(table.get(term) ?? []), ...replacements]));
+    }
+  }
+  return table;
 }
 
 async function forbiddenList() {
@@ -87,7 +96,7 @@ test('forbidden-copy.json covers exactly the documented never-use terms', async 
   for (const term of listed) {
     assert.ok(
       table.has(term),
-      `forbidden-copy term "${term}" is not in either documented never-use table`,
+      `forbidden-copy term "${term}" is not in any documented never-use table`,
     );
   }
 });

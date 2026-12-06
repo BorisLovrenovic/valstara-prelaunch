@@ -8,8 +8,8 @@ import {
 
 export const fixtureLanguage = 'de';
 
-/** Enable the real German copy only in a disposable test build. */
-export async function writeGermanLanguageFixture(root) {
+/** Enable installed copy only in a disposable test build. */
+export async function writeInstalledLanguageFixture(root, language) {
   const configured = JSON.parse(
     await readFile(
       new URL('../../config/markets.json', import.meta.url),
@@ -19,14 +19,20 @@ export async function writeGermanLanguageFixture(root) {
   const markets = join(root, 'config/markets.json');
   const fixture = JSON.parse(await readFile(markets, 'utf8'));
   for (const market of fixture.markets) {
-    const german = configured.markets.find(({ code }) => code === market.code)
-      ?.names?.de;
-    if (german === undefined)
-      throw new Error(`Missing German fixture market name for ${market.code}`);
-    market.names = { ...market.names, de: german };
+    const translated = configured.markets.find(
+      ({ code }) => code === market.code,
+    )?.names?.[language];
+    if (translated === undefined)
+      throw new Error(
+        `Missing ${language} fixture market name for ${market.code}`,
+      );
+    market.names = { ...market.names, [language]: translated };
   }
   await writeFile(markets, JSON.stringify(fixture));
-  await writeFile(join(root, 'config/languages.json'), '["de"]');
+  await writeFile(
+    join(root, 'config/languages.json'),
+    JSON.stringify([language]),
+  );
 }
 
 /** @param {import('../../packages/price-index/src/schema/markets.ts').MarketsFile} file */

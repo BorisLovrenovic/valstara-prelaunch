@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 
+import { parseDocument, DomUtils } from 'htmlparser2';
+
 import {
   emailPreviewRenderers,
   renderEmailPreviews,
 } from '../scripts/design/email-previews.ts';
 import germanCopy from '../src/copy/languages/de.ts';
+import frenchCopy from '../src/copy/languages/fr.ts';
 import { dsrCopy } from '../src/copy/dsr.ts';
 import { emailCopy } from '../src/copy/email.ts';
 import { landingCopy } from '../src/copy/landing.ts';
@@ -45,82 +48,97 @@ const marker = 'Sprachprobe';
 const email = 'reader@example.test';
 const query = '?t=sample%2Btoken&mode=a+b#section';
 
-test('every email renders the installed German copy in its subject and both body parts', async () => {
-  const german = { language: 'de', published, copy: germanCopy } as const;
-  const previews = await renderEmailPreviews(baseUrl, german);
-  assert.deepEqual(
-    [
-      ...previews.map(({ template }) => template),
-      'partner_announcement',
-    ].sort(),
-    Object.keys(emailTemplates).sort(),
-  );
-  for (const { template, message } of previews) {
-    const copy =
-      emailTemplates[template as keyof typeof emailTemplates](german);
-    assert.ok('subject' in copy, template);
-    assert.equal(
-      message.subject,
-      typeof copy.subject === 'function'
-        ? copy.subject('Oktober 2026')
-        : copy.subject,
-      template,
-    );
-    assert.match(message.html ?? '', /<html lang="de">/u, template);
-    assert.ok(message.html?.includes(copy.preheader), template);
-    const dynamicFirstLine = {
-      partner_digest:
-        germanCopy.partners.partnersCopy.email.digest.firstLine('Oktober 2026'),
-      partner_invite:
-        germanCopy.partners.partnersCopy.email.invite.firstLine(10),
+for (const { code, month, installed } of [
+  { code: 'de', month: 'Oktober 2026', installed: germanCopy },
+  { code: 'fr', month: 'octobre 2026', installed: frenchCopy },
+] as const) {
+  test(`every email renders ${code} copy in its subject and both body parts`, async () => {
+    const localized = {
+      language: code,
+      published: [code],
+      copy: installed,
     } as const;
-    const firstLine =
-      template === 'partner_digest' || template === 'partner_invite'
-        ? dynamicFirstLine[template]
-        : 'firstLine' in copy && typeof copy.firstLine === 'string'
-          ? copy.firstLine
-          : 'body' in copy
-            ? copy.body
-            : undefined;
-    assert.ok(firstLine, template);
-    assert.ok(message.text.startsWith(firstLine), template);
-    assert.ok(message.html?.includes(firstLine), template);
-    assert.ok(
-      message.text.includes(germanCopy.email.emailCopy.footer.legalLine),
-      template,
+    const htmlText = (html: string | undefined) =>
+      DomUtils.textContent(parseDocument(html ?? ''));
+    const previews = await renderEmailPreviews(baseUrl, localized);
+    assert.deepEqual(
+      [
+        ...previews.map(({ template }) => template),
+        'partner_announcement',
+      ].sort(),
+      Object.keys(emailTemplates).sort(),
     );
-    assert.ok(
-      hrefs(message.html).some((link) => link.startsWith(`${baseUrl}/de/`)),
-      template,
-    );
-  }
-  const announcement = partnerAnnouncementRenderer({
-    baseUrl,
-    sendingDomain: 'mail.valstara.com',
-    announcement: (id) => ({
-      id,
-      subject: 'Founder update',
-      paragraphs: ['The founder’s words.'],
-      links: [],
-    }),
+    for (const { template, message } of previews) {
+      const copy =
+        emailTemplates[template as keyof typeof emailTemplates](localized);
+      assert.ok('subject' in copy, template);
+      assert.equal(
+        message.subject,
+        typeof copy.subject === 'function' ? copy.subject(month) : copy.subject,
+        template,
+      );
+      assert.match(
+        message.html ?? '',
+        new RegExp(`<html lang="${code}">`, 'u'),
+        template,
+      );
+      assert.ok(htmlText(message.html).includes(copy.preheader), template);
+      const dynamicFirstLine = {
+        partner_digest:
+          installed.partners.partnersCopy.email.digest.firstLine(month),
+        partner_invite:
+          installed.partners.partnersCopy.email.invite.firstLine(10),
+      } as const;
+      const firstLine =
+        template === 'partner_digest' || template === 'partner_invite'
+          ? dynamicFirstLine[template]
+          : 'firstLine' in copy && typeof copy.firstLine === 'string'
+            ? copy.firstLine
+            : 'body' in copy
+              ? copy.body
+              : undefined;
+      assert.ok(firstLine, template);
+      assert.ok(message.text.startsWith(firstLine), template);
+      assert.ok(htmlText(message.html).includes(firstLine), template);
+      assert.ok(
+        message.text.includes(installed.email.emailCopy.footer.legalLine),
+        template,
+      );
+      assert.ok(
+        hrefs(message.html).some((link) =>
+          link.startsWith(`${baseUrl}/${code}/`),
+        ),
+        template,
+      );
+    }
+    const announcement = partnerAnnouncementRenderer({
+      baseUrl,
+      sendingDomain: 'mail.valstara.com',
+      announcement: (id) => ({
+        id,
+        subject: 'Founder update',
+        paragraphs: ['The founder’s words.'],
+        links: [],
+      }),
+    });
+    const message = await announcement.render({
+      email,
+      token: async () => 'status-token',
+      unsubscribePageUrl: `${baseUrl}/unsubscribe?t=unsubscribe-token`,
+      payload: {
+        status_token_id: 'token-id',
+        announcement_id: '2026-12-06-news',
+      },
+      language: localized,
+    });
+    const copy = installed.partners.partnersCopy.email.announcement;
+    assert.equal(message.subject, 'Founder update');
+    assert.match(message.html ?? '', new RegExp(`<html lang="${code}">`, 'u'));
+    assert.ok(htmlText(message.html).includes(copy.preheader));
+    assert.ok(message.text.includes(copy.choice));
+    assert.ok(message.text.includes('The founder’s words.'));
   });
-  const message = await announcement.render({
-    email,
-    token: async () => 'status-token',
-    unsubscribePageUrl: `${baseUrl}/unsubscribe?t=unsubscribe-token`,
-    payload: {
-      status_token_id: 'token-id',
-      announcement_id: '2026-12-06-news',
-    },
-    language: german,
-  });
-  const copy = germanCopy.partners.partnersCopy.email.announcement;
-  assert.equal(message.subject, 'Founder update');
-  assert.match(message.html ?? '', /<html lang="de">/u);
-  assert.ok(message.html?.includes(copy.preheader));
-  assert.ok(message.text.includes(copy.choice));
-  assert.ok(message.text.includes('The founder’s words.'));
-});
+}
 
 function fixtureText(template: object) {
   return Object.fromEntries(
