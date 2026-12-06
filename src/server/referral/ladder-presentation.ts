@@ -264,9 +264,7 @@ export function earlyAccess(
     timing: referralLadderCopy.earlyAccessOpens,
     line:
       reason === 'first_members' && firstMembers !== null
-        ? referralLadderCopy.waveOne.firstMembers(
-            firstMembers.toLocaleString('en-US'),
-          )
+        ? referralLadderCopy.waveOne.firstMembers(waveOneMembers(configuration))
         : reason === 'referrals'
           ? referralLadderCopy.waveOne.referrals(threshold)
           : reason === 'active_partner'

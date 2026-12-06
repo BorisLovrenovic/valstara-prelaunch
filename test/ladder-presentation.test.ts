@@ -2,10 +2,12 @@ import { presentReferralStatus } from '../src/server/referral/status-presentatio
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import frenchCopy from '../src/copy/languages/fr.ts';
 import { couponLadder } from '../src/server/referral/config.ts';
 import {
   earlyAccess,
   ladderPresentationConfiguration,
+  ladderPresentationFor,
   ladderProgress,
   landingLadder,
 } from '../src/server/referral/ladder-presentation.ts';
@@ -255,5 +257,28 @@ test('the landing ladder states the first unlock, the steps and wave 1 from conf
   assert.equal(
     apart.waveOne,
     '3 confirmed referrals also get you early access. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+  );
+});
+
+test('early access formats the first-members limit in French', () => {
+  const configuration = ladderPresentationFor({
+    language: 'fr',
+    published: ['fr'],
+    copy: frenchCopy,
+  });
+  const status = earlyAccess(
+    {
+      accessWindow: 'wave-1',
+      verificationOrderWindow: 'wave-1',
+      confirmedReferrals: 0,
+    },
+    configuration,
+  );
+  assert.equal(status.reason, 'first_members');
+  assert.equal(
+    status.line,
+    frenchCopy['referral-ladder'].referralLadderCopy.waveOne.firstMembers(
+      '1\u202f000',
+    ),
   );
 });

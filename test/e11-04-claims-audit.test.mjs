@@ -743,8 +743,12 @@ function checkLocalizedClaims(path, language, english, localized) {
     let previousDate = -1;
     for (const date of dates) {
       const iso = new Date(`${date} UTC`).toISOString().slice(0, 10);
+      const longDate = formatLanguageDate(language, iso, { dateStyle: 'long' });
       const accepted = [
-        formatLanguageDate(language, iso, { dateStyle: 'long' }),
+        longDate,
+        ...(language === 'fr' && iso.endsWith('-01')
+          ? [longDate.replace(/^1 /u, '1er ')]
+          : []),
         formatLanguageDate(language, iso, { dateStyle: 'short' }),
         iso,
       ];
@@ -901,6 +905,8 @@ test(
     await audit(fixture.root, [fixtureLanguage], fixtureSite);
     const german = await priceFixtureSite({}, { languageFixture: 'german' });
     await audit(german.root, ['de'], fixtureSite);
+    const french = await priceFixtureSite({}, { languageFixture: 'french' });
+    await audit(french.root, ['fr'], fixtureSite);
     if (publishedLanguages.length > 0) {
       await audit(
         root,

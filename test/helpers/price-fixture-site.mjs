@@ -16,7 +16,7 @@ import { promisify } from 'node:util';
 
 import { inputDigest } from '../../scripts/ci/app-build.mjs';
 import {
-  writeGermanLanguageFixture,
+  writeInstalledLanguageFixture,
   writeLanguageFixture,
 } from './language-fixture.mjs';
 
@@ -172,13 +172,14 @@ export async function priceFixtureSite(
     await writeFile(join(root, target), contents.get(name));
   }
   await symlink(join(projectRoot, 'node_modules'), join(root, 'node_modules'));
-  if (languageFixture === 'german') {
-    await writeGermanLanguageFixture(root);
+  if (languageFixture === 'german' || languageFixture === 'french') {
+    const language = languageFixture === 'german' ? 'de' : 'fr';
+    await writeInstalledLanguageFixture(root, language);
     // This fixture uses different catalogue amounts and plans. The hero
     // document contains those data fields only, in both languages.
     await copyFile(
       join(root, 'src/content/landing-hero.json'),
-      join(root, 'src/content/languages/de/landing-hero.json'),
+      join(root, `src/content/languages/${language}/landing-hero.json`),
     );
   } else if (languageFixture) await writeLanguageFixture(root);
   try {
