@@ -86,6 +86,7 @@ How to read the tables: `\|` is a `|`, `\` before a character means that charact
 | partner dashboard / asset kit | pannello partner / kit di materiali |
 | pre-launch campaign | campagna di prelancio |
 | the handover to the store | il passaggio al negozio |
+| the giveaway awards are resolved (every prize slot settled, including a slot left without a winner) | l'assegnazione dei premi del giveaway è conclusa (never "i premi sono assegnati" or "definiti": a slot can close without a winner) |
 
 ## Price pages
 

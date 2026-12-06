@@ -26,7 +26,7 @@ The Italian file is the whole JSON document inside the fence below. Keys, order,
         "Contano gli ordini dall'accesso anticipato fino a un anno dopo il lancio ufficiale. Dopo quella data, con queste condizioni un cliente non è più attribuito a te.",
         "Un solo livello: non ricevi commissioni per aver reclutato altri partner.",
         "Queste condizioni valgono solo per i partner accettati durante la campagna di prelancio. La percentuale riservata ai primi partner dura quell'anno, e non è bloccata a vita. I clienti che inviti dopo il lancio ufficiale rientrano nelle percentuali successive al lancio, che concordiamo a parte.",
-        "La commissione parte con gli ordini idonei dell'accesso anticipato, dopo che abbiamo definito i premi del giveaway e verificato il passaggio al negozio. Il negozio Valstara calcola e paga la commissione dopo il lancio, mai su questo sito."
+        "La commissione parte con gli ordini idonei dell'accesso anticipato, dopo che si è conclusa l'assegnazione dei premi del giveaway e abbiamo verificato il passaggio al negozio. Il negozio Valstara calcola e paga la commissione dopo il lancio, mai su questo sito."
       ]
     },
     {

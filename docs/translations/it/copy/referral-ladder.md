@@ -20,7 +20,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `referralLadderCopy.nextAt` | `` (target: number) => `At ${target} confirmed referrals` `` | `` (target: number) => `Con ${target} inviti confermati` `` |
 | `referralLadderCopy.earlyAccessPill` | Early access | Accesso anticipato |
 | `referralLadderCopy.afterHandover` | After handover | Dopo il passaggio al negozio |
-| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens after the giveaway awards are resolved and we verify the handover to the store. | L'accesso anticipato apre quando i premi del giveaway sono stati assegnati in via definitiva e abbiamo verificato il passaggio al negozio. |
+| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens after the giveaway awards are resolved and we verify the handover to the store. | L'accesso anticipato apre quando l'assegnazione dei premi del giveaway è conclusa e abbiamo verificato il passaggio al negozio. |
 | `referralLadderCopy.partnerWelcome.named` | You joined through&#32; | Sei qui grazie a&#32; |
 | `referralLadderCopy.partnerWelcome.namedBenefits` | `` (percent: number) => `: early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `: accesso anticipato e uno sconto ${ofPercent(percent)} sul tuo primo ordine. ${earlyAccessOpens}` `` |
 | `referralLadderCopy.partnerWelcome.retained` | `` (percent: number) => `Your partner referral gives you early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `Grazie all'invito di un partner hai l'accesso anticipato e uno sconto ${ofPercent(percent)} sul tuo primo ordine. ${earlyAccessOpens}` `` |
@@ -64,5 +64,5 @@ const ofPercent = (percent: number) =>
   `${elided(percent) ? "dell'" : 'del '}${percent}%`;
 
 const earlyAccessOpens =
-  "L'accesso anticipato apre quando i premi del giveaway sono stati assegnati in via definitiva e abbiamo verificato il passaggio al negozio.";
+  "L'accesso anticipato apre quando l'assegnazione dei premi del giveaway è conclusa e abbiamo verificato il passaggio al negozio.";
 ```
