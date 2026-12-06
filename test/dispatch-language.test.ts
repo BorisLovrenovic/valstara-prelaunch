@@ -11,6 +11,7 @@ import {
 import germanCopy from '../src/copy/languages/de.ts';
 import frenchCopy from '../src/copy/languages/fr.ts';
 import italianCopy from '../src/copy/languages/it.ts';
+import spanishCopy from '../src/copy/languages/es.ts';
 import polishCopy from '../src/copy/languages/pl.ts';
 import swedishCopy from '../src/copy/languages/sv.ts';
 import { dsrCopy } from '../src/copy/dsr.ts';
@@ -57,6 +58,7 @@ for (const { code, month, installed } of [
   { code: 'pl', month: 'październik 2026', installed: polishCopy },
   { code: 'sv', month: 'oktober 2026', installed: swedishCopy },
   { code: 'it', month: 'ottobre 2026', installed: italianCopy },
+  { code: 'es', month: 'octubre de 2026', installed: spanishCopy },
 ] as const) {
   test(`every email renders ${code} copy in its subject and both body parts`, async () => {
     const localized = {

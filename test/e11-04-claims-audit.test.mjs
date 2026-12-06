@@ -66,6 +66,20 @@ function forbiddenTermPattern(term) {
   return new RegExp(`\\b${escaped}\\b`, 'i');
 }
 
+function findPlaceholder(path, source) {
+  if (/^src\/(?:copy|content)\/languages\/es\//u.test(path))
+    return (
+      source.match(/\bTODO\b/u) ??
+      source.match(
+        /\b(?:TBD|lorem ipsum|dummy product|insert (?:text|copy)|replace this text)\b/iu,
+      )
+    );
+
+  return source.match(
+    /\b(?:TODO|TBD|lorem ipsum|dummy product|insert (?:text|copy)|replace this text)\b/iu,
+  );
+}
+
 test('full-site customer copy, including email templates, has no forbidden or placeholder prose', async () => {
   const policy = JSON.parse(
     await readFile(join(root, 'scripts/forbidden-copy.json'), 'utf8'),
@@ -78,17 +92,27 @@ test('full-site customer copy, including email templates, has no forbidden or pl
         forbiddenTermPattern(term),
         `${path}: forbidden ${term}`,
       );
-    assert.doesNotMatch(
-      source,
-      /\b(?:TODO|TBD|lorem ipsum|dummy product|insert (?:text|copy)|replace this text)\b/iu,
-      path,
-    );
+    const placeholder = findPlaceholder(path, source);
+    assert.equal(placeholder, null, `${path}: placeholder ${placeholder?.[0]}`);
   }
   const gate = spawnSync(process.execPath, ['scripts/ci/security-gates.mjs'], {
     cwd: root,
     encoding: 'utf8',
   });
   assert.equal(gate.status, 0, `${gate.stdout}\n${gate.stderr}`);
+});
+
+test('the claims audit distinguishes Spanish todo from placeholder markers', () => {
+  for (const path of [
+    'src/copy/languages/es/landing.ts',
+    'src/content/languages/es/about.md',
+  ]) {
+    assert.equal(findPlaceholder(path, 'en todo el proceso'), null);
+    assert.equal(findPlaceholder(path, 'Todo lo que hacemos'), null);
+    assert.equal(findPlaceholder(path, 'TODO')?.[0], 'TODO');
+    assert.equal(findPlaceholder(path, 'tbd')?.[0], 'tbd');
+  }
+  assert.equal(findPlaceholder('src/copy/landing.ts', 'todo')?.[0], 'todo');
 });
 
 test('the claims audit matches forbidden terms at the same word boundaries as the gate', async () => {
@@ -939,6 +963,8 @@ test(
     await audit(swedish.root, ['sv'], fixtureSite);
     const italian = await priceFixtureSite({}, { languageFixture: 'italian' });
     await audit(italian.root, ['it'], fixtureSite);
+    const spanish = await priceFixtureSite({}, { languageFixture: 'spanish' });
+    await audit(spanish.root, ['es'], fixtureSite);
     if (publishedLanguages.length > 0) {
       await audit(
         root,
