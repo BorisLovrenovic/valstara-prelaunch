@@ -2,7 +2,7 @@
 
 The Spanish text of the whole site and every email, written by the tech lead. E11.10-17 builds it into the site's copy, content and email renderers, exactly as written. Nothing here is live until `es` is listed in `config/languages.json` and `site.languages` is on.
 
-**Approval.** The founder reads this translation and approves it or lists the changes they want (P15 (d), ADR-034). The pre-PR review comes first: a fresh session that did not write the text reads it against the English. Spanish stays out of `config/languages.json` until the founder's approval is recorded.
+**FOUNDER-INPUT P-046.** The founder reads the Spanish translation merged in PR #265 (commit `d3e1c58`) and either approves it as written or lists the changes they want. Spanish stays out of `config/languages.json` until approval is recorded.
 
 ## The files
 

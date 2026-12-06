@@ -832,6 +832,209 @@
     { "term": "schema piramidale", "replacement": "clienti invitati" },
     { "term": "vendita piramidale", "replacement": "clienti invitati" },
     { "term": "marketing multilivello", "replacement": "clienti invitati" },
-    { "term": "multilivello", "replacement": "clienti invitati" }
+    { "term": "multilivello", "replacement": "clienti invitati" },
+    { "term": "crackeado", "replacement": "procedente de" },
+    { "term": "crackeada", "replacement": "procedente de" },
+    { "term": "crackeados", "replacement": "procedente de" },
+    { "term": "crackeadas", "replacement": "procedente de" },
+    { "term": "pirateado", "replacement": "procedente de" },
+    { "term": "pirateada", "replacement": "procedente de" },
+    { "term": "pirateados", "replacement": "procedente de" },
+    { "term": "pirateadas", "replacement": "procedente de" },
+    { "term": "versión pirata", "replacement": "procedente de" },
+    { "term": "copia pirata", "replacement": "procedente de" },
+    { "term": "copias piratas", "replacement": "procedente de" },
+    { "term": "hackeado", "replacement": "procedente de" },
+    { "term": "hackeada", "replacement": "procedente de" },
+    { "term": "hackeados", "replacement": "procedente de" },
+    { "term": "hackeadas", "replacement": "procedente de" },
+    { "term": "cuenta vulnerada", "replacement": "procedente de" },
+    { "term": "cuentas vulneradas", "replacement": "procedente de" },
+    { "term": "cuenta filtrada", "replacement": "proveedor verificado" },
+    { "term": "cuentas filtradas", "replacement": "proveedor verificado" },
+    { "term": "credenciales filtradas", "replacement": "proveedor verificado" },
+    { "term": "contraseña filtrada", "replacement": "proveedor verificado" },
+    { "term": "contraseñas filtradas", "replacement": "proveedor verificado" },
+    { "term": "mercado negro", "replacement": "precios regionales" },
+    { "term": "estraperlo", "replacement": "precios regionales" },
+    { "term": "mercado gris", "replacement": "precios regionales" },
+    { "term": "importación paralela", "replacement": "precios regionales" },
+    { "term": "importaciones paralelas", "replacement": "precios regionales" },
+    { "term": "clandestinos", "replacement": "precios promocionales" },
+    { "term": "clandestinas", "replacement": "precios promocionales" },
+    { "term": "mercado sumergido", "replacement": "precios promocionales" },
+    { "term": "sin reembolso", "replacement": "garantía" },
+    { "term": "sin reembolsos", "replacement": "garantía" },
+    { "term": "no reembolsable", "replacement": "garantía" },
+    { "term": "no reembolsables", "replacement": "garantía" },
+    { "term": "no hay reembolsos", "replacement": "garantía" },
+    { "term": "sin devoluciones", "replacement": "garantía" },
+    { "term": "no se admiten devoluciones", "replacement": "garantía" },
+    { "term": "venta definitiva", "replacement": "sustitución" },
+    { "term": "ventas definitivas", "replacement": "sustitución" },
+    {
+      "term": "todas las ventas son definitivas",
+      "replacement": "sustitución"
+    },
+    { "term": "no se aceptan devoluciones", "replacement": "sustitución" },
+    { "term": "sin cambios ni devoluciones", "replacement": "sustitución" },
+    { "term": "baratísimo", "replacement": "por debajo del precio oficial" },
+    { "term": "baratísima", "replacement": "por debajo del precio oficial" },
+    { "term": "baratísimos", "replacement": "por debajo del precio oficial" },
+    { "term": "baratísimas", "replacement": "por debajo del precio oficial" },
+    { "term": "superbarato", "replacement": "por debajo del precio oficial" },
+    { "term": "superbarata", "replacement": "por debajo del precio oficial" },
+    { "term": "superbaratos", "replacement": "por debajo del precio oficial" },
+    { "term": "superbaratas", "replacement": "por debajo del precio oficial" },
+    { "term": "súper barato", "replacement": "por debajo del precio oficial" },
+    { "term": "súper baratos", "replacement": "por debajo del precio oficial" },
+    {
+      "term": "tirado de precio",
+      "replacement": "por debajo del precio oficial"
+    },
+    {
+      "term": "tirados de precio",
+      "replacement": "por debajo del precio oficial"
+    },
+    {
+      "term": "precio de risa",
+      "replacement": "por debajo del precio oficial"
+    },
+    {
+      "term": "precios de risa",
+      "replacement": "por debajo del precio oficial"
+    },
+    { "term": "chollo", "replacement": "por debajo del precio oficial" },
+    { "term": "chollos", "replacement": "por debajo del precio oficial" },
+    { "term": "chollazo", "replacement": "por debajo del precio oficial" },
+    { "term": "chollazos", "replacement": "por debajo del precio oficial" },
+    {
+      "term": "oferta increíble",
+      "replacement": "por debajo del precio oficial"
+    },
+    {
+      "term": "ofertas increíbles",
+      "replacement": "por debajo del precio oficial"
+    },
+    {
+      "term": "precio increíble",
+      "replacement": "por debajo del precio oficial"
+    },
+    {
+      "term": "precios increíbles",
+      "replacement": "por debajo del precio oficial"
+    },
+    { "term": "oferta brutal", "replacement": "por debajo del precio oficial" },
+    {
+      "term": "ofertas brutales",
+      "replacement": "por debajo del precio oficial"
+    },
+    {
+      "term": "precio de locura",
+      "replacement": "por debajo del precio oficial"
+    },
+    {
+      "term": "precios de locura",
+      "replacement": "por debajo del precio oficial"
+    },
+    { "term": "imbatible", "replacement": "por debajo del precio oficial" },
+    { "term": "imbatibles", "replacement": "por debajo del precio oficial" },
+    { "term": "inmejorable", "replacement": "por debajo del precio oficial" },
+    { "term": "inmejorables", "replacement": "por debajo del precio oficial" },
+    { "term": "cuenta compartida", "replacement": "cuenta" },
+    { "term": "cuentas compartidas", "replacement": "cuenta" },
+    { "term": "suscripción compartida", "replacement": "cuenta" },
+    { "term": "suscripciones compartidas", "replacement": "cuenta" },
+    { "term": "compartir cuenta", "replacement": "cuenta" },
+    { "term": "robado", "replacement": "licencia" },
+    { "term": "robada", "replacement": "licencia" },
+    { "term": "robados", "replacement": "licencia" },
+    { "term": "robadas", "replacement": "licencia" },
+    { "term": "eludir", "replacement": "clave" },
+    { "term": "eludido", "replacement": "clave" },
+    { "term": "eludida", "replacement": "clave" },
+    { "term": "burlar", "replacement": "clave" },
+    { "term": "saltarse el bloqueo", "replacement": "clave" },
+    {
+      "term": "entrega inmediata",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "entregas inmediatas",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "entrega instantánea",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "entregas instantáneas",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "entrega al instante",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "entrega en segundos",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "entrega en tiempo real",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "lo recibes al momento",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "recíbelo al instante",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "acceso inmediato",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "acceso instantáneo",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "acceso al instante",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "accede al instante",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    {
+      "term": "disponible al instante",
+      "replacement": "entrega en 24 horas como máximo"
+    },
+    { "term": "productos digitales", "replacement": "bienes digitales" },
+    { "term": "producto digital", "replacement": "bienes digitales" },
+    { "term": "ingresos pasivos", "replacement": "comisión" },
+    { "term": "ingreso pasivo", "replacement": "comisión" },
+    { "term": "renta pasiva", "replacement": "comisión" },
+    { "term": "rentas pasivas", "replacement": "comisión" },
+    { "term": "ganancias pasivas", "replacement": "comisión" },
+    { "term": "libertad financiera", "replacement": "comisión" },
+    { "term": "libertad económica", "replacement": "comisión" },
+    { "term": "independencia financiera", "replacement": "comisión" },
+    { "term": "independencia económica", "replacement": "comisión" },
+    { "term": "ilimitado", "replacement": "comisión" },
+    { "term": "ilimitada", "replacement": "comisión" },
+    { "term": "ilimitados", "replacement": "comisión" },
+    { "term": "ilimitadas", "replacement": "comisión" },
+    { "term": "sin límites", "replacement": "comisión" },
+    { "term": "sin límite", "replacement": "comisión" },
+    { "term": "ganancias infinitas", "replacement": "comisión" },
+    { "term": "equipo", "replacement": "partners" },
+    { "term": "equipos", "replacement": "partners" },
+    { "term": "estructura piramidal", "replacement": "clientes invitados" },
+    { "term": "esquema piramidal", "replacement": "clientes invitados" },
+    { "term": "venta piramidal", "replacement": "clientes invitados" },
+    { "term": "marketing multinivel", "replacement": "clientes invitados" },
+    { "term": "multinivel", "replacement": "clientes invitados" }
   ]
 }

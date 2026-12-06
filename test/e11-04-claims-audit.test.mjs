@@ -939,6 +939,8 @@ test(
     await audit(swedish.root, ['sv'], fixtureSite);
     const italian = await priceFixtureSite({}, { languageFixture: 'italian' });
     await audit(italian.root, ['it'], fixtureSite);
+    const spanish = await priceFixtureSite({}, { languageFixture: 'spanish' });
+    await audit(spanish.root, ['es'], fixtureSite);
     if (publishedLanguages.length > 0) {
       await audit(
         root,

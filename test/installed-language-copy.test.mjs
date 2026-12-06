@@ -15,6 +15,8 @@ import {
   priceSearchPages,
 } from '../scripts/ci/seo-build-check.ts';
 import german from '../src/copy/languages/de.ts';
+import spanish from '../src/copy/languages/es.ts';
+import { spanishMarkets } from '../src/copy/languages/es/prices.ts';
 import french from '../src/copy/languages/fr.ts';
 import { frenchMarkets } from '../src/copy/languages/fr/prices.ts';
 import { germanMarkets } from '../src/copy/languages/de/prices.ts';
@@ -160,6 +162,26 @@ test('Italian price copy inflects country and date phrases and formats amounts',
   );
 });
 
+test('Spanish price copy formats articles, dates and currency', () => {
+  const { dayText, monthText, ordinal, page } = spanish.prices.pricesCopy;
+  assert.equal(dayText('2026-11-01'), '1 de noviembre de 2026');
+  assert.equal(monthText('2026-11-14'), 'noviembre de 2026');
+  assert.equal(ordinal(3), '3.º');
+  assert.equal(page.price('149.00', 'SEK'), '149,00\u00a0SEK');
+  assert.match(
+    page.description('Spotify', 'Reino Unido', '2026-11-08'),
+    /en el Reino Unido\? .*el 8 de noviembre de 2026\./u,
+  );
+  assert.match(
+    page.description('Netflix', 'Países Bajos', '2026-11-11'),
+    /en los Países Bajos\?/u,
+  );
+  assert.match(
+    page.description('Netflix', 'España', '2026-11-14'),
+    /en España\?/u,
+  );
+});
+
 for (const {
   code,
   language,
@@ -219,6 +241,16 @@ for (const {
     heading: /in Sweden$/u,
     description: /in Sweden/u,
     fixture: 'italian',
+  },
+  {
+    code: 'es',
+    language: 'Spanish',
+    copy: spanish,
+    marketNames: spanishMarkets,
+    sweden: 'Suecia',
+    heading: /en Sweden$/u,
+    description: /en Sweden/u,
+    fixture: 'spanish',
   },
 ]) {
   const translations = join(projectRoot, 'docs/translations', code);
