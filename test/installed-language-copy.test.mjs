@@ -18,6 +18,8 @@ import german from '../src/copy/languages/de.ts';
 import french from '../src/copy/languages/fr.ts';
 import { frenchMarkets } from '../src/copy/languages/fr/prices.ts';
 import { germanMarkets } from '../src/copy/languages/de/prices.ts';
+import italian from '../src/copy/languages/it.ts';
+import { italianMarkets } from '../src/copy/languages/it/prices.ts';
 import polish from '../src/copy/languages/pl.ts';
 import { polishMarkets } from '../src/copy/languages/pl/prices.ts';
 import swedish from '../src/copy/languages/sv.ts';
@@ -138,6 +140,26 @@ test('Swedish price copy formats ordinals, dates and amounts', () => {
   assert.equal(page.price('149.00', 'SEK'), '149,00\u00a0SEK');
 });
 
+test('Italian price copy inflects country and date phrases and formats amounts', () => {
+  const { dayText, monthText, ordinal, page } = italian.prices.pricesCopy;
+  assert.equal(dayText('2026-11-01'), '1º novembre 2026');
+  assert.equal(monthText('2026-11-14'), 'novembre 2026');
+  assert.equal(ordinal(3), '3º');
+  assert.equal(page.price('149.00', 'SEK'), '149,00\u00a0SEK');
+  assert.match(
+    page.description('Spotify', 'Regno Unito', '2026-11-08'),
+    /nel Regno Unito\? .*l'8 novembre 2026\./u,
+  );
+  assert.match(
+    page.description('Netflix', 'Stati Uniti', '2026-11-11'),
+    /negli Stati Uniti\? .*l'11 novembre 2026\./u,
+  );
+  assert.match(
+    page.description('Netflix', 'Italia', '2026-11-14'),
+    /in Italia\? .*il 14 novembre 2026\./u,
+  );
+});
+
 for (const {
   code,
   language,
@@ -187,6 +209,16 @@ for (const {
     heading: /i Sweden$/u,
     description: /i Sweden/u,
     fixture: 'swedish',
+  },
+  {
+    code: 'it',
+    language: 'Italian',
+    copy: italian,
+    marketNames: italianMarkets,
+    sweden: 'Svezia',
+    heading: /in Sweden$/u,
+    description: /in Sweden/u,
+    fixture: 'italian',
   },
 ]) {
   const translations = join(projectRoot, 'docs/translations', code);

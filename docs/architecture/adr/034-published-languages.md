@@ -30,4 +30,6 @@ E11.10-11 installs the Polish copy, documents, email templates and market names 
 
 E11.10-13 installs the Swedish copy, documents, email templates and market names for direct verification. Publication awaits founder approval of the translation merged in PR #261 (D-159, P-044). FOUNDER-INPUT P-044.
 
+E11.10-15 installs the Italian copy, documents, email templates and market names for direct verification. Publication awaits founder approval of the translation merged in PR #263 (D-160, P-045). FOUNDER-INPUT P-045.
+
 The build keeps localized price PNGs in the server output. Their image requests use the same publication list and `site.languages` check as the pages. The responses use `private, no-store` so a cached PNG cannot bypass that check.

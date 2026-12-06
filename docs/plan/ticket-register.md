@@ -225,7 +225,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 203 | E11.10-12 | The Swedish translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 204 | E11.10-13 | Swedish, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 205 | E11.10-14 | The Italian translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
-| 206 | E11.10-15 | Italian, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
+| 206 | E11.10-15 | Italian, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 207 | E11.10-16 | The Spanish translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
 | 208 | E11.10-17 | Spanish, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | todo | auto |
 | 209 | GATE-10 | QA gate 10 — E11.10 | E11.10 | todo | auto |
