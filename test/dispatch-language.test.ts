@@ -10,6 +10,7 @@ import {
 } from '../scripts/design/email-previews.ts';
 import germanCopy from '../src/copy/languages/de.ts';
 import frenchCopy from '../src/copy/languages/fr.ts';
+import polishCopy from '../src/copy/languages/pl.ts';
 import { dsrCopy } from '../src/copy/dsr.ts';
 import { emailCopy } from '../src/copy/email.ts';
 import { landingCopy } from '../src/copy/landing.ts';
@@ -51,6 +52,7 @@ const query = '?t=sample%2Btoken&mode=a+b#section';
 for (const { code, month, installed } of [
   { code: 'de', month: 'Oktober 2026', installed: germanCopy },
   { code: 'fr', month: 'octobre 2026', installed: frenchCopy },
+  { code: 'pl', month: 'październik 2026', installed: polishCopy },
 ] as const) {
   test(`every email renders ${code} copy in its subject and both body parts`, async () => {
     const localized = {

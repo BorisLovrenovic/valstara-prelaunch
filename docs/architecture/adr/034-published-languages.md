@@ -26,4 +26,6 @@ E11.10-07 installs German copy, documents, email templates and market names for 
 
 E11.10-09 installs the French copy, documents, email templates and market names for direct verification. Publication awaits founder approval of the translation merged in PR #256 (D-156, P-042).
 
+E11.10-11 installs the Polish copy, documents, email templates and market names for direct verification. Publication awaits founder approval of the translation merged in PR #259 (D-158, P-043).
+
 The build keeps localized price PNGs in the server output. Their image requests use the same publication list and `site.languages` check as the pages. The responses use `private, no-store` so a cached PNG cannot bypass that check.

@@ -2,7 +2,7 @@
 
 The Polish text of the whole site and every email, written by the tech lead. E11.10-11 builds it into the site's copy, content and email renderers, exactly as written. Nothing here is live until `pl` is listed in `config/languages.json` and `site.languages` is on.
 
-**Approval.** ADR-034 and P15 (d) need the founder's approval of this translation before E11.10-11 lists `pl` in `config/languages.json`. The founder approves the files in this folder as they are, or lists the changes they want. Until then Polish stays out of the published languages.
+**FOUNDER-INPUT P-043.** The founder reads the Polish translation merged in PR #259 at `6720f82` and approves it or lists the changes they want. Polish stays out of `config/languages.json` until approval.
 
 ## The files
 
