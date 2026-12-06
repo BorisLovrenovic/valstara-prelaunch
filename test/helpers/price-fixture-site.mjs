@@ -177,6 +177,7 @@ export async function priceFixtureSite(
     ['french', 'fr'],
     ['polish', 'pl'],
     ['swedish', 'sv'],
+    ['italian', 'it'],
   ]);
   const language = installedLanguages.get(languageFixture);
   if (language !== undefined) {

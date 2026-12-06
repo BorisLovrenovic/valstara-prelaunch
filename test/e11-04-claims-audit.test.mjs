@@ -772,6 +772,9 @@ function checkLocalizedClaims(path, language, english, localized) {
         ...(language === 'fr' && iso.endsWith('-01')
           ? [longDate.replace(/^1 /u, '1er ')]
           : []),
+        ...(language === 'it' && iso.endsWith('-01')
+          ? [longDate.replace(/^1 /u, '1º ')]
+          : []),
         formatLanguageDate(language, iso, { dateStyle: 'short' }),
         iso,
       ];
@@ -934,6 +937,8 @@ test(
     await audit(polish.root, ['pl'], fixtureSite);
     const swedish = await priceFixtureSite({}, { languageFixture: 'swedish' });
     await audit(swedish.root, ['sv'], fixtureSite);
+    const italian = await priceFixtureSite({}, { languageFixture: 'italian' });
+    await audit(italian.root, ['it'], fixtureSite);
     if (publishedLanguages.length > 0) {
       await audit(
         root,
