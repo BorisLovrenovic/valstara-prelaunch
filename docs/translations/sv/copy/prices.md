@@ -129,8 +129,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `pricesCopy.monthly.noDirection` | No plan rose or fell this month. | Inget abonnemang blev dyrare eller billigare den här månaden. |
 | `pricesCopy.monthly.extremesHeading` | Most and least expensive markets | Länder med högst och lägst pris |
 | `pricesCopy.monthly.extremesBasis` | Markets are ranked by price on a common basis and shown in their own currency. | Vi rangordnar länderna efter pris på en gemensam grund och visar varje pris i landets egen valuta. |
-| `pricesCopy.monthly.extremes.most` | : most expensive in&#32; | : högst i  |
-| `pricesCopy.monthly.extremes.least` | , least expensive in&#32; | , lägst i  |
+| `pricesCopy.monthly.extremes.most` | : most expensive in&#32; | : högst i&#32; |
+| `pricesCopy.monthly.extremes.least` | , least expensive in&#32; | , lägst i&#32; |
 | `pricesCopy.monthly.extremes.price` | `` (price: string) => ` (${price})` `` | `` (price: string) => ` (${price})` `` |
 | `pricesCopy.monthly.extremes.end` | . | . |
 | `pricesCopy.monthly.noExtremes` | No plan has a published price in two or more markets to compare. | Inget abonnemang har ett publicerat pris i två eller fler länder att jämföra. |

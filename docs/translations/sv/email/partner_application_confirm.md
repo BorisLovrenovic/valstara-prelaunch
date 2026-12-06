@@ -7,8 +7,8 @@ The `partner_application_confirm` email (`src/server/email/template-copy.ts`), a
 
 | Part | Key | English | Swedish |
 |---|---|---|---|
-| Subject | `partnersCopy.email.confirm.subject` | Confirm your Valstara partner application | Bekräfta din ansökan till Valstaras partnerprogram |
-| Preheader | `partnersCopy.email.confirm.preheader` | Confirm your email address to send your application. | Bekräfta din e-postadress för att skicka in din ansökan. |
-| Body | `partnersCopy.email.confirm.firstLine` | Confirm your Valstara partner application. | Bekräfta din ansökan till Valstaras partnerprogram. |
+| Subject | `partnersCopy.email.confirm.subject` | Confirm your Valstara partner application | Bekräfta din partneransökan till Valstara |
+| Preheader | `partnersCopy.email.confirm.preheader` | Confirm your email address to send your application. | Bekräfta din e-postadress för att skicka din ansökan. |
+| Body | `partnersCopy.email.confirm.firstLine` | Confirm your Valstara partner application. | Bekräfta din partneransökan till Valstara. |
 | Body | `partnersCopy.email.confirm.body` | Use the link below to confirm your email address. Your application counts once you do, and confirming also joins the Valstara waitlist. If you did not apply, ignore this email. | Använd länken nedan för att bekräfta din e-postadress. Din ansökan räknas när du har gjort det, och när du bekräftar går du också med i Valstaras väntelista. Om du inte har ansökt kan du bortse från det här mejlet. |
 | Body | `partnersCopy.email.confirm.action` | Confirm application | Bekräfta ansökan |

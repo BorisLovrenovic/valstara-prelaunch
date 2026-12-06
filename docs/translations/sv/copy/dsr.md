@@ -15,11 +15,11 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `dsrCopy.export.subject` | Your data export link | Din länk för att ladda ner dina uppgifter |
 | `dsrCopy.export.preheader` | Confirm your request to download your data. | Bekräfta din begäran om att ladda ner dina uppgifter. |
 | `dsrCopy.delete.heading` | Erase your data | Radera dina uppgifter |
-| `dsrCopy.delete.body` | Confirm to stop processing your waitlist record and request erasure. The privacy notice explains the retained award records, backups and delivery logs. | Bekräfta för att stoppa behandlingen av din registrering på väntelistan och begära radering. Integritetspolicyn förklarar de uppgifter om utdelade vinster, säkerhetskopior och leveransloggar som vi behåller. |
+| `dsrCopy.delete.body` | Confirm to stop processing your waitlist record and request erasure. The privacy notice explains the retained award records, backups and delivery logs. | Bekräfta för att stoppa behandlingen av din registrering på väntelistan och begära radering. Integritetspolicyn förklarar vilka uppgifter om vinsttilldelning, säkerhetskopior och leveransloggar vi sparar. |
 | `dsrCopy.delete.button` | Request erasure | Begär radering |
 | `dsrCopy.delete.subject` | Confirm your erasure request | Bekräfta din begäran om radering |
 | `dsrCopy.delete.preheader` | Confirm your request to erase your waitlist record. | Bekräfta din begäran om att radera din registrering på väntelistan. |
-| `dsrCopy.emailBody` | Use this link to confirm your request. It is valid for 24 hours. If you did not request it, no action is needed. | Använd den här länken för att bekräfta din begäran. Den gäller i 24 timmar. Om du inte har bett om den behöver du inte göra något. |
+| `dsrCopy.emailBody` | Use this link to confirm your request. It is valid for 24 hours. If you did not request it, no action is needed. | Använd den här länken för att bekräfta din begäran. Den gäller i 24 timmar. Om du inte har gjort den här begäran behöver du inte göra något. |
 | `dsrCopy.accepted` | If this address has a waitlist record, we will email a confirmation link. | Om den här adressen är registrerad på väntelistan mejlar vi en bekräftelselänk. |
 | `dsrCopy.pending` | If your erasure request was confirmed, processing has stopped and deletion is in progress. | Om din begäran om radering har bekräftats har behandlingen stoppats och raderingen pågår. |
 | `dsrCopy.exportUsed` | This link has already been used. Request another link if you need a new copy. | Den här länken har redan använts. Be om en ny länk om du behöver en ny kopia. |

@@ -7,8 +7,8 @@ The `partner_application_received` email (`src/server/email/template-copy.ts`), 
 
 | Part | Key | English | Swedish |
 |---|---|---|---|
-| Subject | `partnersCopy.email.received.subject` | Your Valstara partner application is received | Vi har tagit emot din ansökan till Valstaras partnerprogram |
-| Preheader | `partnersCopy.email.received.preheader` | The founder reviews every application by hand. | Grundaren går själv igenom varje ansökan. |
+| Subject | `partnersCopy.email.received.subject` | Your Valstara partner application is received | Vi har tagit emot din partneransökan till Valstara |
+| Preheader | `partnersCopy.email.received.preheader` | The founder reviews every application by hand. | Grundaren går igenom varje ansökan personligen. |
 | Body | `partnersCopy.email.received.firstLine` | We have your partner application. | Vi har fått din partneransökan. |
-| Body | `partnersCopy.email.received.body` | The founder reviews every application by hand and replies by email. Nothing more is needed from you for now. | Grundaren går själv igenom varje ansökan och svarar via e-post. Du behöver inte göra något mer just nu. |
+| Body | `partnersCopy.email.received.body` | The founder reviews every application by hand and replies by email. Nothing more is needed from you for now. | Grundaren går igenom varje ansökan personligen och svarar via mejl. Du behöver inte göra något mer just nu. |
 | Body | `partnersCopy.email.received.action` | Read about the partner programme | Läs om partnerprogrammet |
