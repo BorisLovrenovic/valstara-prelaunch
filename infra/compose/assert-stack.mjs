@@ -252,6 +252,7 @@ export async function assertStack() {
         pathname,
       );
       const response = await globalThis.fetch(url);
+      await response.body?.cancel();
       assert.equal(response.ok, true, `${service} is not reachable at ${url}`);
     }),
   );
