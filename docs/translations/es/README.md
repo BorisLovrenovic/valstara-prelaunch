@@ -63,8 +63,8 @@ How to read the tables: `\|` is a `|`, `\` before a character means that charact
 | entry / entries (in the giveaway) | participación / participaciones (1 participación, 2 participaciones) |
 | draw (the event) / to draw | sorteo / sortear (a person: la persona elegida en el sorteo) |
 | prize / winner | premio / ganador (to the reader: "si ganas", "quien gane", "la persona ganadora") |
-| No purchase necessary / 18 and over | Sin obligación de compra / Mayores de 18 años |
-| 18 or older (inside a sentence) | 18 años o más ("tienes 18 años o más"), the exact age, never "mayor de 18 años" |
+| No purchase necessary / 18 and over | Sin obligación de compra / 18 años o más |
+| 18 or older, 13 and over (inside a sentence) | 18 años o más ("tienes 18 años o más", "personas de 18 años o más", "personas de 13 años o más"), which includes the exact age, never "mayor de 18 años" or "mayores de 13 años", which can read as older than 18 or 13 |
 | Triple Guarantee | Triple garantía |
 | Delivered within 24 hours. / Your payment and data, protected. / Resolved, replaced, or refunded. | Entrega en 24 horas como máximo. / Tu pago y tus datos, protegidos. / Resuelto, sustituido o reembolsado. |
 | retail price (landing) / list price (price pages) | precio oficial (both: the price the brand itself charges, which is what Spanish shoppers call it) |

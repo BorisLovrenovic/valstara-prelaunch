@@ -50,8 +50,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.marketing.sixteen.required` | Confirm you are 16 or over to turn on marketing email. | Para activar los emails promocionales, confirma que tienes 16 años o más. |
 | `memberStatusCopy.marketing.grantPaused` | Marketing email cannot be turned on right now. | Ahora mismo no puedes activar los emails promocionales. |
 | `memberStatusCopy.giveaway.heading` | The giveaway | El sorteo |
-| `memberStatusCopy.giveaway.body` | You are not entered in the giveaway. The giveaway is for people aged 18 and over. | No participas en el sorteo. El sorteo es solo para mayores de 18 años. |
-| `memberStatusCopy.giveaway.bodyHeld` | You keep the entries you hold. To earn new entries, tick the box below. The giveaway is for people aged 18 and over. | Conservas las participaciones que ya tienes. Para conseguir participaciones nuevas, marca la casilla de abajo. El sorteo es solo para mayores de 18 años. |
+| `memberStatusCopy.giveaway.body` | You are not entered in the giveaway. The giveaway is for people aged 18 and over. | No participas en el sorteo. El sorteo es solo para personas de 18 años o más. |
+| `memberStatusCopy.giveaway.bodyHeld` | You keep the entries you hold. To earn new entries, tick the box below. The giveaway is for people aged 18 and over. | Conservas las participaciones que ya tienes. Para conseguir participaciones nuevas, marca la casilla de abajo. El sorteo es solo para personas de 18 años o más. |
 | `memberStatusCopy.giveaway.optIn` (from `signupFormCopy.ageThirteen.giveawayOptIn`) | I'm 18 or over, enter me in the giveaway | Tengo 18 años o más, apúntame al sorteo |
 | `memberStatusCopy.giveaway.submit` | Enter the giveaway | Participar en el sorteo |
 | `memberStatusCopy.giveaway.saved` | You are entered in the giveaway. | Ya participas en el sorteo. |

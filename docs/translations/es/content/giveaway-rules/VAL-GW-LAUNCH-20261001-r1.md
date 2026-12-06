@@ -111,7 +111,7 @@ Quien gane es responsable de los impuestos, aranceles o cargos que se deban por 
 Podemos retirar participaciones, o descalificar a quien participa, por:
 
 - crear o controlar más de un registro;
-- invitarte a ti con tu propio enlace o invitar direcciones que no corresponden a personas reales y distintas;
+- invitarte a ti, o invitar direcciones que no corresponden a personas reales y distintas;
 - usar registros automáticos o con scripts;
 - dar información falsa, también sobre tu edad;
 - interferir en el sorteo o en su celebración.

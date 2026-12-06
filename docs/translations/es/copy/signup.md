@@ -29,8 +29,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.referralLabel` | Referral code | Código de invitación |
 | `signupFormCopy.marketing.version` | v3 | v3 |
 | `signupFormCopy.marketing.wording` | Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime. | Sí, envíame por email novedades semanales y noticias sobre los productos de Valstara. Puedes darte de baja cuando quieras. |
-| `signupFormCopy.giveawayAgeStatement` | The giveaway is for people aged 18 and over. | El sorteo es solo para mayores de 18 años. |
-| `signupFormCopy.ageThirteen.ageStatement` | Open to people aged 13 and over. | Abierto a mayores de 13 años. |
+| `signupFormCopy.giveawayAgeStatement` | The giveaway is for people aged 18 and over. | El sorteo es solo para personas de 18 años o más. |
+| `signupFormCopy.ageThirteen.ageStatement` | Open to people aged 13 and over. | Abierto a personas de 13 años o más. |
 | `signupFormCopy.ageThirteen.marketing.version` | v2 | v2 |
 | `signupFormCopy.ageThirteen.marketing.wording` | Yes, email me weekly updates and product news from Valstara. I'm 16 or over, and I can switch this off at any time. | Sí, envíame por email novedades semanales y noticias sobre los productos de Valstara. Tengo 16 años o más y puedo desactivarlo en cualquier momento. |
 | `signupFormCopy.ageThirteen.giveawayOptIn` | I'm 18 or over, enter me in the giveaway | Tengo 18 años o más, apúntame al sorteo |
