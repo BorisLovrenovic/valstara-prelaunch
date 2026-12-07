@@ -605,30 +605,43 @@ for (const {
         `${code} ${path} durations by section and table cell`,
       );
       if (path === 'trust-ledger-how-we-count.md') {
-        const paragraph = installed
-          .split('\n')
-          .find((line) => line.includes('30 ') && line.includes('3 '));
-        const days = paragraph?.match(/(?<!\d)30 \p{L}+/u)?.[0];
-        const months = paragraph?.match(/(?<!\d)3 \p{L}+/u)?.[0];
-        assert.ok(
-          days && months,
-          `${code} states both durations in one paragraph`,
+        const withNarrowSpaces = installed.replace(
+          /(?<!\d)(30|3)\s+(?=\p{L})/gu,
+          '$1\u202f',
         );
-        const swappedParagraph = paragraph.replace(
-          /(?<!\d)(?:30|3) \p{L}+/gu,
-          (duration) => (duration === days ? months : days),
-        );
-        const swapped = installed.replace(paragraph, swappedParagraph);
         assert.deepEqual(
-          sectionFigures(swapped),
-          sectionFigures(installed),
-          `${code} a swap within a paragraph keeps the section's figures`,
-        );
-        assert.notDeepEqual(
-          sectionDurations(swapped, code, path),
+          sectionDurations(withNarrowSpaces, code, path),
           expectedDurations,
-          `${code} a swap within a paragraph changes the ordered durations`,
+          `${code} narrow no-break spaces preserve the ordered durations`,
         );
+        const daysPattern = /(?<!\d)30\s+\p{L}+/u;
+        const monthsPattern = /(?<!\d)3\s+\p{L}+/u;
+        for (const ledger of [installed, withNarrowSpaces]) {
+          const paragraph = ledger
+            .split('\n')
+            .find((line) => daysPattern.test(line) && monthsPattern.test(line));
+          const days = paragraph?.match(daysPattern)?.[0];
+          const months = paragraph?.match(monthsPattern)?.[0];
+          assert.ok(
+            days && months,
+            `${code} states both durations in one paragraph`,
+          );
+          const swappedParagraph = paragraph.replace(
+            /(?<!\d)(?:30|3)\s+\p{L}+/gu,
+            (duration) => (duration === days ? months : days),
+          );
+          const swapped = ledger.replace(paragraph, swappedParagraph);
+          assert.deepEqual(
+            sectionFigures(swapped),
+            sectionFigures(installed),
+            `${code} a swap within a paragraph keeps the section's figures`,
+          );
+          assert.notDeepEqual(
+            sectionDurations(swapped, code, path),
+            expectedDurations,
+            `${code} a swap within a paragraph changes the ordered durations`,
+          );
+        }
       }
       if (code === 'de' && path === 'privacy.md') {
         const swapped = installed
