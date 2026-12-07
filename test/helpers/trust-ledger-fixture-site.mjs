@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 
 import { inputDigest, inputPaths } from '../../scripts/ci/app-build.mjs';
 import {
+  fixturePublishedLanguages,
   writeInstalledLanguageFixture,
   writeLanguageFixture,
 } from './language-fixture.mjs';
@@ -84,17 +85,14 @@ export async function trustLedgerFixtureSite(
     : undefined;
   if (months.includes('2026-12') && updatedHowWeCount === undefined)
     throw new Error('P11 must supply the revised Launch status paragraph.');
+  // The language fixture shapes every copy, the default one included.
   const hash = createHash('sha256')
     .update(await inputDigest(projectRoot, process.env))
     .update(await readFile(fileURLToPath(import.meta.url)))
+    .update(await readFile(new URL('./language-fixture.mjs', import.meta.url)))
     .update(`${months.length}\0`)
     .update(updatedHowWeCount ?? '');
-  if (languageFixture)
-    hash
-      .update(String(languageFixture))
-      .update(
-        await readFile(new URL('./language-fixture.mjs', import.meta.url)),
-      );
+  if (languageFixture) hash.update(String(languageFixture));
   for (const month of months) {
     hash
       .update(`${month}\0`)
@@ -174,19 +172,31 @@ export async function trustLedgerFixtureSite(
     ['italian', 'it'],
     ['spanish', 'es'],
   ]);
+  // Exactly the fixture entries in every language too: a translated entry the
+  // repository commits never reaches the copy.
+  for (const code of await readdir(join(root, 'src/content/languages')))
+    await rm(join(root, 'src/content/languages', code, 'trust-ledger'), {
+      recursive: true,
+      force: true,
+    });
+  // The build needs every entry in every published language. The app has no
+  // committed Ledger entries, so the test-only founder entries stand in for
+  // each translation, exercising the translated page shell and its locale
+  // formatting.
+  const writeFixtureTranslations = async (languages) => {
+    for (const code of languages)
+      await cp(
+        entryDirectory,
+        join(root, `src/content/languages/${code}/trust-ledger`),
+        { recursive: true },
+      );
+  };
   const language = installedLanguages.get(languageFixture);
   if (language !== undefined) {
     await writeInstalledLanguageFixture(root, language);
-    // The app has no committed Ledger entries. Reuse the test-only founder
-    // entries to exercise the translated page shell and its locale formatting.
-    await cp(
-      entryDirectory,
-      join(root, `src/content/languages/${language}/trust-ledger`),
-      {
-        recursive: true,
-      },
-    );
+    await writeFixtureTranslations([language]);
   } else if (languageFixture) await writeLanguageFixture(root);
+  else await writeFixtureTranslations(await fixturePublishedLanguages(root));
   try {
     await executeFile('npm', ['run', 'build'], {
       cwd: root,

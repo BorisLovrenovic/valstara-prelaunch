@@ -22,7 +22,7 @@ export const landingCopy = {
     headingWithoutOffers: 'Abos und KI-Tools für weniger Geld',
     leadProviders: ['ChatGPT', 'Netflix', 'Spotify'],
     lead: (providers: readonly string[], more: number) =>
-      `${providers.join(', ')} und ${more}+ weitere Produkte unter dem regulären Preis, alle\u00a0abgesichert durch unsere Dreifach-Garantie. Wir reparieren es, ersetzen es oder erstatten dir dein Geld.`,
+      `${providers.join(', ')} und ${more}+ weitere Produkte unter dem regulären Preis, alle\u00a0abgesichert durch unsere Dreifach-Garantie. Wir beheben es, ersetzen es oder erstatten dir dein Geld.`,
     note: (members: string, referrals: number) =>
       `Kostenlos eintragen. Keine Kreditkarte nötig. Vorabzugang\u00a0für die ersten ${members} Mitglieder oder wenn sich ${referrals} ${referrals === 1 ? 'Freund über dich einträgt' : 'Freunde über dich eintragen'}.`,
     noteWithoutReferrals: (members: string) =>
@@ -111,7 +111,7 @@ export const landingCopy = {
     couponHeading: (maximum: number) =>
       `Bis zu ${maximum}\u00a0% zusätzlicher Rabatt`,
     couponLine:
-      'Lade Freunde ein und verdiene Gutscheine, zusätzlich zu unseren bereits reduzierten Preisen.',
+      'Lade Freunde ein und sichere dir Gutscheine, zusätzlich zu unseren bereits reduzierten Preisen.',
     couponEquation: {
       price: 'Unser reduzierter Preis',
       coupon: (maximum: number) => `Gutschein, bis zu ${maximum}\u00a0% Rabatt`,
@@ -163,8 +163,8 @@ export const landingCopy = {
       },
       {
         numeral: 'III',
-        title: 'Repariert, ersetzt oder erstattet.',
-        line: 'Wenn zu irgendeinem Zeitpunkt in deinem Abozeitraum etwas schiefgeht, reparieren wir es. Wenn wir es nicht reparieren können, ersetzen wir es. Wenn wir es nicht ersetzen können, erstatten wir dir dein Geld. In dieser Reihenfolge, ohne Diskussion.',
+        title: 'Behoben, ersetzt oder erstattet.',
+        line: 'Wenn zu irgendeinem Zeitpunkt in deinem Abozeitraum etwas schiefgeht, beheben wir es. Wenn wir es nicht beheben können, ersetzen wir es. Wenn wir es nicht ersetzen können, erstatten wir dir dein Geld. In dieser Reihenfolge, ohne Diskussion.',
       },
     ],
     interfaces: [
@@ -178,7 +178,7 @@ export const landingCopy = {
         'PCI-konforme Zahlungen',
         'Wir verkaufen deine Daten nie',
       ],
-      ['Repariert', 'Ersetzt', 'Erstattet'],
+      ['Behoben', 'Ersetzt', 'Erstattet'],
     ],
     prefix: (numeral: string) => `${numeral}. `,
     link: 'Die ganze Garantie lesen',
@@ -217,7 +217,7 @@ export const landingCopy = {
     },
     answers: {
       price:
-        'Wir kaufen bei geprüften Lieferanten oder beziehen Produkte direkt. Wir haben nicht immer den niedrigsten Preis im Internet, aber jede Bestellung ist durch unsere Dreifach-Garantie abgesichert: Wir reparieren es, ersetzen es oder erstatten dir dein Geld.',
+        'Wir kaufen bei geprüften Lieferanten oder beziehen Produkte direkt. Wir haben nicht immer den niedrigsten Preis im Internet, aber jede Bestellung ist durch unsere Dreifach-Garantie abgesichert: Wir beheben es, ersetzen es oder erstatten dir dein Geld.',
       company: (legalLine: string) =>
         `Ja. ${legalLine} Die Registrierungsdaten des Unternehmens und wie du uns selbst überprüfen kannst, findest du unter valstara.com/legit.`,
       launch: (dates: { publicLaunch: string }) =>

@@ -2,7 +2,7 @@
 
 The Italian text of the whole site and every email, written by the tech lead. E11.10-15 builds it into the site's copy, content and email renderers, exactly as written. Nothing here is live until `it` is listed in `config/languages.json` and `site.languages` is on.
 
-**FOUNDER-INPUT P-045.** The founder reads the Italian translation merged in PR #263 (commit `e80d43b`) and either approves it as written or lists the changes they want. Italian stays out of `config/languages.json` until approval is recorded.
+**Approved by the founder on 2026-12-07** (P-045 answered), after an audit against the Italian translator brief. Italian is listed in `config/languages.json`.
 
 ## The files
 

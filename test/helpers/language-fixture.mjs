@@ -5,11 +5,23 @@ import {
   englishContentFiles,
   englishCopyModules,
 } from '../../scripts/ci/language-check.ts';
+import { readPublishedLanguages } from '../../src/server/languages/config.ts';
 
 export const fixtureLanguage = 'de';
 
-/** Enable installed copy only in a disposable test build. */
-export async function writeInstalledLanguageFixture(root, language) {
+/** The languages a disposable copy of the site publishes. */
+export async function fixturePublishedLanguages(root) {
+  return readPublishedLanguages(
+    JSON.parse(await readFile(join(root, 'config/languages.json'), 'utf8')),
+  );
+}
+
+/**
+ * Give each fixture market the repository's configured name in every one of
+ * `languages`, as the build's language check requires of a published
+ * language. A fixture market the repository does not name is an error.
+ */
+export async function writeConfiguredMarketNames(root, languages) {
   const configured = JSON.parse(
     await readFile(
       new URL('../../config/markets.json', import.meta.url),
@@ -19,16 +31,24 @@ export async function writeInstalledLanguageFixture(root, language) {
   const markets = join(root, 'config/markets.json');
   const fixture = JSON.parse(await readFile(markets, 'utf8'));
   for (const market of fixture.markets) {
-    const translated = configured.markets.find(
+    const names = configured.markets.find(
       ({ code }) => code === market.code,
-    )?.names?.[language];
-    if (translated === undefined)
-      throw new Error(
-        `Missing ${language} fixture market name for ${market.code}`,
-      );
-    market.names = { ...market.names, [language]: translated };
+    )?.names;
+    for (const language of languages) {
+      const translated = names?.[language];
+      if (translated === undefined)
+        throw new Error(
+          `Missing ${language} fixture market name for ${market.code}`,
+        );
+      market.names = { ...market.names, [language]: translated };
+    }
   }
   await writeFile(markets, JSON.stringify(fixture));
+}
+
+/** Enable installed copy only in a disposable test build. */
+export async function writeInstalledLanguageFixture(root, language) {
+  await writeConfiguredMarketNames(root, [language]);
   await writeFile(
     join(root, 'config/languages.json'),
     JSON.stringify([language]),

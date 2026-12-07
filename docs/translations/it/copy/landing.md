@@ -63,7 +63,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `landingCopy.rewards.referralAccess` | `` (count: number) => count === 1 ? 'Refer 1 friend' : `Refer ${count} friends` `` | `` (count: number) => count === 1 ? 'Invita 1 persona' : `Invita ${count} amici` `` |
 | `landingCopy.rewards.referralAccessLine` | They join with your link and confirm their email. | Si iscrivono con il tuo link e confermano la loro email. |
 | `landingCopy.rewards.couponHeading` | `` (maximum: number) => `Up to ${maximum}% extra off` `` | `` (maximum: number) => `Fino al ${maximum}% di sconto extra` `` |
-| `landingCopy.rewards.couponLine` | Refer friends to earn coupons on top of our already discounted prices. | Invita amici per guadagnare coupon che si sommano ai nostri prezzi già scontati. |
+| `landingCopy.rewards.couponLine` | Refer friends to earn coupons on top of our already discounted prices. | Invita amici per ottenere coupon che si sommano ai nostri prezzi già scontati. |
 | `landingCopy.rewards.couponEquation.price` | Our discounted price | Il nostro prezzo scontato |
 | `landingCopy.rewards.couponEquation.coupon` | `` (maximum: number) => `Coupon, up to ${maximum}% off` `` | `` (maximum: number) => `Coupon, fino al ${maximum}% di sconto` `` |
 | `landingCopy.rewards.couponEquation.total` | You pay even less | Paghi ancora meno |

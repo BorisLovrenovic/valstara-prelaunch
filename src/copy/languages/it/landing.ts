@@ -112,7 +112,7 @@ export const landingCopy = {
       'Si iscrivono con il tuo link e confermano la loro email.',
     couponHeading: (maximum: number) => `Fino al ${maximum}% di sconto extra`,
     couponLine:
-      'Invita amici per guadagnare coupon che si sommano ai nostri prezzi già scontati.',
+      'Invita amici per ottenere coupon che si sommano ai nostri prezzi già scontati.',
     couponEquation: {
       price: 'Il nostro prezzo scontato',
       coupon: (maximum: number) => `Coupon, fino al ${maximum}% di sconto`,

@@ -26,7 +26,7 @@ Junto a cada precio está la fecha de su última comprobación: la fecha en que 
 
 Solo publicamos un precio cuando pasa todas las comprobaciones. Tiene que estar en la moneda del país y ser mayor que cero.
 
-Si un precio ha cambiado más de un 40 % respecto al último que publicamos, lo retenemos hasta que una persona lo compruebe y lo apruebe.
+Si un precio ha cambiado más de un 40 % respecto al último que publicamos, lo retenemos hasta que una persona lo compruebe y lo apruebe.
 
 Si un listado y nuestra comprobación a mano no coinciden, no publicamos ninguno de los dos precios hasta que una persona decida.
 

@@ -34,7 +34,7 @@ export const giveawayAwardCopy = {
     decline:
       'Nie chcę produktów zastępczych; proszę o wypłatę w gotówce wartości niedostępnego produktu według oficjalnej ceny.',
     deadline: (at: Date) =>
-      `Wybierz do ${at.toISOString()}. Jeśli nie dokonasz wyboru, obowiązuje opcja gotówkowa.`,
+      `Wybierz do ${at.toISOString()}. Jeśli nic nie wybierzesz, obowiązuje opcja gotówkowa.`,
     product: (name: string, cents: number) =>
       `${name}: ${(cents / 100).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0€`,
   },

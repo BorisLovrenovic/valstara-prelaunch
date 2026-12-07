@@ -16,6 +16,8 @@ import { promisify } from 'node:util';
 
 import { inputDigest } from '../../scripts/ci/app-build.mjs';
 import {
+  fixturePublishedLanguages,
+  writeConfiguredMarketNames,
   writeInstalledLanguageFixture,
   writeLanguageFixture,
 } from './language-fixture.mjs';
@@ -122,15 +124,12 @@ export async function priceFixtureSite(
 ) {
   // This module's own source is part of the key: a change to what the copy
   // takes from the repository must rebuild, never reuse an older tree.
+  // The language fixture shapes every copy, the default one included.
   const hash = createHash('sha256')
     .update(await inputDigest(projectRoot, process.env))
-    .update(await readFile(fileURLToPath(import.meta.url)));
-  if (languageFixture)
-    hash
-      .update(String(languageFixture))
-      .update(
-        await readFile(new URL('./language-fixture.mjs', import.meta.url)),
-      );
+    .update(await readFile(fileURLToPath(import.meta.url)))
+    .update(await readFile(new URL('./language-fixture.mjs', import.meta.url)));
+  if (languageFixture) hash.update(String(languageFixture));
   const contents = new Map();
   for (const name of Object.keys(priceFixtureFiles).sort()) {
     const content = Object.hasOwn(overrides, name)
@@ -180,16 +179,29 @@ export async function priceFixtureSite(
     ['italian', 'it'],
     ['spanish', 'es'],
   ]);
+  // This fixture uses different catalogue amounts and plans. The hero
+  // document contains those data fields only, the same in every language, so
+  // each published language takes the fixture's.
+  const writeFixtureHero = async (languages) => {
+    for (const code of languages)
+      await copyFile(
+        join(root, 'src/content/landing-hero.json'),
+        join(root, `src/content/languages/${code}/landing-hero.json`),
+      );
+  };
   const language = installedLanguages.get(languageFixture);
   if (language !== undefined) {
     await writeInstalledLanguageFixture(root, language);
-    // This fixture uses different catalogue amounts and plans. The hero
-    // document contains those data fields only, in both languages.
-    await copyFile(
-      join(root, 'src/content/landing-hero.json'),
-      join(root, `src/content/languages/${language}/landing-hero.json`),
-    );
+    await writeFixtureHero([language]);
   } else if (languageFixture) await writeLanguageFixture(root);
+  else {
+    // The copy publishes what the repository publishes
+    // (config/languages.json): the fixture markets take the configured
+    // names of every published language, and each takes the fixture hero.
+    const published = await fixturePublishedLanguages(root);
+    await writeConfiguredMarketNames(root, published);
+    await writeFixtureHero(published);
+  }
   try {
     await executeFile('npm', ['run', 'build'], {
       cwd: root,

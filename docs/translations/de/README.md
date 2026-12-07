@@ -2,7 +2,7 @@
 
 The German text of the whole site and every email, written by the tech lead. E11.10-07 builds it into the site's copy, content and email renderers.
 
-**FOUNDER-INPUT P-041.** The founder reads the German translation merged in PR #252 at `9fecc68` and approves it or lists the changes they want. German stays out of `config/languages.json` until approval.
+**Approved by the founder on 2026-12-07** (P-041 answered), after an audit against the German translator brief. German is listed in `config/languages.json`.
 
 ## The files
 
@@ -40,7 +40,7 @@ How to read the tables: `\|` is a `|`, `\` before a character means that charact
 | giveaway / giveaway rules / entry / draw | Gewinnspiel / Teilnahmebedingungen / Los / Auslosung |
 | No purchase necessary / 18 and over | Kein Kauf erforderlich / ab 18 Jahren |
 | Triple Guarantee | Dreifach-Garantie |
-| Delivered within 24 hours. / Your payment and data, protected. / Resolved, replaced, or refunded. | Innerhalb von 24 Stunden geliefert. / Deine Zahlung und deine Daten, geschützt. / Repariert, ersetzt oder erstattet. |
+| Delivered within 24 hours. / Your payment and data, protected. / Resolved, replaced, or refunded. | Innerhalb von 24 Stunden geliefert. / Deine Zahlung und deine Daten, geschützt. / Behoben, ersetzt oder erstattet. |
 | retail price (landing) / list price (price pages) | regulärer Preis / Listenpreis |
 | digital goods | digitale Waren |
 | plan / subscription | Tarif / Abo |

@@ -11,4 +11,4 @@ The `welcome` email (`src/server/email/template-copy.ts`), as its subject, prehe
 | Preheader | `emailCopy.welcome.preheader` | Your status link, referral link and current details. | Il tuo link personale, il tuo link di invito e i tuoi dati aggiornati. |
 | Body | `emailCopy.welcome.firstLine` | Your place on the Valstara waitlist is confirmed. | Il tuo posto nella lista d'attesa di Valstara è confermato. |
 | Body | `emailCopy.welcome.body` | Your current details are below. They may change as referrals verify. | Qui sotto trovi i tuoi dati aggiornati. Possono cambiare quando le persone che hai invitato confermano il loro indirizzo email. |
-| Body | `emailCopy.welcome.referredByMember` | You joined because a friend invited you. If you'd like to do the same, here's your own link. | Sei qui perché una persona amica ti ha invitato. Se vuoi fare lo stesso, ecco il tuo link. |
+| Body | `emailCopy.welcome.referredByMember` | You joined because a friend invited you. If you'd like to do the same, here's your own link. | Sei qui grazie all'invito di una persona amica. Se vuoi fare lo stesso, ecco il tuo link. |

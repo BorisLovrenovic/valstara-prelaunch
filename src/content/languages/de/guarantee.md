@@ -1,7 +1,7 @@
 ---
 portTarget: /guarantee
 title: Die Dreifach-Garantie
-description: Jede Bestellung bei Valstara ist durch drei Versprechen abgesichert. Innerhalb von 24 Stunden geliefert, Zahlung und Daten geschützt, und repariert, ersetzt oder erstattet.
+description: Jede Bestellung bei Valstara ist durch drei Versprechen abgesichert. Innerhalb von 24 Stunden geliefert, Zahlung und Daten geschützt, und behoben, ersetzt oder erstattet.
 ---
 
 # Die Dreifach-Garantie
@@ -22,9 +22,9 @@ Durchgehend 256-Bit-Verschlüsselung. PCI-konforme Zahlungsabwicklung. Wir verka
 
 Diese Worte haben wir mit Bedacht gewählt. Um dir überhaupt E-Mails schicken zu können, müssen wir deine Adresse an die Unternehmen weitergeben, die sie für uns zustellen, und das sagen wir dir lieber, als etwas anderes zu behaupten.
 
-## III. Repariert, ersetzt oder erstattet.
+## III. Behoben, ersetzt oder erstattet.
 
-Geht während deiner Abolaufzeit irgendwann etwas schief, reparieren wir es. Können wir es nicht reparieren, ersetzen wir es. Können wir es nicht ersetzen, erstatten wir dir dein Geld. In dieser Reihenfolge, ohne Diskussion.
+Geht während deiner Abolaufzeit irgendwann etwas schief, beheben wir es. Können wir es nicht beheben, ersetzen wir es. Können wir es nicht ersetzen, erstatten wir dir dein Geld. In dieser Reihenfolge, ohne Diskussion.
 
 Die Reihenfolge ist das Versprechen. Viele Verkäufer bieten Ersatz oder eine Erstattung an und lassen dich dann darum kämpfen. Wir legen die Reihenfolge jetzt fest, damit du später nie dafür streiten musst.
 
@@ -34,7 +34,7 @@ Das ist keines der drei Versprechen, aber wir halten uns genauso daran. Es gibt 
 
 ## Schutz für jede Produktart
 
-Jede Kategorie im Shop wird ihren Garantieschutz in klaren Worten nennen, und wir veröffentlichen diese Bedingungen, wenn der Shop öffnet. Keine Kategorie geht in den Verkauf, bevor wir ihre Lieferzeit und eine Gewährleistung nennen können, die wir auch einhalten können.
+Jede Kategorie im Shop wird ihren Garantieschutz in klaren Worten nennen, und wir veröffentlichen diese Bedingungen, wenn der Shop öffnet. Keine Kategorie geht in den Verkauf, bevor wir ihre Lieferzeit und eine Garantie nennen können, die wir auch einhalten können.
 
 ## Warum wir das versprechen können
 
