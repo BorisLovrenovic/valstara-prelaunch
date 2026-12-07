@@ -16,7 +16,7 @@ Two rules make that safe, and they are what a reviewer checks:
 3. **Every response uses the error envelope below**, with a code from the closed set. **No vendor error body is ever forwarded.**
 4. **No response contains another person's data.** The leaderboard is anonymised; `/me` returns only the bearer's own row.
 5. **Every write route is idempotent or explicitly documented as not.** A double-submitted form must never produce two subscribers, two edges or two emails.
-6. Responses set `Cache-Control: no-store` unless the route is explicitly cacheable (only `/api/leaderboard` is).
+6. No API route is cacheable. Responses include the `no-store` directive in `Cache-Control`.
 
 ## Error envelope
 
@@ -89,7 +89,7 @@ Body: `email`, `turnstile_token`, and optional `language`. Turnstile is verified
 Body: the signed `status` token, question-set `version`, optional `language`, and the two answers. Either answer may be omitted to record a first-class skip. The bearer token is consumed before rate limiting or survey work; invalid and expired tokens return the same `token_invalid` response. Validated against the named versioned question set. Idempotent per subscriber — a resubmission replaces, and the replacement is audited. Limited to 10 attempts per subscriber and 20 per hashed IP prefix in 15 minutes. With `survey.enabled` off it returns an honest `unavailable` response and writes no survey answer.
 
 ### `GET /api/leaderboard`
-Uses `Cache-Control: private, no-store` so erasure-pending handles are not retained by browser or intermediary caches. Returns the **anonymised top-10** snapshot: a deterministic SHA-256-derived display handle, confirmed referral count, rank, and the snapshot's `as_of` timestamp. **No email, country, referral code or subscriber ID.** Flagged and disqualified subscribers are excluded. Returns `503` with honest copy when `leaderboard.public` is off.
+Uses `Cache-Control: no-store` so erasure-pending handles are not retained by browser or intermediary caches. Returns the **anonymised top-10** snapshot: a deterministic SHA-256-derived display handle, confirmed referral count, rank, and the snapshot's `as_of` timestamp. **No email, country, referral code or subscriber ID.** Flagged and disqualified subscribers are excluded. Returns `503` with honest copy when `leaderboard.public` is off.
 
 A published language page sends its explicit choice in `X-Valstara-Language` on the existing leaderboard poll. While `site.languages` is on, the same snapshot includes server-formatted display values for that language. The anonymous entries and their numeric values are the same.
 
