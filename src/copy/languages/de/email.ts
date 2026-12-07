@@ -70,7 +70,7 @@ export const emailCopy = {
   winner: {
     subject: 'Antwort nötig zu deinem vorläufigen Gewinn',
     preheader: 'Schließ die Gewinnerprüfung vor Ablauf der Antwortfrist ab.',
-    firstLine: 'Du bist ein vorläufiger Gewinner des Valstara-Gewinnspiels.',
+    firstLine: 'Du hast im Valstara-Gewinnspiel vorläufig gewonnen.',
     deadline: (date: Date) =>
       `Antworte bis ${date.toISOString()}, um die Gewinnerprüfung nach Abschnitt 9 der Teilnahmebedingungen abzuschließen.`,
     action: 'Auf deinen vorläufigen Gewinn antworten',

@@ -26,7 +26,7 @@ Bredvid varje pris står datumet då det senast verifierades: dagen då översik
 
 Vi publicerar ett pris bara när det klarar varje kontroll. Det måste vara angivet i landets egen valuta och vara högre än noll.
 
-Ett pris som har ändrats med mer än 40 % sedan det senaste priset vi publicerade hålls inne tills en person har kontrollerat och godkänt det.
+Ett pris som har ändrats med mer än 40 % sedan det senaste priset vi publicerade hålls inne tills en person har kontrollerat och godkänt det.
 
 Om en översikt och vår egen kontroll för hand inte stämmer överens publiceras inget av priserna förrän en person har bestämt.
 

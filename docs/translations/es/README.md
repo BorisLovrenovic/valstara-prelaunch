@@ -2,7 +2,7 @@
 
 The Spanish text of the whole site and every email, written by the tech lead. E11.10-17 builds it into the site's copy, content and email renderers, exactly as written. Nothing here is live until `es` is listed in `config/languages.json` and `site.languages` is on.
 
-**FOUNDER-INPUT P-046.** The founder reads the Spanish translation merged in PR #265 (commit `d3e1c58`) and either approves it as written or lists the changes they want. Spanish stays out of `config/languages.json` until approval is recorded.
+**Approved by the founder on 2026-12-07** (P-046 answered), after an audit against the Spanish translator brief. Spanish is listed in `config/languages.json`.
 
 ## The files
 
@@ -28,7 +28,7 @@ How to read the tables: `\|` is a `|`, `\` before a character means that charact
 - **The English-binding line** on translated legal pages: "Esta página es una traducción. Solo es vinculante la versión en inglés." Link text: "Leer la versión en inglés".
 - **Spanish punctuation.** Questions open with "¿" and close with "?". There are no exclamation marks, in Spanish as in English, so there is no "¡" either. No space before `?`, `:`, `;` or `.`. Quotation marks are «…». A dash inside a sentence is rare; a comma, a colon or a full stop is usually better. The em dash stays only where the English has it inside a name or code: plan names ("Spotify Premium — Individual") and the " — Valstara" title ending.
 - **Numbers** follow the Spanish Academy (RAE) and `toLocaleString('es-ES')`: decimal commas ("12,5", "15,99"), a full stop between thousands from five digits up ("15.000"), and no separator in four-digit numbers ("1000", "De 1000 a 10.000"). Text written by hand follows the same rule, so a page never mixes "1000" and "1.000".
-- **Percent and currency signs** follow the number after a no-break space: "40&nbsp;%", "12,5&nbsp;%", "15,99&nbsp;€", "149,00&nbsp;SEK". In the copy tables the space is `&nbsp;` (in code, `\u00a0`). In the content documents (Markdown and JSON) it is a plain space, as in the German, French and Italian documents, because those files are printed as written.
+- **Percent and currency signs** follow the number after a no-break space: "40&nbsp;%", "12,5&nbsp;%", "15,99&nbsp;€", "149,00&nbsp;SEK". In the copy tables the space is `&nbsp;` (in code, `\u00a0`). In the content documents (Markdown and JSON) it is the no-break space character itself (U+00A0), not the `&nbsp;` entity, because those files are printed as written. The archived giveaway rules keep the plain space they were published with.
 - **Euro amounts in our own words** put the sign after the number: "unos 500&nbsp;€", never "€500". The English "€" before a number becomes Spanish order in every text and function.
 - **Plurals.** Spanish has two forms, one and many, as English does: "1 invitación", "2 invitaciones", "0 invitaciones". A Spanish function keeps the English test (`n === 1`) and only changes the words.
 - **Country names and "en".** Spanish writes "en España", "en Alemania", "en Estados Unidos", but "en el Reino Unido" and "en los Países Bajos". The price templates add the article themselves, through the price module's helpers (`copy/prices.md`), never by writing "en el" before a `${...}` country.

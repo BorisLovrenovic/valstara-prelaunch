@@ -81,7 +81,7 @@ export const emailCopy = {
     subject: 'Potrzebna twoja odpowiedź w sprawie wstępnie przyznanej nagrody',
     preheader:
       'Przejdź weryfikację zwycięzcy przed upływem terminu odpowiedzi.',
-    firstLine: 'Wstępnie wygrywasz nagrodę w losowaniu Valstara.',
+    firstLine: 'Wstępnie przyznaliśmy ci nagrodę w losowaniu Valstara.',
     deadline: (date: Date) =>
       `Odpowiedz do ${date.toISOString()}, aby przejść weryfikację zwycięzcy opisaną w punkcie 9 regulaminu losowania.`,
     action: 'Odpowiedz w sprawie wstępnie przyznanej nagrody',

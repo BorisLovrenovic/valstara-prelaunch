@@ -26,7 +26,7 @@ Valstara arbeitet anders. Wir sind der Verkäufer, keine Anzeigenbörse. Geht et
 
 Wir werden nicht immer den niedrigsten Preis im Internet haben. Auf Marktplätzen, auf denen sich Verkäufer gegenseitig bis auf nichts unterbieten, ist manchmal jemand günstiger als wir. Was wir bieten, ist ein Preis deutlich unter dem Listenpreis von einem Verkäufer, der seine Bedingungen nennt und sie einhält.
 
-Wir verkaufen jedes Produkt unter dem eigenen Namen seines Anbieters, damit du immer genau weißt, was du kaufst. Eine Kategorie geht erst in den Verkauf, wenn wir ihre Lieferzeit und eine Gewährleistung nennen können, die wir auch einhalten können.
+Wir verkaufen jedes Produkt unter dem eigenen Namen seines Anbieters, damit du immer genau weißt, was du kaufst. Eine Kategorie geht erst in den Verkauf, wenn wir ihre Lieferzeit und eine Garantie nennen können, die wir auch einhalten können.
 
 Wir drängen dich nicht. Auf dieser Website findest du keine Countdown-Timer, keine erfundene Knappheit und keine Zahlen, die größer aussehen sollen, als sie sind. Wenn wir dir sagen, wo du auf der Warteliste stehst, ist das die echte Zahl aus unseren Unterlagen.
 

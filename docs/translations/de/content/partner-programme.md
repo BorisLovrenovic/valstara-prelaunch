@@ -9,20 +9,20 @@ The German file is the whole JSON document inside the fence below. Keys, order, 
 {
   "_comment": "E11.7-05: the /partners programme page, covering the brief's section 3.11 points with the founder's 2026-11-22 terms and positioning line (Epic E11.7 decisions 2 and 3). Sentence case, no exclamation marks, and none of the brief's banned words.",
   "title": "Partnerprogramm",
-  "description": "Mach mit deinem eigenen Link und Code Werbung für die Vorstart-Kampagne von Valstara und erhalte 10 % von dem, was deine geworbenen Kunden kaufen.",
+  "description": "Mach mit deinem eigenen Link und Code Werbung für die Vorstart-Kampagne von Valstara und erhalte 10 % von dem, was deine geworbenen Kunden kaufen.",
   "heading": "Das Partnerprogramm von Valstara",
   "sections": [
     {
       "heading": "So funktioniert es",
       "paragraphs": [
-        "Du empfiehlst. Deine Community spart. Du erhältst 10 % von dem, was sie kauft.",
+        "Du empfiehlst. Deine Community spart. Du erhältst 10 % von dem, was sie kauft.",
         "Du bekommst einen eigenen Code und einen dauerhaften Link. Trägt sich jemand über einen der beiden in die Warteliste ein, wird er als von dir geworben erfasst. Valstara verkauft digitale Waren deutlich unter dem Listenpreis, und die Menschen, die du schickst, sind durch die Garantie von Valstara abgesichert."
       ]
     },
     {
       "heading": "Die Bedingungen",
       "paragraphs": [
-        "Du erhältst 10 % des Bestellwerts, auf alle Produkte, bei jeder Bestellung der Kunden, die du während der Vorstart-Kampagne wirbst.",
+        "Du erhältst 10 % des Bestellwerts, auf alle Produkte, bei jeder Bestellung der Kunden, die du während der Vorstart-Kampagne wirbst.",
         "Diese Bestellungen zählen vom Vorabzugang bis ein Jahr nach dem offiziellen Start. Danach wird dir ein Kunde unter diesen Bedingungen nicht mehr zugerechnet.",
         "Nur eine Ebene: Für das Anwerben anderer Partner gibt es keine Provision.",
         "Diese Bedingungen gelten nur für Partner, die während der Vorstart-Kampagne angenommen werden. Der Gründungssatz gilt dieses eine Jahr, und es gibt keine lebenslange Bindung. Für Kunden, die du nach dem offiziellen Start wirbst, gelten die Sätze nach dem Start, die gesondert vereinbart werden.",

@@ -12,13 +12,13 @@ Nous relevons les prix officiels une fois par mois dans des listes de prix publi
 
 Chaque prix est le prix officiel d'une formule dans un pays. Nous l'affichons dans la devise de ce pays, exactement tel qu'il figure dans la liste. Nous ne convertissons jamais un prix dans une autre devise.
 
-À côté de chaque prix figure la date de sa dernière vérification : la date à laquelle la liste l'a vérifié pour la dernière fois, la date à laquelle nous l'avons vérifié à la main, ou, si la liste ne donne pas de date, le jour où nous l'avons relevé.
+À côté de chaque prix figure la date de sa dernière vérification : la date à laquelle la liste l'a vérifié pour la dernière fois, la date à laquelle nous l'avons vérifié à la main, ou, si la liste ne donne pas de date, le jour où nous l'avons relevé.
 
 ## Quand nous publions un prix
 
 Nous publions un prix seulement s'il passe toutes les vérifications. Il doit être dans la devise du pays et supérieur à zéro.
 
-Si un prix a changé de plus de 40 % depuis le dernier prix que nous avons publié, nous le retenons jusqu'à ce qu'une personne l'ait vérifié et validé.
+Si un prix a changé de plus de 40 % depuis le dernier prix que nous avons publié, nous le retenons jusqu'à ce qu'une personne l'ait vérifié et validé.
 
 Si une liste et notre propre vérification à la main ne concordent pas, nous ne publions aucun des deux prix tant qu'une personne n'a pas tranché.
 

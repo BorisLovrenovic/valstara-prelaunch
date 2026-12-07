@@ -26,7 +26,6 @@ import polish from '../src/copy/languages/pl.ts';
 import { polishMarkets } from '../src/copy/languages/pl/prices.ts';
 import swedish from '../src/copy/languages/sv.ts';
 import { swedishMarkets } from '../src/copy/languages/sv/prices.ts';
-import { publishedLanguages } from '../src/server/languages/config.ts';
 import { readPriceSiteInputs } from '../src/server/prices/files.ts';
 import { createPriceSite } from '../src/server/prices/site.ts';
 import { priceFixtureSite } from './helpers/price-fixture-site.mjs';
@@ -750,8 +749,7 @@ for (const {
     }
   });
 
-  test(`${language} SEO passes against the committed price data with the language unpublished`, async () => {
-    assert.ok(!publishedLanguages.includes(code));
+  test(`${language} SEO passes against the committed price data`, async () => {
     const site = createPriceSite(
       await readPriceSiteInputs(projectRoot),
       copy.prices.pricesCopy,

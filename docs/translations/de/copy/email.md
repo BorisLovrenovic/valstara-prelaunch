@@ -48,7 +48,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `emailCopy.receipt.count` | `` (entries: number, version: string) => `You have ${entries} ${entries === 1 ? 'entry' : 'entries'} under rules version ${version}.` `` | `` (entries: number, version: string) => `Du hast ${entries} ${entries === 1 ? 'Los' : 'Lose'} nach der Version ${version} der Teilnahmebedingungen.` `` |
 | `emailCopy.winner.subject` | Response needed for your provisional giveaway award | Antwort nötig zu deinem vorläufigen Gewinn |
 | `emailCopy.winner.preheader` | Complete the winner checks before the response deadline. | Schließ die Gewinnerprüfung vor Ablauf der Antwortfrist ab. |
-| `emailCopy.winner.firstLine` | You are a provisional Valstara giveaway winner. | Du bist ein vorläufiger Gewinner des Valstara-Gewinnspiels. |
+| `emailCopy.winner.firstLine` | You are a provisional Valstara giveaway winner. | Du hast im Valstara-Gewinnspiel vorläufig gewonnen. |
 | `emailCopy.winner.deadline` | `` (date: Date) => `Respond by ${date.toISOString()} to complete the winner checks in Section 9 of the giveaway rules.` `` | `` (date: Date) => `Antworte bis ${date.toISOString()}, um die Gewinnerprüfung nach Abschnitt 9 der Teilnahmebedingungen abzuschließen.` `` |
 | `emailCopy.winner.action` | Respond to your provisional award | Auf deinen vorläufigen Gewinn antworten |
 | `emailCopy.weekly.subject` | Your weekly Valstara waitlist update | Dein wöchentliches Update zur Valstara-Warteliste |

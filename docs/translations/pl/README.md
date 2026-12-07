@@ -2,7 +2,7 @@
 
 The Polish text of the whole site and every email, written by the tech lead. E11.10-11 builds it into the site's copy, content and email renderers, exactly as written. Nothing here is live until `pl` is listed in `config/languages.json` and `site.languages` is on.
 
-**FOUNDER-INPUT P-043.** The founder reads the Polish translation merged in PR #259 at `6720f82` and approves it or lists the changes they want. Polish stays out of `config/languages.json` until approval.
+**Approved by the founder on 2026-12-07** (P-043 answered), after an audit against the Polish translator brief. Polish is listed in `config/languages.json`.
 
 ## The files
 

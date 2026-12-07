@@ -36,7 +36,7 @@ Ein Lieferant ist ein Unternehmen, bei dem wir Waren kaufen, um deine Bestellung
   3. **Eine Problembestellung.** Wir machen einen zweiten Kauf, der sich nicht mit dem ersten in Verbindung bringen lässt und absichtlich ein Problem enthält, zum Beispiel falsche Kontodaten oder ein Konto, auf dem noch ein aktives Abo läuft. Wir sehen, wie der Lieferant darauf reagiert.
   4. **Reklamationen.** Wir fordern Ersatz und Erstattungen an und sehen, wie der Lieferant sie bearbeitet und wie schnell.
   5. **Die Waren funktionieren weiter.** Wir prüfen unsere Testkäufe regelmäßig: 30 Tage lang bei Monatsabos und 3 Monate lang bei allem anderen.
-  6. **Bedingungen schriftlich.** Der Lieferant vereinbart mit uns schriftlich Gewährleistungs- und Ersatzbedingungen. Sein Schutz kann kürzer sein als der Schutz, den wir dir geben. Ist er kürzer, tragen wir die Differenz selbst.
+  6. **Bedingungen schriftlich.** Der Lieferant vereinbart mit uns schriftlich Garantie- und Ersatzbedingungen. Sein Schutz kann kürzer sein als der Schutz, den wir dir geben. Ist er kürzer, tragen wir die Differenz selbst.
 - **Abgelehnt:** ein Lieferant, der eine Prüfung nicht bestanden hat oder unseren Bedingungen nicht zustimmen wollte. Wir lehnen auch einen neuen Lieferanten ohne Erfolgsbilanz ab, der Waren verkaufen will, die wir als hochriskant einstufen.
 
 Ein Lieferant, der aus einem behebbaren Grund abgelehnt wurde, etwa wegen langsamer Lieferung oder langsamer Bearbeitung von Reklamationen, kann später erneut geprüft werden. Ein Lieferant, von dem wir annehmen, dass er durch Betrug beschaffte Waren verkauft, wird endgültig abgelehnt. Jeder Lieferant wird einmal gezählt, mit seinem neuesten Ergebnis.

@@ -6,7 +6,7 @@ description: Chaque commande Valstara est couverte par trois promesses. Livré s
 
 # La Triple garantie
 
-Chaque commande Valstara est couverte par trois promesses. Elles répondent aux trois questions qu'un acheteur prudent se pose avant de payer quoi que ce soit en ligne, dans l'ordre où on se les pose. Vais-je vraiment le recevoir ? Mon argent et mes données sont-ils en sécurité ? Que se passe-t-il s'il cesse de fonctionner ?
+Chaque commande Valstara est couverte par trois promesses. Elles répondent aux trois questions qu'un acheteur prudent se pose avant de payer quoi que ce soit en ligne, dans l'ordre où on se les pose. Vais-je vraiment le recevoir ? Mon argent et mes données sont-ils en sécurité ? Que se passe-t-il s'il cesse de fonctionner ?
 
 La boutique n'est pas encore ouverte. Nous publions la garantie en entier avant de prendre la moindre commande, pour que vous puissiez lire exactement ce à quoi nous nous engageons avant de décider si vous nous en confiez une.
 

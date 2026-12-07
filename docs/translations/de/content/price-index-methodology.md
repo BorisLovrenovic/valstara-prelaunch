@@ -26,7 +26,7 @@ Neben jedem Preis steht das Datum seiner letzten Prüfung: das Datum, an dem die
 
 Wir veröffentlichen einen Preis nur, wenn er jede Prüfung besteht. Er muss in der eigenen Währung des Landes angegeben und größer als null sein.
 
-Ein Preis, der sich seit dem zuletzt veröffentlichten Preis um mehr als 40 % geändert hat, wird zurückgehalten, bis ein Mensch ihn geprüft und freigegeben hat.
+Ein Preis, der sich seit dem zuletzt veröffentlichten Preis um mehr als 40 % geändert hat, wird zurückgehalten, bis ein Mensch ihn geprüft und freigegeben hat.
 
 Wenn eine Preisliste und unsere eigene Prüfung von Hand nicht übereinstimmen, wird keiner der beiden Preise veröffentlicht, bis ein Mensch entscheidet.
 

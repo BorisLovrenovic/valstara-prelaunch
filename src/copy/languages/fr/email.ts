@@ -45,7 +45,7 @@ export const emailCopy = {
     preheader:
       'Votre lien de suivi, votre lien de parrainage et vos informations actuelles.',
     firstLine: "Votre place sur la liste d'attente Valstara est confirmée.",
-    body: 'Vos informations actuelles figurent ci-dessous. Elles peuvent changer à mesure que vos parrainages confirment leur adresse.',
+    body: 'Vos informations actuelles figurent ci-dessous. Elles peuvent changer à mesure que vos amis parrainés confirment leur adresse.',
     referredByMember:
       "Vous avez rejoint la liste grâce à l'invitation d'un ami. Si vous voulez faire de même, voici votre propre lien.",
   },

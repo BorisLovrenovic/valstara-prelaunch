@@ -14,7 +14,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `landingCopy.hero.leadProviders[0]` | ChatGPT | ChatGPT |
 | `landingCopy.hero.leadProviders[1]` | Netflix | Netflix |
 | `landingCopy.hero.leadProviders[2]` | Spotify | Spotify |
-| `landingCopy.hero.lead` | `` (providers: readonly string[], more: number) => `${providers.join(', ')} and ${more}+ more products below retail price, all\u00a0covered by our Triple Guarantee. We fix it, replace it, or refund you.` `` | `` (providers: readonly string[], more: number) => `${providers.join(', ')} und ${more}+ weitere Produkte unter dem regulären Preis, alle\u00a0abgesichert durch unsere Dreifach-Garantie. Wir reparieren es, ersetzen es oder erstatten dir dein Geld.` `` |
+| `landingCopy.hero.lead` | `` (providers: readonly string[], more: number) => `${providers.join(', ')} and ${more}+ more products below retail price, all\u00a0covered by our Triple Guarantee. We fix it, replace it, or refund you.` `` | `` (providers: readonly string[], more: number) => `${providers.join(', ')} und ${more}+ weitere Produkte unter dem regulären Preis, alle\u00a0abgesichert durch unsere Dreifach-Garantie. Wir beheben es, ersetzen es oder erstatten dir dein Geld.` `` |
 | `landingCopy.hero.note` | `` (members: string, referrals: number) => `Free to join. No credit card needed. Early\u00a0access for the first ${members} members, or anyone who gets ${referrals} ${referrals === 1 ? 'friend' : 'friends'} to join.` `` | `` (members: string, referrals: number) => `Kostenlos eintragen. Keine Kreditkarte nötig. Vorabzugang\u00a0für die ersten ${members} Mitglieder oder wenn sich ${referrals} ${referrals === 1 ? 'Freund über dich einträgt' : 'Freunde über dich eintragen'}.` `` |
 | `landingCopy.hero.noteWithoutReferrals` | `` (members: string) => `Free to join. No credit card needed. Early\u00a0access for the first ${members} members.` `` | `` (members: string) => `Kostenlos eintragen. Keine Kreditkarte nötig. Vorabzugang\u00a0für die ersten ${members} Mitglieder.` `` |
 | `landingCopy.hero.cards.name` | `` (service: string, plan: string) => `${service} ${plan}` `` | `` (service: string, plan: string) => `${service} ${plan}` `` |
@@ -63,7 +63,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `landingCopy.rewards.referralAccess` | `` (count: number) => count === 1 ? 'Refer 1 friend' : `Refer ${count} friends` `` | `` (count: number) => count === 1 ? '1 Freund einladen' : `${count} Freunde einladen` `` |
 | `landingCopy.rewards.referralAccessLine` | They join with your link and confirm their email. | Sie tragen sich über deinen Link ein und bestätigen ihre E-Mail-Adresse. |
 | `landingCopy.rewards.couponHeading` | `` (maximum: number) => `Up to ${maximum}% extra off` `` | `` (maximum: number) => `Bis zu ${maximum}\u00a0% zusätzlicher Rabatt` `` |
-| `landingCopy.rewards.couponLine` | Refer friends to earn coupons on top of our already discounted prices. | Lade Freunde ein und verdiene Gutscheine, zusätzlich zu unseren bereits reduzierten Preisen. |
+| `landingCopy.rewards.couponLine` | Refer friends to earn coupons on top of our already discounted prices. | Lade Freunde ein und sichere dir Gutscheine, zusätzlich zu unseren bereits reduzierten Preisen. |
 | `landingCopy.rewards.couponEquation.price` | Our discounted price | Unser reduzierter Preis |
 | `landingCopy.rewards.couponEquation.coupon` | `` (maximum: number) => `Coupon, up to ${maximum}% off` `` | `` (maximum: number) => `Gutschein, bis zu ${maximum}\u00a0% Rabatt` `` |
 | `landingCopy.rewards.couponEquation.total` | You pay even less | Du zahlst noch weniger |
@@ -94,15 +94,15 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `landingCopy.trust.promises[1].title` | Your payment and data, protected. | Deine Zahlung und deine Daten, geschützt. |
 | `landingCopy.trust.promises[1].line` | 256-bit encryption throughout. PCI-compliant payment handling. We never sell your data. | Durchgehend 256-Bit-Verschlüsselung. PCI-konforme Zahlungsabwicklung. Wir verkaufen deine Daten nie. |
 | `landingCopy.trust.promises[2].numeral` | III | III |
-| `landingCopy.trust.promises[2].title` | Resolved, replaced, or refunded. | Repariert, ersetzt oder erstattet. |
-| `landingCopy.trust.promises[2].line` | If anything goes wrong at any point in your subscription period, we fix it. If we can't fix it, we replace it. If we can't replace it, we refund you. In that order, without argument. | Wenn zu irgendeinem Zeitpunkt in deinem Abozeitraum etwas schiefgeht, reparieren wir es. Wenn wir es nicht reparieren können, ersetzen wir es. Wenn wir es nicht ersetzen können, erstatten wir dir dein Geld. In dieser Reihenfolge, ohne Diskussion. |
+| `landingCopy.trust.promises[2].title` | Resolved, replaced, or refunded. | Behoben, ersetzt oder erstattet. |
+| `landingCopy.trust.promises[2].line` | If anything goes wrong at any point in your subscription period, we fix it. If we can't fix it, we replace it. If we can't replace it, we refund you. In that order, without argument. | Wenn zu irgendeinem Zeitpunkt in deinem Abozeitraum etwas schiefgeht, beheben wir es. Wenn wir es nicht beheben können, ersetzen wir es. Wenn wir es nicht ersetzen können, erstatten wir dir dein Geld. In dieser Reihenfolge, ohne Diskussion. |
 | `landingCopy.trust.interfaces[0][0]` | Order paid | Bestellung bezahlt |
 | `landingCopy.trust.interfaces[0][1]` | Prepared by hand | Von Hand vorbereitet |
 | `landingCopy.trust.interfaces[0][2]` | Delivered within 24 hours | Innerhalb von 24 Stunden geliefert |
 | `landingCopy.trust.interfaces[1][0]` | 256-bit encryption | 256-Bit-Verschlüsselung |
 | `landingCopy.trust.interfaces[1][1]` | PCI-compliant payments | PCI-konforme Zahlungen |
 | `landingCopy.trust.interfaces[1][2]` | Your data is never sold | Wir verkaufen deine Daten nie |
-| `landingCopy.trust.interfaces[2][0]` | Resolved | Repariert |
+| `landingCopy.trust.interfaces[2][0]` | Resolved | Behoben |
 | `landingCopy.trust.interfaces[2][1]` | Replaced | Ersetzt |
 | `landingCopy.trust.interfaces[2][2]` | Refunded | Erstattet |
 | `landingCopy.trust.prefix` | `` (numeral: string) => `${numeral}. ` `` | `` (numeral: string) => `${numeral}. ` `` |
@@ -127,7 +127,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `landingCopy.faq.questions.email` | What do you do with my email? | Was macht ihr mit meiner E-Mail-Adresse? |
 | `landingCopy.faq.questions.delivery` | How fast is delivery after launch? | Wie schnell liefert ihr nach dem Start? |
 | `landingCopy.faq.questions.leave` | Can I leave the waitlist? | Kann ich die Warteliste wieder verlassen? |
-| `landingCopy.faq.answers.price` | We buy from verified suppliers or acquire products directly. We won't always be the lowest price on the internet, but every order is covered by our Triple Guarantee: we fix it, replace it, or refund you. | Wir kaufen bei geprüften Lieferanten oder beziehen Produkte direkt. Wir haben nicht immer den niedrigsten Preis im Internet, aber jede Bestellung ist durch unsere Dreifach-Garantie abgesichert: Wir reparieren es, ersetzen es oder erstatten dir dein Geld. |
+| `landingCopy.faq.answers.price` | We buy from verified suppliers or acquire products directly. We won't always be the lowest price on the internet, but every order is covered by our Triple Guarantee: we fix it, replace it, or refund you. | Wir kaufen bei geprüften Lieferanten oder beziehen Produkte direkt. Wir haben nicht immer den niedrigsten Preis im Internet, aber jede Bestellung ist durch unsere Dreifach-Garantie abgesichert: Wir beheben es, ersetzen es oder erstatten dir dein Geld. |
 | `landingCopy.faq.answers.company` | `` (legalLine: string) => `Yes. ${legalLine} The company's registration details, and how to check us for yourself, are at valstara.com/legit.` `` | `` (legalLine: string) => `Ja. ${legalLine} Die Registrierungsdaten des Unternehmens und wie du uns selbst überprüfen kannst, findest du unter valstara.com/legit.` `` |
 | `landingCopy.faq.answers.launch` | `` (dates: { publicLaunch: string }) => `Early access opens after the giveaway awards are resolved and we verify the handover to the store. The public launch is on ${dates.publicLaunch}. Join the waitlist and we'll email you when the store opens.` `` | `` (dates: { publicLaunch: string }) => `Der Vorabzugang startet, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und wir die Übergabe an den Shop geprüft haben. Der offizielle Start ist am ${dates.publicLaunch}. Trag dich in die Warteliste ein, dann schreiben wir dir, sobald der Shop öffnet.` `` |
 | `landingCopy.faq.answers.earlyAccess` | `` (members: number) => `The first ${members.toLocaleString('en-US')} members to join and confirm their email.` `` | `` (members: number) => `Die ersten ${members.toLocaleString('de-DE')} Mitglieder, die sich eintragen und ihre E-Mail-Adresse bestätigen.` `` |

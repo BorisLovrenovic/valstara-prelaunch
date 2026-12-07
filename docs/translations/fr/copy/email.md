@@ -33,7 +33,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `emailCopy.welcome.subject` | Welcome to the Valstara waitlist | Bienvenue sur la liste d'attente Valstara |
 | `emailCopy.welcome.preheader` | Your status link, referral link and current details. | Votre lien de suivi, votre lien de parrainage et vos informations actuelles. |
 | `emailCopy.welcome.firstLine` | Your place on the Valstara waitlist is confirmed. | Votre place sur la liste d'attente Valstara est confirmée. |
-| `emailCopy.welcome.body` | Your current details are below. They may change as referrals verify. | Vos informations actuelles figurent ci-dessous. Elles peuvent changer à mesure que vos parrainages confirment leur adresse. |
+| `emailCopy.welcome.body` | Your current details are below. They may change as referrals verify. | Vos informations actuelles figurent ci-dessous. Elles peuvent changer à mesure que vos amis parrainés confirment leur adresse. |
 | `emailCopy.welcome.referredByMember` | You joined because a friend invited you. If you'd like to do the same, here's your own link. | Vous avez rejoint la liste grâce à l'invitation d'un ami. Si vous voulez faire de même, voici votre propre lien. |
 | `emailCopy.milestone.subject` | Your Valstara referral rewards | Vos récompenses de parrainage Valstara |
 | `emailCopy.milestone.preheader` | Your coupons and early access, as they stand today. | Vos bons de réduction et votre accès anticipé, à ce jour. |

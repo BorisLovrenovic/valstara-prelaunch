@@ -32,7 +32,7 @@ Nous ne vous presserons pas. Vous ne trouverez sur ce site ni compte à rebours,
 
 ## Le nom
 
-Val vient du latin valere, valoir. C'est la racine du mot « valeur », et tout ce que nous faisons tourne autour de la valeur, c'est-à-dire de vrais biens nettement sous le prix officiel et l'assurance de recevoir ce que vous avez acheté.
+Val vient du latin valere, valoir. C'est la racine du mot « valeur », et tout ce que nous faisons tourne autour de la valeur, c'est-à-dire de vrais biens nettement sous le prix officiel et l'assurance de recevoir ce que vous avez acheté.
 
 L'étoile se trouve dans le nom, VAL·STAR·A (star veut dire étoile en anglais). C'est le symbole que l'on cherche déjà pour décider si l'on peut faire confiance à une boutique, et c'est sur elle que les voyageurs se guidaient autrefois, quand rien d'autre n'était fiable. Valstara veut être ce point fixe, le repère qui vous guide vers la vraie valeur.
 
