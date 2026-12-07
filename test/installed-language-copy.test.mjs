@@ -121,6 +121,47 @@ function documentFigures(text) {
   ).sort();
 }
 
+// A translation keeps its headings, paragraphs and table cells in place, so
+// each section's prose and each table cell must state the figures of the
+// matching English section or cell. This catches figures swapped between
+// sections or table rows, which a whole-document comparison cannot see.
+function sectionFigures(markdown) {
+  return markdown.split(/^#{2,3} /mu).map((section) => {
+    const lines = section.split('\n');
+    return {
+      prose: documentFigures(
+        lines.filter((line) => !line.startsWith('|')).join('\n'),
+      ),
+      table: lines
+        .filter((line) => line.startsWith('|'))
+        .map((line) =>
+          line
+            .split(/(?<!\\)\|/u)
+            .slice(1, -1)
+            .map(documentFigures),
+        ),
+    };
+  });
+}
+
+// Swap the first figure of the first table row that states one with the first
+// differing figure of a later row. The whole-document figures stay the same.
+function swapFiguresAcrossRows(markdown) {
+  const lines = markdown.split('\n');
+  const rows = lines.flatMap((line, index) => {
+    const match = line.startsWith('|') ? /\d+/u.exec(line) : null;
+    return match ? [{ index, match }] : [];
+  });
+  const [first] = rows;
+  const second = rows.find((row) => row.match[0] !== first?.match[0]);
+  assert.ok(first && second, 'two table rows state different figures');
+  const replace = (row, figure) =>
+    `${lines[row.index].slice(0, row.match.index)}${figure}${lines[row.index].slice(row.match.index + row.match[0].length)}`;
+  lines[first.index] = replace(first, second.match[0]);
+  lines[second.index] = replace(second, first.match[0]);
+  return lines.join('\n');
+}
+
 function privacyRetentionFigures(markdown) {
   const numbers = {
     one: '1',
@@ -491,6 +532,11 @@ for (const {
         documentFigures(english),
         `${code} ${path} figures`,
       );
+      assert.deepEqual(
+        sectionFigures(installed),
+        sectionFigures(english),
+        `${code} ${path} figures by section and table cell`,
+      );
       if (code === 'de' && path === 'privacy.md') {
         const expected = privacyRetentionFigures(english);
         assert.deepEqual(
@@ -519,6 +565,17 @@ for (const {
       documentFigures(changed),
       documentFigures(privacy),
       'one changed figure is detected',
+    );
+    const swapped = swapFiguresAcrossRows(privacy);
+    assert.deepEqual(
+      documentFigures(swapped),
+      documentFigures(privacy),
+      'a swap between table rows keeps the whole-document figures',
+    );
+    assert.notDeepEqual(
+      sectionFigures(swapped),
+      sectionFigures(privacy),
+      'figures swapped between table rows are detected',
     );
   });
 
