@@ -228,7 +228,7 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 206 | E11.10-15 | Italian, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 207 | E11.10-16 | The Spanish translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 208 | E11.10-17 | Spanish, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
-| 209 | GATE-10 | QA gate 10 — E11.10 | E11.10 | todo | auto |
+| 209 | GATE-10 | QA gate 10 — E11.10 | E11.10 | done | auto |
 | 210 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
 | 211 | E12-02 | Deploy from GHCR against the real host, with the migration audit | Epic E12 — Production bring-up | todo | manual |
 | 212 | E12-03 | The timed rollback drill | Epic E12 — Production bring-up | todo | manual |
