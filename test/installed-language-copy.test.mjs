@@ -121,51 +121,153 @@ function documentFigures(text) {
   ).sort();
 }
 
-function privacyRetentionFigures(markdown) {
-  const numbers = {
-    one: '1',
-    eines: '1',
-    six: '6',
-    sechs: '6',
-    seven: '7',
-    sieben: '7',
-  };
-  const units = {
-    hour: 'hours',
-    stund: 'hours',
-    day: 'days',
-    tag: 'days',
-    month: 'months',
-    monat: 'months',
-    year: 'years',
-    jahr: 'years',
-  };
-  const durations = (text) =>
-    Array.from(
-      text.matchAll(
-        /\b(\d+|one|eines|six|sechs|seven|sieben)\s+(hour|stund|day|tag|month|monat|year|jahr)(?:s|e|en)?\b/giu,
-      ),
-      ([, number, unit]) =>
-        `${numbers[number.toLowerCase()] ?? number} ${units[unit.toLowerCase()]}`,
-    );
-
-  // Keep the corresponding sections, table rows and cells in document order.
-  return markdown.split(/^## /mu).map((section) => {
+// A translation keeps its headings, paragraphs and table cells in place, so
+// each section's prose and each table cell must state the figures of the
+// matching English section or cell. This catches figures swapped between
+// sections or table rows, which a whole-document comparison cannot see.
+function sectionFigures(markdown, figures = documentFigures) {
+  return markdown.split(/^#{2,3} /mu).map((section) => {
     const lines = section.split('\n');
     return {
-      prose: durations(
-        lines.filter((line) => !line.startsWith('|')).join('\n'),
-      ),
+      prose: figures(lines.filter((line) => !line.startsWith('|')).join('\n')),
       table: lines
         .filter((line) => line.startsWith('|'))
         .map((line) =>
           line
             .split(/(?<!\\)\|/u)
             .slice(1, -1)
-            .map(durations),
+            .map(figures),
         ),
     };
   });
+}
+
+// Swap the first figure of the first table row that states one with the first
+// differing figure of a later row. The whole-document figures stay the same.
+function swapFiguresAcrossRows(markdown) {
+  const lines = markdown.split('\n');
+  const rows = lines.flatMap((line, index) => {
+    const match = line.startsWith('|') ? /\d+/u.exec(line) : null;
+    return match ? [{ index, match }] : [];
+  });
+  const [first] = rows;
+  const second = rows.find((row) => row.match[0] !== first?.match[0]);
+  assert.ok(first && second, 'two table rows state different figures');
+  const replace = (row, figure) =>
+    `${lines[row.index].slice(0, row.match.index)}${figure}${lines[row.index].slice(row.match.index + row.match[0].length)}`;
+  lines[first.index] = replace(first, second.match[0]);
+  lines[second.index] = replace(second, first.match[0]);
+  return lines.join('\n');
+}
+
+// The reviewed documents spell out some counts and inflect their units.
+// Match article forms only where they state a count, such as "un mois".
+const durationVocabulary = {
+  en: {
+    one: 'one',
+    six: 'six',
+    seven: 'seven',
+    hours: 'hours?',
+    days: 'days?',
+    months: 'months?',
+    years: 'years?',
+  },
+  de: {
+    one: 'ein(?:e|em|en|es)?',
+    six: 'sechs',
+    seven: 'sieben',
+    hours: 'stunden?',
+    days: 'tag(?:e|en|es)?',
+    months: 'monat(?:e|en|s)?',
+    years: 'jahr(?:e|en|es)?',
+  },
+  fr: {
+    one: 'un(?=\\s+(?:an|mois)\\b)',
+    six: 'six',
+    seven: 'sept',
+    hours: 'heures?',
+    days: 'jours?',
+    months: 'mois',
+    years: 'ans?|années?',
+  },
+  pl: {
+    one: 'jeden|jednego',
+    six: 'sześć|sześciu',
+    seven: 'siedem|siedmiu',
+    hours: 'godzin(?:a|ę|y)?',
+    days: 'dzień|dni(?:a|ach)?',
+    months: 'miesiąc(?:a|e)?|miesięcy',
+    years: 'rok|roku|lata|lat',
+  },
+  sv: {
+    one: 'ett|en',
+    six: 'sex',
+    seven: 'sju',
+    hours: 'timmar|timme',
+    days: 'dag(?:ar)?',
+    months: 'månad(?:er)?',
+    years: 'år',
+  },
+  it: {
+    one: 'un(?=\\s+(?:anno|mese)\\b)',
+    six: 'sei',
+    seven: 'sette',
+    hours: 'or[ae]',
+    days: 'giorn[oi]',
+    months: 'mes[ei]',
+    years: 'ann[oi]',
+  },
+  es: {
+    one: 'un(?=\\s+(?:año|mes)\\b)',
+    six: 'seis',
+    seven: 'siete',
+    hours: 'horas?',
+    days: 'días?',
+    months: 'mes(?:es)?',
+    years: 'años?',
+  },
+};
+
+// The partner programme first specifies a year and then refers to that year.
+// The Polish term also implies one year in its first mention.
+const implicitPartnerYears = {
+  pl: [/do roku po oficjalnym starcie/gu, 'jeden rok po oficjalnym starcie'],
+  sv: [/\bdet året\b/gu, 'ett år'],
+  it: [/\bquell'anno\b/gu, 'un anno'],
+  es: [/\bese año\b/gu, 'un año'],
+};
+
+function sectionDurations(source, code, path) {
+  const { one, six, seven, hours, days, months, years } =
+    durationVocabulary[code];
+  const counts = String.raw`(?<digits>\d+)|(?<one>${one})|(?<six>${six})|(?<seven>${seven})`;
+  const units = `(?<hours>${hours})|(?<days>${days})|(?<months>${months})|(?<years>${years})`;
+  const pattern = new RegExp(
+    String.raw`(?<![\p{L}\d])(?:${counts})\s+(?:${units})(?!\p{L})`,
+    'giu',
+  );
+  const implicitYear = implicitPartnerYears[code];
+  if (path === 'partner-programme.json' && implicitYear)
+    source = source.replaceAll(...implicitYear);
+  // English states the rules' age threshold without a unit.
+  if (code === 'en') source = source.replace(/(\d+) or older\b/gu, '$1 years');
+  // The privacy notice abbreviates the age threshold in English and German.
+  if (path === 'privacy.md' && code === 'en')
+    source = source.replace(/\b(\d+)\+/gu, '$1 years');
+  if (path === 'privacy.md' && code === 'de')
+    source = source.replace(/\b(\d+)\+/gu, '$1 Jahre');
+
+  // Array order ties each count and unit to its place in the section or cell.
+  return sectionFigures(source, (text) =>
+    Array.from(text.matchAll(pattern), ({ groups }) => {
+      const count =
+        groups.digits ?? (groups.one ? '1' : groups.six ? '6' : '7');
+      const unit = ['hours', 'days', 'months', 'years'].find(
+        (name) => groups[name],
+      );
+      return `${count} ${unit}`;
+    }),
+  );
 }
 
 function copyFigures(node) {
@@ -491,19 +593,63 @@ for (const {
         documentFigures(english),
         `${code} ${path} figures`,
       );
-      if (code === 'de' && path === 'privacy.md') {
-        const expected = privacyRetentionFigures(english);
-        assert.deepEqual(
-          privacyRetentionFigures(installed),
-          expected,
-          'German privacy retention durations by section and table cell',
+      assert.deepEqual(
+        sectionFigures(installed),
+        sectionFigures(english),
+        `${code} ${path} figures by section and table cell`,
+      );
+      const expectedDurations = sectionDurations(english, 'en', path);
+      assert.deepEqual(
+        sectionDurations(installed, code, path),
+        expectedDurations,
+        `${code} ${path} durations by section and table cell`,
+      );
+      if (path === 'trust-ledger-how-we-count.md') {
+        const withNarrowSpaces = installed.replace(
+          /(?<!\d)(30|3)\s+(?=\p{L})/gu,
+          '$1\u202f',
         );
+        assert.deepEqual(
+          sectionDurations(withNarrowSpaces, code, path),
+          expectedDurations,
+          `${code} narrow no-break spaces preserve the ordered durations`,
+        );
+        const daysPattern = /(?<!\d)30\s+\p{L}+/u;
+        const monthsPattern = /(?<!\d)3\s+\p{L}+/u;
+        for (const ledger of [installed, withNarrowSpaces]) {
+          const paragraph = ledger
+            .split('\n')
+            .find((line) => daysPattern.test(line) && monthsPattern.test(line));
+          const days = paragraph?.match(daysPattern)?.[0];
+          const months = paragraph?.match(monthsPattern)?.[0];
+          assert.ok(
+            days && months,
+            `${code} states both durations in one paragraph`,
+          );
+          const swappedParagraph = paragraph.replace(
+            /(?<!\d)(?:30|3)\s+\p{L}+/gu,
+            (duration) => (duration === days ? months : days),
+          );
+          const swapped = ledger.replace(paragraph, swappedParagraph);
+          assert.deepEqual(
+            sectionFigures(swapped),
+            sectionFigures(installed),
+            `${code} a swap within a paragraph keeps the section's figures`,
+          );
+          assert.notDeepEqual(
+            sectionDurations(swapped, code, path),
+            expectedDurations,
+            `${code} a swap within a paragraph changes the ordered durations`,
+          );
+        }
+      }
+      if (code === 'de' && path === 'privacy.md') {
         const swapped = installed
           .replace('30 Tage nach Ablauf', '90 Tage nach Ablauf')
           .replace('bis zu 90 Tage', 'bis zu 30 Tage');
         assert.notDeepEqual(
-          privacyRetentionFigures(swapped),
-          expected,
+          sectionDurations(swapped, code, path),
+          expectedDurations,
           'swapping the token and age-policy retention durations is detected',
         );
       }
@@ -519,6 +665,17 @@ for (const {
       documentFigures(changed),
       documentFigures(privacy),
       'one changed figure is detected',
+    );
+    const swapped = swapFiguresAcrossRows(privacy);
+    assert.deepEqual(
+      documentFigures(swapped),
+      documentFigures(privacy),
+      'a swap between table rows keeps the whole-document figures',
+    );
+    assert.notDeepEqual(
+      sectionFigures(swapped),
+      sectionFigures(privacy),
+      'figures swapped between table rows are detected',
     );
   });
 
