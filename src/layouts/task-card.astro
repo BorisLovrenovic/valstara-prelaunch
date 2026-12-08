@@ -669,5 +669,16 @@ const lineIsOutcome = outcome && notice === null;
       position: sticky;
       inset-block-start: calc(var(--site-navigation-offset) + var(--space-10));
     }
+
+    /* S-02 (founder, 2026-12-08): a long card (the partner application and
+       dashboard) is the page's content, so it takes columns 1-8 and its
+       picture narrows to columns 9-12. */
+    .task--pinned > :global(.task-card) {
+      grid-column: 1 / span 8;
+    }
+
+    .task--pinned > .task-picture {
+      grid-column: 9 / span 4;
+    }
   }
 </style>

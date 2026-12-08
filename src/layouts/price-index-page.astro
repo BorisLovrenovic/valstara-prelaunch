@@ -1,5 +1,6 @@
 ---
 import Container from '../components/container.astro';
+import Icon from '../components/icon.astro';
 import MarketFlag from '../components/market-flag.astro';
 import ServiceMark from '../components/service-mark.astro';
 import TextLink from '../components/text-link.astro';
@@ -80,9 +81,9 @@ const monthly = pricesCopy.monthly;
             )}
           </div>
         ) : (
-          <div class="price-head__text">
+          <div class="price-head__text price-head__text--report">
             <h1>{view.heading}</h1>
-            <p class="price-report__note">{view.intro}</p>
+            <p class="price-report__lead">{view.intro}</p>
           </div>
         )
       }
@@ -192,17 +193,17 @@ const monthly = pricesCopy.monthly;
       ) : (
         <>
           <section
-            class="price-block"
+            class="report-section"
             aria-labelledby="price-report-changes"
             data-report-changes
           >
-            <div class="price-block__text">
-              <h2 id="price-report-changes">{monthly.changesHeading}</h2>
-              {view.noChanges !== null && (
-                <p data-no-changes>{view.noChanges}</p>
-              )}
-            </div>
-            {view.noChanges === null && (
+            <h2 id="price-report-changes">{monthly.changesHeading}</h2>
+            {view.noChanges !== null ? (
+              <p class="report-empty" data-no-changes>
+                <Icon name="check-circle" size="base" />
+                <span>{view.noChanges}</span>
+              </p>
+            ) : (
               <div class="price-card">
                 <table class="price-table">
                   <caption>{view.changesCaption}</caption>
@@ -222,7 +223,12 @@ const monthly = pricesCopy.monthly;
                         data-change-plan={row.planId}
                         data-change-market={row.market}
                       >
-                        <th scope="row">{row.planLabel}</th>
+                        <th scope="row">
+                          <span class="price-table__name">
+                            <ServiceMark serviceId={row.serviceId} />
+                            <span>{row.planLabel}</span>
+                          </span>
+                        </th>
                         <td class="price-table__link-cell">
                           <span class="price-table__name">
                             <MarketFlag market={row.market} />
@@ -243,7 +249,7 @@ const monthly = pricesCopy.monthly;
                         </td>
                         <td>
                           <span
-                            class="price-table__amount"
+                            class="price-table__amount price-table__was"
                             data-price-amount={row.oldAmount}
                             data-price-currency={row.currency}
                           >
@@ -261,7 +267,13 @@ const monthly = pricesCopy.monthly;
                         </td>
                         <td>
                           <span
-                            class="price-table__amount"
+                            class:list={[
+                              'price-table__amount',
+                              'price-table__change',
+                              row.changePercent.startsWith('-')
+                                ? 'price-table__change--down'
+                                : 'price-table__change--up',
+                            ]}
                             data-change-percent={row.changePercent}
                           >
                             {row.percentText}
@@ -275,19 +287,24 @@ const monthly = pricesCopy.monthly;
             )}
           </section>
           <section
-            class="price-block"
+            class="report-section"
             aria-labelledby="price-report-direction"
             data-report-direction
           >
-            <div class="price-block__text">
-              <h2 id="price-report-direction">{monthly.directionHeading}</h2>
-              {view.direction.length === 0 && <p>{monthly.noDirection}</p>}
-            </div>
-            {view.direction.length > 0 && (
-              <div class="price-card">
-                <ul class="price-report__sentences">
-                  {view.direction.map((parts) => (
-                    <li>
+            <h2 id="price-report-direction">{monthly.directionHeading}</h2>
+            {view.direction.length === 0 ? (
+              <p class="report-empty">
+                <Icon name="check-circle" size="base" />
+                <span>{monthly.noDirection}</span>
+              </p>
+            ) : (
+              <ul class="report-list" role="list">
+                {view.direction.map((parts, index) => (
+                  <li class="report-list__item">
+                    <ServiceMark
+                      serviceId={view.directionServices[index] ?? ''}
+                    />
+                    <span>
                       {parts.map((part) =>
                         part.href === null ? (
                           part.text
@@ -301,20 +318,20 @@ const monthly = pricesCopy.monthly;
                           </TextLink>
                         ),
                       )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                    </span>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
           <section
-            class="price-block"
+            class="report-section"
             aria-labelledby="price-report-extremes"
             data-report-extremes
           >
-            <div class="price-block__text">
+            <div class="report-section__head">
               <h2 id="price-report-extremes">{monthly.extremesHeading}</h2>
-              {view.extremes.length === 0 ? (
+              {view.extremeRows.length === 0 ? (
                 <p>{monthly.noExtremes}</p>
               ) : (
                 <p class="price-report__note">{monthly.extremesBasis}</p>
@@ -323,27 +340,92 @@ const monthly = pricesCopy.monthly;
                 <p class="price-report__note">{view.unranked}</p>
               )}
             </div>
-            {view.extremes.length > 0 && (
+            {view.extremeRows.length > 0 && (
               <div class="price-card">
-                <ul class="price-report__sentences">
-                  {view.extremes.map((parts) => (
-                    <li>
-                      {parts.map((part) =>
-                        part.href === null ? (
-                          part.text
-                        ) : (
-                          <TextLink
-                            href={part.href}
-                            class="price-link"
-                            data-mention-link
+                <table
+                  class="price-table extremes-table"
+                  role="table"
+                  data-extremes-table
+                >
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">
+                        {monthly.columns.plan}
+                      </th>
+                      <th scope="col" role="columnheader">
+                        {pricesCopy.page.comparison.mostExpensive}
+                      </th>
+                      <th scope="col" role="columnheader">
+                        {pricesCopy.page.comparison.cheapest}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody role="rowgroup">
+                    {view.extremeRows.map((row) => (
+                      <tr
+                        role="row"
+                        data-extreme-service={row.serviceId}
+                        data-extreme-plan={row.planId}
+                      >
+                        <th scope="row" role="rowheader">
+                          <span class="price-table__name">
+                            <ServiceMark serviceId={row.serviceId} />
+                            {row.planPart.href === null ? (
+                              <span>{row.planPart.text}</span>
+                            ) : (
+                              <TextLink
+                                href={row.planPart.href}
+                                class="price-link"
+                                data-mention-link
+                              >
+                                {row.planPart.text}
+                              </TextLink>
+                            )}
+                          </span>
+                        </th>
+                        {(
+                          [
+                            [
+                              pricesCopy.page.comparison.mostExpensive,
+                              row.mostExpensive,
+                            ],
+                            [pricesCopy.page.comparison.cheapest, row.cheapest],
+                          ] as const
+                        ).map(([position, extreme]) => (
+                          <td
+                            role="cell"
+                            data-label={position}
+                            data-extreme-market={extreme.market}
                           >
-                            {part.text}
-                          </TextLink>
-                        ),
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                            <span class="extreme">
+                              <span class="price-table__name">
+                                <MarketFlag market={extreme.market} />
+                                {extreme.marketPart.href === null ? (
+                                  <span>{extreme.marketPart.text}</span>
+                                ) : (
+                                  <TextLink
+                                    href={extreme.marketPart.href}
+                                    class="price-link"
+                                    data-mention-link
+                                  >
+                                    {extreme.marketPart.text}
+                                  </TextLink>
+                                )}
+                              </span>
+                              <span
+                                class="price-table__amount"
+                                data-price-amount={extreme.amount}
+                                data-price-currency={extreme.currency}
+                              >
+                                {extreme.priceText}
+                              </span>
+                            </span>
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </section>
@@ -368,11 +450,11 @@ const monthly = pricesCopy.monthly;
     The redesign (E11.9-16, design rules 2 to 4), as the price pages draw
     it: the shell's 1280px container with 24px gutters, taking back the
     shell's main padding; the breadcrumb and a Display 2 H1 (the
-    methodology's own, on /price-index); then each block's H2 and notes
-    beside its data in E11.9-04's card (surface, radius 12, padded 16px,
-    --shadow-2). From 64rem a block is the 12-column split, text in columns
-    1–6 and the card from column 7, top-aligned; below 64rem they stack,
-    text first.
+    methodology's own, on /price-index). On /price-index the methodology
+    and the coverage card split the head from 64rem. A monthly report reads
+    top to bottom (S-02, second pass, 2026-12-08): each block is its H2 and
+    notes over its data, the data in E11.9-04's card across the container's
+    full width, every plan by its logo and every market by its flag.
   */
   .price-report {
     --container-max: var(--redesign-container-max);
@@ -397,18 +479,150 @@ const monthly = pricesCopy.monthly;
   }
 
   .price-head,
-  .price-block {
+  .report-section {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     align-items: start;
+    min-inline-size: var(--space-0);
   }
 
   .price-head__text,
-  .price-block__text {
+  .report-section__head {
     display: grid;
     gap: var(--space-2);
     max-inline-size: var(--measure);
+  }
+
+  .report-section__head {
+    gap: var(--space-1);
+  }
+
+  .price-report__lead {
+    max-inline-size: var(--measure);
+    color: var(--ink-600);
+    font-size: var(--step-3);
+    line-height: var(--leading-3);
+  }
+
+  /* A block with nothing to show this month says so in one quiet line. */
+  .report-empty {
+    display: flex;
+    gap: var(--space-1-5);
+    align-items: center;
+    padding: var(--space-2);
+    border-radius: var(--radius-card);
+    background: var(--well);
+    box-shadow: var(--inset-line);
+    color: var(--ink-600);
+  }
+
+  .report-empty :global(.icon) {
+    flex: none;
+    color: var(--success-icon);
+  }
+
+  /* The rises and falls: one row per sentence in one card, each with the
+     service's logo. */
+  .report-list {
+    display: grid;
+    margin: 0;
+    padding: var(--space-0-5) var(--space-2);
+    list-style: none;
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-2);
+  }
+
+  .report-list__item {
+    display: flex;
+    gap: var(--space-1-5);
+    align-items: center;
+    padding-block: var(--space-1-5);
+  }
+
+  .report-list__item + .report-list__item {
+    border-block-start: var(--border-thin) solid var(--line);
+  }
+
+  .report-section .price-table tbody :is(th, td) {
+    vertical-align: middle;
+  }
+
+  /* A market at an extreme: its flag and name, its price under them. */
+  .extreme {
+    display: grid;
+    gap: var(--space-0-5);
+  }
+
+  .extremes-table thead th:first-child {
+    inline-size: 34%;
+  }
+
+  /* Below 48rem a row is a small card: the plan across the top, the two
+     markets side by side under it, each under its column's name. The
+     table keeps its roles in the markup, so it stays a table to assistive
+     technology, and the visible labels carry empty alternative text. */
+  @media (width < 48rem) {
+    .extremes-table thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .extremes-table tbody tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-2);
+      row-gap: var(--space-1-5);
+      padding-block: var(--space-2);
+      border-block-end: var(--border-thin) solid var(--line);
+    }
+
+    .extremes-table tbody tr:first-child {
+      padding-block-start: var(--space-0);
+    }
+
+    .extremes-table tbody tr:last-child {
+      padding-block-end: var(--space-0);
+      border-block-end: none;
+    }
+
+    .extremes-table tbody :is(th, td) {
+      display: block;
+      padding: var(--space-0);
+      border-block-end: none;
+    }
+
+    .extremes-table tbody th {
+      grid-column: 1 / -1;
+    }
+
+    .extremes-table tbody td::before {
+      display: block;
+      margin-block-end: var(--space-0-5);
+      color: var(--ink-600);
+      font-size: var(--step-0);
+      line-height: var(--leading-0);
+      content: attr(data-label);
+      content: attr(data-label) / '';
+    }
+  }
+
+  .price-table__was {
+    color: var(--ink-600);
+    font-weight: var(--weight-regular);
+  }
+
+  .price-table__change--up {
+    color: var(--ink);
+  }
+
+  .price-table__change--down {
+    color: var(--success);
   }
 
   /* E11.9-04's card style, for every block's data. */
@@ -459,7 +673,7 @@ const monthly = pricesCopy.monthly;
 
   /* A block heading is §6.1's H2, in the methodology too. */
   .price-report__prose :global(h2),
-  .price-block h2 {
+  .report-section h2 {
     margin: 0;
     font-size: var(--step-4);
     font-weight: var(--weight-semibold);
@@ -708,8 +922,16 @@ const monthly = pricesCopy.monthly;
     }
 
     .price-head,
-    .price-block {
+    .report-section {
       gap: var(--space-3);
+    }
+
+    .price-card {
+      padding: var(--space-3);
+    }
+
+    .report-list {
+      padding-inline: var(--space-3);
     }
 
     .price-table th,
@@ -735,8 +957,7 @@ const monthly = pricesCopy.monthly;
       padding-block-start: var(--space-8);
     }
 
-    .price-head,
-    .price-block {
+    [data-price-report='price-index'] .price-head {
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: var(--space-3);
     }
@@ -745,12 +966,10 @@ const monthly = pricesCopy.monthly;
       grid-column: 1 / -1;
     }
 
-    .price-head__text,
-    .price-block__text {
+    [data-price-report='price-index'] .price-head__text {
       grid-column: 1 / span 6;
     }
 
-    .price-block > .price-card,
     .price-index__aside {
       grid-column: 7 / span 6;
     }

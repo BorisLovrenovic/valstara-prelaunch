@@ -1,6 +1,6 @@
 # Spanish copy: src/copy/landing.ts
 
-- Source: `src/copy/landing.ts` (English blob `7730d81f3b47f130ffce37befa8e1011b6da9428`)
+- Source: `src/copy/landing.ts` (English blob `05521706b9acf73667cfafd90208dc319a600b7c`)
 - Language: Spanish (`es`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does.
@@ -15,8 +15,9 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `landingCopy.hero.leadProviders[1]` | Netflix | Netflix |
 | `landingCopy.hero.leadProviders[2]` | Spotify | Spotify |
 | `landingCopy.hero.lead` | `` (providers: readonly string[], more: number) => `${providers.join(', ')} and ${more}+ more products below retail price, all\u00a0covered by our Triple Guarantee. We fix it, replace it, or refund you.` `` | `` (providers: readonly string[], more: number) => `${providers.join(', ')} y ${more}+ productos más por debajo del precio oficial, todos\u00a0cubiertos por nuestra Triple garantía. Lo resolvemos, lo sustituimos o te devolvemos el dinero.` `` |
-| `landingCopy.hero.note` | `` (members: string, referrals: number) => `Free to join. No credit card needed. Early\u00a0access for the first ${members} members, or anyone who gets ${referrals} ${referrals === 1 ? 'friend' : 'friends'} to join.` `` | `` (members: string, referrals: number) => `Unirte es gratis. No necesitas tarjeta de crédito. Acceso\u00a0anticipado para los primeros ${members} miembros o para quien consiga ${referrals} ${referrals === 1 ? 'registro' : 'registros'} con su enlace.` `` |
-| `landingCopy.hero.noteWithoutReferrals` | `` (members: string) => `Free to join. No credit card needed. Early\u00a0access for the first ${members} members.` `` | `` (members: string) => `Unirte es gratis. No necesitas tarjeta de crédito. Acceso\u00a0anticipado para los primeros ${members} miembros.` `` |
+| `landingCopy.hero.note` | Free to join. No credit card needed. | Unirte es gratis. No necesitas tarjeta de crédito. |
+| `landingCopy.hero.earlyAccess` | `` (members: string, referrals: number) => `Early access for the first ${members} members, or anyone who gets ${referrals} ${referrals === 1 ? 'friend' : 'friends'} to join.` `` | `` (members: string, referrals: number) => `Acceso anticipado para los primeros ${members} miembros o para quien consiga ${referrals} ${referrals === 1 ? 'registro' : 'registros'} con su enlace.` `` |
+| `landingCopy.hero.earlyAccessWithoutReferrals` | `` (members: string) => `Early access for the first ${members} members.` `` | `` (members: string) => `Acceso anticipado para los primeros ${members} miembros.` `` |
 | `landingCopy.hero.cards.name` | `` (service: string, plan: string) => `${service} ${plan}` `` | `` (service: string, plan: string) => `${service} ${plan}` `` |
 | `landingCopy.hero.cards.terms` | `` (shortest: number, longest: number) => shortest === longest ? `${longest} ${longest === 1 ? 'month' : 'months'}` : `${shortest}–${longest} months` `` | `` (shortest: number, longest: number) => shortest === longest ? `${longest} ${longest === 1 ? 'mes' : 'meses'}` : `${shortest}–${longest} meses` `` |
 | `landingCopy.hero.cards.discount` | `` (percent: number) => `${percent}% off` `` | `` (percent: number) => `${percent}\u00a0% de descuento` `` |

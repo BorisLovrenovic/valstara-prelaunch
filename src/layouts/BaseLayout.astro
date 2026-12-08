@@ -1,7 +1,9 @@
 ---
+import BrandLockup from '../components/brand-lockup.astro';
 import Button from '../components/button.astro';
 import Container from '../components/container.astro';
 import Icon from '../components/icon.astro';
+import MarketFlag from '../components/market-flag.astro';
 import { svgIntrinsicSize } from '../components/provider-banner.ts';
 import providerData from '../content/provider-showcase.json';
 import { landingGroups, type Provider } from '../content/provider-showcase.ts';
@@ -12,6 +14,7 @@ import PageViewEmitter from './page-view-emitter.astro';
 import { themeBootstrapScript } from '../islands/theme-toggle.ts';
 import { seoCopy } from '../copy/seo.ts';
 import {
+  languageFlags,
   supportedLanguages,
   type SiteLanguage,
 } from '../server/languages/config.ts';
@@ -59,12 +62,14 @@ const languages: SiteLanguage[] =
   published.length === 0 ? [] : ['en', ...published];
 const languageLinks = languages.map((code) => ({
   code,
+  flag: languageFlags[code],
   label:
     code === 'en'
       ? englishLayout.englishLanguageName
       : supportedLanguages[code],
   href: languageMenuHref(code, path, Astro.url.searchParams),
 }));
+const currentLanguage = languageLinks.find(({ code }) => code === language);
 const alternates =
   languages.length > 0 &&
   hasLanguageAlternates(path, Astro.response.status ?? 200)
@@ -133,6 +138,9 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="canonical" href={canonical} />
     {
       alternates.map(({ language: code, href }) => (
@@ -175,13 +183,34 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
   </head>
   <body>
     <a class="skip-link" href="#main">{layoutCopy.skipToContent}</a>
+    {
+      /*
+        A page's announcement above the header (the landing page's
+        early-access line, 2026-12-08): one line on the midnight band that
+        closes every page, with a coral mark before it. From 64rem it is one
+        fixed line over the fixed header; below, it leads the page and scrolls
+        away under the header, which then sticks.
+      */
+      Astro.slots.has('banner') && (
+        <div class="site-banner">
+          <Container class="site-banner__inner">
+            <span class="site-banner__mark" aria-hidden="true" />
+            <p class="site-banner__text">
+              <slot name="banner" />
+            </p>
+          </Container>
+        </div>
+      )
+    }
     <header class="site-header">
       <Container class="wrap site-header__inner">
         <a
           class="site-name"
           href={languagePath(language, '/')}
-          data-grid-align="start">{layoutCopy.siteName}</a
+          data-grid-align="start"
         >
+          <BrandLockup name={layoutCopy.siteName} />
+        </a>
         <nav class="site-nav" aria-label={layoutCopy.headerNavLabel}>
           <ul class="site-nav__links" role="list">
             <li>
@@ -297,16 +326,19 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
               {
                 languages.length > 0 && (
                   <nav
-                    class="site-mobile-menu__links"
+                    class="site-mobile-menu__links site-mobile-menu__languages"
                     aria-label={layoutCopy.languageMenuLabel}
                   >
-                    {languageLinks.map(({ code, label, href }) => (
+                    {languageLinks.map(({ code, flag, label, href }) => (
                       <a
+                        class="site-mobile-language"
                         href={href}
                         lang={code}
+                        hreflang={code}
                         aria-current={language === code ? 'page' : undefined}
                       >
-                        {label}
+                        <MarketFlag market={flag} />
+                        <span>{label}</span>
                       </a>
                     ))}
                   </nav>
@@ -316,32 +348,81 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
             </div>
           </div>
           {
-            languages.length > 0 && (
+            /*
+              The language menu (founder, 2026-12-08): from 64rem a button
+              with the current language's flag and, from 80rem, its name,
+              then a chevron; it opens a card anchored under it with every
+              published language by its flag and its own name, the current
+              one ticked. Below 64rem the languages are in the menu panel.
+            */
+            languages.length > 0 && currentLanguage !== undefined && (
               <div class="site-language-menu">
                 <button
-                  class="site-menu-toggle"
+                  class="site-language-toggle"
                   type="button"
                   popovertarget="site-language-menu"
                 >
-                  {layoutCopy.languageMenuLabel}
+                  <MarketFlag market={currentLanguage.flag} />
+                  <span class="site-language-toggle__label">
+                    <span class="site-language-toggle__hidden">
+                      {layoutCopy.languageMenuLabel}
+                    </span>
+                    <span class="site-language-toggle__name">
+                      {currentLanguage.label}
+                    </span>
+                  </span>
+                  <Icon
+                    name="chevron-down"
+                    size="sm"
+                    class="site-language-toggle__chevron"
+                  />
                 </button>
-                <div class="site-menu" id="site-language-menu" popover="auto">
-                  <Container>
-                    <nav
-                      class="site-language-menu__links"
-                      aria-label={layoutCopy.languageMenuLabel}
-                    >
-                      {languageLinks.map(({ code, label, href }) => (
-                        <a
-                          href={href}
-                          lang={code}
-                          aria-current={language === code ? 'page' : undefined}
-                        >
-                          {label}
-                        </a>
+                <div
+                  class="site-language-panel"
+                  id="site-language-menu"
+                  popover="auto"
+                >
+                  <nav aria-label={layoutCopy.languageMenuLabel}>
+                    <p class="site-language-panel__heading" aria-hidden="true">
+                      {layoutCopy.languageMenuLabel}
+                    </p>
+                    <ul class="site-language-panel__list" role="list">
+                      {languageLinks.map(({ code, flag, label, href }) => (
+                        <li>
+                          <a
+                            class="site-language-option"
+                            href={href}
+                            lang={code}
+                            hreflang={code}
+                            aria-current={
+                              language === code ? 'page' : undefined
+                            }
+                          >
+                            <span class="site-language-option__flag">
+                              <MarketFlag market={flag} />
+                            </span>
+                            <span class="site-language-option__name">
+                              {label}
+                            </span>
+                            {language === code ? (
+                              <Icon
+                                name="check"
+                                size="sm"
+                                class="site-language-option__check"
+                              />
+                            ) : (
+                              <span
+                                class="site-language-option__code"
+                                aria-hidden="true"
+                              >
+                                {code}
+                              </span>
+                            )}
+                          </a>
+                        </li>
                       ))}
-                    </nav>
-                  </Container>
+                    </ul>
+                  </nav>
                 </div>
               </div>
             )
@@ -452,6 +533,7 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
 
   :global(html:has(.site-header)) {
     --site-header-height: var(--header-height);
+    --site-banner-height: calc(var(--space-1) * 0);
     --site-navigation-offset: var(--site-header-height);
     scroll-padding-block-start: var(--site-navigation-offset);
   }
@@ -503,6 +585,70 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
     block-size: var(--site-header-height);
   }
 
+  /* The announcement banner: one centred line, 14/20 500 on-midnight over a
+     hairline, after the brand mark in coral. */
+  .site-banner {
+    position: relative;
+    z-index: calc(var(--layer-skip) - 1);
+    box-sizing: border-box;
+    overflow: clip;
+    color: var(--on-midnight);
+    background-color: var(--midnight);
+    border-block-end: var(--border-thin) solid var(--on-midnight-line);
+  }
+
+  .site-banner :global(.site-banner__inner) {
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+    justify-content: center;
+    padding-block: var(--space-1);
+  }
+
+  /* The brand's four-point star (identity §4.2): sharp, its vertical arms
+     1.5 times its horizontal ones. */
+  .site-banner__mark {
+    flex: none;
+    inline-size: var(--space-1);
+    block-size: var(--space-1-5);
+    background-color: var(--coral-lift);
+    clip-path: polygon(
+      50% 0%,
+      64% 36%,
+      100% 50%,
+      64% 64%,
+      50% 100%,
+      36% 64%,
+      0% 50%,
+      36% 36%
+    );
+  }
+
+  .site-banner__text {
+    margin: 0;
+    font-size: var(--step-1);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-1);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  /* The banner drops in from above the page once, on first paint. */
+  @media (prefers-reduced-motion: no-preference) {
+    .site-banner {
+      animation-name: site-banner-drop;
+      animation-duration: var(--duration-enter);
+      animation-timing-function: var(--ease-enter);
+      animation-fill-mode: backwards;
+    }
+  }
+
+  @keyframes site-banner-drop {
+    from {
+      transform: translateY(-100%);
+    }
+  }
+
   .site-name {
     display: inline-flex;
     flex: none;
@@ -545,19 +691,248 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
 
   .site-language-menu {
     display: none;
+    order: -1;
   }
 
-  .site-language-menu__links {
-    display: flex;
-    flex-wrap: wrap;
+  /* The language button: the theme toggle's tone and height, the current
+     language's flag, its name from 80rem, and a chevron that turns while
+     the menu is open. */
+  .site-language-toggle {
+    box-sizing: border-box;
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    block-size: var(--tap-min);
+    padding-inline: var(--space-1-5) var(--space-1);
+    color: var(--ink);
+    font: inherit;
+    font-size: var(--step-1);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-1);
+    background-color: var(--button-tone);
+    border: none;
+    border-radius: var(--radius-control);
+    box-shadow: var(--shadow-button);
+    cursor: pointer;
+    anchor-name: --site-language;
+    transition-property: background-color, box-shadow, transform;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  .site-language-toggle:hover {
+    background-color: var(--button-tone-hover);
+    box-shadow: var(--shadow-1);
+  }
+
+  .site-language-toggle:focus-visible {
+    outline: var(--focus-width) solid var(--coral);
+    outline-offset: var(--focus-offset);
+  }
+
+  .site-language-toggle :global(.market-flag) {
+    block-size: var(--space-2);
+    border-radius: var(--radius-link);
+  }
+
+  .site-language-toggle__label {
+    display: inline-flex;
+  }
+
+  /* The menu's name stays in the button's accessible name only. */
+  .site-language-toggle__hidden,
+  .site-language-toggle__name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  .site-language-toggle :global(.site-language-toggle__chevron) {
+    color: var(--ink-600);
+    transition-property: transform;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+  }
+
+  :global(html:has(#site-language-menu:popover-open))
+    .site-language-toggle
+    :global(.site-language-toggle__chevron) {
+    transform: rotate(180deg);
+  }
+
+  /*
+    The language card: a surface card on --shadow-2, anchored 8px under the
+    button and flush with its right edge. Without anchor positioning it
+    lines up with the header's right line instead. Each language is a 44px
+    row: its flag on a hairline tile, its own name, and its code in the
+    monospace token, or a coral tick on the current one.
+  */
+  .site-language-panel {
+    position: fixed;
+    inset: auto;
+    inset-block-start: calc(
+      var(--site-header-height) + var(--site-banner-height) - var(--space-1)
+    );
+    inset-inline-end: max(
+      var(--gutter-wide),
+      calc((100% - var(--container-max)) / 2)
+    );
+    box-sizing: border-box;
+    inline-size: calc(var(--space-10) * 3);
+    margin: 0;
+    padding: var(--space-1);
+    color: var(--ink);
+    background-color: var(--surface);
+    border: none;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-2), var(--inset-line);
+  }
+
+  @supports (anchor-name: --site-language) {
+    .site-language-panel {
+      position-anchor: --site-language;
+      inset-block-start: anchor(bottom);
+      inset-inline-end: anchor(right);
+      margin-block-start: var(--space-1);
+    }
+  }
+
+  .site-language-panel nav {
+    display: grid;
+    gap: var(--space-0-5);
+  }
+
+  .site-language-panel__heading {
+    margin: 0;
+    padding: var(--space-1) var(--space-1-5) var(--space-0-5);
+    color: var(--ink-600);
+    font-size: var(--step-0);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-0);
+  }
+
+  .site-language-panel__list {
+    display: grid;
+    gap: var(--space-0-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .site-language-option {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1-5);
+    align-items: center;
+    min-block-size: var(--tap-min);
+    padding-inline: var(--space-1-5);
+    color: var(--ink);
+    font-size: var(--step-1);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-1);
+    text-decoration: none;
+    border-radius: var(--radius-control);
+    transition-property: background-color, color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  .site-language-option:hover {
+    background-color: var(--wash);
+  }
+
+  .site-language-option:focus-visible {
+    outline: var(--focus-width) solid var(--coral);
+    outline-offset: var(--space-0);
+  }
+
+  .site-language-option[aria-current='page'] {
+    background-color: var(--coral-tint);
+    font-weight: var(--weight-semibold);
+  }
+
+  .site-language-option__flag {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .site-language-option__flag :global(.market-flag) {
+    block-size: calc(var(--space-2) + var(--space-0-5));
+    border-radius: var(--radius-link);
+    transition-property: transform;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+  }
+
+  .site-language-option__code {
+    color: var(--ink-600);
+    font-family: var(--font-mono);
+    font-size: var(--step-0);
+    line-height: var(--leading-0);
+    text-transform: uppercase;
+  }
+
+  .site-language-option :global(.site-language-option__check) {
+    color: var(--coral);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .site-language-panel:popover-open {
+      animation: site-language-open var(--duration-base) var(--ease-enter);
+    }
+
+    .site-language-option:hover
+      .site-language-option__flag
+      :global(.market-flag) {
+      transform: scale(1.08);
+    }
+
+    .site-language-toggle:active {
+      transform: translateY(var(--press-shift));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-language-toggle,
+    .site-language-toggle :global(.site-language-toggle__chevron),
+    .site-language-option,
+    .site-language-option__flag :global(.market-flag) {
+      transition-property: none;
+    }
+  }
+
+  @keyframes site-language-open {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--space-1) * -1));
+    }
+  }
+
+  /* The languages in the menu panel below 64rem: two columns of flag
+     chips. */
+  .site-mobile-menu__languages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block-start: var(--space-1-5);
+    border-block-start: var(--border-thin) solid var(--line);
+  }
+
+  .site-mobile-menu__languages .site-mobile-language {
     gap: var(--space-1);
   }
 
-  .site-language-menu > .site-menu-toggle {
-    padding-inline: var(--space-1-5);
+  .site-mobile-menu__languages .site-mobile-language[aria-current='page'] {
+    color: var(--ink);
+    font-weight: var(--weight-semibold);
+    background-color: var(--coral-tint);
   }
 
-  .site-language-menu__links > a,
+  .site-mobile-language :global(.market-flag) {
+    block-size: var(--space-2);
+  }
+
   .site-nav__links > li > a,
   .site-mobile-menu__links a {
     display: inline-flex;
@@ -634,13 +1009,17 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
 
   .site-menu {
     position: fixed;
-    inset-block-start: var(--site-header-height);
+    inset-block-start: calc(
+      var(--site-header-height) + var(--site-banner-height)
+    );
     inset-block-end: auto;
     inset-inline: 0;
     box-sizing: border-box;
     inline-size: 100%;
     max-inline-size: none;
-    max-block-size: calc(100dvh - var(--site-header-height));
+    max-block-size: calc(
+      100dvh - var(--site-header-height) - var(--site-banner-height)
+    );
     margin: 0;
     padding: var(--space-3);
     color: var(--ink);
@@ -898,7 +1277,7 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
        space for its rows, and keep a portion of short viewports for the page. */
     :global(html:has(.site-menu--mobile:popover-open)) {
       --site-mobile-menu-space: min(
-        calc(var(--tap-min) * 10 + var(--space-10)),
+        calc(var(--tap-min) * 15 + var(--space-10)),
         max(
           var(--tap-min),
           calc(100dvh - var(--site-header-height) - var(--tap-min) * 2)
@@ -989,6 +1368,86 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
     .site-mobile-menu__links a,
     .footer-links a {
       transition-property: none;
+    }
+  }
+
+  /* With a banner, below 64rem: the banner leads the page and scrolls away,
+     and the header sticks once it reaches the top, so main needs no room for
+     it. An open menu takes the banner's place. */
+  @media (width < 64rem) {
+    :global(html:has(.site-banner)) .site-header {
+      position: sticky;
+    }
+
+    :global(html:has(.site-banner)) .site-main {
+      margin-block-start: calc(
+        var(--site-navigation-offset) - var(--site-header-height)
+      );
+    }
+
+    :global(html:has(.site-menu--mobile:popover-open)) .site-banner {
+      display: none;
+    }
+  }
+
+  /* From 64rem the banner is one fixed line above the fixed header, and the
+     page and the menus start below both. */
+  @media (min-width: 64rem) {
+    :global(html:has(.site-banner)) {
+      --site-banner-height: calc(
+        var(--leading-1) + var(--space-1) * 2 + var(--border-thin)
+      );
+      --site-navigation-offset: calc(
+        var(--site-header-height) + var(--site-banner-height)
+      );
+    }
+
+    .site-banner {
+      position: fixed;
+      inset-block-start: 0;
+      inset-inline: 0;
+      block-size: var(--site-banner-height);
+    }
+
+    .site-banner__text {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    :global(html:has(.site-banner)) .site-header {
+      inset-block-start: var(--site-banner-height);
+    }
+  }
+  /* From 80rem the five links sit in the true centre of the bar
+     (2026-12-08): the lockup and the actions take equal outer columns,
+     whatever their widths, and the language button shows its name. Between
+     64rem and 80rem the bar is too tight for both: the links follow the
+     lockup and the button shows its flag alone. */
+  @media (min-width: 80rem) {
+    .site-header__inner {
+      display: grid;
+      grid-template-columns: minmax(max-content, 1fr) auto minmax(
+          max-content,
+          1fr
+        );
+    }
+
+    .site-header__inner > .site-name {
+      justify-self: start;
+    }
+
+    .site-header__actions {
+      justify-self: end;
+      margin-inline-start: 0;
+    }
+
+    .site-language-toggle__name {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      overflow: visible;
+      clip-path: none;
     }
   }
 </style>

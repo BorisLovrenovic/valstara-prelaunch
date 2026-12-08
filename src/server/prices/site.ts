@@ -416,6 +416,27 @@ export interface MonthlyChangeRow {
   readonly percentText: string;
 }
 
+/** One market at a monthly extreme, as a report row shows it (S-02). */
+export interface MonthlyExtremeMarket {
+  readonly market: string;
+  /** The market, linking to the service × market page while it is generated. */
+  readonly marketPart: TextPart;
+  /** The file's `price_local`, exactly. */
+  readonly amount: string;
+  readonly currency: string;
+  readonly priceText: string;
+}
+
+/** One ranked plan's most and least expensive markets, as a row (S-02). */
+export interface MonthlyExtremeRow {
+  readonly serviceId: string;
+  readonly planId: string;
+  /** The plan, linking to its service hub while it exists. */
+  readonly planPart: TextPart;
+  readonly mostExpensive: MonthlyExtremeMarket;
+  readonly cheapest: MonthlyExtremeMarket;
+}
+
 /** `/price-index/{yyyy-mm}`: one monthly report file, rendered (E11.6-13). */
 export interface MonthlyReportPage {
   readonly kind: 'monthly';
@@ -436,8 +457,12 @@ export interface MonthlyReportPage {
   readonly noChanges: string | null;
   /** "<plan> rose in N of M markets." — one per direction with a count. */
   readonly direction: readonly (readonly TextPart[])[];
+  /** The service of each `direction` sentence, in the same order (S-02). */
+  readonly directionServices: readonly string[];
   /** Each ranked plan's most and least expensive markets. */
   readonly extremes: readonly (readonly TextPart[])[];
+  /** The same, one row per ranked plan, for the report's table (S-02). */
+  readonly extremeRows: readonly MonthlyExtremeRow[];
   /** How many published plans the report could not rank, or null. */
   readonly unranked: string | null;
   /** `YYYY-MM-DD`: the day the report's snapshot was built, its sitemap `lastmod`. */
@@ -590,9 +615,21 @@ function trail(
   path: string,
   serviceName: string,
   marketName: string,
+  serviceHub: string | null,
 ): PriceBreadcrumb[] {
+  // S-02 (2026-12-08): the page no longer lists its hub links, so its trail
+  // runs through Prices and the service's hub while that hub exists.
   return [
     { name: pricesCopy.home, url: canonicalUrl('/') },
+    ...(serviceHub === null
+      ? []
+      : [
+          { name: pricesCopy.hubs.pricesCrumb, url: canonicalUrl('/prices') },
+          {
+            name: pricesCopy.hubs.service.name(serviceName),
+            url: canonicalUrl(serviceHub),
+          },
+        ]),
     {
       name: pricesCopy.page.name(serviceName, marketName),
       url: canonicalUrl(path),
@@ -1079,7 +1116,13 @@ function generatedRoute(
   const oldest = dates[0] as string;
   const newest = dates.at(-1) as string;
   const marketName = market.name_in_sentence ?? market.name;
-  const breadcrumbs = trail(pricesCopy, page.path, service.name, marketName);
+  const breadcrumbs = trail(
+    pricesCopy,
+    page.path,
+    service.name,
+    marketName,
+    serviceHubPath(page.service_id),
+  );
   const verifiedLine =
     oldest === newest
       ? pricesCopy.page.verifiedOn(newest)
@@ -1176,7 +1219,14 @@ function unavailableRoute(
     configured === undefined
       ? entry.market_name
       : (configured.name_in_sentence ?? configured.name);
-  const breadcrumbs = trail(pricesCopy, entry.path, serviceName, marketName);
+  const serviceHub = serviceHubPath(entry.service_id);
+  const breadcrumbs = trail(
+    pricesCopy,
+    entry.path,
+    serviceName,
+    marketName,
+    hubs.has(serviceHub) ? serviceHub : null,
+  );
   // Its hubs, while they exist: a removed service or market has none.
   const marketSlug = servicePagePathPattern.exec(entry.path)?.[2] ?? '';
   const hubLinks = [
@@ -1702,9 +1752,30 @@ function monthlyReportPage(
         ]
       : []),
   ]);
+  const directionServices = report.plans.flatMap((plan) => [
+    ...(plan.rose_in > 0 ? [plan.service_id] : []),
+    ...(plan.fell_in > 0 ? [plan.service_id] : []),
+  ]);
   const ranked = report.plans.filter(
     (plan) => plan.most_expensive !== null && plan.least_expensive !== null,
   );
+  const extremeMarket = (
+    serviceId: string,
+    entry: { market: string; price_local: string; currency: string },
+  ): MonthlyExtremeMarket => ({
+    market: entry.market,
+    marketPart: pagePart(serviceId, entry.market, names.market(entry.market)),
+    amount: entry.price_local,
+    currency: entry.currency,
+    priceText: pricesCopy.page.price(entry.price_local, entry.currency),
+  });
+  const extremeRows = ranked.map((plan): MonthlyExtremeRow => ({
+    serviceId: plan.service_id,
+    planId: plan.plan_id,
+    planPart: planPart(plan),
+    mostExpensive: extremeMarket(plan.service_id, plan.most_expensive!),
+    cheapest: extremeMarket(plan.service_id, plan.least_expensive!),
+  }));
   const extremes = ranked.map((plan) => {
     const most = plan.most_expensive!;
     const least = plan.least_expensive!;
@@ -1759,7 +1830,9 @@ function monthlyReportPage(
     changes,
     noChanges: changes.length === 0 ? copy.noChanges(report.month) : null,
     direction,
+    directionServices,
     extremes,
+    extremeRows,
     unranked:
       unranked > 0 && ranked.length > 0 ? copy.unranked(unranked) : null,
     lastmod: report.built_at.slice(0, 10),

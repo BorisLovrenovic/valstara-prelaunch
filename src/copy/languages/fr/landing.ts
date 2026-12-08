@@ -23,10 +23,11 @@ export const landingCopy = {
     leadProviders: ['ChatGPT', 'Netflix', 'Spotify'],
     lead: (providers: readonly string[], more: number) =>
       `${providers.join(', ')} et ${more}+ autres produits sous le prix public, tous\u00a0couverts par notre Triple garantie. Nous résolvons le problème, remplaçons le produit ou vous remboursons.`,
-    note: (members: string, referrals: number) =>
-      `Inscription gratuite. Aucune carte bancaire requise. Accès\u00a0anticipé pour les ${members} premiers membres, ou pour toute personne qui parraine ${referrals} ${referrals > 1 ? 'amis' : 'ami'}.`,
-    noteWithoutReferrals: (members: string) =>
-      `Inscription gratuite. Aucune carte bancaire requise. Accès\u00a0anticipé pour les ${members} premiers membres.`,
+    note: 'Inscription gratuite. Aucune carte bancaire requise.',
+    earlyAccess: (members: string, referrals: number) =>
+      `Accès anticipé pour les ${members} premiers membres, ou pour toute personne qui parraine ${referrals} ${referrals > 1 ? 'amis' : 'ami'}.`,
+    earlyAccessWithoutReferrals: (members: string) =>
+      `Accès anticipé pour les ${members} premiers membres.`,
     cards: {
       name: (service: string, plan: string) => `${service} ${plan}`,
       terms: (shortest: number, longest: number) =>

@@ -41,7 +41,8 @@ const { pricesCopy } = pageCopy(Astro.locals.pageLanguage, 'prices', {
 // E11.6-12 adds the links to the page's two hubs, and answers a URL the
 // founder has retired, while it generates no page, with a 301 to its
 // recorded hub (D2 and D-037 Q2). E11.6-13 adds the link to the methodology
-// at `/price-index`.
+// at `/price-index`. S-02 (founder, 2026-12-08) stops rendering the related
+// services and the hub links: the breadcrumb links the service hub.
 
 const flags = await getFlagService().list();
 const enabled = (key: keyof typeof campaignFlagRegistry) =>
@@ -170,7 +171,7 @@ const planName = (planId: string, billingPeriod: string) =>
         data-market={view.market}
       >
         <Container class="price-page__body">
-          <div class="price-head">
+          <header class="price-head">
             <nav
               class="price-breadcrumbs"
               aria-label={pricesCopy.breadcrumbLabel}
@@ -194,15 +195,18 @@ const planName = (planId: string, billingPeriod: string) =>
                 )}
               </ol>
             </nav>
-            <div class="price-head__text">
+            <div class="price-head__title">
               <div class="price-head__marks">
                 <ServiceMark serviceId={view.serviceId} size="large" />
                 <MarketFlag market={view.market} size="large" />
               </div>
               <h1>{view.heading}</h1>
+            </div>
+            <div class="price-head__meta">
               {view.kind === 'generated' ? (
                 <p class="price-page__verified" data-verified-line>
-                  {view.verifiedLine}
+                  <Icon name="check-circle" size="sm" />
+                  <span>{view.verifiedLine}</span>
                 </p>
               ) : (
                 <p
@@ -214,7 +218,7 @@ const planName = (planId: string, billingPeriod: string) =>
                   <span>{view.note}</span>
                 </p>
               )}
-              <p class="price-page__verified">
+              <p class="price-page__method">
                 <TextLink
                   href={view.methodologyLink.path}
                   class="price-link"
@@ -223,254 +227,200 @@ const planName = (planId: string, billingPeriod: string) =>
                   {view.methodologyLink.label}
                 </TextLink>
               </p>
-              {view.hubLinks.length > 0 && (
-                <nav
-                  class="price-hubs"
-                  aria-label={pricesCopy.hubs.pageLinksHeading}
-                  data-price-hubs
-                >
-                  <ul class="price-hubs__list" role="list">
-                    {view.hubLinks.map((link) => (
-                      <li>
-                        <a
-                          href={localPageHref(
-                            Astro.locals.pageLanguage,
-                            link.path,
-                          )}
-                          data-hub-link={link.path}
-                          class="price-chip"
-                        >
-                          {link.path.startsWith('/prices/countries/') ? (
-                            <MarketFlag market={view.market} />
-                          ) : (
-                            <ServiceMark serviceId={view.serviceId} />
-                          )}
-                          <span>{link.label}</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
-              )}
             </div>
-            {view.kind === 'generated' && (
-              <div class="price-card price-page__plans">
-                <table class="price-table" data-price-table>
-                  <caption>{view.tableCaption}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">{pricesCopy.page.columns.plan}</th>
-                      <th scope="col">{pricesCopy.page.columns.price}</th>
-                      <th scope="col">{pricesCopy.page.columns.verified}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {view.rows.map((row) => (
-                      <tr
-                        data-plan={row.planId}
-                        data-billing-period={row.billingPeriod}
-                      >
-                        <th scope="row">{row.planName}</th>
-                        <td>
+          </header>
+          {view.kind === 'generated' && (
+            <section
+              class="price-section"
+              aria-labelledby="price-plans-title"
+              data-price-plans
+            >
+              <h2 id="price-plans-title">{view.tableCaption}</h2>
+              <ul class="plan-grid" role="list" data-price-table>
+                {view.rows.map((row) => (
+                  <li
+                    class="plan-card"
+                    data-plan={row.planId}
+                    data-billing-period={row.billingPeriod}
+                  >
+                    <h3 class="plan-card__name">{row.planName}</h3>
+                    <dl class="plan-card__facts">
+                      <div class="plan-card__price">
+                        <dt>{pricesCopy.page.columns.price}</dt>
+                        <dd>
                           <span
-                            class="price-table__amount"
+                            class="price-amount price-amount--large"
                             data-price-amount={row.amount}
                             data-price-currency={row.currency}
                           >
                             {row.priceText}
                           </span>
-                          <span class="price-table__period">
+                          <span class="plan-card__period">
                             {row.periodText}
                           </span>
-                        </td>
-                        <td>
+                        </dd>
+                      </div>
+                      <div class="plan-card__verified">
+                        <dt>{pricesCopy.page.columns.verified}</dt>
+                        <dd>
                           <time datetime={row.verifiedOn}>
                             {row.verifiedText}
                           </time>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-          {view.kind === 'generated' &&
-            (view.comparisons.length > 0 || view.history.length > 0) && (
-              <div class="price-pair">
-                {view.comparisons.length > 0 && (
-                  <section
-                    class="price-pair__part"
-                    aria-labelledby="price-comparison-title"
-                    data-price-comparison
-                  >
-                    <h2 id="price-comparison-title">
-                      {pricesCopy.page.comparison.heading}
-                    </h2>
-                    <div class="price-card">
-                      <PriceTabs
-                        group="price-comparison-plans"
-                        labelledBy="price-comparison-title"
-                        tabs={view.comparisons.map((comparison) => ({
-                          key: `${comparison.planId}-${comparison.billingPeriod}`,
-                          label: planName(
-                            comparison.planId,
-                            comparison.billingPeriod,
-                          ),
-                        }))}
-                      >
-                        {view.comparisons.map((comparison) => (
-                          <div
-                            class="price-tabs__panel price-comparison"
-                            data-comparison-plan={comparison.planId}
-                            data-comparison-rank={comparison.rank}
-                            data-comparison-markets={comparison.rankedMarkets}
-                          >
-                            <p data-rank-sentence>{comparison.sentence}</p>
-                            <div
-                              class="rank-scale"
-                              aria-hidden="true"
-                              data-rank-scale
-                            >
-                              <ol class="rank-scale__marks">
-                                {Array.from(
-                                  { length: comparison.rankedMarkets },
-                                  (_, index) => (
-                                    <li
-                                      class:list={[
-                                        'rank-scale__mark',
-                                        {
-                                          'rank-scale__mark--here':
-                                            index + 1 === comparison.rank,
-                                        },
-                                      ]}
-                                    />
-                                  ),
-                                )}
-                              </ol>
-                              <p class="rank-scale__ends">
-                                <span>
-                                  {pricesCopy.page.comparison.mostExpensive}
-                                </span>
-                                <span>
-                                  {pricesCopy.page.comparison.cheapest}
-                                </span>
-                              </p>
-                            </div>
-                            {comparison.extremes !== null && (
-                              <table class="price-table" data-extremes-table>
-                                <caption>{comparison.tableCaption}</caption>
-                                <thead>
-                                  <tr>
-                                    <th scope="col">
-                                      {
-                                        pricesCopy.page.comparison.columns
-                                          .position
-                                      }
-                                    </th>
-                                    <th scope="col">
-                                      {
-                                        pricesCopy.page.comparison.columns
-                                          .market
-                                      }
-                                    </th>
-                                    <th scope="col">
-                                      {pricesCopy.page.comparison.columns.price}
-                                    </th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {(
-                                    [
-                                      [
-                                        pricesCopy.page.comparison
-                                          .mostExpensive,
-                                        comparison.extremes.mostExpensive,
-                                      ],
-                                      [
-                                        pricesCopy.page.comparison.cheapest,
-                                        comparison.extremes.cheapest,
-                                      ],
-                                    ] as const
-                                  ).map(([position, extreme]) => (
-                                    <tr data-extreme-market={extreme.market}>
-                                      <th scope="row">{position}</th>
-                                      <td>
-                                        <span class="price-table__name">
-                                          <MarketFlag market={extreme.market} />
-                                          <span>{extreme.marketName}</span>
-                                        </span>
-                                      </td>
-                                      <td>
-                                        <span
-                                          class="price-table__amount"
-                                          data-extreme-amount={extreme.amount}
-                                          data-extreme-currency={
-                                            extreme.currency
-                                          }
-                                        >
-                                          {extreme.priceText}
-                                        </span>
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
+                        </dd>
+                      </div>
+                    </dl>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {view.kind === 'generated' && view.comparisons.length > 0 && (
+            <section
+              class="price-section"
+              aria-labelledby="price-comparison-title"
+              data-price-comparison
+            >
+              <h2 id="price-comparison-title">
+                {pricesCopy.page.comparison.heading}
+              </h2>
+              <div class="price-card">
+                <PriceTabs
+                  group="price-comparison-plans"
+                  labelledBy="price-comparison-title"
+                  tabs={view.comparisons.map((comparison) => ({
+                    key: `${comparison.planId}-${comparison.billingPeriod}`,
+                    label: planName(
+                      comparison.planId,
+                      comparison.billingPeriod,
+                    ),
+                  }))}
+                >
+                  {view.comparisons.map((comparison) => (
+                    <div
+                      class="price-tabs__panel price-comparison"
+                      data-comparison-plan={comparison.planId}
+                      data-comparison-rank={comparison.rank}
+                      data-comparison-markets={comparison.rankedMarkets}
+                    >
+                      <div class="price-comparison__rank">
+                        <p
+                          class="price-comparison__sentence"
+                          data-rank-sentence
+                        >
+                          {comparison.sentence}
+                        </p>
+                        <div
+                          class="rank-scale"
+                          aria-hidden="true"
+                          data-rank-scale
+                        >
+                          <ol class="rank-scale__marks">
+                            {Array.from(
+                              { length: comparison.rankedMarkets },
+                              (_, index) => (
+                                <li
+                                  class:list={[
+                                    'rank-scale__mark',
+                                    {
+                                      'rank-scale__mark--here':
+                                        index + 1 === comparison.rank,
+                                    },
+                                  ]}
+                                />
+                              ),
                             )}
-                          </div>
-                        ))}
-                      </PriceTabs>
-                    </div>
-                  </section>
-                )}
-                {view.history.length > 0 && (
-                  <section
-                    class="price-pair__part"
-                    aria-labelledby="price-history-title"
-                    data-price-history
-                  >
-                    <h2 id="price-history-title">
-                      {pricesCopy.page.history.heading}
-                    </h2>
-                    <div class="price-card">
-                      <ul class="price-history">
-                        {view.history.map((item) => (
-                          <li
-                            data-history-plan={item.planId}
-                            data-history-old={item.oldAmount}
-                            data-history-new={item.newAmount}
-                            data-history-currency={item.currency}
-                            data-history-date={item.detectedOn}
-                            data-history-direction={item.direction}
-                          >
-                            <Icon
-                              name="arrow-up"
-                              size="sm"
-                              class="price-history__arrow"
-                            />
-                            <span class="price-history__plan">
-                              {item.planName}
+                          </ol>
+                          <p class="rank-scale__ends">
+                            <span>
+                              {pricesCopy.page.comparison.mostExpensive}
                             </span>
-                            <span class="price-history__change">
-                              {item.text}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
+                            <span>{pricesCopy.page.comparison.cheapest}</span>
+                          </p>
+                        </div>
+                      </div>
+                      {comparison.extremes !== null && (
+                        <dl class="extremes" data-extremes-table>
+                          {(
+                            [
+                              [
+                                pricesCopy.page.comparison.mostExpensive,
+                                comparison.extremes.mostExpensive,
+                              ],
+                              [
+                                pricesCopy.page.comparison.cheapest,
+                                comparison.extremes.cheapest,
+                              ],
+                            ] as const
+                          ).map(([position, extreme]) => (
+                            <div
+                              class="extremes__item"
+                              data-extreme-market={extreme.market}
+                            >
+                              <dt>{position}</dt>
+                              <dd class="extremes__market">
+                                <MarketFlag market={extreme.market} />
+                                <span>{extreme.marketName}</span>
+                              </dd>
+                              <dd>
+                                <span
+                                  class="price-amount"
+                                  data-extreme-amount={extreme.amount}
+                                  data-extreme-currency={extreme.currency}
+                                >
+                                  {extreme.priceText}
+                                </span>
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
                     </div>
-                  </section>
-                )}
+                  ))}
+                </PriceTabs>
               </div>
-            )}
+            </section>
+          )}
+          {view.kind === 'generated' && view.history.length > 0 && (
+            <section
+              class="price-section"
+              aria-labelledby="price-history-title"
+              data-price-history
+            >
+              <h2 id="price-history-title">
+                {pricesCopy.page.history.heading}
+              </h2>
+              <ul class="price-history" role="list">
+                {view.history.map((item) => (
+                  <li
+                    class="price-history__item"
+                    data-history-plan={item.planId}
+                    data-history-old={item.oldAmount}
+                    data-history-new={item.newAmount}
+                    data-history-currency={item.currency}
+                    data-history-date={item.detectedOn}
+                    data-history-direction={item.direction}
+                  >
+                    <Icon
+                      name="arrow-up"
+                      size="sm"
+                      class="price-history__arrow"
+                    />
+                    <span class="price-history__plan">{item.planName}</span>
+                    <span class="price-history__change">{item.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {view.kind === 'generated' &&
             valstaraEnabled &&
             view.valstara !== null && (
               <section
-                class="price-block price-block--wide"
+                class="price-section"
                 aria-labelledby="price-valstara-title"
                 data-valstara-comparison
               >
-                <div class="price-block__text">
+                <div class="price-section__head">
                   <h2 id="price-valstara-title">
                     {pricesCopy.page.valstara.heading}
                   </h2>
@@ -478,7 +428,7 @@ const planName = (planId: string, billingPeriod: string) =>
                     .filter((row) => row.basis !== null)
                     .map((row) => (
                       <p
-                        class="price-block__note"
+                        class="price-section__note"
                         data-valstara-basis={`${row.planId}/${row.termMonths}`}
                       >
                         {row.basis}
@@ -517,7 +467,7 @@ const planName = (planId: string, billingPeriod: string) =>
                           <td>{row.termText}</td>
                           <td>
                             <s
-                              class="price-table__amount price-table__list"
+                              class="price-amount price-table__list"
                               data-list-amount={row.listAmount}
                             >
                               {row.listText}
@@ -525,7 +475,7 @@ const planName = (planId: string, billingPeriod: string) =>
                           </td>
                           <td>
                             <span
-                              class="price-table__amount price-table__valstara"
+                              class="price-amount price-table__valstara"
                               data-valstara-amount={row.valstaraAmount}
                             >
                               {row.valstaraText}
@@ -547,34 +497,9 @@ const planName = (planId: string, billingPeriod: string) =>
                 </div>
               </section>
             )}
-          {view.kind === 'generated' && view.related.length > 0 && (
-            <nav
-              class="price-row"
-              aria-labelledby="price-related-title"
-              data-price-related
-            >
-              <h2 id="price-related-title">
-                {pricesCopy.page.related.heading(view.marketName)}
-              </h2>
-              <ul class="price-tiles" role="list">
-                {view.related.map((link) => (
-                  <li>
-                    <a
-                      href={localPageHref(Astro.locals.pageLanguage, link.path)}
-                      data-related-service={link.serviceId}
-                      class="price-tile"
-                    >
-                      <ServiceMark serviceId={link.serviceId} />
-                      <span class="price-tile__name">{link.label}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
           {view.kind === 'generated' && view.faq.length > 0 && (
             <section
-              class="price-row"
+              class="price-section"
               aria-labelledby="price-faq-title"
               data-price-faq
             >
@@ -592,24 +517,26 @@ const planName = (planId: string, billingPeriod: string) =>
           <p class="price-page__independent">{view.notAffiliated}</p>
         </Container>
         <section id="join" class="price-cta" aria-labelledby="price-cta-title">
-          <Container class="price-cta__inner">
-            <div class="price-cta__text">
-              <h2 id="price-cta-title">{pricesCopy.page.cta.heading}</h2>
-              <p class="price-cta__body">{pricesCopy.page.cta.body}</p>
-            </div>
-            <div class="price-cta__form">
-              {signupEnabled ? (
-                <SignupForm
-                  signedReferralCapture={signedReferralCapture}
-                  giveawayEnabled={giveawayEnabled}
-                  ageThirteen={ageThirteen}
-                />
-              ) : (
-                <div class="price-cta__paused" role="status">
-                  <h3>{pricesCopy.page.signupPaused.heading}</h3>
-                  <p>{pricesCopy.page.signupPaused.body}</p>
-                </div>
-              )}
+          <Container>
+            <div class="price-cta__inner">
+              <div class="price-cta__text">
+                <h2 id="price-cta-title">{pricesCopy.page.cta.heading}</h2>
+                <p class="price-cta__body">{pricesCopy.page.cta.body}</p>
+              </div>
+              <div class="price-cta__form">
+                {signupEnabled ? (
+                  <SignupForm
+                    signedReferralCapture={signedReferralCapture}
+                    giveawayEnabled={giveawayEnabled}
+                    ageThirteen={ageThirteen}
+                  />
+                ) : (
+                  <div class="price-cta__paused" role="status">
+                    <h3>{pricesCopy.page.signupPaused.heading}</h3>
+                    <p>{pricesCopy.page.signupPaused.body}</p>
+                  </div>
+                )}
+              </div>
             </div>
           </Container>
         </section>
@@ -620,19 +547,16 @@ const planName = (planId: string, billingPeriod: string) =>
 
 <style>
   /*
-    The redesign (E11.9-16, design rules 2 to 4), as S-02 lays it out for
-    scanning. The page sits on the shell's 1280px container with 24px gutters
-    (80px at 1440) and takes back the shell's main padding, as /verify does,
-    so its content starts 32, 48 or 64px below the header. The head is the
-    breadcrumb, then the service's logo and the market's flag, a Display 2
-    H1, its lines and the links to the page's two hubs; the plan table, in
-    E11.9-04's card (surface, radius 12, padded 16px, on --shadow-2), is its
-    picture, from column 7 at 64rem, top-aligned. Below the head every block
-    is its H2 over its card: the comparison (a tab per plan) and the price
-    history side by side from 64rem, then the related services as logo tiles
-    and the questions in two columns, each the full width. Below 64rem
-    everything stacks, text first. The Valstara comparison keeps its split,
-    its card the full width under its text.
+    S-02, second pass (2026-12-08): the page reads top to bottom, one block
+    under the other, every block the container's full width. Nothing sits in
+    a narrow column beside a heading. The head is the breadcrumb, the
+    service's logo and the market's flag, a Display 2 H1 and the verified
+    line with the methodology link. Then each block is its H2 over its data:
+    the plans as cards (the answer, each price large), the comparison with
+    the market's rank and the most and least expensive markets by flag, the
+    price history, the questions in two columns, and the waitlist panel.
+    The page sits on the shell's 1280px container with 24px gutters and
+    takes back the shell's main padding, as /verify does.
   */
   .price-page {
     --container-max: var(--redesign-container-max);
@@ -663,20 +587,15 @@ const planName = (planId: string, billingPeriod: string) =>
     margin: 0;
   }
 
-  .price-head,
-  .price-block,
-  .price-pair {
+  /* The head: breadcrumb, marks and H1, then one line of facts. */
+  .price-head {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-    align-items: start;
+    gap: var(--space-3);
   }
 
-  .price-head__text,
-  .price-block__text {
+  .price-head__title {
     display: grid;
     gap: var(--space-2);
-    max-inline-size: var(--measure);
   }
 
   .price-head__marks {
@@ -686,20 +605,12 @@ const planName = (planId: string, billingPeriod: string) =>
     align-items: center;
   }
 
-  .price-pair__part,
-  .price-row {
-    display: grid;
-    gap: var(--space-2);
-    min-inline-size: var(--space-0);
-  }
-
-  /* E11.9-04's card style, for every block's data. */
-  .price-card {
-    min-inline-size: var(--space-0);
-    padding: var(--space-2);
-    background-color: var(--surface);
-    border-radius: var(--radius-card);
-    box-shadow: var(--shadow-2);
+  .price-head__meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    align-items: center;
   }
 
   .price-breadcrumbs ol {
@@ -711,7 +622,7 @@ const planName = (planId: string, billingPeriod: string) =>
     margin: 0;
     list-style: none;
     color: var(--ink-600);
-    font-size: var(--step-0);
+    font-size: var(--step-1);
   }
 
   .price-breadcrumbs li + li::before {
@@ -723,6 +634,7 @@ const planName = (planId: string, billingPeriod: string) =>
   /* Display 2, left-aligned, as every redesigned page heading, with a 4px
      foot for its tallest glyphs. */
   .price-page h1 {
+    max-inline-size: var(--measure);
     padding-block-end: var(--space-0-5);
     font-size: var(--text-display-2);
     font-weight: var(--weight-semibold);
@@ -732,276 +644,178 @@ const planName = (planId: string, billingPeriod: string) =>
     overflow-wrap: anywhere;
   }
 
-  /* A block heading is §6.1's H2. */
-  .price-block h2,
-  .price-pair h2,
-  .price-row h2,
-  .price-cta h2 {
-    font-size: var(--step-4);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-4);
-    letter-spacing: var(--tracking-tight);
-  }
-
-  /* The links to the page's two hubs, as chips with their marks. */
-  .price-hubs__list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    padding: 0;
-    list-style: none;
-  }
-
-  .price-chip {
+  .price-page__verified {
     display: inline-flex;
     gap: var(--space-1);
     align-items: center;
-    min-block-size: var(--tap-min);
-    padding-block: var(--space-0-5);
-    padding-inline: var(--space-0-5) var(--space-2);
-    border-radius: var(--radius-control);
-    background: var(--well);
-    box-shadow: var(--inset-line);
-    color: var(--ink);
-    font-size: var(--step-1);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-1);
-    text-decoration: none;
-    text-underline-offset: var(--underline-offset);
-    transition-property: box-shadow, transform, background-color;
-    transition-duration: var(--duration-base);
-    transition-timing-function: var(--ease-out);
-  }
-
-  .price-chip :global(.market-flag) {
-    margin-inline-start: var(--space-1);
-  }
-
-  .price-chip:hover {
-    background: var(--surface);
-    box-shadow: var(--shadow-1);
-    text-decoration-line: underline;
-    text-decoration-thickness: var(--underline-thickness);
-  }
-
-  .price-chip:focus-visible,
-  .price-tile:focus-visible {
-    outline: var(--focus-width) solid var(--coral);
-    outline-offset: var(--focus-offset);
-  }
-
-  /* The related services: one tile each, the logo over its link's name,
-     the row spanning the column. */
-  .price-tiles {
-    display: grid;
-    grid-template-columns: repeat(
-      auto-fit,
-      minmax(calc(var(--space-10) * 3), 1fr)
-    );
-    gap: var(--space-1);
-    padding: 0;
-    list-style: none;
-  }
-
-  .price-tile {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-1-5);
-    align-items: center;
-    box-sizing: border-box;
-    block-size: 100%;
-    min-block-size: var(--tap-min);
-    padding: var(--space-1-5);
-    border-radius: var(--radius-control);
-    background: var(--surface);
-    box-shadow: var(--shadow-1);
-    color: var(--ink);
-    text-decoration: none;
-    transition-property: box-shadow, transform;
-    transition-duration: var(--duration-base);
-    transition-timing-function: var(--ease-out);
-  }
-
-  .price-tile:hover {
-    box-shadow: var(--shadow-2);
-  }
-
-  .price-tile__name {
-    font-size: var(--step-1);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-1);
-    text-underline-offset: var(--underline-offset);
-  }
-
-  .price-tile:hover .price-tile__name {
-    text-decoration-line: underline;
-    text-decoration-thickness: var(--underline-thickness);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .price-chip:hover:not(:active),
-    .price-tile:hover:not(:active) {
-      transform: translateY(var(--lift));
-    }
-
-    .price-chip:active,
-    .price-tile:active {
-      transform: translateY(var(--press-shift));
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .price-chip,
-    .price-tile {
-      transition-property: none;
-    }
-  }
-
-  .price-table {
-    inline-size: 100%;
-    border-collapse: collapse;
-    font-size: var(--step-0);
-  }
-
-  .price-table caption {
-    padding-block-end: var(--space-1-5);
-    color: var(--ink-600);
-    text-align: start;
-  }
-
-  /* D-041 (finding V2): below 48rem a cell's inline padding is
-     --space-0-5, and none at the table's outer edges, so every table fits
-     a 320px screen with its prices whole. */
-  .price-table th,
-  .price-table td {
-    padding: var(--space-1-5) var(--space-0-5);
-    border-block-end: var(--border-thin) solid var(--line);
-    text-align: start;
-    vertical-align: top;
-  }
-
-  .price-table tbody tr:last-child > * {
-    border-block-end: none;
-  }
-
-  .price-table :is(th, td):first-child {
-    padding-inline-start: var(--space-0);
-  }
-
-  .price-table :is(th, td):last-child {
-    padding-inline-end: var(--space-0);
-  }
-
-  .price-table thead th {
-    color: var(--ink-600);
-    font-weight: var(--weight-medium);
-  }
-
-  .price-table tbody th {
-    font-weight: var(--weight-semibold);
-  }
-
-  /* A market's name beside its flag. Below 22.5rem the comparison's three
-     columns need every pixel to keep each price whole (D-041), so its flags
-     give way there; the names stay. */
-  .price-table__name {
-    display: flex;
-    gap: var(--space-1);
-    align-items: center;
-  }
-
-  @media not (min-width: 22.5rem) {
-    [data-extremes-table] :global(.market-flag) {
-      display: none;
-    }
-  }
-
-  /* Identity §6.2: every published number is set in the monospace token
-     with tabular figures. */
-  .price-table__amount,
-  .price-table time {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* D-040 item 5 (finding V2): a price never leaves its currency, and a
-     name wraps only between words. */
-  .price-table__amount {
-    display: block;
-    font-weight: var(--weight-semibold);
-    white-space: nowrap;
-  }
-
-  /* The plan table is the page's answer: its prices one step larger. */
-  .price-page__plans .price-table__amount {
-    font-size: var(--step-2);
-  }
-
-  /* Identity §6.2: beside a Valstara price, and only there, the list price
-     is struck through in ink-600 and the Valstara price is in ink. */
-  .price-table__list {
-    color: var(--ink-600);
-    font-weight: var(--weight-regular);
-  }
-
-  .price-table__valstara {
-    color: var(--ink);
-    font-weight: var(--weight-bold);
-  }
-
-  /* D-041: the Valstara comparison's five columns cannot fit a narrow
-     screen whole, so its words and amounts wrap anywhere, as before D-040,
-     the saving's coral pill too. It has no narrow-screen layout:
-     prices.valstara_comparison stays off until one is built in its own
-     ticket. */
-  [data-valstara-comparison] .price-table th,
-  [data-valstara-comparison] .price-table td {
-    overflow-wrap: anywhere;
-  }
-
-  [data-valstara-comparison] .price-table__amount,
-  [data-valstara-comparison] .price-table :global(.price-table__below) {
-    white-space: normal;
-  }
-
-  .price-table__period,
-  .price-table time {
     color: var(--ink-600);
   }
 
-  .price-page__verified,
-  .price-page__independent,
-  .price-block__note,
-  .price-cta__body {
-    max-inline-size: var(--measure);
-    color: var(--ink-600);
+  .price-page__verified :global(.icon) {
+    flex: none;
+    color: var(--success-icon);
   }
 
   .price-page__unavailable {
     display: flex;
     gap: var(--space-1);
     align-items: flex-start;
+    max-inline-size: var(--measure);
     padding: var(--space-2);
     border-radius: var(--radius-card);
     background: var(--well);
   }
 
-  /* D-040 item 3 (finding L2): every price link is the site's text link
-     (text-link.astro). Below 48rem it is a --tap-min target, its 12px
-     vertical padding on a box at least --tap-min each way. */
-  .price-page :global(.price-link) {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--tap-min);
-    min-inline-size: var(--tap-min);
+  /* Every block: its H2 (§6.1), an optional note, then its data across the
+     full width. */
+  .price-section {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: var(--space-0);
   }
 
-  /* A comparison panel: the rank sentence, the rank scale, then the most
-     expensive and cheapest markets. */
+  .price-section__head {
+    display: grid;
+    gap: var(--space-1);
+    max-inline-size: var(--measure);
+  }
+
+  .price-section h2,
+  .price-cta h2 {
+    font-size: var(--step-4);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-4);
+    letter-spacing: var(--tracking-tight);
+    text-wrap: balance;
+  }
+
+  .price-section__note,
+  .price-page__independent,
+  .price-cta__body {
+    max-inline-size: var(--measure);
+    color: var(--ink-600);
+  }
+
+  /* E11.9-04's card style. */
+  .price-card,
+  .plan-card {
+    min-inline-size: var(--space-0);
+    padding: var(--space-2);
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-2);
+  }
+
+  /* Identity §6.2: every published number is set in the monospace token
+     with tabular figures, and a price never leaves its currency (D-040
+     item 5). */
+  .price-amount,
+  .price-page time {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .price-amount {
+    font-weight: var(--weight-semibold);
+    white-space: nowrap;
+  }
+
+  /* The plans: one card each, side by side as the width allows, at most
+     four to a row, the row always filled. */
+  .plan-grid {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(
+        max(
+          min(100%, calc(var(--space-10) * 3)),
+          calc((100% - var(--space-2) * 3) / 4)
+        ),
+        1fr
+      )
+    );
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
+  }
+
+  .plan-card {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: var(--space-2);
+  }
+
+  .plan-card__name {
+    font-size: var(--step-3);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-3);
+    overflow-wrap: anywhere;
+  }
+
+  .plan-card__facts {
+    display: grid;
+    gap: var(--space-2);
+    align-content: space-between;
+  }
+
+  .plan-card__facts dt {
+    color: var(--ink-600);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+  }
+
+  .plan-card__price dd {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-1);
+    align-items: baseline;
+    margin-block-start: var(--space-0-5);
+  }
+
+  .price-amount--large {
+    font-size: var(--step-5);
+    line-height: var(--leading-5);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .plan-card__period {
+    color: var(--ink-600);
+  }
+
+  .plan-card__verified {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-1);
+    align-items: baseline;
+    padding-block-start: var(--space-1-5);
+    border-block-start: var(--border-thin) solid var(--line);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+  }
+
+  .plan-card__verified time {
+    color: var(--ink-600);
+  }
+
+  /* A comparison panel: the rank sentence and its scale, then the most
+     expensive and the cheapest market, each by its flag. */
   .price-comparison {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+  }
+
+  .price-comparison__rank {
     display: grid;
     gap: var(--space-2);
     align-content: start;
+  }
+
+  .price-comparison__sentence {
+    max-inline-size: var(--measure);
+    font-size: var(--step-3);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-3);
   }
 
   /*
@@ -1040,27 +854,71 @@ const planName = (planId: string, billingPeriod: string) =>
     justify-content: space-between;
     gap: var(--space-2);
     color: var(--ink-600);
-    font-size: var(--step-0);
-    line-height: var(--leading-0);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
   }
 
-  /* The price history: each change with its direction, newest first. */
+  .extremes {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, calc(var(--space-10) + var(--space-8))), 1fr)
+    );
+    gap: var(--space-1-5);
+  }
+
+  .extremes__item {
+    display: grid;
+    gap: var(--space-1);
+    align-content: start;
+    padding: var(--space-2);
+    border-radius: var(--radius-control);
+    background: var(--well);
+    box-shadow: var(--inset-line);
+  }
+
+  .extremes__item dt {
+    color: var(--ink-600);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+  }
+
+  .extremes__market {
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+    font-weight: var(--weight-semibold);
+  }
+
+  .extremes__item .price-amount {
+    font-size: var(--step-3);
+    line-height: var(--leading-3);
+  }
+
+  /* The price history: each change a row in one card, newest first. */
   .price-history {
     display: grid;
-    gap: var(--space-1-5);
-    padding: 0;
+    padding: var(--space-0-5) var(--space-2);
     list-style: none;
+    background-color: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-2);
   }
 
-  .price-history li {
+  .price-history__item {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    column-gap: var(--space-1);
+    column-gap: var(--space-1-5);
     row-gap: var(--space-0-5);
     align-items: center;
+    padding-block: var(--space-1-5);
   }
 
-  .price-history li > :global(.price-history__arrow) {
+  .price-history__item + .price-history__item {
+    border-block-start: var(--border-thin) solid var(--line);
+  }
+
+  .price-history__item > :global(.price-history__arrow) {
     grid-row: span 2;
     align-self: start;
     padding: var(--space-0-5);
@@ -1082,8 +940,86 @@ const planName = (planId: string, billingPeriod: string) =>
     color: var(--ink-600);
   }
 
-  /* The questions: text on the page's own ground, every answer visible,
-     each under a hairline, in two columns from 64rem. */
+  /* The Valstara comparison (behind its flag): a table in a card. */
+  .price-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--step-1);
+  }
+
+  .price-table caption {
+    padding-block-end: var(--space-1-5);
+    color: var(--ink-600);
+    text-align: start;
+  }
+
+  /* D-041 (finding V2): below 48rem a cell's inline padding is
+     --space-0-5, and none at the table's outer edges. */
+  .price-table th,
+  .price-table td {
+    padding: var(--space-1-5) var(--space-0-5);
+    border-block-end: var(--border-thin) solid var(--line);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .price-table tbody tr:last-child > * {
+    border-block-end: none;
+  }
+
+  .price-table :is(th, td):first-child {
+    padding-inline-start: var(--space-0);
+  }
+
+  .price-table :is(th, td):last-child {
+    padding-inline-end: var(--space-0);
+  }
+
+  .price-table thead th {
+    color: var(--ink-600);
+    font-weight: var(--weight-medium);
+  }
+
+  .price-table tbody th {
+    font-weight: var(--weight-semibold);
+  }
+
+  /* Identity §6.2: beside a Valstara price, and only there, the list price
+     is struck through in ink-600 and the Valstara price is in ink. */
+  .price-table__list {
+    color: var(--ink-600);
+    font-weight: var(--weight-regular);
+  }
+
+  .price-table__valstara {
+    color: var(--ink);
+    font-weight: var(--weight-bold);
+  }
+
+  /* D-041: the Valstara comparison has no narrow-screen layout, so its
+     words and amounts wrap anywhere; prices.valstara_comparison stays off
+     until one is built in its own ticket. */
+  [data-valstara-comparison] .price-table th,
+  [data-valstara-comparison] .price-table td {
+    overflow-wrap: anywhere;
+  }
+
+  [data-valstara-comparison] .price-amount,
+  [data-valstara-comparison] .price-table :global(.price-table__below) {
+    white-space: normal;
+  }
+
+  /* D-040 item 3 (finding L2): every price link is the site's text link
+     (text-link.astro). Below 48rem it is a --tap-min target. */
+  .price-page :global(.price-link) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--tap-min);
+    min-inline-size: var(--tap-min);
+  }
+
+  /* The questions: every answer visible, each under a hairline, in two
+     columns from 48rem. */
   .price-faq {
     display: grid;
     gap: var(--space-3);
@@ -1098,20 +1034,26 @@ const planName = (planId: string, billingPeriod: string) =>
   }
 
   .price-faq dt {
+    font-size: var(--step-2);
     font-weight: var(--weight-semibold);
+    line-height: var(--leading-2);
   }
 
   .price-faq dd {
+    max-inline-size: var(--measure);
     color: var(--ink-600);
   }
 
-  /* The waitlist call to action is a split like every block: no band, its
-     heading and line on the left line, the form beside them from 64rem. */
-  :global(.price-cta__inner) {
+  /* The waitlist panel: one well, its heading and line, then the form. */
+  .price-cta__inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-3);
     align-items: start;
+    padding: var(--space-3) var(--space-2);
+    border-radius: var(--radius-card);
+    background: var(--well);
+    box-shadow: var(--inset-line);
   }
 
   .price-cta__text {
@@ -1122,10 +1064,7 @@ const planName = (planId: string, billingPeriod: string) =>
 
   /* Below 64rem the form follows the text at most 560px wide, as the
      landing hero's is (E11.9-03), so the consent label wraps and its
-     checkbox's 44px hit area stays inside the form (D-040 item 4, finding
-     L3). From 64rem the form runs from the split line to the right line,
-     like every block's card; there its column is narrow enough that the
-     label wraps without the cap. */
+     checkbox's 44px hit area stays inside the form (D-040 item 4). */
   .price-cta__form {
     min-inline-size: var(--space-0);
     max-inline-size: calc(var(--space-10) * 7);
@@ -1147,12 +1086,17 @@ const planName = (planId: string, billingPeriod: string) =>
       padding-block-start: var(--space-6);
     }
 
-    .price-head,
-    .price-block,
-    .price-pair,
-    .price-pair__part,
-    .price-row {
+    .price-section {
       gap: var(--space-3);
+    }
+
+    .price-card,
+    .plan-card {
+      padding: var(--space-3);
+    }
+
+    .price-history {
+      padding-inline: var(--space-3);
     }
 
     .price-table th,
@@ -1166,6 +1110,15 @@ const planName = (planId: string, billingPeriod: string) =>
       min-block-size: auto;
       min-inline-size: auto;
     }
+
+    .price-faq {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-6);
+    }
+
+    .price-cta__inner {
+      padding: var(--space-5);
+    }
   }
 
   @media (min-width: 64rem) {
@@ -1173,48 +1126,27 @@ const planName = (planId: string, billingPeriod: string) =>
       padding-block-start: var(--space-8);
     }
 
-    .price-head,
-    .price-block,
-    .price-pair,
-    :global(.price-cta__inner) {
+    /* The rank on the left half of the panel, the two markets on the
+       right half: both halves the same width. */
+    .price-comparison {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--space-6);
+      align-items: center;
+    }
+
+    .price-cta__inner {
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: var(--space-3);
+      padding: var(--space-6);
     }
 
-    .price-breadcrumbs {
-      grid-column: 1 / -1;
-    }
-
-    .price-head__text,
-    .price-block__text,
-    .price-cta__text,
-    .price-pair__part:first-child {
-      grid-column: 1 / span 6;
-    }
-
-    .price-head > .price-card,
-    .price-block > .price-card,
-    .price-pair__part:last-child,
-    .price-cta__form {
-      grid-column: 7 / span 6;
-    }
-
-    .price-pair__part:only-child {
-      grid-column: 1 / -1;
+    .price-cta__text {
+      grid-column: 1 / span 5;
     }
 
     .price-cta__form {
+      grid-column: 6 / span 7;
       max-inline-size: none;
-    }
-
-    .price-block--wide > .price-card {
-      grid-column: 1 / -1;
-    }
-
-    /* Its second column starts on the page's split line. */
-    .price-faq {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--space-3);
     }
   }
 </style>
