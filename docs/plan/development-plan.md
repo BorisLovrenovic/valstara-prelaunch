@@ -1174,7 +1174,7 @@ A walking skeleton that skips the site's own standing rules proves nothing about
 
 ---
 
-## Standalone ticket — outside every epic
+## Standalone tickets — outside every epic
 
 ### S-01 — Align the built campaign with the Hong Kong giveaway strategy
 **Model:** Tier B — High · **Priority:** Highest · **Flag:** — · **Area:** backend
@@ -1215,6 +1215,34 @@ A walking skeleton that skips the site's own standing rules proves nothing about
 
 **Tests:** The no-location assertion over form, route, schema and responses · the zero-reader `CF-IPCountry` scan · the migration (drops, consent check constraints, refusal with rows present) · ticked-versus-unticked signup-and-verify equivalence · consent recorded only at verification · the pending version is written at signup and copied into consent at verification even if the current wording version changes between them · `/me` grant and withdrawal with the untouched-entries assertion · tampered/expired token equivalence on the marketing route · 18+ copy presence · the rendered-page privacy gates still clean.
 **Docs:** `docs/architecture/adr/026-global-giveaway-hong-kong-law.md` · `docs/architecture/adr/027-entry-separate-from-marketing-consent.md` · `docs/legal/compliance.md` · `docs/data/model.md` · `docs/api/README.md` · `docs/features/signup.md` · `docs/features/member-status.md` · `docs/modules/platform.md`
+
+### S-02 — Price pages for scanning: logos, flags and plan tabs
+**Model:** Opus 5.5 — High · **Priority:** High · **Flag:** `prices.pages`, `prices.valstara_comparison` (existing) · **Area:** frontend
+**Why this model:** it reshapes every price template a search visitor lands on, across seven languages, without touching a figure, a route contract or the search copy GATE-10 audited.
+
+**Founder-authorised 2026-12-08.** The founder reviewed the E11.9-16 price pages and judged their usability poor: each block puts a lone heading on the left and a long text list or table in a card on the right, so `/prices` is a tall page of plain links, a service hub such as `/prices/netflix` repeats a full market table for every plan, and nothing on the pages can be recognised at a glance. Visitors scan these pages; they recognise a logo or a flag before they read a name. This ticket redesigns the price templates for scanning, in one pass. It is presentation only: every figure, rule, render condition, route, response, flag, copy string and structured-data block stays as E11.6, E11.9-16 and E11.10 built it, except where this Build names the change. Branch: `feat/S-02-price-pages-for-scanning-logos-flags-and-plan-tabs`. E11.9's design rules bind this ticket as they bound E11.9-16, design rule 8 (the Taste Skill) included.
+
+**Build:**
+1. **Marks.** A service's mark is the provider logo the landing already shows for it, resolved through the landing hero's logo map (`src/content/landing-hero.json` `logos`) and `src/content/provider-showcase.json`, on the light chip the hero cards draw (the ink chip for a white-only mark). A market's mark is its national flag: one same-origin SVG per enabled market in `public/images/flags/`, taken unchanged from the MIT-licensed `flag-icons` set (lipis/flag-icons 7.6.0, 4:3), with its licence beside them. No package is added. A service or market without a mark renders its name alone. Every mark is decorative (`alt=""`), because its name is always printed beside it.
+2. **`/prices`.** The head stays (breadcrumb, H1, intro). Under it, *Prices by service* and *Prices by country* sit side by side from 64rem (columns 1–6 and 7–12), each its H2 above its card, stacked below 64rem. Services are logo tiles grouped by category; countries are flag tiles. Each tile is one link to its hub, its name under or beside its mark. The view model gains each link's service ID or market code.
+3. **Plan tabs, without a script.** A service hub, a market hub and a service × market page each show their plans in one card with a tab per plan (or per category on a market hub), the first selected. The tabs are native radio inputs and labels switched by CSS alone, so every panel stays in the HTML for search engines and readers, the keyboard moves between tabs with the arrow keys, and no island, script or storage is added. A card with one plan shows no tab row.
+4. **Service hub** (`/prices/{service}`). The head gains the service's logo and takes the plan card as its picture from the split line; each panel is that plan's market table, every market with its flag, ordered and linked as now.
+5. **Market hub** (`/prices/countries/{country}`). The head gains the market's flag and takes the category card as its picture; each panel is that category's plan table, every row with its service logo.
+6. **Service × market page** (`/prices/{service}/{country}`). The head gains the service logo and the market flag, and the links to its two hubs (formerly the *More prices* block, which is removed as a block; its heading names the links' navigation). The plan table becomes the plan card: each tab shows its plan's price, and each panel holds that plan's price and verification date, its place among the markets as the rank sentence with a rank scale drawn from the rank alone (no price is converted), the most expensive and cheapest markets with their flags, and that plan's price history. *Related services in {market}* becomes a row of logo tiles. *Questions about these prices* runs the full container width in two columns from 64rem, every answer visible as text. The Valstara comparison (flag off) and the call to action are unchanged.
+7. **`/price-index`.** Beside the methodology, from the split line, a card shows the services and countries the index covers as logo and flag tiles linking to their hubs, under the existing *Prices by service* and *Prices by country* headings. A monthly report's market cell gains the market's flag.
+8. **Motion.** State transitions only: a linked tile lifts on hover and steps on press, a tab's selection cross-fades. Nothing reveals on scroll; reduced motion rests.
+
+**Acceptance criteria:**
+- Every price template renders to this Build in both themes at every design width, 320 included, with no sideways scroll, and E11.9's design rules hold.
+- `/prices` shows services and countries side by side from 64rem; every service and market link carries its mark where one exists, and its name.
+- The tabbed card switches panels by click and by keyboard with no script; every panel's content is in the served HTML; the first tab is selected on load; a single-plan card shows no tab row.
+- Every figure, link, data attribute that a price suite reads, title, description, canonical, breadcrumb, FAQPage and Dataset block is unchanged, except the removed *More prices* block, whose two hub links now sit in the head.
+- No new island, script, dependency, storage, third-party request or customer-visible string; every flag and logo is a same-origin file.
+- The price suites pass unchanged except the named rewrites.
+
+**Tests:** `test/s-02-price-scan-rendered.test.mjs` (new: the marks, the tab panels in the HTML, the tabs switched by click and keyboard in a real browser with no script, the single-plan card, the hub links in the head, the logo and flag files same-origin with their licence) · the price-page and price-index suites · page geometry at every width, 320 included · axe · the Taste Skill report (design rule 8).
+**Named test rewrites:** `test/price-pages-redesign-rendered.test.mjs`: geometry only, the new splits, pairs and tabbed cards. `test/price-pages-rendered.test.mjs`, `test/price-hubs-rendered.test.mjs` and `test/price-index-rendered.test.mjs`: only where an assertion reads a removed block's position or a geometry this Build changes.
+**Docs:** `docs/brand/page-design.md` ("Price pages and the price index") · `docs/features/price-index.md` · E11.9's design rules · `docs/engineering/taste-skill.md`
 
 ---
 

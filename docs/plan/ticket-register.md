@@ -229,11 +229,12 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 207 | E11.10-16 | The Spanish translation, written by the tech lead | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 208 | E11.10-17 | Spanish, built into every page and every email | Epic E11.10 — Trust-page copy and price-page search copy | done | auto |
 | 209 | GATE-10 | QA gate 10 — E11.10 | E11.10 | done | auto |
-| 210 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
-| 211 | E12-02 | Deploy from GHCR against the real host, with the migration audit | Epic E12 — Production bring-up | todo | manual |
-| 212 | E12-03 | The timed rollback drill | Epic E12 — Production bring-up | todo | manual |
-| 213 | E12-04 | Backups to R2, and a restore proven from the remote | Epic E12 — Production bring-up | todo | manual |
-| 214 | E12-05 | Cloudflare: proxy, origin lock-down and Turnstile, with Web Analytics off | Epic E12 — Production bring-up | todo | manual |
-| 215 | E12-06 | Chaos drills and the capacity run on the real box | Epic E12 — Production bring-up | todo | manual |
-| 216 | E12-07 | Production readiness gate | Epic E12 — Production bring-up | todo | manual |
-| 217 | E11.8-07 | Apply the lawyer's review: privacy, terms and the age change | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | todo | auto |
+| 210 | S-02 | Price pages for scanning: logos, flags and plan tabs | Standalone ticket — outside every epic | todo | auto |
+| 211 | E12-01 | Provision the host and run the production stack on it | Epic E12 — Production bring-up | todo | manual |
+| 212 | E12-02 | Deploy from GHCR against the real host, with the migration audit | Epic E12 — Production bring-up | todo | manual |
+| 213 | E12-03 | The timed rollback drill | Epic E12 — Production bring-up | todo | manual |
+| 214 | E12-04 | Backups to R2, and a restore proven from the remote | Epic E12 — Production bring-up | todo | manual |
+| 215 | E12-05 | Cloudflare: proxy, origin lock-down and Turnstile, with Web Analytics off | Epic E12 — Production bring-up | todo | manual |
+| 216 | E12-06 | Chaos drills and the capacity run on the real box | Epic E12 — Production bring-up | todo | manual |
+| 217 | E12-07 | Production readiness gate | Epic E12 — Production bring-up | todo | manual |
+| 218 | E11.8-07 | Apply the lawyer's review: privacy, terms and the age change | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | todo | auto |
