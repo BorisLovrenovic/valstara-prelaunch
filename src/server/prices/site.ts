@@ -347,10 +347,20 @@ export interface MarketHub extends HubBase {
 
 export type PriceHub = ServiceHub | MarketHub;
 
+/** A service hub link on `/prices`, with the service whose logo it shows (S-02). */
+export interface IndexServiceLink extends HubLink {
+  readonly serviceId: string;
+}
+
+/** A market hub link on `/prices`, with the market whose flag it shows (S-02). */
+export interface IndexMarketLink extends HubLink {
+  readonly market: string;
+}
+
 /** A group of hub links on `/prices`. */
 export interface HubLinkGroup {
   readonly heading: string;
-  readonly links: readonly HubLink[];
+  readonly links: readonly IndexServiceLink[];
 }
 
 /** `/prices`: the top-level index of the service and market hubs. */
@@ -366,7 +376,7 @@ export interface PriceIndex {
   /** The service hubs, by catalogue category; empty with no live page. */
   readonly services: readonly HubLinkGroup[];
   /** The market hubs, alphabetically by name; empty with no live page. */
-  readonly markets: readonly HubLink[];
+  readonly markets: readonly IndexMarketLink[];
   /** Null with no live page: the index is then empty and `noindex`. */
   readonly verifiedLine: string | null;
   readonly lastmod: string | null;
@@ -1481,6 +1491,7 @@ function priceIndex(
       .map((service) => ({
         path: serviceHubPath(service.service_id),
         label: service.name,
+        serviceId: service.service_id,
       }));
     return links.length === 0
       ? []
@@ -1501,6 +1512,7 @@ function priceIndex(
     .map((page) => ({
       path: marketHubPath(page.market_slug),
       label: page.market_name,
+      market: page.market,
     }));
   const dates = pages.flatMap((page) => page.records.map(verificationDate));
   const span = dates.length === 0 ? null : verifiedSpan(pricesCopy, dates);

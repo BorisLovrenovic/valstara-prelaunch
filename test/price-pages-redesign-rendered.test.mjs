@@ -37,10 +37,16 @@ import { connectBrowser } from './helpers/site-theme.mjs';
 // - the shell's 1280px container with 24px gutters, the content 32, 48 or
 //   64px below the fixed header;
 // - a left-aligned Display 2 H1 on the container's left line;
-// - every block's text on the left line and its card from the split line at
+// - every split's text on the left line and its card from the split line at
 //   column 7 to the right line, top-aligned, from 1024px; stacked text first,
 //   full width, below it; the Valstara comparison's card full width under
 //   its text at every width;
+// - S-02: every pair of blocks (/prices' services and countries, a page's
+//   comparison and history) side by side from 1024px, the first on the left
+//   line and the second from the split line to the right line, top-aligned,
+//   a lone one the full width; stacked below, each the full width; every
+//   full-width row (related services, questions) on both lines; in each,
+//   its H2 first and its content under it;
 // - the call to action's form from the split line to the right line from
 //   1024px, and below 1024px on the left line under its text, at most the
 //   landing hero form's 560px wide;
@@ -207,8 +213,9 @@ function measure(page) {
     const heading = article.querySelector('h1');
     const head = article.querySelector('.price-head');
     const header = document.querySelector('body > header.site-header');
+    const splitPicture = ':scope > .price-card, :scope > .price-index__aside';
     const splits = [...article.querySelectorAll('.price-head, .price-block')]
-      .filter((block) => block.querySelector(':scope > .price-card') !== null)
+      .filter((block) => block.querySelector(splitPicture) !== null)
       .map((block) => ({
         name:
           block.getAttribute('aria-labelledby') ??
@@ -219,8 +226,24 @@ function measure(page) {
             ':scope > .price-head__text, :scope > .price-block__text',
           ),
         ),
-        card: box(block.querySelector(':scope > .price-card')),
+        card: box(block.querySelector(splitPicture)),
       }));
+    // S-02: a pair's parts, and each full-width row, as its H2 over its
+    // content.
+    const headed = (part) => ({
+      name: part.getAttribute('aria-labelledby') ?? 'part',
+      part: box(part),
+      heading: box(part.querySelector(':scope > h2')),
+      content: box(part.querySelector(':scope > h2 + *')),
+    });
+    const pairs = [...article.querySelectorAll('.price-pair')].map((pair) =>
+      [
+        ...pair.querySelectorAll(
+          ':scope > .price-pair__part, :scope > .price-pair__half',
+        ),
+      ].map(headed),
+    );
+    const rows = [...article.querySelectorAll('.price-row')].map(headed);
     const ctaText = article.querySelector('.price-cta__text');
     const ctaForm = article.querySelector('.price-cta__form');
     const cta =
@@ -275,6 +298,8 @@ function measure(page) {
         align: style(heading).textAlign,
       },
       splits,
+      pairs,
+      rows,
       cta,
       cards,
       amounts,
@@ -335,6 +360,44 @@ function issues(reading, width) {
         `${name} card under its text`,
       );
     }
+  }
+  const stackGap = width >= 768 ? 24 : 16;
+  const headedIssues = ({ name, part, heading, content }) => {
+    near(heading.left, part.left, `${name} heading left`);
+    near(heading.top, part.top, `${name} heading first`);
+    near(content.left, part.left, `${name} content left`);
+    near(content.right, part.right, `${name} content right`);
+    near(
+      content.top - heading.bottom,
+      stackGap,
+      `${name} content under its heading`,
+    );
+  };
+  for (const parts of reading.pairs) {
+    for (const [index, item] of parts.entries()) {
+      headedIssues(item);
+      const { name, part } = item;
+      if (width >= 1024 && parts.length === 2) {
+        near(part.left, index === 0 ? container.left : split, `${name} left`);
+        if (index === 1) {
+          near(part.right, container.right, `${name} right`);
+          near(
+            part.top,
+            parts[0].part.top,
+            `${name} top-aligned with its pair`,
+          );
+        } else if (part.right > split - 24 + tolerance)
+          found.push(`${name} crosses into the split`);
+      } else {
+        near(part.left, container.left, `${name} left`);
+        near(part.right, container.right, `${name} right`);
+      }
+    }
+  }
+  for (const row of reading.rows) {
+    headedIssues(row);
+    near(row.part.left, container.left, `${row.name} left`);
+    near(row.part.right, container.right, `${row.name} right`);
   }
   if (reading.cta !== null) {
     const { text, form } = reading.cta;
@@ -444,15 +507,39 @@ test(
     ])
       assert.ok(kinds.has(kind), `the committed data makes a ${kind} page`);
     const { found, seen } = await redesignIssues(origin, [...kinds.values()]);
-    // The service × market page's plan table is its head's picture, and the
-    // hub tables sit in their blocks, so the split rule is never vacuous.
+    // The service × market page's plan table, a hub's tabbed card and
+    // /price-index's coverage are each their head's picture, and /prices
+    // and the service × market page each hold a pair, so neither rule is
+    // vacuous.
+    for (const kind of [
+      'service-market',
+      'service-hub',
+      'market-hub',
+      'price-index',
+    ])
+      assert.ok(
+        seen.some(
+          ({ path, reading }) =>
+            path === kinds.get(kind) &&
+            reading.splits.some((split) => split.name === 'head'),
+        ),
+        `the ${kind} head has its picture`,
+      );
+    for (const kind of ['prices', 'service-market'])
+      assert.ok(
+        seen.some(
+          ({ path, reading }) =>
+            path === kinds.get(kind) &&
+            reading.pairs.some((pair) => pair.length > 0),
+        ),
+        `the ${kind} page has a pair`,
+      );
     assert.ok(
       seen.some(
         ({ path, reading }) =>
-          path === kinds.get('service-market') &&
-          reading.splits.some((split) => split.name === 'head'),
+          path === kinds.get('service-market') && reading.rows.length > 0,
       ),
-      'the plan table is the head picture',
+      'the service × market page has full-width rows',
     );
     assert.ok(
       seen.every(({ reading }) => reading.cards.length > 0),

@@ -306,6 +306,16 @@ const narrowWidths = designWidths.filter((width) => width < 768);
 // it is at least 44px tall, and a link in a table cell fills its cell, so
 // every point of the cell is the link. The text and underline colours are
 // resolved independently from the page's tokens in each theme.
+//
+// S-02 adds card links: a tile or chip that carries a service's logo or a
+// market's flag with its name (`.price-tile`, `.price-chip`,
+// `.price-coverage__link`, `.price-report__chip`). A card link is not drawn
+// as a text link; it is still at least 44px tall below 48rem, its name in
+// ink, on a visible boundary (an inset line or a shadow). Every other link
+// is the text link, as before. S-02 also puts tables in tabbed cards
+// (price-tabs.astro), where only the selected panel is drawn: each link's
+// tab is selected before it is measured, so every panel is measured as a
+// reader sees it.
 async function linkIssues(page) {
   return page.evaluate(() => {
     const document = globalThis.document;
@@ -323,13 +333,43 @@ async function linkIssues(page) {
     ].filter((link) => link.closest('#join') === null);
     const issues = [];
     let tableLinks = 0;
+    let cardLinks = 0;
+    const cardLink =
+      '.price-tile, .price-chip, .price-coverage__link, .price-report__chip';
+    // Selects the tab of the panel holding the link; false when the panel
+    // is one of several and no tab selects it.
+    const showPanel = (link) => {
+      const panel = link.closest('.price-tabs__panel');
+      if (panel === null) return true;
+      const panels = [...panel.parentElement.children].filter((child) =>
+        child.classList.contains('price-tabs__panel'),
+      );
+      const radios = panel
+        .closest('.price-tabs')
+        .querySelectorAll(':scope > .price-tabs__list input[type="radio"]');
+      const radio = radios[panels.indexOf(panel)];
+      if (radio === undefined) return panels.length === 1;
+      radio.checked = true;
+      return true;
+    };
     for (const link of links) {
       const name = `${link.getAttribute('href')} "${link.textContent.trim()}"`;
+      if (!showPanel(link)) {
+        issues.push(`${name} is in a tab panel no tab selects`);
+        continue;
+      }
       const style = globalThis.getComputedStyle(link);
       const box = link.getBoundingClientRect();
       if (box.height < 44)
         issues.push(`${name} is ${Math.round(box.height)}px tall`);
       if (style.color !== ink) issues.push(`${name} colour ${style.color}`);
+      if (link.matches(cardLink)) {
+        cardLinks += 1;
+        if (link.textContent.trim() === '') issues.push(`${name} has no name`);
+        if (style.boxShadow === 'none')
+          issues.push(`${name} has no visible boundary`);
+        continue;
+      }
       if (style.fontWeight !== '500')
         issues.push(`${name} weight ${style.fontWeight}`);
       if (!style.textDecorationLine.includes('underline'))
@@ -356,7 +396,7 @@ async function linkIssues(page) {
           issues.push(`${name} does not fill its cell at ${x},${y}`);
       }
     }
-    return { links: links.length, tableLinks, issues };
+    return { links: links.length, tableLinks, cardLinks, issues };
   });
 }
 
@@ -400,6 +440,10 @@ test('L2: every price page link is a 44px text link below 48rem, in both themes'
   assert.ok(
     flat.some((result) => result.tableLinks > 0),
     'table links',
+  );
+  assert.ok(
+    flat.some((result) => result.kind === 'prices' && result.cardLinks > 0),
+    'card links',
   );
   assertNoIssues(
     flat.flatMap(({ path, colorScheme, width, issues }) =>
