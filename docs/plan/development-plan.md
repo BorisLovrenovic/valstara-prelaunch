@@ -1241,7 +1241,7 @@ A walking skeleton that skips the site's own standing rules proves nothing about
 - The price suites pass unchanged except the named rewrites.
 
 **Tests:** `test/s-02-price-scan-rendered.test.mjs` (new: the marks, the tab panels in the HTML, the tabs switched by click and keyboard in a real browser with no script, the single-plan card, the hub links in the head, the logo and flag files same-origin with their licence) · the price-page and price-index suites · page geometry at every width, 320 included · axe · the Taste Skill report (design rule 8).
-**Named test rewrites:** `test/price-pages-redesign-rendered.test.mjs`: geometry only, the new splits, pairs and tabbed cards. `test/price-pages-rendered.test.mjs`, `test/price-hubs-rendered.test.mjs` and `test/price-index-rendered.test.mjs`: only where an assertion reads a removed block's position or a geometry this Build changes.
+**Named test rewrites:** `test/price-pages-redesign-rendered.test.mjs`: geometry only, the new splits, pairs and tabbed cards. `test/price-pages-rendered.test.mjs`, `test/price-hubs-rendered.test.mjs` and `test/price-index-rendered.test.mjs`: only where an assertion reads a removed block's position or a geometry this Build changes. `test/e11-6-16-price-browser.test.mjs` L2: the tiles and chips this Build adds are card links, not text links; each keeps the 44px tap height and ink colour and adds a visible boundary, and every other link keeps every text-link check.
 **Docs:** `docs/brand/page-design.md` ("Price pages and the price index") · `docs/features/price-index.md` · E11.9's design rules · `docs/engineering/taste-skill.md`
 
 ---
