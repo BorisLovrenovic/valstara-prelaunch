@@ -1,10 +1,11 @@
+import type { MiddlewareHandler } from 'astro';
 import { defineMiddleware } from 'astro:middleware';
 
 import { securityCopy } from './copy/security.ts';
 import { createAdminAuthenticator } from './server/admin-auth/authenticate.ts';
 import { createAdminAuthMiddleware } from './server/admin-auth/middleware.ts';
 import { serveRender } from './server/cache/render-runtime.ts';
-import { getConfig } from './server/config.ts';
+import { getConfig, getRelease } from './server/config.ts';
 import {
   isLanguagePage,
   languageRoute,
@@ -14,9 +15,11 @@ import {
   activeLanguages,
   loadLanguageCopy,
 } from './server/languages/runtime.ts';
+import { withReleaseHeader } from './server/release-header.ts';
 import { ensureMaintenanceWatchdog } from './server/subscriber/heartbeat-runtime.ts';
 
 let middleware: ReturnType<typeof createAdminAuthMiddleware> | undefined;
+let release: string | null | undefined;
 
 function configuredMiddleware(): ReturnType<typeof createAdminAuthMiddleware> {
   if (middleware === undefined) {
@@ -61,6 +64,16 @@ const privateNativeFormPaths = new Set([
 ]);
 
 export const onRequest = defineMiddleware(async (context, next) => {
+  const response = await handleRequest(context, next);
+  if (context.isPrerendered) return response;
+  release ??= getRelease();
+  return withReleaseHeader(response, release);
+});
+
+async function handleRequest(
+  context: Parameters<MiddlewareHandler>[0],
+  next: Parameters<MiddlewareHandler>[1],
+): Promise<Response> {
   if (!context.isPrerendered) ensureMaintenanceWatchdog();
   const method = context.request.method;
   const path = normalPagePath(context.url.pathname);
@@ -135,4 +148,4 @@ export const onRequest = defineMiddleware(async (context, next) => {
       () => next(target),
     ),
   );
-});
+}
