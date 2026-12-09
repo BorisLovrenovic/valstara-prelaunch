@@ -12,36 +12,45 @@
 	respond @not_cloudflare 403
 }
 
+# Caddy sorts site-block directives into its own fixed order, in which `redir`
+# and `handle` run before `respond`. Each site block therefore keeps its
+# handlers inside `route`, which runs them as written, so the Cloudflare-only
+# check is always the first handler a request meets (E12-01).
 http://{$SITE_HOST} {
-	import cloudflare_only
-	redir https://{$SITE_HOST}{uri} permanent
+	route {
+		import cloudflare_only
+		redir https://{$SITE_HOST}{uri} permanent
+	}
 }
 
 https://{$SITE_HOST} {
-	import cloudflare_only
 	tls /run/secrets/caddy_origin_cert /run/secrets/caddy_origin_key
-	encode zstd gzip
 
-	handle /analytics/api/send {
-		uri strip_prefix /analytics
-		reverse_proxy umami:3000
-	}
+	route {
+		import cloudflare_only
+		encode zstd gzip
 
-	handle /analytics/* {
-		respond 404
-	}
+		handle /analytics/api/send {
+			uri strip_prefix /analytics
+			reverse_proxy umami:3000
+		}
 
-	handle {
-		reverse_proxy app:4321 {
-			health_uri /
-			health_interval 2s
-			health_timeout 1s
-			health_status 200
-			health_fails 2
-			health_passes 2
-			fail_duration 10s
-			max_fails 1
-			lb_try_duration 1s
+		handle /analytics/* {
+			respond 404
+		}
+
+		handle {
+			reverse_proxy app:4321 {
+				health_uri /
+				health_interval 2s
+				health_timeout 1s
+				health_status 200
+				health_fails 2
+				health_passes 2
+				fail_duration 10s
+				max_fails 1
+				lb_try_duration 1s
+			}
 		}
 	}
 }
