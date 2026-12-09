@@ -78,8 +78,6 @@ export const partnerDashboardCopy = {
       'Wenn du einen Anzeigenamen speicherst, sehen andere Partner deine Initialen in der Rangliste. Deinen vollständigen Anzeigenamen sehen sie nur, wenn du ihn teilen möchtest. Lösche den Namen und speichere, um beides zu verbergen.',
     confirmName: 'Diesen Namen für die Rangliste verwenden',
     showOnLeaderboard: 'Meinen Anzeigenamen in der Partner-Rangliste zeigen',
-    clearDisplayName: 'Meinen Anzeigenamen löschen',
-    hideDisplayName: 'Meinen vollständigen Anzeigenamen nicht mehr teilen',
     nonessentialMail: 'Optionale E-Mails zum Partnerprogramm an mich senden',
     save: 'Einstellungen speichern',
   },

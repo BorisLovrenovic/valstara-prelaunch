@@ -79,8 +79,6 @@ export const partnerDashboardCopy = {
     confirmName: 'Utiliser ce nom pour le partage dans le classement',
     showOnLeaderboard:
       "Afficher mon nom d'affichage dans le classement des partenaires",
-    clearDisplayName: "Effacer mon nom d'affichage",
-    hideDisplayName: "Ne plus partager mon nom d'affichage complet",
     nonessentialMail:
       "M'envoyer les e-mails facultatifs du programme partenaires",
     save: 'Enregistrer les paramètres',

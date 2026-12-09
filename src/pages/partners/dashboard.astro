@@ -348,62 +348,22 @@ Astro.response.status =
                 name="settings_token"
                 value={view.settingsToken}
               />
-              {language === 'en' ? (
-                <Field
-                  controlId="partner-display-name"
-                  label={copy.settings.displayName}
-                  description={copy.settings.nameDisclosure}
-                  descriptionId="partner-name-disclosure"
-                >
-                  <Input
-                    id="partner-display-name"
-                    name="display_name"
-                    aria-describedby="partner-name-disclosure"
-                    maxlength={displayNameMaxLength}
-                    autocomplete="off"
-                    value={row.display_name ?? ''}
-                  />
-                </Field>
-              ) : (
-                <>
-                  <input
-                    type="hidden"
-                    name="display_name"
-                    value={row.display_name ?? ''}
-                  />
-                  {row.display_name !== null && (
-                    <label class="task-card__choice">
-                      <span class="task-card__control">
-                        <input
-                          type="checkbox"
-                          name="clear_display_name"
-                          value="yes"
-                        />
-                        <span class="task-card__box" aria-hidden="true">
-                          <Icon name="check" size="sm" />
-                        </span>
-                      </span>
-                      <span>{copy.settings.clearDisplayName}</span>
-                    </label>
-                  )}
-                  {row.show_on_leaderboard && (
-                    <label class="task-card__choice">
-                      <span class="task-card__control">
-                        <input
-                          type="checkbox"
-                          name="hide_leaderboard_name"
-                          value="yes"
-                        />
-                        <span class="task-card__box" aria-hidden="true">
-                          <Icon name="check" size="sm" />
-                        </span>
-                      </span>
-                      <span>{copy.settings.hideDisplayName}</span>
-                    </label>
-                  )}
-                </>
-              )}
-              {language === 'en' && view.needsNameConfirmation && (
+              <Field
+                controlId="partner-display-name"
+                label={copy.settings.displayName}
+                description={copy.settings.nameDisclosure}
+                descriptionId="partner-name-disclosure"
+              >
+                <Input
+                  id="partner-display-name"
+                  name="display_name"
+                  aria-describedby="partner-name-disclosure"
+                  maxlength={displayNameMaxLength}
+                  autocomplete="off"
+                  value={row.display_name ?? ''}
+                />
+              </Field>
+              {view.needsNameConfirmation && (
                 <label class="task-card__choice">
                   <span class="task-card__control">
                     <input
@@ -418,24 +378,22 @@ Astro.response.status =
                   <span>{copy.settings.confirmName}</span>
                 </label>
               )}
-              {language === 'en' && (
-                <label class="task-card__choice">
-                  <span class="task-card__control">
-                    <input
-                      type="checkbox"
-                      name="show_on_leaderboard"
-                      value="yes"
-                      checked={
-                        !view.needsNameConfirmation && row.show_on_leaderboard
-                      }
-                    />
-                    <span class="task-card__box" aria-hidden="true">
-                      <Icon name="check" size="sm" />
-                    </span>
+              <label class="task-card__choice">
+                <span class="task-card__control">
+                  <input
+                    type="checkbox"
+                    name="show_on_leaderboard"
+                    value="yes"
+                    checked={
+                      !view.needsNameConfirmation && row.show_on_leaderboard
+                    }
+                  />
+                  <span class="task-card__box" aria-hidden="true">
+                    <Icon name="check" size="sm" />
                   </span>
-                  <span>{copy.settings.showOnLeaderboard}</span>
-                </label>
-              )}
+                </span>
+                <span>{copy.settings.showOnLeaderboard}</span>
+              </label>
               <label class="task-card__choice">
                 <span class="task-card__control">
                   <input

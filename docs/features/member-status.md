@@ -1,6 +1,6 @@
 # Feature: Member status
 
-On a language page, a member with marketing consent can withdraw it. The page offers no grant until the founder decides how to record translated consent. A grant sent to `POST /api/me/marketing` from a language page gets `400 invalid_input` before status-token work. Withdrawal keeps the accepted response.
+On a language page, a member can turn marketing email on or off, as on the English page. A grant records the same wording version as the English page, because each version names one wording and its approved translations (founder decision 2026-12-09). Marketing email goes out in English.
 
 ## Summary
 A signed, expiring link that shows a subscriber their own status — verified state, confirmed referrals, own rank, early access, access wave, referral coupons, giveaway entries and the current marketing preference. **No password, no session, no account** (ADR-011). This is cut-list item 3: if the schedule bites, the link is replaced by the same information in email.

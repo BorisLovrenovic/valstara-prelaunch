@@ -1,6 +1,6 @@
 # Swedish copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `af40b37172868d9f807f0b1e4e097ea6dfd76b37`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `666c74dd95aed9beadbbeae7046896e576834063`)
 - Language: Swedish (`sv`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
@@ -58,8 +58,6 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.settings.nameDisclosure` | Saving a display name lets other partners see your initials on the leaderboard. They see your full display name only if you choose to share it. Clear the name and save to hide both. | Om du sparar ett visningsnamn kan andra partner se dina initialer på topplistan. De ser hela ditt visningsnamn bara om du väljer att dela det. Töm namnet och spara för att dölja båda. |
 | `partnerDashboardCopy.settings.confirmName` | Use this name for leaderboard sharing | Använd det här namnet när jag delar på topplistan |
 | `partnerDashboardCopy.settings.showOnLeaderboard` | Show my display name on the partner leaderboard | Visa mitt visningsnamn på partnertopplistan |
-| `partnerDashboardCopy.settings.clearDisplayName` | Clear my display name | Ta bort mitt visningsnamn |
-| `partnerDashboardCopy.settings.hideDisplayName` | Stop sharing my full display name | Sluta dela hela mitt visningsnamn |
 | `partnerDashboardCopy.settings.nonessentialMail` | Send me optional partner programme emails | Skicka frivilliga mejl från partnerprogrammet till mig |
 | `partnerDashboardCopy.settings.save` | Save settings | Spara inställningarna |
 | `partnerDashboardCopy.recovery.title` | Request a new partner dashboard link | Be om en ny länk till partnerpanelen |

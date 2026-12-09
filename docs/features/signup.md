@@ -8,7 +8,7 @@ One form, one required field. The visitor gives an email address, passes an invi
 
 `waitlist.age_13` defaults off. The enable command refuses until `reviewedWordingInPlace` is true. E11.8-07 applies the P12 review, publishes the rules revision and sets the prerequisite. Until then production keeps the existing signup form, which states no joining age (founder, 2026-12-03).
 
-Every email goes in English until the founder approves storing the language. The page language can affect the form response and navigation.
+Every email goes in English, and no language is stored (founder decision 2026-12-09). The page language can affect the form response and navigation.
 
 ## User flows
 1. **Land** — from social, search, or a referral link carrying `?ref=CODE`. The referral code is read **server-side during the rendering request** and returned as a signed, expiring hidden field (ADR-008).
@@ -33,7 +33,7 @@ E11.7-08 adds the collapsed “Have a referral code?” disclosure after the mar
 
 New subscriber records keep the age policy under which they were created, including records created through 18+ partner and student ambassador applications. The first signup giveaway tick can be recorded when creating the subscriber or on a repeat signup while the record is pending. It is evaluated at verification. After rollback, a fresh 18+ form for an existing pending 13+ record receives the ordinary signup response and leaves pending marketing consent unchanged. Any valid 16+ opt-in already on that record is promoted normally at verification (D-084). The [giveaway eligibility rules](giveaway.md#entry-after-the-age-policy-change) apply to both live accrual and reconciliation across flag changes.
 
-Language pages offer marketing withdrawal only until the founder decides how to record translated consent. Their signup form omits the marketing checkbox. A language-page request carrying `marketing_opt_in` gets `400 invalid_input` after Turnstile and the IP-prefix limit, before any subscriber lookup or write. A signup without the checkbox keeps the ordinary response.
+Language pages show the same marketing checkbox as English, in the page's language, and record the same wording version (founder decision 2026-12-09). A version names one wording and its approved translations, so no language is stored with the consent. The weekly email and broadcasts go out in English to every subscriber who opted in.
 
 **Disclosure and retention (D-089 Q3 A).** `/privacy` lists the age policy in effect when the record was created, for the contract purpose of applying its eligibility rules. Production publishes that row on the 18+ notice before go-live. The row for the giveaway box's timestamp and source is held in `docs/legal/compliance.md` until P12 reviews it, and it is published before `waitlist.age_13` is enabled. Both records are kept until handoff or earlier erasure. After expiry or departure they are used only to resolve eligibility disputes. They appear in the subject's own export and are cleared on erasure. The commerce payload and the six-year award archive leave them out. At handoff, any remaining record stays in the restricted read-only audit copy for up to 90 days ([ADR-022](../architecture/adr/022-waitlist-db-read-only.md)).
 

@@ -79,8 +79,6 @@ export const partnerDashboardCopy = {
     confirmName: 'Usar este nombre al compartirlo en la clasificación',
     showOnLeaderboard:
       'Mostrar mi nombre visible en la clasificación de partners',
-    clearDisplayName: 'Borrar mi nombre visible',
-    hideDisplayName: 'Dejar de compartir mi nombre visible completo',
     nonessentialMail: 'Enviarme los emails opcionales del programa de partners',
     save: 'Guardar ajustes',
   },

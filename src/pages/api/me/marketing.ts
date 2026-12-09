@@ -10,7 +10,6 @@ import { getConfig } from '../../../server/config.ts';
 import { DatabaseUnavailableError } from '../../../server/db/errors.ts';
 import { createPool, type DatabasePool } from '../../../server/db/pool.ts';
 import { getFlagService } from '../../../server/flags/app-service.ts';
-import { allowsMarketingGrant } from '../../../server/languages/consent.ts';
 import { hashedIpPrefix } from '../../../server/ratelimit/ip-prefix.ts';
 import {
   createMarketingService,
@@ -104,11 +103,6 @@ export function createMarketingRoute(
     if (challenge === 'rejected') return reject('challenge_failed');
 
     const marketing = formData.get('marketing');
-    if (
-      marketing === 'on' &&
-      !formData.getAll('language').every(allowsMarketingGrant)
-    )
-      return reject('invalid_input');
     const token = formData.get('t');
     const ageAffirmation = formData.get('marketing_age_affirmed');
     if (

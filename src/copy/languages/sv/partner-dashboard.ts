@@ -76,8 +76,6 @@ export const partnerDashboardCopy = {
       'Om du sparar ett visningsnamn kan andra partner se dina initialer på topplistan. De ser hela ditt visningsnamn bara om du väljer att dela det. Töm namnet och spara för att dölja båda.',
     confirmName: 'Använd det här namnet när jag delar på topplistan',
     showOnLeaderboard: 'Visa mitt visningsnamn på partnertopplistan',
-    clearDisplayName: 'Ta bort mitt visningsnamn',
-    hideDisplayName: 'Sluta dela hela mitt visningsnamn',
     nonessentialMail: 'Skicka frivilliga mejl från partnerprogrammet till mig',
     save: 'Spara inställningarna',
   },

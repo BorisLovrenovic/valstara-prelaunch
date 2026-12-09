@@ -1,6 +1,6 @@
 # Spanish copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `af40b37172868d9f807f0b1e4e097ea6dfd76b37`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `666c74dd95aed9beadbbeae7046896e576834063`)
 - Language: Spanish (`es`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does.
@@ -58,8 +58,6 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.settings.nameDisclosure` | Saving a display name lets other partners see your initials on the leaderboard. They see your full display name only if you choose to share it. Clear the name and save to hide both. | Si guardas un nombre visible, los demás partners ven tus iniciales en la clasificación. Solo ven tu nombre visible completo si decides compartirlo. Para ocultar las dos cosas, borra el nombre y guarda. |
 | `partnerDashboardCopy.settings.confirmName` | Use this name for leaderboard sharing | Usar este nombre al compartirlo en la clasificación |
 | `partnerDashboardCopy.settings.showOnLeaderboard` | Show my display name on the partner leaderboard | Mostrar mi nombre visible en la clasificación de partners |
-| `partnerDashboardCopy.settings.clearDisplayName` | Clear my display name | Borrar mi nombre visible |
-| `partnerDashboardCopy.settings.hideDisplayName` | Stop sharing my full display name | Dejar de compartir mi nombre visible completo |
 | `partnerDashboardCopy.settings.nonessentialMail` | Send me optional partner programme emails | Enviarme los emails opcionales del programa de partners |
 | `partnerDashboardCopy.settings.save` | Save settings | Guardar ajustes |
 | `partnerDashboardCopy.recovery.title` | Request a new partner dashboard link | Pide un enlace nuevo a tu panel de partner |
