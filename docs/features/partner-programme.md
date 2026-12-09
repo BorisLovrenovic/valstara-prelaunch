@@ -58,7 +58,7 @@ Commission is **shown in copy and never calculated here** (founder, 2026-11-22):
 
 The reward ladder and the wave-1 rule sit behind the existing `referral.enabled`.
 
-Every email goes in English until the founder approves storing the language. The partner application's page language can affect the form response and navigation. Dispatch classifies programme mail as partner mail and the auto-invite as waitlist member mail.
+Every email goes in English, and no language is stored (founder decision 2026-12-09). The partner application's page language can affect the form response and navigation. Dispatch classifies programme mail as partner mail and the auto-invite as waitlist member mail.
 
 ## Partner lifecycle
 

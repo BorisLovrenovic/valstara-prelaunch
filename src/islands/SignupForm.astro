@@ -227,18 +227,14 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
           offerGiveawayBox && 'signup-consent--giveaway',
         ]}
       >
-        {
-          language === 'en' && (
-            <Checkbox
-              id={`${prefix}-marketing`}
-              class="signup-marketing"
-              name="marketing_opt_in"
-              value={marketingCopy.version}
-            >
-              {marketingCopy.wording}
-            </Checkbox>
-          )
-        }
+        <Checkbox
+          id={`${prefix}-marketing`}
+          class="signup-marketing"
+          name="marketing_opt_in"
+          value={marketingCopy.version}
+        >
+          {marketingCopy.wording}
+        </Checkbox>
         {
           ageForm !== null && offerGiveawayBox && (
             <Checkbox

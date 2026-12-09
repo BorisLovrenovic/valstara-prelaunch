@@ -18,7 +18,6 @@ import { DatabaseUnavailableError } from '../../server/db/errors.ts';
 import { createFraudFlagRepository } from '../../server/db/fraud-flag.ts';
 import { createPool, type DatabasePool } from '../../server/db/pool.ts';
 import { getFlagService } from '../../server/flags/app-service.ts';
-import { allowsMarketingGrant } from '../../server/languages/consent.ts';
 import {
   currentAgePolicy,
   isAgePolicy,
@@ -209,8 +208,7 @@ function validateBody(formData: FormData): ValidBody | null {
   const marketingOptIn = formData.get('marketing_opt_in');
   if (
     marketingOptIn !== null &&
-    (!formData.getAll('language').every(allowsMarketingGrant) ||
-      typeof marketingOptIn !== 'string' ||
+    (typeof marketingOptIn !== 'string' ||
       !Object.hasOwn(marketingOptInWordingByVersion, marketingOptIn))
   ) {
     return null;

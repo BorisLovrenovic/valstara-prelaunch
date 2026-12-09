@@ -156,9 +156,9 @@ interface DashboardDependencies {
 }
 
 class Rollback extends Error {
-  readonly kind: 'rate_limited' | 'paused' | 'invalid';
+  readonly kind: 'rate_limited' | 'paused';
 
-  constructor(kind: 'rate_limited' | 'paused' | 'invalid') {
+  constructor(kind: 'rate_limited' | 'paused') {
     super(kind);
     this.kind = kind;
   }
@@ -275,32 +275,7 @@ export function createPartnerDashboardService(
           const bearer = deriveEmailToken(link.link_id, tokenSecret);
           const settings = readPartnerSettings(form);
           if (settings === null) return { kind: 'invalid_input', bearer };
-          let next = qualifyName(settings, link);
-          // FOUNDER-INPUT P-039: translated dashboard forms can withdraw name sharing.
-          if (language !== 'en') {
-            if (
-              (settings.displayName !== null &&
-                settings.displayName !== link.display_name) ||
-              (form.has('show_on_leaderboard') && !link.show_on_leaderboard) ||
-              settings.confirmLeaderboardName
-            ) {
-              throw new Rollback('invalid');
-            }
-            const clear =
-              settings.displayName === null ||
-              form.get('clear_display_name') === 'yes';
-            next = {
-              displayName: clear ? null : link.display_name,
-              displayNameDisclosureVersion: clear
-                ? null
-                : link.display_name_disclosure_version,
-              showOnLeaderboard:
-                !clear &&
-                link.show_on_leaderboard &&
-                form.get('hide_leaderboard_name') !== 'yes',
-              nonessentialEmailEnabled: settings.nonessentialEmailEnabled,
-            };
-          }
+          const next = qualifyName(settings, link);
           if ((await repository.saveSettings(link.id, next)) !== 1) {
             throw new Error('The partner settings could not be updated.');
           }

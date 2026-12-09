@@ -719,11 +719,9 @@ target, width and disposition. Cite the fixing commit for a presentation
 defect, the measured or observed result for a checker misreading, or the
 specific repository rule for a conflict. Changes to approved copy,
 behaviour, composition or an existing assertion need a founder decision.
-Remove bearer links and tokens from public evidence. Under D-136, the
-E11.9-18 report records that founder sign-off is pending under P-001.
-The founder must review the report, contact sheet and extra views, then
-approve the design or list changes before the redesign can be called
-complete or go live.
+Remove bearer links and tokens from public evidence. The founder approved
+the E11.9 redesign on 2026-12-09 (P-001); later copy or layout fixes go
+through ordinary pull requests.
 
 The component sheet exists to compare real variants and states side by side (E11.9-01 item 6). Build and serve it from the repository root.
 

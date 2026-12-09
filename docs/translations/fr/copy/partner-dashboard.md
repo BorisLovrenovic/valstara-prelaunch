@@ -1,6 +1,6 @@
 # French copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `af40b37172868d9f807f0b1e4e097ea6dfd76b37`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `666c74dd95aed9beadbbeae7046896e576834063`)
 - Language: French (`fr`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are French. A key marked "from" reuses another key's value, as the English source does.
@@ -58,8 +58,6 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.settings.nameDisclosure` | Saving a display name lets other partners see your initials on the leaderboard. They see your full display name only if you choose to share it. Clear the name and save to hide both. | Enregistrer un nom d'affichage permet aux autres partenaires de voir vos initiales dans le classement. Ils ne voient votre nom d'affichage complet que si vous choisissez de le partager. Effacez le nom et enregistrez pour masquer les deux. |
 | `partnerDashboardCopy.settings.confirmName` | Use this name for leaderboard sharing | Utiliser ce nom pour le partage dans le classement |
 | `partnerDashboardCopy.settings.showOnLeaderboard` | Show my display name on the partner leaderboard | Afficher mon nom d'affichage dans le classement des partenaires |
-| `partnerDashboardCopy.settings.clearDisplayName` | Clear my display name | Effacer mon nom d'affichage |
-| `partnerDashboardCopy.settings.hideDisplayName` | Stop sharing my full display name | Ne plus partager mon nom d'affichage complet |
 | `partnerDashboardCopy.settings.nonessentialMail` | Send me optional partner programme emails | M'envoyer les e-mails facultatifs du programme partenaires |
 | `partnerDashboardCopy.settings.save` | Save settings | Enregistrer les paramètres |
 | `partnerDashboardCopy.recovery.title` | Request a new partner dashboard link | Demander un nouveau lien vers votre tableau de bord partenaire |

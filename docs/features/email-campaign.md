@@ -8,7 +8,7 @@ Seven transactional templates through **Resend on `send.valstara.com`**, and bro
 
 ## Email language (E11.10-05)
 
-Every email goes in English until the founder approves storing the language. Each fresh render selects a language using `site.languages` and the publication list. English is the fallback for a flag that is off, an unavailable flag lookup or an unpublished language. The weekly frame renders per recipient. The founder's weekly note, partner announcement and Trust Ledger text keep their wording and links. Application-supplied links to language pages, including the unsubscribe confirmation, take the language prefix and keep their query strings. The permanent referral link and one-click unsubscribe endpoint keep their URLs.
+Every email goes in English, and no language is stored (founder decision 2026-12-09). Each fresh render selects a language using `site.languages` and the publication list. English is the fallback for a flag that is off, an unavailable flag lookup or an unpublished language. The weekly frame renders per recipient. The founder's weekly note, partner announcement and Trust Ledger text keep their wording and links. Application-supplied links to language pages, including the unsubscribe confirmation, take the language prefix and keep their query strings. The permanent referral link and one-click unsubscribe endpoint keep their URLs.
 
 A retry after a definite refusal uses the current language and flag. If they change the bound envelope after an ambiguous provider outcome, the send is held for operator reconciliation under the existing email rules.
 

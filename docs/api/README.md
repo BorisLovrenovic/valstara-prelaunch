@@ -145,20 +145,7 @@ With `waitlist.age_13` on, confirmation verifies and joins the applicant. It hon
 
 GET authenticates only the current, signed, unexpired 30-day link of an active or paused partner. Invalid, cancelled, expired and terminated links all render the same recovery action. The page is `private, no-store`, `noindex`, and `no-referrer`, with no cookie. POST takes a fresh `settings_token`, `display_name`, optional `language` on the prefixed page, and three optional checkboxes (`confirm_leaderboard_name=yes` for names saved under earlier wording, `show_on_leaderboard=yes`, `nonessential_email_enabled=yes`). The signed token is bound to the disclosure version and the name settings shown on the form. A form issued under earlier wording or whose name settings differ from the current ones returns the existing expired-form response. The leaderboard is rendered through this authenticated GET. It consumes the purpose-bound token before rate limiting the attempt (five per hashed IP prefix in 15 minutes), and commits the settings and consumption together. Successful settings redirect with 303; an invalid action token returns 400, a limited attempt 429 and a paused or unavailable dashboard 503. D-064 retains the 403 origin check with a fallback exclusive to this POST for a valid Host, the literal `Origin: null` and `Sec-Fetch-Site: same-origin`.
 
-Under P-039, a translated dashboard refuses the entire settings request with
-the existing HTTP 400 expired-form response if it supplies a new or changed
-display name, turns full-name sharing on or confirms a name under older
-wording. Settings and token consumption roll back.
-
-The translated form sends the saved name back in the hidden `display_name`
-field. A valid submission with that name preserves the name, its disclosure
-version and its full-name sharing state when both withdrawal checkboxes are
-omitted. This lets the partner change the optional programme-email choice on
-its own. `hide_leaderboard_name=yes` turns off full-name sharing and keeps the
-saved name and disclosure version, so initials can still appear under the
-current disclosure. `clear_display_name=yes` or a blank `display_name` removes
-the saved name and disclosure version, turns off full-name sharing and hides
-the initials.
+A translated dashboard (`/{language}/partners/dashboard`) offers and accepts the same settings as the English one, with the same token binding and disclosure version (founder decision 2026-12-09). Every partner appears on one partner leaderboard, whatever the dashboard language.
 
 `GET /partners/apply?operation=dashboard-recovery` renders the replacement request. POST on the same URL takes `email_address`, `turnstile_token` and optional `language` on the prefixed page, without a dashboard bearer. Turnstile server verification precedes the flag, then five attempts per hashed IP prefix (two in the strict fallback) and one per normalised address in 15 minutes. Eligible, unknown and ineligible addresses all get the same conditional 200 once the request is committed to durable intake. A 500 ms minimum applies from the start of intake, and no membership work runs first. An intake failure answers the generic unavailable response for every address. Maintenance later handles the request (D-089), and a recognised active or paused partnership can get a replacement. The address bucket uses a keyed digest. The view's `strict-origin` policy supports native submissions under the usual origin guard without sending a URL path or query.
 
