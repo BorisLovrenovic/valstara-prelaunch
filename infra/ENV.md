@@ -388,6 +388,14 @@ A push to `main` that changes `src/**`, `infra/**` or `scripts/**` publishes
 workflow retains the newest three package versions. It builds only; deployment
 remains a deliberate operation owned by E1-07.
 
+Each push is one plain image manifest, with no provenance or SBOM attestation
+index, and carries an `org.opencontainers.image.revision` label set to the
+commit SHA. Retention counts every manifest as a package version. On
+2026-12-09, E12-02 found that it had pruned attestation children that tagged
+indexes still referenced, so no published tag could be pulled. A
+single-manifest push keeps one version per commit, and the revision label keeps
+an unchanged image from reusing an older version's manifest.
+
 Production uses `infra/compose/docker-compose.production.yml`. Set
 `VALSTARA_IMAGE` to the complete SHA-tagged reference and set
 `VALSTARA_RELEASE` to the same SHA. Supply every production secret from the

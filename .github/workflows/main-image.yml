@@ -48,6 +48,9 @@ jobs:
           file: ./Dockerfile
           load: true
           tags: ${{ steps.image.outputs.name }}:${{ github.sha }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          provenance: false
+          sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -62,6 +65,13 @@ jobs:
       - name: Smoke-start the image's maintenance worker
         run: node infra/compose/assert-maintenance-start.mjs "${{ steps.image.outputs.name }}:${{ github.sha }}"
 
+      # One plain image manifest per commit, never an index with attestation
+      # children: the retention step below counts every manifest as a
+      # package version, so it deleted children that tagged indexes still
+      # referenced and left no tag pullable (found on the host in E12-02).
+      # The revision label makes each commit's manifest unique, so a rebuild
+      # of an unchanged image cannot attach the newest tag to an old version
+      # that retention then removes.
       - name: Build and push immutable image
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7
         with:
@@ -69,6 +79,9 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: ${{ steps.image.outputs.name }}:${{ github.sha }}
+          labels: org.opencontainers.image.revision=${{ github.sha }}
+          provenance: false
+          sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
