@@ -438,6 +438,75 @@ Caddy returns `503`, then starts it and waits for Caddy to serve it again. The
 drill removes its containers, volumes, test network and temporary certificate
 when it finishes.
 
+## Production host (E12-01)
+
+The production host was provisioned on 2026-12-09. Its IPv4 and IPv6
+addresses are **not recorded in this public repository**: they live in the
+founder's password manager, and the origin is reached only through Cloudflare
+(E12-05). Never put them in a commit, an issue, a public DNS record or a log
+line that leaves the box.
+
+| Item             | Value                                                                                                                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Provider         | Contabo VPS, shared by every pre-launch stack; each later stack needs its own `CADDY_BIND_ADDRESS` or an alternate port                |
+| Operating system | Ubuntu 24.04 LTS, no swap                                                                                                              |
+| Size             | 6 vCPU, 12 GB RAM, 193 GB disk                                                                                                         |
+| Access           | SSH key only, as the `ubuntu` user with `sudo`; password and root login are off in `/etc/ssh/sshd_config.d/10-valstara-hardening.conf` |
+| Container engine | Docker Engine 29.10.1 and the Compose plugin v5.8.1, from Docker's apt repository                                                      |
+| Host Node        | 22.23.5 in `/usr/local`, checksum-verified, for host-side drills such as `npm run test:production-stack`                               |
+| Checkout         | `/opt/valstara/prelaunch`, detached at the commit being operated                                                                       |
+
+### Where production secrets live (founder decision 2026-12-09)
+
+"The production secret manager" in this inventory and in the runbook means two
+places, and no third-party service:
+
+1. **The founder's password manager is the master copy** of every production
+   secret: each value above that is live only in production, the Cloudflare
+   Origin CA key, the GHCR read token and the pgBackRest passphrase. A value
+   generated on the box is copied there before it is used.
+2. **`/etc/valstara/production.env` is the host copy**, owned by `root:root`
+   with mode `0600`, one `NAME=value` line per production variable. The
+   pgBackRest passphrase is the one exception and never lives on the host.
+
+No `.env` file is placed in `infra/compose/`, so Compose never reads secrets
+implicitly. An operator loads the file into the one root shell that runs a
+deploy, for example
+`sudo sh -c 'set -a; . /etc/valstara/production.env; set +a; infra/deploy/deploy.sh <image>'`.
+The Cloudflare Origin CA certificate and key sit beside it as root-only files,
+and `CADDY_ORIGIN_CERT_PATH` and `CADDY_ORIGIN_KEY_PATH` point at them. No
+secret is ever pasted into a chat, a ticket or a pull request.
+
+### Memory headroom with the full stack running
+
+Measured on the host on 2026-12-09. The production Compose file ran unchanged
+(SHA-256 `9bcd584f…e591d2`, identical to `main`), with the image built on the
+host and the placeholder values from `production-test-environment.mjs`. Caddy
+was bound to loopback, as in the E1-06 drill. The reading was taken after 60
+seconds idle with every long-running service healthy.
+
+| Service       | Hard limit = memory+swap limit | Used at idle | Host port published |
+| ------------- | ------------------------------ | ------------ | ------------------- |
+| `postgres`    | 512 MiB                        | 41 MiB       | none                |
+| `migrate`     | 768 MiB (one-shot, exited)     | —            | none                |
+| `app`         | 768 MiB                        | 54 MiB       | none                |
+| `maintenance` | 128 MiB                        | 69 MiB       | none                |
+| `umami`       | 768 MiB                        | 125 MiB      | none                |
+| `caddy`       | 128 MiB                        | 12 MiB       | 80 and 443 only     |
+
+With the full stack running, the host reported 11,960 MiB total, 973 MiB used
+and **10,987 MiB available**, with no swap. The long-running services' limits
+add up to 2,304 MiB, or 3,072 MiB while `migrate` runs. So even with every
+container at its hard limit, about 8.9 GiB stays free for the shared box's
+other pre-launch stacks. E12-06 measures the same containers under load
+against this baseline.
+
+The host prefers IPv4 for its own outbound connections
+(`precedence ::ffff:0:0/96 100` in `/etc/gai.conf`). Its IPv6 path reset
+GitHub Container Registry downloads and ran about twelve times slower than
+IPv4 when measured on 2026-12-09. This affects only the host's own
+downloads, never how visitors reach the site.
+
 ## E11-06 handoff rehearsal
 
 `scripts/export-handoff.ts` reads the existing `DATABASE_URL` for the waitlist
