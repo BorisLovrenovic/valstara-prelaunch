@@ -485,6 +485,25 @@ The Cloudflare Origin CA certificate and key sit beside it as root-only files,
 and `CADDY_ORIGIN_CERT_PATH` and `CADDY_ORIGIN_KEY_PATH` point at them. No
 secret is ever pasted into a chat, a ticket or a pull request.
 
+The file was populated on 2026-12-09 (E12-02) by a root-only helper on the
+host, `/usr/local/sbin/valstara-secrets`. It asks for each provided secret
+with hidden input and generates the rest. The founder copied the result into
+the password manager. `sudo valstara-run <command>` runs a command with the
+file loaded, from the host checkout.
+
+Until E12-05 points `valstara.com` at the host, `TURNSTILE_SITE_KEY` and
+`TURNSTILE_SECRET_KEY` hold Cloudflare's always-pass test pair. The
+production widget's keys wait in the same file as `TURNSTILE_LIVE_SITE_KEY`
+and `TURNSTILE_LIVE_SECRET_KEY`, which no service reads. E12-05 moves them
+into place and proves that Turnstile still fails closed.
+
+`P1_ALERT_WEBHOOK_URL` is a Telegram Bot API `sendMessage` URL for the
+founder's alert bot (founder decision 2026-12-09). Its query string carries
+the chat and one fixed message, so every P1 and P2 alert, and every operator
+task, arrives as the same notice to open the admin health view. Telegram
+ignores the JSON body and the bearer token. The alert details stay in the
+application, and none reaches Telegram.
+
 ### Memory headroom with the full stack running
 
 Measured on the host on 2026-12-09. The production Compose file ran unchanged

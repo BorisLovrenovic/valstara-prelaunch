@@ -240,6 +240,22 @@ failure remain visible in the attempt record. Failures before the migration
 service starts record an empty migration list; if the ledger cannot be queried
 after a migration attempt, the record preserves that uncertainty as `null`.
 
+**On the production host (E12-02).** Run deploys as root with the production
+settings loaded, from the host checkout:
+
+```sh
+sudo valstara-run sh infra/deploy/deploy.sh ghcr.io/borislovrenovic/valstara-prelaunch:<sha>
+```
+
+`valstara-run` (`/usr/local/sbin`, root-only) loads
+`/etc/valstara/production.env` and runs the command from
+`/opt/valstara/prelaunch`. Root's Docker login is the GHCR read-only token.
+The audit directory `/var/lib/valstara` is `0700 root:root`, and
+`deploy-audit.jsonl` is `0600 root:root`, because the script writes under
+`umask 077`. Neither is mounted into any container or served by Caddy. The
+first host deploy, its induced health-check failure and the raw audit records
+are in [`docs/testing/e12-02-host-deploy.md`](../testing/e12-02-host-deploy.md).
+
 ## Rollback
 
 **Redeploy the previous release identifier — one command.** Because migrations
