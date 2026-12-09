@@ -253,6 +253,7 @@
   "test/referral-void-route.test.ts": 0.3,
   "test/referral-void.test.ts": 9,
   "test/referred-welcome-line.test.ts": 1.7,
+  "test/release-header.test.ts": 1,
   "test/render-cache.test.ts": 4.2,
   "test/resend-provider.test.ts": 1.7,
   "test/resend-verification.test.ts": 4,

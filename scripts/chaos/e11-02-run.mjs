@@ -52,7 +52,7 @@ const env = {
   VALSTARA_DB_PASSWORD: 'local-chaos-owner-password',
   VALSTARA_DB_USER: 'valstara',
   VALSTARA_IMAGE: 'valstara-chaos:e11-02',
-  VALSTARA_RELEASE: 'e1102e1102e1102e1102e1102e1102e1102e1102e11',
+  VALSTARA_RELEASE: 'e1102e1102e1102e1102e1102e1102e1102e1102',
   VALSTARA_CHAOS_SCRIPTS_DIR: resolve('scripts/chaos'),
   VALSTARA_CHAOS_SOURCE_DIR: resolve('src/server'),
   VALSTARA_CHAOS_STATE_DIR: stateDir,
