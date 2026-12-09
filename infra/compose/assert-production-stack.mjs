@@ -57,6 +57,10 @@ async function inspect(service) {
 }
 
 async function requestStatus(network, hostname, sourceIp) {
+  return (await request(network, hostname, sourceIp)).status;
+}
+
+async function request(network, hostname, sourceIp) {
   const script = `
     const https = require('node:https');
     const request = https.request({
@@ -68,7 +72,14 @@ async function requestStatus(network, hostname, sourceIp) {
       servername: 'valstara.com',
     }, (response) => {
       response.resume();
-      response.on('end', () => process.stdout.write(String(response.statusCode)));
+      response.on('end', () =>
+        process.stdout.write(
+          JSON.stringify({
+            release: response.headers['x-valstara-release'] ?? null,
+            status: response.statusCode,
+          }),
+        ),
+      );
     });
     request.on('error', (error) => {
       process.stderr.write(error.message);
@@ -81,7 +92,7 @@ async function requestStatus(network, hostname, sourceIp) {
     args.push('--ip', sourceIp);
   }
   args.push('node:22.23.5-bookworm-slim', 'node', '-e', script, hostname);
-  return Number(await run('docker', args));
+  return JSON.parse(await run('docker', args));
 }
 
 async function assertMemoryLimits() {
@@ -153,10 +164,21 @@ try {
     403,
     'a non-Cloudflare peer reached the origin',
   );
+  const throughProxy = await request(
+    cloudflareNetwork,
+    '173.245.48.2',
+    '173.245.48.3',
+  );
   assert.equal(
-    await requestStatus(cloudflareNetwork, '173.245.48.2', '173.245.48.3'),
+    throughProxy.status,
     200,
     'a Cloudflare-range peer did not reach the healthy app',
+  );
+  // E12-03: the release is confirmed through the proxy by its identity.
+  assert.equal(
+    throughProxy.release,
+    release,
+    'the proxied response does not name the running release',
   );
 
   await compose(['stop', 'app']);

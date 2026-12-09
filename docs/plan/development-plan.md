@@ -6229,6 +6229,8 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 **Tests:** The drill is the test; both timings recorded.
 **Docs:** `docs/engineering/ci-cd.md#rollback`
 
+**Decision (founder, 2026-12-09): the release names itself in a response header.** Before this decision, no response carried the running release, and two builds from the same source served identical pages. So "confirmed serving through the proxy by its release identity" could not be met. Every server response now carries `X-Valstara-Release: <40-character commit SHA>`. The app reads the optional, validated `VALSTARA_RELEASE`, which production Compose passes from the deploy. `assert-production-stack.mjs` asserts the header through Caddy. The SHA is already public, because the repository is public, and nothing new loads in the browser. The work ships in two merges. The first (#277) carries the app code and the Compose wiring, which a test requires together. The second adds the proxy assertion. Each merge publishes an image, which gives the drill two releases that both carry the header.
+
 ### E12-04 — Backups to R2, and a restore proven from the remote
 **Model:** Opus 5.5 — High · **Priority:** Highest · **Flag:** — · **Area:** infra
 **Why this model:** the waitlist is the campaign's only durable asset, and a backup that has only ever been restored from a local repository has not been tested against the failure that matters — losing the box.
