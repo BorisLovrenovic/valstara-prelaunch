@@ -138,6 +138,21 @@ test('main pushes produce an immutable SHA image and retain three versions', asy
   );
   assert.match(workflow, /min-versions-to-keep: 3/);
   assert.match(workflow, /package-type: container/);
+  // Retention counts every manifest as a package version. A pushed index's
+  // attestation children were pruned while tagged indexes still referenced
+  // them, so no tag was pullable on the host (E12-02). The push must be one
+  // plain manifest, unique to its commit.
+  const pushStep = workflow.slice(
+    workflow.indexOf('name: Build and push immutable image'),
+    workflow.indexOf('name: Keep only the newest three images'),
+  );
+  assert.match(pushStep, /push: true/);
+  assert.match(pushStep, /^ {10}provenance: false$/m);
+  assert.match(pushStep, /^ {10}sbom: false$/m);
+  assert.match(
+    pushStep,
+    /^ {10}labels: org\.opencontainers\.image\.revision=\$\{\{ github\.sha \}\}$/m,
+  );
   // The job holds packages: write, so every action it runs is pinned to a
   // commit SHA rather than a mutable tag (pre-PR review R1-N1).
   const actions = [...workflow.matchAll(/^\s*(?:- )?uses: (\S+)/gm)].map(
