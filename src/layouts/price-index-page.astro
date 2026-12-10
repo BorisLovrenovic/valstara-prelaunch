@@ -564,10 +564,13 @@ const monthly = pricesCopy.monthly;
      table keeps its roles in the markup, so it stays a table to assistive
      technology, and the visible labels carry empty alternative text. */
   @media (width < 48rem) {
+    .extremes-table {
+      position: relative;
+    }
+
     .extremes-table thead {
       position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
+      inset: var(--space-0);
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;

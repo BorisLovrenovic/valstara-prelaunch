@@ -654,6 +654,7 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
     flex: none;
     align-items: center;
     min-block-size: var(--tap-min);
+    min-inline-size: var(--tap-min);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: var(--step-3);
@@ -739,12 +740,14 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
     display: inline-flex;
   }
 
-  /* The menu's name stays in the button's accessible name only. */
+  /* The menu's name stays in the button's accessible name only: visually
+     hidden, anchored to the right edge as the theme toggle's label is, so
+     the hidden text never extends the page or reads as clipped. */
   .site-language-toggle__hidden,
   .site-language-toggle__name {
     position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
+    inset-block-start: var(--space-0);
+    inset-inline-end: var(--space-0);
     overflow: hidden;
     white-space: nowrap;
     clip-path: inset(50%);
@@ -791,11 +794,14 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
     box-shadow: var(--shadow-2), var(--inset-line);
   }
 
-  @supports (anchor-name: --site-language) {
+  /* Where anchor positioning is supported, the card sits in the area under
+     the button, spanning leftwards from its right edge. */
+  @supports (position-area: block-end span-inline-start) {
     .site-language-panel {
       position-anchor: --site-language;
-      inset-block-start: anchor(bottom);
-      inset-inline-end: anchor(right);
+      position-area: block-end span-inline-start;
+      inset-block-start: auto;
+      inset-inline-end: auto;
       margin-block-start: var(--space-1);
     }
   }
@@ -1444,8 +1450,6 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
 
     .site-language-toggle__name {
       position: static;
-      inline-size: auto;
-      block-size: auto;
       overflow: visible;
       clip-path: none;
     }

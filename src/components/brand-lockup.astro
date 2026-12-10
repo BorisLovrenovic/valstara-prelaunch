@@ -3,8 +3,9 @@
 // wordmark (identity §4.6, horizontal lockup), both drawn from the committed
 // brand file public/images/brand/valstara-stacked-on-dark.svg. The mark is
 // coral and the wordmark takes the text colour, so it is near-black on light
-// and near-white on dark (§4.5). Below 22.5rem only the mark shows. The
-// visible drawing is decorative; the name is the hidden text after it.
+// and near-white on dark (§4.5). Below 48rem the lockup is compact, and
+// below 22.5rem only the mark shows. The visible drawing is decorative; the
+// name is the hidden text after it.
 
 interface Props {
   name: string;
@@ -87,17 +88,31 @@ const { name } = Astro.props;
     fill: currentColor;
   }
 
+  /* Visually hidden, anchored to the right edge as the theme toggle's label
+     is, so the hidden name never reads as clipped text. */
   .brand-lockup__name {
     position: absolute;
-    inline-size: var(--border-thin);
-    block-size: var(--border-thin);
+    inset-block-start: var(--space-0);
+    inset-inline-end: var(--space-0);
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
   }
 
-  @media not (min-width: 22.5rem) {
+  /* Below 48rem the lockup is compact, so at 360px it fits beside the menu
+     button and the Join button; below 22.5rem only the mark shows. */
+  @media (width < 48rem) {
+    .brand-lockup__mark {
+      block-size: var(--space-2-5);
+    }
+
     .brand-lockup__wordmark {
+      block-size: var(--space-1-5);
+    }
+  }
+
+  @media (width < 22.5rem) {
+    .brand-lockup svg.brand-lockup__wordmark {
       display: none;
     }
   }
