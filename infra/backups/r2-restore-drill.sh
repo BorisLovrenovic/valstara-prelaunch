@@ -181,7 +181,9 @@ grep -q '<IsTruncated>false</IsTruncated>' "$work/listing.xml" ||
 sed 's/<Key>/\n<Key>/g' "$work/listing.xml" | sed -n 's/^<Key>\(erasure-ledger\/[0-9-]*\.jsonl\)<\/Key>.*/\1/p' >"$work/keys"
 [ -s "$work/keys" ] || fail 'R2 holds no erasure ledger copy; do not enable traffic.'
 : >"$work/union.raw"
-while IFS= read -r key; do
+# R2 sends the listing as one line with no final newline, so the last key
+# arrives unterminated: read it too.
+while IFS= read -r key || [ -n "$key" ]; do
   r2_curl "$(r2_url "$key")" >>"$work/union.raw"
 done <"$work/keys"
 sort -u "$work/union.raw" >"$work/union.jsonl"
@@ -221,6 +223,6 @@ tables=$(grep -c '^count:' "$work/expected")
 printf '%s\n' 'pgBackRest restore from R2 passed.'
 printf '%s\n' "Restore point: $restore_point"
 printf '%s\n' "Verified: $tables waitlist tables (exact row counts), migration and erasure ledger digests, Umami tables."
-printf '%s\n' "Erasure gate: $ledger_rows ledger rows from $(wc -l <"$work/keys" | tr -d ' ') off-host copies re-applied; none left unerased."
+printf '%s\n' "Erasure gate: $ledger_rows ledger rows from $(grep -c . "$work/keys") off-host copies re-applied; none left unerased."
 printf '%s\n' "Timing (monotonic): restore and WAL replay ${restore_s} s; row verification ${verify_s} s; erasure gate ${gate_s} s."
 printf '%s\n' "RTO, empty container to a verified database past the erasure gate: ${rto_s} s."
