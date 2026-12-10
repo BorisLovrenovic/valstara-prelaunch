@@ -276,6 +276,11 @@ const motionTokens = {
   '--error-rise': '0.25rem',
   '--spinner-opacity': '0.8',
   '--duration-spin': '800ms',
+  // S-02 (founder, 2026-12-08): the landing hero's ambient light drifts once,
+  // within five seconds, and this far, under no-preference only.
+  '--duration-drift': '5s',
+  '--ease-drift': 'cubic-bezier(0.45, 0, 0.55, 1)',
+  '--drift-distance': '3rem',
   // E11.5-11l: the hero star's entrance turns from -45deg and scales from 0.6.
   '--star-turn': '-45deg',
   '--star-scale': '0.6',

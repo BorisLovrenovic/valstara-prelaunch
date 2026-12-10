@@ -297,12 +297,21 @@ test('link graph: no page links to a price route the data does not generate, or 
   for (const path of routePaths) assertLinksResolve(path, page(path));
 });
 
+// S-02 (founder, 2026-12-08): a service × market page no longer lists its
+// hub links; its breadcrumb runs through /prices and its service hub instead.
 test('link graph: every service × market page and its service hub link each other, and only the pages the data generates', () => {
   for (const item of pages) {
     const hub = `/prices/${item.service_id}`;
     assert.ok(
-      attributeLinks(item.path, 'data-hub-link').includes(hub),
-      `${item.path} links to ${hub}`,
+      visibleBreadcrumb(item.path)
+        .map((crumb) => crumb.path)
+        .includes(hub),
+      `${item.path} links to ${hub} in its breadcrumb`,
+    );
+    assert.deepEqual(
+      attributeLinks(item.path, 'data-hub-link'),
+      [],
+      `${item.path} lists no hub links`,
     );
   }
   for (const service of inputs.catalogue.services) {
@@ -325,14 +334,9 @@ test('link graph: every service × market page and its service hub link each oth
   }
 });
 
-test('link graph: every service × market page and its market hub link each other, and only the pages the data generates', () => {
-  for (const item of pages) {
-    const hub = `/prices/countries/${item.market_slug}`;
-    assert.ok(
-      attributeLinks(item.path, 'data-hub-link').includes(hub),
-      `${item.path} links to ${hub}`,
-    );
-  }
+// S-02 (founder, 2026-12-08): the market hub links every page in its market;
+// the page no longer links back, as its hub links are not rendered.
+test('link graph: every market hub links every service × market page in its market, and only the pages the data generates', () => {
   for (const market of enabledMarkets) {
     const own = pages
       .filter((item) => item.market === market.code)
@@ -353,28 +357,20 @@ test('link graph: every service × market page and its market hub link each othe
   }
 });
 
-test('link graph: each page links exactly its category neighbours in its market, in catalogue order', () => {
-  let linked = 0;
+// S-02 (founder, 2026-12-08): the related services block is not rendered.
+test('link graph: no service × market page renders the related services block', () => {
   for (const item of pages) {
-    const category = serviceById.get(item.service_id).category;
-    const expected = pages
-      .filter(
-        (other) =>
-          other.market === item.market &&
-          other.path !== item.path &&
-          serviceById.get(other.service_id).category === category,
-      )
-      .map((other) => other.path);
-    const actual = attributeLinks(item.path, 'data-related-service');
-    assert.deepEqual(actual, expected, `${item.path} category neighbours`);
-    assert.equal(
-      /data-price-related/u.test(served.get(item.path).body),
-      expected.length > 0,
-      `${item.path} shows the related block exactly when it has a neighbour`,
+    assert.deepEqual(
+      attributeLinks(item.path, 'data-related-service'),
+      [],
+      `${item.path} links no related service`,
     );
-    linked += actual.length;
+    assert.doesNotMatch(
+      served.get(item.path).body,
+      /data-price-related/u,
+      `${item.path} shows no related block`,
+    );
   }
-  assert.ok(linked > 0, 'the committed data has category neighbours');
 });
 
 test('link graph: /prices links every hub, /price-index every monthly report, and every page the methodology', () => {
@@ -484,9 +480,15 @@ function visibleBreadcrumb(path) {
   });
 }
 
+// S-02 (founder, 2026-12-08): a service × market page's trail runs through
+// /prices and its service hub, while that hub exists.
+const serviceHubTrail = (path) => {
+  const hub = `/prices/${path.split('/')[2]}`;
+  return priceRouteSet.has(hub) ? ['/', '/prices', hub, path] : ['/', path];
+};
 const breadcrumbTrail = {
-  'service-market': (path) => ['/', path],
-  unavailable: (path) => ['/', path],
+  'service-market': serviceHubTrail,
+  unavailable: serviceHubTrail,
   'service-hub': (path) => ['/', '/prices', path],
   'market-hub': (path) => ['/', '/prices', path],
   prices: () => ['/', '/prices'],
@@ -754,8 +756,14 @@ function allowRecord(set, record) {
 }
 
 /** The rows of a price table: one per `<tr>` holding `data-price-amount`. */
+// A table row, or (S-02, founder 2026-12-08) a plan card carrying the row's
+// data attributes.
 function amountRows(root) {
-  return elements(root, (element) => element.name === 'tr')
+  return elements(
+    root,
+    (element) =>
+      element.name === 'tr' || Object.hasOwn(element.attribs, 'data-plan'),
+  )
     .map((row) => ({
       row,
       amount: elements(row, (element) =>

@@ -1,6 +1,6 @@
 # German copy: src/copy/landing.ts
 
-- Source: `src/copy/landing.ts` (English blob `7730d81f3b47f130ffce37befa8e1011b6da9428`)
+- Source: `src/copy/landing.ts` (English blob `05521706b9acf73667cfafd90208dc319a600b7c`)
 - Language: German (`de`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are German. A key marked "from" reuses another key's value, as the English source does.
@@ -15,8 +15,9 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `landingCopy.hero.leadProviders[1]` | Netflix | Netflix |
 | `landingCopy.hero.leadProviders[2]` | Spotify | Spotify |
 | `landingCopy.hero.lead` | `` (providers: readonly string[], more: number) => `${providers.join(', ')} and ${more}+ more products below retail price, all\u00a0covered by our Triple Guarantee. We fix it, replace it, or refund you.` `` | `` (providers: readonly string[], more: number) => `${providers.join(', ')} und ${more}+ weitere Produkte unter dem regulären Preis, alle\u00a0abgesichert durch unsere Dreifach-Garantie. Wir beheben es, ersetzen es oder erstatten dir dein Geld.` `` |
-| `landingCopy.hero.note` | `` (members: string, referrals: number) => `Free to join. No credit card needed. Early\u00a0access for the first ${members} members, or anyone who gets ${referrals} ${referrals === 1 ? 'friend' : 'friends'} to join.` `` | `` (members: string, referrals: number) => `Kostenlos eintragen. Keine Kreditkarte nötig. Vorabzugang\u00a0für die ersten ${members} Mitglieder oder wenn sich ${referrals} ${referrals === 1 ? 'Freund über dich einträgt' : 'Freunde über dich eintragen'}.` `` |
-| `landingCopy.hero.noteWithoutReferrals` | `` (members: string) => `Free to join. No credit card needed. Early\u00a0access for the first ${members} members.` `` | `` (members: string) => `Kostenlos eintragen. Keine Kreditkarte nötig. Vorabzugang\u00a0für die ersten ${members} Mitglieder.` `` |
+| `landingCopy.hero.note` | Free to join. No credit card needed. | Kostenlos eintragen. Keine Kreditkarte nötig. |
+| `landingCopy.hero.earlyAccess` | `` (members: string, referrals: number) => `Early access for the first ${members} members, or anyone who gets ${referrals} ${referrals === 1 ? 'friend' : 'friends'} to join.` `` | `` (members: string, referrals: number) => `Vorabzugang für die ersten ${members} Mitglieder oder wenn sich ${referrals} ${referrals === 1 ? 'Freund über dich einträgt' : 'Freunde über dich eintragen'}.` `` |
+| `landingCopy.hero.earlyAccessWithoutReferrals` | `` (members: string) => `Early access for the first ${members} members.` `` | `` (members: string) => `Vorabzugang für die ersten ${members} Mitglieder.` `` |
 | `landingCopy.hero.cards.name` | `` (service: string, plan: string) => `${service} ${plan}` `` | `` (service: string, plan: string) => `${service} ${plan}` `` |
 | `landingCopy.hero.cards.terms` | `` (shortest: number, longest: number) => shortest === longest ? `${longest} ${longest === 1 ? 'month' : 'months'}` : `${shortest}–${longest} months` `` | `` (shortest: number, longest: number) => shortest === longest ? `${longest} ${longest === 1 ? 'Monat' : 'Monate'}` : `${shortest}–${longest} Monate` `` |
 | `landingCopy.hero.cards.discount` | `` (percent: number) => `${percent}% off` `` | `` (percent: number) => `${percent}\u00a0% Rabatt` `` |

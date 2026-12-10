@@ -994,7 +994,18 @@ test('frame 6, success: the bar collapses to one status row with no position, co
             scrolledThere: success.getBoundingClientRect().bottom > 0,
           };
         });
-      const resting = await page.evaluate(() => globalThis.scrollY);
+      // Back between the hero and the footer, the bar returns once the
+      // hero confirmation has left the viewport, as scrollPastHero leaves
+      // the form: the confirmation can end lower than the form did (S-02's
+      // founder amendment moved the note above the form).
+      const resting = await page.evaluate(
+        () =>
+          globalThis.document
+            .querySelector('#join [data-success]')
+            .getBoundingClientRect().bottom +
+          globalThis.scrollY +
+          20,
+      );
       await page.evaluate(() =>
         globalThis.document
           .querySelector('body > footer')

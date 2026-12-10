@@ -139,6 +139,7 @@ The primitives need these values beyond the delta, under final-design rule 6:
 | `--arrow-shift`, `--arrow-shift-card` | `0.125rem`, `0.1875rem` | The 2px link arrow move and the 3px interactive-card arrow move |
 | `--error-rise` | `0.25rem` | How far a field error rises as it appears |
 | `--spinner-opacity`, `--duration-spin` | `0.8`, `800ms` | The in-flight spinner's opacity and its turn |
+| `--duration-drift`, `--ease-drift`, `--drift-distance` | `5s`, `cubic-bezier(0.45, 0, 0.55, 1)`, `3rem` | The landing hero's ambient light: each shape's one slow drift to its resting point (at most five seconds, so it needs no pause control under WCAG 2.2.2), its ease, and how far it travels. It runs only under `prefers-reduced-motion: no-preference` (S-02, founder 2026-12-08) |
 | `--star-turn`, `--star-scale` | `-45deg`, `0.6` | Where the hero's coral star starts its first-paint entrance: it turns to 0° and scales to 1 as it fades in (E11.5-11l) |
 | `--enter-scale` | `0.9` | Where the success panel's mail tile starts as the panel enters, scaling to 1 (E11.5-11m) |
 | `--well` | `var(--paper)`, dark `var(--midnight-deep)` | A recessed fill inside a card, such as the echoed address in the success panel (E11.5-11m). No new hue: it names two locked colours |

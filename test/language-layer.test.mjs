@@ -373,7 +373,9 @@ test(
       ['/prices/spotify', 'Gamma'],
       ['/prices', 'Zeta'],
       ['/price-index', '"name":"Alpha","identifier":"SE"'],
-      ['/price-index/2026-10', 'the Gamma Land'],
+      // S-02 (founder, 2026-12-08): the report's extremes are a table of
+      // market names, no longer sentences.
+      ['/price-index/2026-10', 'Gamma'],
     ];
     const manifest = JSON.parse(
       await readFile(join(root, '.cache/social-cards/manifest.json'), 'utf8'),

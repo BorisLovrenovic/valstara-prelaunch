@@ -1,5 +1,6 @@
 ---
 import Container from '../container.astro';
+import Icon from '../icon.astro';
 
 interface Props {
   heading: string;
@@ -20,7 +21,10 @@ const { heading, launch, note } = Astro.props;
   <Container class="wrap close__inner">
     <h2 id="close-title">{heading}</h2>
     <p class="close__launch">{launch}</p>
-    <p class="close__note">{note}</p>
+    <p class="close__note">
+      <Icon name="check-circle" size="sm" />
+      <span>{note}</span>
+    </p>
     <slot />
   </Container>
 </section>
@@ -69,16 +73,31 @@ const { heading, launch, note } = Astro.props;
     line-height: var(--leading-3);
   }
 
+  /* As in the hero: the note is the form's label, on the field's left
+     edge, the check first, 8px above the field. */
   .close .close__note {
-    margin-block-start: var(--space-3);
+    box-sizing: border-box;
+    display: flex;
+    gap: var(--space-1);
+    align-items: center;
+    inline-size: 100%;
+    max-inline-size: calc(var(--space-10) * 7);
+    margin-block-start: var(--space-4);
     font-size: var(--step-1);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-1);
+    text-align: start;
+  }
+
+  .close__note :global(.icon) {
+    flex: none;
+    color: var(--success-icon);
   }
 
   .close :global(valstara-signup-form) {
     inline-size: 100%;
     max-inline-size: calc(var(--space-10) * 7);
-    margin-block-start: var(--space-1-5);
+    margin-block-start: var(--space-1);
   }
 
   @media (min-width: 64rem) {

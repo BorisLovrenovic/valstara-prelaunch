@@ -438,11 +438,14 @@ test('the hero reads H1, lead, note, form, cards in one centred column, at every
       );
       near(hero.lead.top - hero.h1.bottom, wide ? 24 : 16, `lead, ${where}`);
       near(hero.note.top - hero.lead.bottom, wide ? 40 : 32, `note, ${where}`);
-      near(hero.card.top - hero.note.bottom, 16, `form, ${where}`);
+      // S-02 (founder, 2026-12-08): the note is the form's label, 8px above.
+      near(hero.card.top - hero.note.bottom, 8, `form, ${where}`);
       near(hero.input.top, hero.card.top, `the field opens the form, ${where}`);
+      // S-02 (founder, 2026-12-08): the cards stand on the hero's ground,
+      // --space-8 under the form from 48rem and --space-5 below.
       near(
         hero.frame.top - hero.card.bottom,
-        wide ? 48 : 32,
+        width >= 768 ? 64 : 40,
         `frame, ${where}`,
       );
       near(hero.hero.bottom - hero.frame.bottom, 24, `the end, ${where}`);
@@ -903,7 +906,9 @@ function measureTextColumn(page) {
   });
 }
 
-test('the form stands on the hero ground, and the frame is a midnight panel, in both themes', async () => {
+// S-02 (founder, 2026-12-08): the product cards stand on the hero's own
+// ground; the frame is no longer a midnight panel.
+test('the form and the product cards stand on the hero ground, in both themes', async () => {
   for (const colorScheme of themes) {
     for (const width of heroWidths) {
       const { context, page } = await openHero({
@@ -913,14 +918,13 @@ test('the form stands on the hero ground, and the frame is a midnight panel, in 
       });
       assert.equal(await page.locator('.signup-referral').count(), 0);
       const where = `${width}px, ${colorScheme}`;
-      const { finish, tokens, scrollWidth } = await measureTextColumn(page);
+      const { finish, scrollWidth } = await measureTextColumn(page);
       assert.equal(finish.formBackground, 'rgba(0, 0, 0, 0)', where);
       assert.equal(finish.formShadow, 'none', where);
       assert.equal(finish.formPadding, '0px', where);
-      assert.equal(finish.frameBackground, tokens.midnight, where);
-      assert.match(finish.frameImage, /^radial-gradient\(/u, where);
-      assert.equal(finish.frameRadius, '12px', where);
-      assert.equal(finish.frameShadow, tokens.shadowMock, where);
+      assert.equal(finish.frameBackground, 'rgba(0, 0, 0, 0)', where);
+      assert.equal(finish.frameImage, 'none', where);
+      assert.equal(finish.frameShadow, 'none', where);
       assert.equal(finish.h1Wrap, 'balance', where);
       assert.equal(finish.heroAlign, 'center', where);
       assert.ok(scrollWidth <= width, `no overflow, ${where}`);
@@ -960,8 +964,12 @@ test('the enabled referral disclosure fits the hero collapsed and expanded at al
           // --space-1, --tap-min, then (when open) --space-1 + the
           // Field label's --leading-1, --space-1 and --control-height.
           const extra = 8 + 44 + (expanded ? 8 + 20 + 8 + 48 : 0);
-          // The note also names the referral way in, so it can take more lines.
+          // S-02 (founder, 2026-12-08): the note no longer names the
+          // referral way in, but the early-access banner above the header
+          // does; below 64rem it is in flow, so a longer banner moves the
+          // whole hero down by its extra lines.
           const noteGrowth = hero.note.height - baseline.note.height;
+          const bannerShift = hero.hero.top - baseline.hero.top;
           near(
             hero.card.height,
             baseline.card.height + extra,
@@ -982,10 +990,14 @@ test('the enabled referral disclosure fits the hero collapsed and expanded at al
             `the form ends at its last control, ${where}`,
           );
           near(hero.card.width, baseline.card.width, `form width, ${where}`);
-          near(hero.note.top, baseline.note.top, `note position, ${where}`);
+          near(
+            hero.note.top,
+            baseline.note.top + bannerShift,
+            `note position, ${where}`,
+          );
           near(
             hero.frame.top - baseline.frame.top,
-            extra + noteGrowth,
+            extra + noteGrowth + bannerShift,
             `frame position, ${where}`,
           );
           near(
@@ -995,7 +1007,7 @@ test('the enabled referral disclosure fits the hero collapsed and expanded at al
           );
           near(
             hero.productsHeading.top - baseline.productsHeading.top,
-            extra + noteGrowth,
+            extra + noteGrowth + bannerShift,
             `Products position, ${where}`,
           );
           assert.ok(
@@ -1157,7 +1169,9 @@ test('the paused panel takes the form’s place, centred and at most 560px wide'
       near(panel.width, width === 1440 ? 560 : 342, where);
       near(panel.x + panel.width / 2, width / 2, where);
       near(panel.y - (lead.y + lead.height), 16, where);
-      near(frame.y - (panel.y + panel.height), width === 1440 ? 48 : 32, where);
+      // S-02 (founder, 2026-12-08): the product cards stand on the hero's
+      // ground, --space-8 under the form from 48rem and --space-5 below.
+      near(frame.y - (panel.y + panel.height), width === 1440 ? 64 : 40, where);
       await context.close();
     }
   }

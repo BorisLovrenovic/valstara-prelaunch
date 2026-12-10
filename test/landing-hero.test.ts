@@ -23,6 +23,7 @@ import { createPriceSite } from '../src/server/prices/site.ts';
 import { couponLadder } from '../src/server/referral/config.ts';
 import {
   ladderPresentationConfiguration,
+  landingEarlyAccessLine,
   landingHeroNote,
   landingLaunchLine,
 } from '../src/server/referral/ladder-presentation.ts';
@@ -386,15 +387,18 @@ test('the prebuild check fails the build on a hero lead provider the showcase la
   }
 });
 
-test('the form note and the launch line read the member limit and the launch date from configuration', () => {
+test('the form note, the early-access banner line and the launch line read the member limit and the launch date from configuration', () => {
+  // S-02 (founder, 2026-12-08): the note above both forms says only that
+  // joining is free; the early-access offer moved into the banner.
+  assert.equal(landingHeroNote(), 'Free to join. No credit card needed.');
   assert.equal(
-    landingHeroNote(true),
-    'Free to join. No credit card needed. Early\u00a0access for the first 1,000 members, or anyone who gets 3 friends to join.',
+    landingEarlyAccessLine(true),
+    'Early access for the first 1,000 members, or anyone who gets 3 friends to join.',
   );
-  // Without referrals the note offers only the member limit.
+  // Without referrals the banner offers only the member limit.
   assert.equal(
-    landingHeroNote(false),
-    'Free to join. No credit card needed. Early\u00a0access for the first 1,000 members.',
+    landingEarlyAccessLine(false),
+    'Early access for the first 1,000 members.',
   );
   assert.equal(landingLaunchLine(), landingCopy.final.launch('1 October 2027'));
   assert.match(landingLaunchLine(), /1 October 2027/u);
@@ -414,14 +418,14 @@ test('the form note and the launch line read the member limit and the launch dat
       }),
     /valid YYYY-MM-DD/u,
   );
-  // A changed limit changes the note; without one there is no note.
+  // A changed limit changes the banner line; without one there is none.
   const bands = ladderPresentationConfiguration.bands.map((band) =>
     band.window === 'wave-1'
       ? { ...band, maximumVerificationOrder: 2_500 }
       : band,
   );
   assert.match(
-    landingHeroNote(true, {
+    landingEarlyAccessLine(true, {
       ...ladderPresentationConfiguration,
       bands,
       waveOneReferrals: 7,
@@ -430,7 +434,7 @@ test('the form note and the launch line read the member limit and the launch dat
   );
   assert.throws(
     () =>
-      landingHeroNote(true, {
+      landingEarlyAccessLine(true, {
         ...ladderPresentationConfiguration,
         bands: ladderPresentationConfiguration.bands.filter(
           ({ window }) => window !== 'wave-1',

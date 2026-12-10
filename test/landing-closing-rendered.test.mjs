@@ -15,6 +15,7 @@ import {
   waveOneReferralThreshold,
 } from '../src/server/referral/config.ts';
 import {
+  landingEarlyAccessLine,
   landingFaq,
   landingHeroNote,
   landingLaunchLine,
@@ -48,7 +49,10 @@ const closeCopy = {
   // This suite's app has no database, so landing.offers is off.
   heading: landingCopy.final.headingWithoutOffers,
   launch: landingLaunchLine(),
-  note: `Free to join. No credit card needed. Early\u00a0access for the first ${memberLimit.toLocaleString('en-US')} members, or anyone who gets ${waveOneReferralThreshold} friends to join.`,
+  // S-02 (founder, 2026-12-08): the note says only that joining is free; the
+  // early-access offer is the banner line above the header.
+  note: 'Free to join. No credit card needed.',
+  earlyAccess: `Early access for the first ${memberLimit.toLocaleString('en-US')} members, or anyone who gets ${waveOneReferralThreshold} friends to join.`,
   action: 'Join the waitlist',
 };
 
@@ -1115,6 +1119,13 @@ test('the header Join ignores a wheel scrollend before the fragment reaches #joi
       });
       return events;
     });
+    // S-02 (founder, 2026-12-08): below 64rem the early-access banner leads
+    // the page above the sticky header, so #join rests at the banner's
+    // height, not at the top.
+    const rest = await page.evaluate(
+      () =>
+        globalThis.document.querySelector('.site-banner')?.offsetHeight ?? 0,
+    );
     const from = await page.evaluate(() => globalThis.scrollY);
     await action.click();
     await page.waitForFunction(
@@ -1123,11 +1134,12 @@ test('the header Join ignores a wheel scrollend before the fragment reaches #joi
     );
     await page.mouse.wheel(0, 150);
     await page.waitForFunction(
-      ([events, start]) =>
+      ([events, start, end]) =>
         events.some(
-          ({ type, y }) => type === 'scrollend' && y > 0 && y !== start,
+          ({ type, y }) =>
+            type === 'scrollend' && Math.abs(y - end) > 1 && y !== start,
         ),
-      [trace, from],
+      [trace, from, rest],
     );
     const interrupted = await trace.jsonValue();
     assert.equal(new URL(page.url()).hash, '#join');
@@ -1148,7 +1160,7 @@ test('the header Join ignores a wheel scrollend before the fragment reaches #joi
 
     const events = await trace.jsonValue();
     const fragmentEnd = events.findIndex(
-      ({ type, y }) => type === 'scrollend' && y === 0,
+      ({ type, y }) => type === 'scrollend' && Math.abs(y - rest) <= 1,
     );
     const focus = events.findIndex(({ type }) => type === 'focus');
     assert.ok(fragmentEnd >= 0 && focus > fragmentEnd);
@@ -1253,7 +1265,8 @@ test('every closing string matches the approved designs and comes from the copy 
     'Get 40–80% off retail prices when we open',
   );
   assert.equal(landingCopy.form.submit, closeCopy.action);
-  assert.equal(landingHeroNote(true), closeCopy.note);
+  assert.equal(landingHeroNote(), closeCopy.note);
+  assert.equal(landingEarlyAccessLine(true), closeCopy.earlyAccess);
 
   // The page renders the approved legacy copy and the configured footer copy.
   const { context, page } = await openLanding({ width: 1440 });

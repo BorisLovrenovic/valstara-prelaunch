@@ -66,6 +66,16 @@ export function landingReferralProgress(
 
 /** The reassurance line above both signup forms. */
 export function landingHeroNote(
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+): string {
+  const { landingCopy } = pageCopy(configuration.pageLanguage, 'landing', {
+    landingCopy: englishLandingCopy,
+  });
+  return landingCopy.hero.note;
+}
+
+/** The early-access line in the landing page's banner above the header. */
+export function landingEarlyAccessLine(
   referralEnabled: boolean,
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): string {
@@ -74,8 +84,8 @@ export function landingHeroNote(
   });
   const members = waveOneMembers(configuration);
   return referralEnabled
-    ? landingCopy.hero.note(members, configuration.waveOneReferrals)
-    : landingCopy.hero.noteWithoutReferrals(members);
+    ? landingCopy.hero.earlyAccess(members, configuration.waveOneReferrals)
+    : landingCopy.hero.earlyAccessWithoutReferrals(members);
 }
 
 /** The closing signup's launch line, from the configured public-launch date. */

@@ -25,15 +25,18 @@ export const landingCopy = {
     headingWithoutOffers: 'Subscriptions and AI tools for less',
     // Each named provider must be a launch provider.
     leadProviders: ['ChatGPT', 'Netflix', 'Spotify'],
-    // The no-break spaces here and in the note keep the lines the same when
-    // the web font swaps in.
+    // The no-break space here keeps the lines the same when the web font
+    // swaps in.
     lead: (providers: readonly string[], more: number) =>
       `${providers.join(', ')} and ${more}+ more products below retail price, all\u00a0covered by our Triple Guarantee. We fix it, replace it, or refund you.`,
-    note: (members: string, referrals: number) =>
-      `Free to join. No credit card needed. Early\u00a0access for the first ${members} members, or anyone who gets ${referrals} ${referrals === 1 ? 'friend' : 'friends'} to join.`,
-    // While referral.enabled is off.
-    noteWithoutReferrals: (members: string) =>
-      `Free to join. No credit card needed. Early\u00a0access for the first ${members} members.`,
+    // The line above both signup forms (2026-12-08): joining is free.
+    note: 'Free to join. No credit card needed.',
+    // The early-access line, in the landing page's banner above the header
+    // (2026-12-08). While referral.enabled is off, the shorter line.
+    earlyAccess: (members: string, referrals: number) =>
+      `Early access for the first ${members} members, or anyone who gets ${referrals} ${referrals === 1 ? 'friend' : 'friends'} to join.`,
+    earlyAccessWithoutReferrals: (members: string) =>
+      `Early access for the first ${members} members.`,
     cards: {
       // "Netflix Premium (4K)". A plan that already ends in its service's
       // name is not repeated.

@@ -71,7 +71,10 @@ const { Content } = translated ?? (await render(english));
           set:html={jsonLd(view.dataset)}
         />
       )}
-      <PriceIndexPage view={view}>
+      <PriceIndexPage
+        view={view}
+        coverage={bundledPriceSite(Astro.locals.pageLanguage).index}
+      >
         <Content />
       </PriceIndexPage>
     </BaseLayout>
