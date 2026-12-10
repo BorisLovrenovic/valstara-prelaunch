@@ -355,6 +355,8 @@ test('production PostgreSQL archives WAL to the R2 repository with encryption on
     ),
     {
       PGBACKREST_PG1_USER: 'valstara',
+      PGBACKREST_PROCESS_MAX: '4',
+      PGBACKREST_REPO1_BUNDLE: 'y',
       PGBACKREST_REPO1_CIPHER_PASS: 'test-backup-passphrase',
       PGBACKREST_REPO1_PATH: '/pgbackrest',
       PGBACKREST_REPO1_S3_BUCKET: 'valstara-backups-test',

@@ -4,7 +4,9 @@ services:
   # E12-04: the pinned Alpine base production already ran, plus pgBackRest.
   # WAL is archived continuously to the R2 repository and forced out at least
   # every five minutes; the host's systemd timers take the full and
-  # differential backups (infra/backups/systemd).
+  # differential backups (infra/backups/systemd). Each object-store request
+  # costs a round trip, so small files are bundled and four processes work
+  # in parallel: unbundled and serial, a 41 MB full backup took 8 minutes.
   postgres:
     build:
       context: ../backups
@@ -31,6 +33,8 @@ services:
       UMAMI_DB_USER: ${UMAMI_DB_USER:?UMAMI_DB_USER is required}
       UMAMI_DB_PASSWORD: ${UMAMI_DB_PASSWORD:?UMAMI_DB_PASSWORD is required}
       PGBACKREST_PG1_USER: ${VALSTARA_DB_USER:?VALSTARA_DB_USER is required}
+      PGBACKREST_PROCESS_MAX: '4'
+      PGBACKREST_REPO1_BUNDLE: 'y'
       PGBACKREST_REPO1_CIPHER_PASS: ${PGBACKREST_REPO1_CIPHER_PASS:?PGBACKREST_REPO1_CIPHER_PASS is required}
       PGBACKREST_REPO1_TYPE: s3
       PGBACKREST_REPO1_PATH: /pgbackrest

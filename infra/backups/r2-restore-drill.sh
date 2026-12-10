@@ -146,7 +146,7 @@ docker run --detach --name "$scratch" --network "$scratch_network" \
   --volume "$scratch_volume:/var/lib/postgresql/data" \
   "$postgres_image" \
   -c "set -eu
-      pgbackrest --stanza=$stanza --type=name --target=$restore_point --target-action=promote restore
+      pgbackrest --stanza=$stanza --process-max=4 --type=name --target=$restore_point --target-action=promote restore
       exec postgres -D /var/lib/postgresql/data -c archive_mode=off" \
   >/dev/null
 

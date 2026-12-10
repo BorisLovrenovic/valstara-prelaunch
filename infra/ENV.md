@@ -227,27 +227,29 @@ provider credential.
 Compose derives or fixes the following container variables. They are listed
 separately because developers do not override them directly:
 
-| Variable                         | Purpose                                                                | Used by                 | Source                                      | Secret |
-| -------------------------------- | ---------------------------------------------------------------------- | ----------------------- | ------------------------------------------- | ------ |
-| `POSTGRES_DB`                    | Names the waitlist database                                            | PostgreSQL              | Fixed to `valstara_waitlist`                | No     |
-| `POSTGRES_USER`                  | Configures the waitlist database owner                                 | PostgreSQL              | `VALSTARA_DB_USER`                          | No     |
-| `POSTGRES_PASSWORD`              | Authenticates the waitlist database owner                              | PostgreSQL              | `VALSTARA_DB_PASSWORD`                      | Yes    |
-| `PGBACKREST_PG1_USER`            | Gives pgBackRest the PostgreSQL owner role for source-cluster checks   | PostgreSQL              | Derived from `VALSTARA_DB_USER`             | No     |
-| `PGBACKREST_REPO1_TYPE`          | Makes the production repository S3-compatible storage                  | Production PostgreSQL   | Fixed to `s3` in production Compose         | No     |
-| `PGBACKREST_REPO1_PATH`          | Places the repository under `/pgbackrest` in the bucket                | Production PostgreSQL   | Fixed in production Compose                 | No     |
-| `PGBACKREST_REPO1_S3_BUCKET`     | Names the repository bucket                                            | Production PostgreSQL   | `BACKUP_R2_BUCKET`                          | No     |
-| `PGBACKREST_REPO1_S3_ENDPOINT`   | Names the R2 endpoint host                                             | Production PostgreSQL   | `BACKUP_R2_ENDPOINT`                        | No     |
-| `PGBACKREST_REPO1_S3_KEY`        | Authenticates pgBackRest to R2                                         | Production PostgreSQL   | `BACKUP_R2_ACCESS_KEY_ID`                   | Yes    |
-| `PGBACKREST_REPO1_S3_KEY_SECRET` | Authenticates pgBackRest to R2                                         | Production PostgreSQL   | `BACKUP_R2_SECRET_ACCESS_KEY`               | Yes    |
-| `PGBACKREST_REPO1_S3_REGION`     | R2 accepts the region `auto`                                           | Production PostgreSQL   | Fixed to `auto` in production Compose       | No     |
-| `PGBACKREST_REPO1_S3_URI_STYLE`  | Addresses the bucket in the path, as R2 supports                       | Production PostgreSQL   | Fixed to `path` in production Compose       | No     |
-| `MIGRATION_DATABASE_URL`         | Connects the one-shot migration runner as the waitlist database owner  | Migration service       | Constructed from `VALSTARA_DB_*` settings   | Yes    |
-| `UMAMI_DB_NAME`                  | Names Umami's separate database                                        | PostgreSQL              | Fixed to `umami`                            | No     |
-| `DATABASE_URL`                   | Connects each long-running application to its assigned database        | App, maintenance, Umami | Constructed from the matching role settings | Yes    |
-| `APP_SECRET`                     | Supplies Umami's token-signing and encryption secret                   | Umami                   | `UMAMI_APP_SECRET`                          | Yes    |
-| `ASTRO_TELEMETRY_DISABLED`       | Prevents optional Astro developer telemetry from the local app service | App                     | Fixed to `1`                                | No     |
-| `DISABLE_TELEMETRY`              | Prevents optional Umami telemetry                                      | Umami                   | Fixed to `1`                                | No     |
-| `PRIVATE_MODE`                   | Prevents Umami from making optional external requests                  | Umami                   | Fixed to `1`                                | No     |
+| Variable                         | Purpose                                                                               | Used by                 | Source                                      | Secret |
+| -------------------------------- | ------------------------------------------------------------------------------------- | ----------------------- | ------------------------------------------- | ------ |
+| `POSTGRES_DB`                    | Names the waitlist database                                                           | PostgreSQL              | Fixed to `valstara_waitlist`                | No     |
+| `POSTGRES_USER`                  | Configures the waitlist database owner                                                | PostgreSQL              | `VALSTARA_DB_USER`                          | No     |
+| `POSTGRES_PASSWORD`              | Authenticates the waitlist database owner                                             | PostgreSQL              | `VALSTARA_DB_PASSWORD`                      | Yes    |
+| `PGBACKREST_PG1_USER`            | Gives pgBackRest the PostgreSQL owner role for source-cluster checks                  | PostgreSQL              | Derived from `VALSTARA_DB_USER`             | No     |
+| `PGBACKREST_REPO1_TYPE`          | Makes the production repository S3-compatible storage                                 | Production PostgreSQL   | Fixed to `s3` in production Compose         | No     |
+| `PGBACKREST_REPO1_PATH`          | Places the repository under `/pgbackrest` in the bucket                               | Production PostgreSQL   | Fixed in production Compose                 | No     |
+| `PGBACKREST_REPO1_S3_BUCKET`     | Names the repository bucket                                                           | Production PostgreSQL   | `BACKUP_R2_BUCKET`                          | No     |
+| `PGBACKREST_REPO1_S3_ENDPOINT`   | Names the R2 endpoint host                                                            | Production PostgreSQL   | `BACKUP_R2_ENDPOINT`                        | No     |
+| `PGBACKREST_REPO1_S3_KEY`        | Authenticates pgBackRest to R2                                                        | Production PostgreSQL   | `BACKUP_R2_ACCESS_KEY_ID`                   | Yes    |
+| `PGBACKREST_REPO1_S3_KEY_SECRET` | Authenticates pgBackRest to R2                                                        | Production PostgreSQL   | `BACKUP_R2_SECRET_ACCESS_KEY`               | Yes    |
+| `PGBACKREST_REPO1_S3_REGION`     | R2 accepts the region `auto`                                                          | Production PostgreSQL   | Fixed to `auto` in production Compose       | No     |
+| `PGBACKREST_REPO1_S3_URI_STYLE`  | Addresses the bucket in the path, as R2 supports                                      | Production PostgreSQL   | Fixed to `path` in production Compose       | No     |
+| `PGBACKREST_REPO1_BUNDLE`        | Bundles small files into larger R2 objects, so a backup or restore makes few requests | Production PostgreSQL   | Fixed to `y` in production Compose          | No     |
+| `PGBACKREST_PROCESS_MAX`         | Runs four pgBackRest processes in parallel for backups                                | Production PostgreSQL   | Fixed to `4` in production Compose          | No     |
+| `MIGRATION_DATABASE_URL`         | Connects the one-shot migration runner as the waitlist database owner                 | Migration service       | Constructed from `VALSTARA_DB_*` settings   | Yes    |
+| `UMAMI_DB_NAME`                  | Names Umami's separate database                                                       | PostgreSQL              | Fixed to `umami`                            | No     |
+| `DATABASE_URL`                   | Connects each long-running application to its assigned database                       | App, maintenance, Umami | Constructed from the matching role settings | Yes    |
+| `APP_SECRET`                     | Supplies Umami's token-signing and encryption secret                                  | Umami                   | `UMAMI_APP_SECRET`                          | Yes    |
+| `ASTRO_TELEMETRY_DISABLED`       | Prevents optional Astro developer telemetry from the local app service                | App                     | Fixed to `1`                                | No     |
+| `DISABLE_TELEMETRY`              | Prevents optional Umami telemetry                                                     | Umami                   | Fixed to `1`                                | No     |
+| `PRIVATE_MODE`                   | Prevents Umami from making optional external requests                                 | Umami                   | Fixed to `1`                                | No     |
 
 Generate the Umami application secret for any non-local environment with
 `openssl rand -hex 32`. No generated value belongs in this repository.
