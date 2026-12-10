@@ -337,9 +337,9 @@ For a disposable database, create a fresh local database and migrate it from the
 
 The PostgreSQL Compose health check probes the TCP listener on `127.0.0.1`, matching the connection type used by the migrator and app. A healthy database therefore means the final server accepts their connections, not just the temporary local socket used during first-time initialization.
 
-**Rollback:** redeploy the previous release identifier. One command. Confirm the release identity **through the proxy**, not from the deploy script's own claim.
+**Rollback:** redeploy the previous release identifier. One command: `sudo valstara-run sh infra/deploy/rollback.sh`. Confirm the release identity **through the proxy**, not from the deploy script's own claim. Every server response names its release in `X-Valstara-Release`.
 
-The five-minute objective is measured in E12-03; until that has run there is no measured RTO, so treat a rollback as taking as long as it takes and watch it.
+The measured RTO (E12-03, 2026-12-10) is 45 s with a warm image cache and at most 98 s cold, against a five-minute objective. See `docs/testing/e12-03-rollback-drill.md`.
 
 ---
 

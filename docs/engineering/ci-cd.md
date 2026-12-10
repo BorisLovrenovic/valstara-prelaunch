@@ -296,8 +296,22 @@ cache both. **That measurement is the RTO**, and the five-minute target applies
 to it. A cold-cache figure above five minutes is a blocking finding: fix the
 deploy path or change the documented objective, never neither.
 
-Until E12-03 has run, **this system has no measured RTO**, and no document
-should imply otherwise.
+**Measured RTO (E12-03, 2026-12-10): 45 s warm, at most 98 s cold.** The
+figures are measured from the rollback command until the previous release
+answers through Caddy with its `X-Valstara-Release`.
+[`docs/testing/e12-03-rollback-drill.md`](../testing/e12-03-rollback-drill.md)
+holds the evidence, and explains why the cold figure is an upper bound.
+
+On the host, run it as root with the production settings loaded:
+
+```sh
+sudo valstara-run sh infra/deploy/rollback.sh
+```
+
+The host's settings name no image or release, and set no
+`COMPOSE_PROJECT_NAME`. Only `deploy.sh` exports the image and release. So
+`rollback.sh` must find the serving app without them. The E1-07 drill checks
+that lookup the host's way.
 
 ## Backups
 
