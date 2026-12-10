@@ -331,7 +331,10 @@ settings in production Compose: `repo1-type=s3`, path `/pgbackrest`, region
 `auto`, path-style addressing, with `aes-256-cbc` repository encryption and
 `retention-full=2`. PostgreSQL archives every WAL segment to R2 as it closes
 and forces a segment out at least every five minutes (`archive_timeout=300`),
-so a lost box loses at most about five minutes of writes. The PostgreSQL image
+so a lost box loses at most about five minutes of writes. Each R2 request
+costs a round trip, so small files are bundled (`repo1-bundle=y`) and four
+processes work in parallel: on the host a full backup takes about 19 s, where
+the serial, unbundled first one took 8 minutes. The PostgreSQL image
 is the Alpine base production already ran, pinned by digest, plus pgBackRest
 built from source; [`infra/ENV.md`](../../infra/ENV.md#backups-to-r2-e12-04)
 explains why it is not the local Debian image.
@@ -358,6 +361,10 @@ sudo install -m 0644 infra/backups/systemd/* /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now valstara-backup-full.timer valstara-backup-diff.timer valstara-erasure-ledger-copy.timer
 ```
+
+The ledger copy needs a serving release that includes E12-04's export
+command. Enable its timer only once such a release is deployed: before that,
+every hourly run fails and raises the P1.
 
 **The erasure ledger copy (founder-authorised 2026-10-02).** Every hour the
 maintenance container exports E9-05's append-only ledger with the application
@@ -396,7 +403,8 @@ applies the erasure restore gate: it downloads every ledger copy and re-applies
 their union with the serving release's own command, then confirms every
 listed subject is erased. Production keeps serving throughout. The time from
 the empty container to a verified database past the erasure gate is the
-measured RTO, recorded with the evidence in
+measured RTO: **31.0 s, 42.7 s and 35.5 s** in three runs on the host on
+2026-12-10. The evidence is recorded in
 [`docs/testing/e12-04-r2-restore-drill.md`](../testing/e12-04-r2-restore-drill.md).
 
 ## Secrets
