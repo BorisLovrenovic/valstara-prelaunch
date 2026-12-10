@@ -95,10 +95,10 @@ delivered the `backup_failed` P1 through the operator webhook and ended
 
 ## The off-host erasure ledger
 
-The hourly copy runs the export command this change adds, inside the
-`maintenance` container. The host's maintenance container still ran release
-`d9c87d1`, which predates the command, so **the ledger timer is installed but
-not yet enabled**. Enabled now, it would fail and page the founder every hour.
+The hourly copy runs the export command this change adds, inside the serving
+`app` container. It is the container `deploy.sh` replaces; `maintenance` can
+lag a release behind. The host's app was release `2cdacc1`, which predates the
+command, so **the ledger timer is installed but not yet enabled**. Enabled now, it would fail and page the founder every hour.
 For this drill, the first copy was written once by hand with this change's
 code. A container from an image built on the host at this commit ran the same
 export, the same line check and the same upload:
@@ -174,6 +174,6 @@ fix is in this change, and the three runs above use it.
 
 - The first timer-started differential, on 2026-12-11 at 02:30 UTC:
   `journalctl -u valstara-backup-diff.service` and `pgbackrest info`.
-- After this change is merged and its image deployed: enable
+- After this change is merged and `deploy.sh` has deployed its image: enable
   `valstara-erasure-ledger-copy.timer`, then record its first hourly run and
   the new `erasure-ledger/<date>.jsonl` object.

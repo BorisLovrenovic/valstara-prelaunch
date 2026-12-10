@@ -3,7 +3,7 @@
 #
 #   sudo valstara-run sh infra/backups/erasure-ledger-copy.sh
 #
-# Runs hourly from a systemd timer. The maintenance container exports the
+# Runs hourly from a systemd timer. The app container exports the
 # ledger with the application role, in bounded batches, as the newline-
 # delimited JSON the restore gate's re-apply command reads. The copy goes to
 # erasure-ledger/<UTC date>.jsonl, rewritten each hour of that day, so earlier
@@ -16,12 +16,14 @@ set -eu
 require_settings BACKUP_R2_ACCESS_KEY_ID BACKUP_R2_BUCKET BACKUP_R2_ENDPOINT \
   BACKUP_R2_SECRET_ACCESS_KEY
 
-maintenance_container=$(service_container maintenance)
+# The app container, because deploy.sh pulls and recreates only `app`:
+# `maintenance` can lag a release behind, and the export is release code.
+app_container=$(service_container app)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 ledger="$work/erasure-ledger.jsonl"
 
-docker exec "$maintenance_container" node --input-type=module -e \
+docker exec "$app_container" node --input-type=module -e \
   'import { runDsrCommand } from "./src/server/dsr/cli.ts"; await runDsrCommand("export", []);' \
   >"$ledger" 2>"$work/export.log" ||
   fail 'The erasure ledger export failed; nothing was copied.'

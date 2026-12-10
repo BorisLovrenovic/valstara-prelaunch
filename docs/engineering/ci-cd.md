@@ -362,12 +362,13 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now valstara-backup-full.timer valstara-backup-diff.timer valstara-erasure-ledger-copy.timer
 ```
 
-The ledger copy needs a serving release that includes E12-04's export
-command. Enable its timer only once such a release is deployed: before that,
+The ledger copy runs E12-04's export command inside the serving `app`
+container, the one `deploy.sh` replaces. Enable its timer only once
+`deploy.sh` has deployed a release that includes the command: before that,
 every hourly run fails and raises the P1.
 
 **The erasure ledger copy (founder-authorised 2026-10-02).** Every hour the
-maintenance container exports E9-05's append-only ledger with the application
+`app` container exports E9-05's append-only ledger with the application
 role, in bounded batches, as the newline-delimited JSON the re-apply command
 reads: an opaque subscriber ID and `erased_at` per line, nothing else. The
 script checks every line has that shape, then writes it to
