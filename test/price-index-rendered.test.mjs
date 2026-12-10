@@ -163,7 +163,7 @@ test('/price-index renders the methodology, its monthly reports and its Dataset 
   assert.equal(page.status, 200);
   assert.equal(
     page.headers.get('cache-control'),
-    'public, max-age=0, s-maxage=300',
+    'public, max-age=0, s-maxage=10',
   );
   assert.equal(page.headers.get('x-robots-tag'), null);
   assert.doesNotMatch(page.body, /name="robots"/u);

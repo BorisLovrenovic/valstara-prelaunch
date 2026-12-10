@@ -107,7 +107,7 @@ if (view !== null) {
     Astro.url.searchParams.has('ref') || hasNonDefaultFlagState(flags);
   Astro.response.headers.set(
     'Cache-Control',
-    bypassCache ? 'private, no-store' : 'public, max-age=0, s-maxage=300',
+    bypassCache ? 'private, no-store' : 'public, max-age=0, s-maxage=10',
   );
   if (view.kind === 'unavailable') {
     Astro.response.headers.set('X-Robots-Tag', 'noindex');

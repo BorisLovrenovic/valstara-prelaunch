@@ -7,9 +7,10 @@ export const pricesPausedRetryAfterSeconds = 3600;
 
 /**
  * The price routes' cache contract (E11.6-10; the hubs since E11.6-12): a
- * ref-less render in the default flag state is cacheable for five minutes at
- * the edge, varying on the flag generation; `?ref=` and any non-default
- * flag state are private, as on `/`.
+ * ref-less render in the default flag state is cacheable for ten seconds at
+ * the edge, so a flag flip reaches Cloudflare within about fifteen (E12-05,
+ * founder decision 2026-12-11); `?ref=` and any non-default flag state are
+ * private, as on `/`.
  */
 export function priceCacheControl(
   url: URL,
@@ -17,5 +18,5 @@ export function priceCacheControl(
 ): string {
   return url.searchParams.has('ref') || nonDefaultFlagState
     ? 'private, no-store'
-    : 'public, max-age=0, s-maxage=300';
+    : 'public, max-age=0, s-maxage=10';
 }

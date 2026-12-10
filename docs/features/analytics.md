@@ -9,7 +9,7 @@ GA4 and a consent-management platform return at store launch, when ads and ecomm
 None. Analytics that can be switched off silently is analytics you cannot trust.
 
 ## The event schema
-One registry defines every event and tags its source `client` or `server`. There is no server view event: the landing page is edge-cached for 300 seconds, so a server render count would undercount visits. Caching is retained. Server `track()` throws for client-sourced or unregistered events in development and drops them in production.
+One registry defines every event and tags its source `client` or `server`. There is no server view event: the landing page is edge-cached for 10 seconds (E12-05), so a server render count would undercount visits. Caching is retained. Server `track()` throws for client-sourced or unregistered events in development and drops them in production.
 
 | Event | Emitted from | Properties |
 |---|---|---|

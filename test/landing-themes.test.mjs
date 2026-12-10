@@ -269,7 +269,7 @@ test('the ref-less landing response varies only by flag generation while ref byp
   // This suite has no flag store, so flags take the lookup-failure fallback,
   // where prices.pages reads off (D-092 Q1 B). That is a non-default flag
   // state, so the landing is private, no-store; the default-state public,
-  // s-maxage=300 contract is asserted in landing-rendered-page.test.mjs.
+  // s-maxage=10 contract is asserted in landing-rendered-page.test.mjs.
   assert.equal(cacheable.headers.get('cache-control'), 'private, no-store');
   assert.equal(cacheable.headers.get('vary'), 'X-Valstara-Flag-Generation');
   assert.match(

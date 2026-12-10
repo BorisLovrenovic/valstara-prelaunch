@@ -183,7 +183,7 @@ test('a cached and an uncached render are identical apart from the signed field'
     });
   // The headers stay exactly as E12-05 set them.
   assert.equal(referred.cacheControl, 'private, no-store');
-  assert.equal(plain.cacheControl, 'public, max-age=0, s-maxage=300');
+  assert.equal(plain.cacheControl, 'public, max-age=0, s-maxage=10');
   assert.equal(page.cacheControl, 'private, no-store');
   assert.doesNotMatch(plain.body, /name="referral_capture"/u);
 });
