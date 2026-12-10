@@ -15,10 +15,17 @@ export function productionTestEnvironment({
   const environment = {
     ADMIN_CREDENTIAL: 'production-stack-admin-credential-32-chars',
     ADMIN_TOTP_SECRET: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+    // E12-04: an unresolvable R2 endpoint, so archive-push fails closed and
+    // keeps WAL locally instead of reaching any real bucket.
+    BACKUP_R2_ACCESS_KEY_ID: 'production-stack-test-r2-key',
+    BACKUP_R2_BUCKET: 'valstara-backups-test',
+    BACKUP_R2_ENDPOINT: 'r2.example.test',
+    BACKUP_R2_SECRET_ACCESS_KEY: 'production-stack-test-r2-secret',
     CADDY_ORIGIN_CERT_PATH: certificate,
     CADDY_ORIGIN_KEY_PATH: privateKey,
     IP_PREFIX_PEPPER: 'production-stack-test-prefix-pepper',
     P1_ALERT_WEBHOOK_TOKEN: 'production-stack-test-alert-token',
+    PGBACKREST_REPO1_CIPHER_PASS: 'production-stack-test-backup-passphrase',
     P1_ALERT_WEBHOOK_URL: 'https://alerts.example.test/valstara',
     REFERRAL_SIGNING_SECRET: 'production-stack-test-referral-secret',
     EMAIL_BASE_URL: 'https://valstara.com',

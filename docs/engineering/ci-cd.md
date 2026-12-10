@@ -323,14 +323,87 @@ Umami's separate `umami` database is in the same PostgreSQL cluster, so the
 physical pgBackRest backup and restore include it alongside `valstara_waitlist`.
 
 **The E1-08 restore timing is recorded as a local floor, not the production
-RTO.** R2, the production schedule, the off-host passphrase procedure, and the
-production restore measurement are E12-04.
+RTO.** The production repository, schedule and measured RTO follow (E12-04).
+
+**In production the repository is Cloudflare R2, and nothing is kept on the
+box.** The same `pgbackrest.conf` is pointed at the bucket by environment
+settings in production Compose: `repo1-type=s3`, path `/pgbackrest`, region
+`auto`, path-style addressing, with `aes-256-cbc` repository encryption and
+`retention-full=2`. PostgreSQL archives every WAL segment to R2 as it closes
+and forces a segment out at least every five minutes (`archive_timeout=300`),
+so a lost box loses at most about five minutes of writes. The PostgreSQL image
+is the Alpine base production already ran, pinned by digest, plus pgBackRest
+built from source; [`infra/ENV.md`](../../infra/ENV.md#backups-to-r2-e12-04)
+explains why it is not the local Debian image.
+
+**The schedule is host systemd timers** in `infra/backups/systemd/`, installed
+to `/etc/systemd/system`, in UTC:
+
+| Timer                                | When                     | Runs                                                 |
+| ------------------------------------ | ------------------------ | ---------------------------------------------------- |
+| `valstara-backup-full.timer`         | Sundays 02:30            | `infra/backups/production-backup.sh full`            |
+| `valstara-backup-diff.timer`         | Monday to Saturday 02:30 | `infra/backups/production-backup.sh diff`            |
+| `valstara-erasure-ledger-copy.timer` | Hourly at :15            | `infra/backups/erasure-ledger-copy.sh`               |
+
+Each job runs through `valstara-run`, so it has the production settings. A
+backup ends with `pgbackrest check`, which proves WAL is still reaching R2.
+A failed job starts `valstara-backup-alert@<job>.service`, which sends the
+`backup_failed` P1 through the operator webhook with only the job's name
+(`docs/architecture/fallbacks.md`, "Backup fails"). Timers are `Persistent`,
+so a run missed while the host was down happens at the next boot. To install or
+update them after a checkout change:
+
+```sh
+sudo install -m 0644 infra/backups/systemd/* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now valstara-backup-full.timer valstara-backup-diff.timer valstara-erasure-ledger-copy.timer
+```
+
+**The erasure ledger copy (founder-authorised 2026-10-02).** Every hour the
+maintenance container exports E9-05's append-only ledger with the application
+role, in bounded batches, as the newline-delimited JSON the re-apply command
+reads: an opaque subscriber ID and `erased_at` per line, nothing else. The
+script checks every line has that shape, then writes it to
+`erasure-ledger/<UTC date>.jsonl` in the bucket, rewriting today's object and
+leaving earlier days' untouched. Because the ledger is append-only, the union
+of all copies is the newest available ledger, and that union is what a restore
+re-applies.
+
+**The passphrase (founder decision 2026-12-10).** pgBackRest uses one
+passphrase both to encrypt and to decrypt, so every scheduled backup and every
+WAL upload needs it on the host. It is a line in the root-only
+`/etc/valstara/production.env`, like every other production secret, and its
+master copy is in the founder's password manager. It is never in this
+repository. A stolen R2 token alone yields only encrypted files. Someone with
+root on the host could also read old backups, but they could already read the
+live database.
+
+**The restore drill from R2** is drill 7 in
+[`docs/architecture/fallbacks.md`](../architecture/fallbacks.md#chaos-drills):
+
+```sh
+sudo valstara-run sh infra/backups/r2-restore-drill.sh
+```
+
+It treats the box as lost. A scratch container from the production PostgreSQL
+image mounts only a new empty volume, joins none of the stack's networks, and
+gets only the R2 settings and the passphrase. The drill records every table's
+exact row count and digests of the migration and erasure ledgers in the same
+transaction that writes a named restore point. It then waits until that WAL
+is in R2 and restores the newest backup, a full plus its differential. It
+replays WAL from R2 to the restore point and compares the rows. Finally it
+applies the erasure restore gate: it downloads every ledger copy and re-applies
+their union with the serving release's own command, then confirms every
+listed subject is erased. Production keeps serving throughout. The time from
+the empty container to a verified database past the erasure gate is the
+measured RTO, recorded with the evidence in
+[`docs/testing/e12-04-r2-restore-drill.md`](../testing/e12-04-r2-restore-drill.md).
 
 ## Secrets
 
 Never committed; the secret scan is a mandatory gate. Every variable documented in `infra/ENV.md` with its purpose and whether it is live. Two have handling procedures of their own because losing or leaking them is expensive:
 
-- **The pgBackRest repository passphrase** — stored off the VPS; losing it makes the backups unreadable.
+- **The pgBackRest repository passphrase** — master copy in the founder's password manager, host copy in the root-only `/etc/valstara/production.env` (founder decision 2026-12-10, E12-04); losing every copy makes the backups unreadable.
 - **The IP-prefix hashing pepper** — held outside the database. Rotating it invalidates every existing prefix hash, which is acceptable but must be deliberate and recorded.
 
 A leaked secret means **rotate, then purge**. Committing over it is not remediation.

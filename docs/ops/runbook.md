@@ -433,7 +433,17 @@ Keep `prices.valstara_comparison` off until the separate narrow-screen layout is
 
 Follow the pgBackRest procedure. **Restore into a scratch container first and verify against known rows** — never restore over a live database as the first move. The restore timing is the RTO; record it.
 
-**Erasure restore gate (founder-authorised 2026-10-02, E9-05).** A restored database must not serve traffic until the E9-05 erasure re-apply command has processed every ID from the **newest available erasure ledger**, not merely the ledger inside the restored backup. Keep the application and outbound workers isolated during recovery. Obtain the newest ledger, run the current forward migrations on the isolated restored database, re-apply the ledger, verify success and record the result before enabling traffic. If the newest ledger is unavailable or re-application fails, do not enable traffic. Re-application is idempotent and must be safe to repeat against a database where an erased subject still exists. The ledger contains only opaque subscriber IDs and erasure timestamps. E12-04 owns the scheduled off-host copy to R2.
+**Production restores come from R2 (E12-04).** Nothing of the repository is on the box, so losing the host loses no backup. On the host, or on a replacement host after `valstara-secrets` and the four `BACKUP_R2_*` lines and the passphrase from the password manager are in `/etc/valstara/production.env`, rehearse first with the drill. It restores into an isolated scratch container, verifies, applies the erasure gate and prints the timing, without touching production:
+
+```sh
+sudo valstara-run sh infra/backups/r2-restore-drill.sh
+```
+
+For a real recovery, restore with pgBackRest into an empty data volume from the production PostgreSQL image, keeping the app and maintenance services stopped. Then apply the erasure gate below before starting them. The measured RTO and the full procedure are in `docs/engineering/ci-cd.md#backups` and `docs/testing/e12-04-r2-restore-drill.md`.
+
+**If a backup job's P1 arrives** (`backup_failed`, naming the job), read the run with `journalctl -u <job>.service -n 100` on the host, fix the cause, and start the job again with `sudo systemctl start <job>.service`. Until a backup succeeds, WAL that cannot reach R2 stays in PostgreSQL's own directory on the host and is sent once R2 is reachable again.
+
+**Erasure restore gate (founder-authorised 2026-10-02, E9-05).** A restored database must not serve traffic until the E9-05 erasure re-apply command has processed every ID from the **newest available erasure ledger**, not merely the ledger inside the restored backup. Keep the application and outbound workers isolated during recovery. Obtain the newest ledger, run the current forward migrations on the isolated restored database, re-apply the ledger, verify success and record the result before enabling traffic. If the newest ledger is unavailable or re-application fails, do not enable traffic. Re-application is idempotent and must be safe to repeat against a database where an erased subject still exists. The ledger contains only opaque subscriber IDs and erasure timestamps. Its off-host copy is written to R2 every hour (E12-04).
 
 Run with the restored application-role database selected by `DATABASE_URL`; the recovery command needs no provider or alert credentials:
 
@@ -441,7 +451,9 @@ Run with the restored application-role database selected by `DATABASE_URL`; the 
 npx tsx scripts/reapply-erasures.ts --ledger-file /secure/newest-erasure-ledger.jsonl --actor <operator>
 ```
 
-The input is newline-delimited JSON, each line containing only `subscriber_id` (UUID) and `erased_at` (timestamp). The command imports and re-applies those IDs, then re-applies every ID already in the destination ledger, in bounded batches. An invalid file or failed transaction exits nonzero. Re-running is safe; this command makes no provider call. Use the newest available ledger even if it is newer than the backup. The off-host copy is E12-04's deliverable.
+The newest available ledger is the union of every `erasure-ledger/<date>.jsonl` copy in the R2 backup bucket (E12-04); the restore drill downloads and joins them. To write the current ledger from a database yourself, run `npx tsx scripts/export-erasure-ledger.ts > ledger.jsonl` with `DATABASE_URL` selecting it.
+
+The input is newline-delimited JSON, each line containing only `subscriber_id` (UUID) and `erased_at` (timestamp). The command imports and re-applies those IDs, then re-applies every ID already in the destination ledger, in bounded batches. An invalid file or failed transaction exits nonzero. Re-running is safe; this command makes no provider call. Use the newest available ledger even if it is newer than the backup.
 
 Existing pgBackRest backups are not edited for individual erasures. They remain encrypted and beyond use, never read for ordinary processing, until normal expiry (weekly full backups, `retention-full=2`), disclosed as up to 30 days. A recovery restore does not authorise returning erased data to service.
 

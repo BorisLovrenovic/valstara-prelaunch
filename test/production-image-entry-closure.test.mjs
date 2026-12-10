@@ -128,6 +128,33 @@ test('every production source entry point loads only files the runtime image cop
   );
 });
 
+// E12-04: the host's backup scripts run release code inside the production
+// image with `node -e 'import ... from "./src/....ts"'`: the hourly erasure
+// ledger copy and the restore drill's erasure gate.
+test('the backup scripts load only modules the runtime image copies', async () => {
+  const dockerfile = await readFile(dockerfileUrl, 'utf8');
+  const scripts = await Promise.all(
+    ['erasure-ledger-copy.sh', 'r2-restore-drill.sh'].map((name) =>
+      readFile(new URL(`../infra/backups/${name}`, import.meta.url), 'utf8'),
+    ),
+  );
+  const entries = [
+    ...new Set(
+      scripts.flatMap((script) =>
+        [...script.matchAll(/from "\.\/(src\/[^"]+\.ts)"/gu)].map(
+          (match) => match[1],
+        ),
+      ),
+    ),
+  ];
+  assert.deepEqual(entries, ['src/server/dsr/cli.ts']);
+  assert.deepEqual(
+    uncopied(await moduleClosure(entries[0]), runtimeCopies(dockerfile)),
+    [],
+    'The runtime image omits modules the backup scripts import',
+  );
+});
+
 test('the closure check reports a module whose COPY line is removed', async () => {
   const dockerfile = await readFile(dockerfileUrl, 'utf8');
   const planted = dockerfile.replace(

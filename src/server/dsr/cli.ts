@@ -3,11 +3,12 @@ import { createPool } from '../db/pool.ts';
 import { createErasureService } from './service.ts';
 import {
   completeErasureCommand,
+  exportErasureLedgerCommand,
   reapplyErasureCommand,
   requestErasureCommand,
 } from './commands.ts';
 export async function runDsrCommand(
-  kind: 'complete' | 'reapply' | 'request',
+  kind: 'complete' | 'export' | 'reapply' | 'request',
   args: readonly string[],
 ) {
   const database = createPool(getDatabaseUrl());
@@ -22,8 +23,14 @@ export async function runDsrCommand(
     });
     if (kind === 'complete') await completeErasureCommand(service, args);
     else if (kind === 'request') await requestErasureCommand(service, args);
+    else if (kind === 'export')
+      await exportErasureLedgerCommand(database, args, process.stdout);
     else await reapplyErasureCommand(database, service, args);
-    process.stdout.write('Erasure command completed.\n');
+    // The export's stdout is the ledger itself, so its status line goes to
+    // stderr and never into the off-host copy.
+    (kind === 'export' ? process.stderr : process.stdout).write(
+      'Erasure command completed.\n',
+    );
   } catch {
     process.stderr.write('Erasure command failed; do not resume processing.\n');
     process.exitCode = 1;
