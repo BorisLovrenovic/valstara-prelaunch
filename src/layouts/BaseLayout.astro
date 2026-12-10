@@ -770,19 +770,22 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
     The language card: a surface card on --shadow-2, anchored 8px under the
     button and flush with its right edge. Without anchor positioning it
     lines up with the header's right line instead. Each language is a 44px
-    row: its flag on a hairline tile, its own name, and its code in the
-    monospace token, or a coral tick on the current one.
+    row: its flag on a hairline tile, its own name, and its code, or a
+    coral tick on the current one.
   */
   .site-language-panel {
+    /* The header's right line: the container's edge, or the gutter. */
+    --site-language-panel-end: max(
+      var(--gutter-wide),
+      calc((100% - var(--container-max)) / 2)
+    );
+
     position: fixed;
     inset: auto;
     inset-block-start: calc(
       var(--site-header-height) + var(--site-banner-height) - var(--space-1)
     );
-    inset-inline-end: max(
-      var(--gutter-wide),
-      calc((100% - var(--container-max)) / 2)
-    );
+    inset-inline-end: var(--site-language-panel-end);
     box-sizing: border-box;
     inline-size: calc(var(--space-10) * 3);
     margin: 0;
@@ -873,10 +876,12 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
     transition-timing-function: var(--ease-out);
   }
 
+  /* The code stays in the page's own face: the monospace face would be a
+     font request the moment the menu opens. */
   .site-language-option__code {
     color: var(--ink-600);
-    font-family: var(--font-mono);
     font-size: var(--step-0);
+    font-weight: var(--weight-medium);
     line-height: var(--leading-0);
     text-transform: uppercase;
   }

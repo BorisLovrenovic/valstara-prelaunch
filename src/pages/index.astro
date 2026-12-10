@@ -167,7 +167,9 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
           The hero's ambient light (2026-12-08): four soft shapes in the
           brand's coral and midnight drifting slowly behind the content, so
           the first screen is not flat. Decorative; still under reduced
-          motion.
+          motion. Each drifts once and rests within five seconds, so no
+          motion runs on without a pause control (design rule 12, WCAG
+          2.2.2).
         */
       }
       <div class="landing-hero__ambient" aria-hidden="true">
@@ -324,6 +326,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
   .landing-hero__ambient {
     position: absolute;
     inset: var(--space-0);
+    overflow: clip;
     pointer-events: none;
   }
   /* The content paints over the light, which comes first. */
@@ -376,16 +379,16 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     );
   }
   /*
-    Each shape drifts to its own point and back, on its own period and
-    phase, so the four never move in step. Only transforms run.
+    Each shape drifts once to its own point and rests there, each over its
+    own share of --duration-drift (at most five seconds), so the four never
+    move in step and nothing loops. Only transforms run.
   */
   @media (prefers-reduced-motion: no-preference) {
     .landing-hero__light {
       animation-name: landing-hero-drift;
       animation-duration: var(--duration-drift);
       animation-timing-function: var(--ease-drift);
-      animation-iteration-count: infinite;
-      animation-direction: alternate;
+      animation-fill-mode: forwards;
     }
     .landing-hero__light--one {
       --drift-x: var(--drift-distance);
@@ -396,22 +399,19 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
       --drift-x: calc(var(--drift-distance) * -1.25);
       --drift-y: var(--drift-distance);
       --drift-scale: 0.9;
-      animation-duration: calc(var(--duration-drift) * 1.3);
-      animation-delay: calc(var(--duration-drift) * -0.5);
+      animation-duration: calc(var(--duration-drift) * 0.9);
     }
     .landing-hero__light--three {
       --drift-x: calc(var(--drift-distance) * -1.5);
       --drift-y: calc(var(--drift-distance) * -0.75);
       --drift-scale: 1.18;
       animation-duration: calc(var(--duration-drift) * 0.8);
-      animation-delay: calc(var(--duration-drift) * -0.3);
     }
     .landing-hero__light--four {
       --drift-x: calc(var(--drift-distance) * -1);
       --drift-y: calc(var(--drift-distance) * -1.25);
       --drift-scale: 1.1;
-      animation-duration: calc(var(--duration-drift) * 1.15);
-      animation-delay: calc(var(--duration-drift) * -0.8);
+      animation-duration: calc(var(--duration-drift) * 0.7);
     }
   }
   @keyframes landing-hero-drift {

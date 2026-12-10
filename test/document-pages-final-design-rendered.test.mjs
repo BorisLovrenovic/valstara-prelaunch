@@ -248,15 +248,27 @@ function measureDocument(page) {
       columns: mainStyle.gridTemplateColumns,
       columnGap: mainStyle.columnGap,
       aside: box(aside),
+      contentsLeft: document.querySelector('.document--contents-left') !== null,
       asidePosition: aside ? getComputedStyle(aside).position : null,
       asideTop: aside ? getComputedStyle(aside).top : null,
       card: box(card),
       cardHeading: box(cardHeading),
       contents: [...document.querySelectorAll('.document__contents a')].map(
-        (link) => ({
-          ...box(link),
-          padding: getComputedStyle(link).paddingLeft,
-        }),
+        (link) => {
+          // The lines the link's text takes: the narrow contents column
+          // from 64rem (S-02's founder amendment) wraps a long heading.
+          const range = document.createRange();
+          range.selectNodeContents(link);
+          const tops = new Set(
+            [...range.getClientRects()].map(({ top }) => Math.round(top)),
+          );
+          return {
+            ...box(link),
+            padding: getComputedStyle(link).paddingLeft,
+            lines: Math.max(1, tops.size),
+            leading: Number.parseFloat(getComputedStyle(link).lineHeight),
+          };
+        },
       ),
       notice: notice
         ? {
@@ -369,13 +381,27 @@ function documentIssues(route, width, m) {
   gap(m.container.right, width - edge, 'container right edge');
   gap(m.main.left, edge, 'document on the left line');
   gap(m.main.width, content, 'document width');
-  gap(m.eyebrow.left, edge, 'eyebrow on the left line');
-  gap(m.title.left, edge, 'title on the left line');
-  gap(m.body.left, edge, 'body on the left line');
   // From 64rem, twelve columns 24px apart; the reading column is columns
   // 1-6 and the split line is the start of column 7.
   const column = (content - 11 * 24) / 12;
   const split = edge + 6 * (column + 24);
+  // S-02 (founder, 2026-12-08): from 64rem a legal or rules page with a
+  // contents menu puts the menu in columns 1-3 and the eyebrow, title,
+  // summary and prose in columns 4-11.
+  const contentsLeft = m.contentsLeft && width >= 1024;
+  const textLeft = contentsLeft ? edge + 3 * (column + 24) : edge;
+  // Without a contents menu, a legal or rules page's prose takes columns
+  // 1-8.
+  const documentKind =
+    legalRoutes.includes(route) || rulesRoutes.includes(route);
+  const textRight = contentsLeft
+    ? edge + 11 * (column + 24) - 24
+    : documentKind && width >= 1024
+      ? edge + 8 * (column + 24) - 24
+      : null;
+  gap(m.eyebrow.left, textLeft, 'eyebrow on the left line');
+  gap(m.title.left, textLeft, 'title on the left line');
+  gap(m.body.left, textLeft, 'body on the left line');
 
   // The band: 40px over the eyebrow (64 from 48rem), 12px between eyebrow,
   // title and summary, and the body 80px below the summary (40 + 40), 96
@@ -489,7 +515,8 @@ function documentIssues(route, width, m) {
   // The reading column: from 64rem it ends before the split line; below it,
   // it never passes the container's right line.
   check(
-    m.bodyRight <= (width >= 1024 ? split - 24 : width - edge) + tolerance,
+    m.bodyRight <=
+      (textRight ?? (width >= 1024 ? split - 24 : width - edge)) + tolerance,
     `reading column right edge ${m.bodyRight}`,
   );
   if (width >= 1024) {
@@ -501,7 +528,11 @@ function documentIssues(route, width, m) {
   // 64rem, columns 7-12 from the split line to the right line, level with
   // the body's first line and sticky 24px below the fixed header.
   if (m.aside) {
-    if (width >= 1024) {
+    if (contentsLeft) {
+      gap(m.aside.left, edge, 'contents column on the left line');
+      gap(m.aside.right, textLeft - 24, 'contents column ends at column 3');
+      equal(m.asidePosition, 'sticky', 'contents column position');
+    } else if (width >= 1024) {
       gap(m.aside.left, split, 'side card on the split line');
       gap(m.aside.right, width - edge, 'side card on the right line');
       gap(m.aside.top, m.body.top, 'side card level with the body');
@@ -515,10 +546,17 @@ function documentIssues(route, width, m) {
       gap(m.aside.width, m.main.width, 'side card width');
       gap(m.aside.top - m.articleEnd, 40, 'side card below the prose');
     }
-    // Contents links: 44px tall under 64rem, 36 from it; each capsule's
-    // text lines up with the card heading.
+    // Contents links: 44px tall under 64rem, 36 from it, plus one line
+    // height for each line a long heading wraps onto; each capsule's text
+    // lines up with the card heading.
     for (const link of m.contents) {
-      gap(link.height, width >= 1024 ? 36 : 44, 'contents link height');
+      gap(
+        link.height,
+        (width >= 1024 ? 36 : 44) + (link.lines - 1) * link.leading,
+        'contents link height',
+      );
+      if (width >= 1024 && !m.contentsLeft)
+        equal(link.lines, 1, 'contents link on one line beside the prose');
       gap(
         link.left + Number.parseFloat(link.padding),
         m.cardHeading.left,

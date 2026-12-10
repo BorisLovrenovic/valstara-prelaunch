@@ -1082,7 +1082,17 @@ function assertPartnerGeometry(m, entry, width, label) {
     );
   }
   assert.equal(m.picturePosition, 'static', `${label} picture in flow`);
-  if (wide) {
+  if (wide && pinned) {
+    // S-02 (founder, 2026-12-08): a long card (the application and the
+    // dashboard) is the page's content, columns 1-8, and its picture 9-12.
+    const eight = column * 8 + 7 * gutter;
+    const four = column * 4 + 3 * gutter;
+    near(m.card.width, eight, `${label} card spans cols 1–8`);
+    near(m.picture.left, left + eight + gutter, `${label} picture on col 9`);
+    near(m.picture.width, four, `${label} picture spans cols 9–12`);
+    near(m.picture.top, m.card.top, `${label} picture top-aligned`);
+    near(m.picture.height, m.card.height, `${label} picture as tall as card`);
+  } else if (wide) {
     near(m.card.width, half, `${label} card spans cols 1–6`);
     near(m.picture.left, left + half + gutter, `${label} picture on col 7`);
     near(m.picture.width, half, `${label} picture spans cols 7–12`);

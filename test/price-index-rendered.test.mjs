@@ -206,11 +206,16 @@ test('each monthly report renders its file and links every page it mentions whil
       assert.equal(target.status, 200, `${report.path} links ${href}`);
     }
     // The mentions exactly as the view model has them: linked, or named.
+    // S-02 (founder, 2026-12-08): the most and least expensive markets are
+    // a table of rows, each naming its plan and two markets.
     const mentions = [
       ...report.changes.map((row) => row.marketPart),
-      ...[...report.direction, ...report.extremes]
-        .flat()
-        .filter((part) => part.href !== null),
+      ...report.direction.flat().filter((part) => part.href !== null),
+      ...report.extremeRows.flatMap((row) => [
+        row.planPart,
+        row.mostExpensive.marketPart,
+        row.cheapest.marketPart,
+      ]),
     ];
     for (const part of mentions) {
       if (part.href === null) {

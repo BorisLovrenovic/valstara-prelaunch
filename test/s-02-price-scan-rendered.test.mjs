@@ -359,7 +359,9 @@ test('the tabs switch by click and by the arrow keys with scripts turned off, an
   }
 });
 
-test('a service × market page shows its logo and flag, and its two hub links in the head; the More prices block is gone', async () => {
+// Founder pass (2026-12-08): the hub links and the related services are not
+// rendered; the breadcrumb runs through /prices and the service hub.
+test('a service × market page shows its logo and flag in the head, its breadcrumb runs through its service hub, and the More prices and related blocks are gone', async () => {
   const body = await html('/prices/netflix/sweden');
   const head = body.slice(
     body.indexOf('class="price-head'),
@@ -367,13 +369,15 @@ test('a service × market page shows its logo and flag, and its two hub links in
   );
   assert.match(head, /data-service-mark="netflix"/u);
   assert.match(head, /data-market-flag="SE"/u);
-  assert.match(head, /data-price-hubs/u);
+  const breadcrumb = /<nav class="price-breadcrumbs"[\s\S]*?<\/nav>/u.exec(
+    head,
+  )?.[0];
   assert.deepEqual(
-    [...head.matchAll(/data-hub-link="([^"]+)"/gu)].map((match) => match[1]),
-    ['/prices/netflix', '/prices/countries/sweden'],
+    [...breadcrumb.matchAll(/<a href="([^"]+)"/gu)].map((match) => match[1]),
+    ['/', '/prices', '/prices/netflix'],
   );
-  assert.doesNotMatch(body, /<h2[^>]*>More prices<\/h2>/u);
-  assert.match(body, /aria-label="More prices"/u, 'the links keep their name');
+  assert.doesNotMatch(body, /data-price-hubs|data-hub-link/u);
+  assert.doesNotMatch(body, /More prices/u);
   // The rank scale repeats the rank sentence, so it is hidden from
   // assistive technology, and it marks this market's rank alone.
   for (const scale of tags(body, 'data-rank-scale'))
@@ -389,9 +393,7 @@ test('a service × market page shows its logo and flag, and its two hub links in
   assert.equal(marks.length, 11);
   assert.equal(marks.indexOf(true), 3);
   assert.equal(marks.filter(Boolean).length, 1);
-  // Related services are logo tiles.
-  for (const link of blocks(body, 'data-related-service'))
-    assert.match(link, /data-service-mark=/u);
+  assert.doesNotMatch(body, /data-related-service|data-price-related/u);
 });
 
 test('/price-index shows the services and countries it covers beside the methodology, each linking to its hub', async () => {

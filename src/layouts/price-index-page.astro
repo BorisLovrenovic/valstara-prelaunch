@@ -367,15 +367,21 @@ const monthly = pricesCopy.monthly;
                         data-extreme-service={row.serviceId}
                         data-extreme-plan={row.planId}
                       >
-                        <th scope="row" role="rowheader">
+                        <th
+                          scope="row"
+                          role="rowheader"
+                          class="price-table__link-cell"
+                        >
                           <span class="price-table__name">
                             <ServiceMark serviceId={row.serviceId} />
                             {row.planPart.href === null ? (
-                              <span>{row.planPart.text}</span>
+                              <span data-mention-unlinked>
+                                {row.planPart.text}
+                              </span>
                             ) : (
                               <TextLink
                                 href={row.planPart.href}
-                                class="price-link"
+                                class="price-table__link"
                                 data-mention-link
                               >
                                 {row.planPart.text}
@@ -394,6 +400,7 @@ const monthly = pricesCopy.monthly;
                         ).map(([position, extreme]) => (
                           <td
                             role="cell"
+                            class="price-table__link-cell"
                             data-label={position}
                             data-extreme-market={extreme.market}
                           >
@@ -401,11 +408,13 @@ const monthly = pricesCopy.monthly;
                               <span class="price-table__name">
                                 <MarketFlag market={extreme.market} />
                                 {extreme.marketPart.href === null ? (
-                                  <span>{extreme.marketPart.text}</span>
+                                  <span data-mention-unlinked>
+                                    {extreme.marketPart.text}
+                                  </span>
                                 ) : (
                                   <TextLink
                                     href={extreme.marketPart.href}
-                                    class="price-link"
+                                    class="price-table__link"
                                     data-mention-link
                                   >
                                     {extreme.marketPart.text}
@@ -414,8 +423,8 @@ const monthly = pricesCopy.monthly;
                               </span>
                               <span
                                 class="price-table__amount"
-                                data-price-amount={extreme.amount}
-                                data-price-currency={extreme.currency}
+                                data-extreme-amount={extreme.amount}
+                                data-extreme-currency={extreme.currency}
                               >
                                 {extreme.priceText}
                               </span>

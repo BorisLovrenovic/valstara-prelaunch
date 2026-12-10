@@ -175,12 +175,14 @@ function priceBody(html) {
   return html.slice(start, end);
 }
 
+// S-02 (founder, 2026-12-08): each plan is a card, an <li> carrying the
+// table row's data attributes, so a plan is read from either.
 function rows(html) {
   return [
     ...html.matchAll(
-      /<tr data-plan="([^"]+)" data-billing-period="([^"]+)"[^>]*>([\s\S]*?)<\/tr>/gu,
+      /<(tr|li)\b[^>]*?\bdata-plan="([^"]+)" data-billing-period="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/gu,
     ),
-  ].map(([, plan, period, cells]) => {
+  ].map(([, , plan, period, cells]) => {
     const amount =
       /data-price-amount="([^"]+)" data-price-currency="([^"]+)"[^>]*>\s*([^<]*?)\s*<\/span>/u.exec(
         cells,
@@ -585,7 +587,7 @@ test('the rank sentence and the cheapest and most expensive markets render only 
     assert.deepEqual(
       [
         ...body.matchAll(
-          /<tr data-extreme-market="([A-Z]{2})"[^>]*>[\s\S]*?data-extreme-amount="([^"]+)" data-extreme-currency="([^"]+)"/gu,
+          /<(?:tr|div)\b[^>]*?\bdata-extreme-market="([A-Z]{2})"[^>]*>[\s\S]*?data-extreme-amount="([^"]+)" data-extreme-currency="([^"]+)"/gu,
         ),
       ].map((match) => match.slice(1)),
       [
@@ -611,33 +613,16 @@ test('the rank sentence and the cheapest and most expensive markets render only 
   }
 });
 
-test('related links point only at generated pages, each of which answers 200 with its page', async () => {
-  const linked = new Map();
+// S-02 (founder, 2026-12-08): the related services block is not rendered.
+test('no generated page renders related service links', async () => {
   for (const route of generated) {
     const { body } = await get(route.path);
-    const links = [
-      ...body.matchAll(/<a href="([^"]+)" data-related-service="([^"]+)"/gu),
-    ].map((match) => match[1]);
-    linked.set(route.path, links);
-    for (const path of links) {
-      const target = await get(path);
-      assert.equal(target.status, 200, path);
-      assert.match(target.body, /data-price-page="generated"/u, path);
-      assert.ok(
-        generated.some((item) => item.path === path),
-        path,
-      );
-    }
+    assert.doesNotMatch(
+      body,
+      /data-related-service|data-price-related/u,
+      route.path,
+    );
   }
-  assert.deepEqual(linked.get('/prices/spotify/sweden'), [
-    '/prices/apple-music/sweden',
-  ]);
-  assert.deepEqual(linked.get('/prices/apple-music/sweden'), [
-    '/prices/spotify/sweden',
-  ]);
-  // Apple Music in the US is a ledger URL without data: never linked.
-  assert.deepEqual(linked.get('/prices/spotify/united-states'), []);
-  assert.deepEqual(linked.get('/prices/spotify/united-kingdom'), []);
 });
 
 test('the FAQ renders on every generated page with FAQPage data that validates and matches it, and neither is on an unavailable page', async () => {
@@ -652,8 +637,12 @@ test('the FAQ renders on every generated page with FAQPage data that validates a
       .filter((data) => data['@type'] === 'FAQPage');
     assert.equal(structured.length, 1, route.path);
     assert.deepEqual(faqPageIssues(structured[0]), [], route.path);
+    // S-02: the plan cards and the extremes are description lists too, so
+    // the visible FAQ is read from its own block.
+    const faqBlock = /data-price-faq[\s\S]*?<\/section>/u.exec(body)?.[0];
+    assert.ok(faqBlock, `${route.path} shows the FAQ block`);
     const visible = [
-      ...body.matchAll(
+      ...faqBlock.matchAll(
         /<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gu,
       ),
     ].map(([, question, answer]) => ({
@@ -671,8 +660,11 @@ test('the FAQ renders on every generated page with FAQPage data that validates a
     assert.equal(visible[0].question.startsWith('How much does'), true);
   }
   const spotify = await get('/prices/spotify/sweden');
+  const spotifyFaq = /data-price-faq[\s\S]*?<\/section>/u.exec(
+    spotify.body,
+  )?.[0];
   assert.deepEqual(
-    [...spotify.body.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>/gu)].map((match) =>
+    [...spotifyFaq.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>/gu)].map((match) =>
       visibleText(match[1]).trim(),
     ),
     [
@@ -722,23 +714,31 @@ test('each price page has a unique title and description, a self-canonical, its 
     const breadcrumbs = structured.find(
       (data) => data['@type'] === 'BreadcrumbList',
     );
+    // S-02 (founder, 2026-12-08): the trail runs through /prices and the
+    // service's hub while that hub exists.
+    const serviceHub = `/prices/${route.path.split('/')[2]}`;
+    const trail = [
+      ['Valstara', 'https://valstara.com/'],
+      ...(site.hubs.some((hub) => hub.path === serviceHub)
+        ? [
+            [pricesCopy.hubs.pricesCrumb, canonicalUrl('/prices')],
+            [
+              pricesCopy.hubs.service.name(route.serviceName),
+              canonicalUrl(serviceHub),
+            ],
+          ]
+        : []),
+      [route.breadcrumbs.at(-1).name, canonicalUrl(route.path)],
+    ];
     assert.deepEqual(breadcrumbs, {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
-      itemListElement: [
-        {
-          '@type': 'ListItem',
-          position: 1,
-          name: 'Valstara',
-          item: 'https://valstara.com/',
-        },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: route.breadcrumbs[1].name,
-          item: canonicalUrl(route.path),
-        },
-      ],
+      itemListElement: trail.map(([name, item], index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name,
+        item,
+      })),
     });
     // E11.6-14: a generated page serves its own card; a ledger URL that
     // publishes no page serves the typed prices card.
@@ -765,8 +765,9 @@ test('the price on a card equals the first plan row of the served page, and the 
   for (const route of generated) {
     const page = await get(route.path);
     assert.equal(page.status, 200, route.path);
+    // S-02: the first plan card's name, price and period.
     const firstRow =
-      /<tr data-plan="[^"]+" data-billing-period="[^"]+"[^>]*>\s*<th scope="row"[^>]*>([^<]*)<\/th>[\s\S]*?<span class="price-table__amount"[^>]*>\s*([^<]*?)\s*<\/span>\s*<span class="price-table__period"[^>]*>\s*([^<]*?)\s*<\/span>/u.exec(
+      /<li class="plan-card" data-plan="[^"]+" data-billing-period="[^"]+"[^>]*>\s*<h3 class="plan-card__name"[^>]*>([^<]*)<\/h3>[\s\S]*?<span class="price-amount price-amount--large"[^>]*>\s*([^<]*?)\s*<\/span>\s*<span class="plan-card__period"[^>]*>\s*([^<]*?)\s*<\/span>/u.exec(
         page.body,
       );
     assert.ok(firstRow, `${route.path} serves a plan row`);

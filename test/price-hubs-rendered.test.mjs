@@ -228,19 +228,19 @@ test('every link on a served hub resolves to a generated page or a hub, and ever
   assert.ok(!seen.has(retiredPath));
 });
 
-test('every served service × market page links to both of its hubs', async () => {
+// S-02 (founder, 2026-12-08): the page no longer lists its two hub links;
+// its breadcrumb runs through /prices and its service hub instead.
+test('every served service × market page links to its service hub in its breadcrumb', async () => {
   for (const route of site.routes) {
     const { body } = await get(route.path);
-    const hubLinks = [
-      ...body.matchAll(/<a href="([^"]+)" data-hub-link="([^"]+)"/gu),
-    ].map((match) => match[1]);
+    assert.doesNotMatch(body, /data-hub-link=/u, route.path);
+    const breadcrumb =
+      /<nav class="price-breadcrumbs"[\s\S]*?<\/nav>/u.exec(body)?.[0] ?? '';
+    const hubLinks = [...breadcrumb.matchAll(/<a href="([^"]+)"/gu)]
+      .map((match) => match[1])
+      .filter((href) => /^\/prices\/[^/]+$/u.test(href));
     if (route.kind === 'generated') {
-      const slug = route.path.split('/')[3];
-      assert.deepEqual(
-        hubLinks,
-        [`/prices/${route.serviceId}`, `/prices/countries/${slug}`],
-        route.path,
-      );
+      assert.deepEqual(hubLinks, [`/prices/${route.serviceId}`], route.path);
     }
     for (const href of hubLinks) {
       const hub = await get(href);

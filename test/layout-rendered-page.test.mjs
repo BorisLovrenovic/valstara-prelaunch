@@ -425,11 +425,15 @@ test('the header shows the correct controls and section links at each breakpoint
             1,
           );
         }
+        // S-02 (founder, 2026-12-08): below 64rem, under the landing page's
+        // early-access banner, the header sticks once the banner scrolls
+        // away; everywhere else it is fixed.
+        const banner = (await page.locator('.site-banner').count()) > 0;
         assert.equal(
           await header.evaluate(
             (element) => globalThis.getComputedStyle(element).position,
           ),
-          'fixed',
+          banner && width < 1024 ? 'sticky' : 'fixed',
           where,
         );
         assert.equal(
@@ -1045,9 +1049,13 @@ test('the fixed header follows the redesign grid at every frame width in both th
       const row = await header.locator('.site-header__inner').boundingBox();
       const { left, right } = containerEdges(width);
       const height = width >= 768 ? 80 : 72;
+      // S-02 (founder, 2026-12-08): the landing page's early-access banner
+      // sits above the header.
+      const banner = await page.locator('.site-banner').boundingBox();
+      const bannerHeight = banner?.height ?? 0;
       near(row.x, left, label);
       near(row.x + row.width, right, label);
-      near(row.y, 0, label);
+      near(row.y, bannerHeight, label);
       near(row.height, height, label);
       const wordmark = await header.locator('.site-name').boundingBox();
       const join = await header.locator('.site-header__join').boundingBox();
@@ -1065,7 +1073,7 @@ test('the fixed header follows the redesign grid at every frame width in both th
       near(join.width, width < 360 ? 130 : 160, label);
       near(join.height, 44, label);
       for (const control of [wordmark, join, toggle]) {
-        near(control.y + control.height / 2, height / 2, label);
+        near(control.y + control.height / 2, bannerHeight + height / 2, label);
       }
       const colour = await tokenStyles(page, {
         backgroundColor: 'var(--paper)',
@@ -1082,7 +1090,13 @@ test('the fixed header follows the redesign grid at every frame width in both th
       await page.evaluate(() =>
         globalThis.scrollTo({ top: 500, behavior: 'instant' }),
       );
-      near((await header.boundingBox()).y, 0, label);
+      // Scrolled, the header stays at the top: below the fixed banner from
+      // 64rem, and at the very top once the in-flow banner has gone.
+      near(
+        (await header.boundingBox()).y,
+        width >= 1024 ? bannerHeight : 0,
+        label,
+      );
       await context.close();
     }
   }

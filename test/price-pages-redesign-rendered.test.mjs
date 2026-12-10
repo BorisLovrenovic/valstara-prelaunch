@@ -230,11 +230,19 @@ function measure(page) {
       }));
     // S-02: a pair's parts, and each full-width row, as its H2 over its
     // content.
+    // S-02's founder amendment: a service × market page's blocks are
+    // full-width sections, whose heading may sit in a head with its note.
     const headed = (part) => ({
       name: part.getAttribute('aria-labelledby') ?? 'part',
       part: box(part),
-      heading: box(part.querySelector(':scope > h2')),
-      content: box(part.querySelector(':scope > h2 + *')),
+      heading: box(
+        part.querySelector(':scope > h2, :scope > .price-section__head'),
+      ),
+      content: box(
+        part.querySelector(
+          ':scope > h2 + *, :scope > .price-section__head + *',
+        ),
+      ),
     });
     const pairs = [...article.querySelectorAll('.price-pair')].map((pair) =>
       [
@@ -243,14 +251,29 @@ function measure(page) {
         ),
       ].map(headed),
     );
-    const rows = [...article.querySelectorAll('.price-row')].map(headed);
+    const rows = [
+      ...article.querySelectorAll('.price-row, .price-section'),
+    ].map(headed);
     const ctaText = article.querySelector('.price-cta__text');
     const ctaForm = article.querySelector('.price-cta__form');
+    const ctaInner = article.querySelector('.price-cta__inner');
     const cta =
-      ctaForm === null ? null : { text: box(ctaText), form: box(ctaForm) };
+      ctaForm === null
+        ? null
+        : {
+            text: box(ctaText),
+            form: box(ctaForm),
+            inner: box(ctaInner),
+            padding: Number.parseFloat(style(ctaInner).paddingLeft),
+          };
     const cards = [...article.querySelectorAll('.price-card')].map((card) => {
       const cardStyle = style(card);
       return {
+        // S-02's founder amendment pads a service × market page's cards,
+        // and /price-index's and the monthly reports', 24px from 48rem.
+        servicePage:
+          card.closest('[data-price-page]') !== null ||
+          globalThis.location.pathname.startsWith('/price-index'),
         background: cardStyle.backgroundColor,
         radius: cardStyle.borderTopLeftRadius,
         shadow: cardStyle.boxShadow,
@@ -400,17 +423,34 @@ function issues(reading, width) {
     near(row.part.right, container.right, `${row.name} right`);
   }
   if (reading.cta !== null) {
-    const { text, form } = reading.cta;
-    near(text.left, container.left, 'call to action text left');
+    // S-02's founder amendment: the call to action is one well across
+    // the container, padded 16px, 40px from 48rem and 48px from 64rem; its
+    // text and form sit on the well's own 12 columns from 64rem.
+    const { text, form, inner, padding } = reading.cta;
+    near(inner.left, container.left, 'call to action well left');
+    near(inner.right, container.right, 'call to action well right');
+    near(
+      padding,
+      width >= 1024 ? 48 : width >= 768 ? 40 : 16,
+      'call to action well padding',
+    );
+    const wellLeft = inner.left + padding;
+    const wellRight = inner.right - padding;
+    near(text.left, wellLeft, 'call to action text left');
     if (width >= 1024) {
-      near(form.left, split, 'call to action form on the split line');
-      near(form.right, container.right, 'call to action form right');
+      const wellColumn = (wellRight - wellLeft - 11 * 24) / 12;
+      near(
+        form.left,
+        wellLeft + 5 * (wellColumn + 24),
+        'call to action form on column 6',
+      );
+      near(form.right, wellRight, 'call to action form right');
       near(form.top, text.top, 'call to action form top-aligned with its text');
     } else {
-      near(form.left, container.left, 'call to action form left');
+      near(form.left, wellLeft, 'call to action form left');
       near(
         form.width,
-        Math.min(560, container.width),
+        Math.min(560, wellRight - wellLeft),
         'call to action form width',
       );
       if (form.top < text.bottom - tolerance)
@@ -423,7 +463,8 @@ function issues(reading, width) {
     if (card.radius !== '12px') found.push(`card radius ${card.radius}`);
     if (card.shadow !== tokens.shadow2)
       found.push(`card shadow ${card.shadow}`);
-    if (card.padding.some((value) => value !== '16px'))
+    const cardPadding = card.servicePage && width >= 768 ? '24px' : '16px';
+    if (card.padding.some((value) => value !== cardPadding))
       found.push(`card padding ${card.padding.join(' ')}`);
   }
   for (const amount of reading.amounts) {
@@ -507,16 +548,11 @@ test(
     ])
       assert.ok(kinds.has(kind), `the committed data makes a ${kind} page`);
     const { found, seen } = await redesignIssues(origin, [...kinds.values()]);
-    // The service × market page's plan table, a hub's tabbed card and
-    // /price-index's coverage are each their head's picture, and /prices
-    // and the service × market page each hold a pair, so neither rule is
-    // vacuous.
-    for (const kind of [
-      'service-market',
-      'service-hub',
-      'market-hub',
-      'price-index',
-    ])
+    // A hub's tabbed card and /price-index's coverage are each their head's
+    // picture, and /prices holds a pair, so neither rule is vacuous. Since
+    // S-02's founder amendment the service × market page reads top to
+    // bottom in full-width rows, with no picture beside its head.
+    for (const kind of ['service-hub', 'market-hub', 'price-index'])
       assert.ok(
         seen.some(
           ({ path, reading }) =>
@@ -525,7 +561,7 @@ test(
         ),
         `the ${kind} head has its picture`,
       );
-    for (const kind of ['prices', 'service-market'])
+    for (const kind of ['prices'])
       assert.ok(
         seen.some(
           ({ path, reading }) =>
@@ -599,7 +635,7 @@ test(
       valstara.every(
         ({ reading }) =>
           reading.valstara !== null &&
-          reading.splits.some((split) => split.wide),
+          reading.rows.some(({ name }) => name === 'price-valstara-title'),
       ),
       'the Valstara comparison is measured at every width',
     );

@@ -13,6 +13,7 @@ import { couponLadder } from '../src/server/referral/config.ts';
 import {
   ladderPresentationConfiguration,
   landingFaq,
+  landingEarlyAccessLine,
   landingHeroNote,
   landingLaunchLine,
   landingRewardLadder,
@@ -113,14 +114,14 @@ function landingCardsOverBudget(exceptions: readonly string[]): string[] {
 }
 
 // D-116 and D-127 name two supporting lines over 20 words; the founder's
-// hero lead and form note of 2026-12-04 are the other two.
+// hero lead of 2026-12-04 is the third. The form note left the exceptions
+// with S-02 (founder, 2026-12-08): it now says only that joining is free,
+// and the early-access offer is the banner line, both inside the budget.
 const heroLeadKey = 'landingCopy.hero.lead()';
-const heroNoteKey = 'landingHeroNote()';
 const sellerLineKey = 'landingCopy.seller.supportingLine';
 const promiseThreeKey = 'landingCopy.trust.promises[2].line';
 const landingLineBudgetExceptions = [
   heroLeadKey,
-  heroNoteKey,
   sellerLineKey,
   promiseThreeKey,
 ];
@@ -131,8 +132,9 @@ function landingLinesOverBudget(exceptions: readonly string[]): string[] {
       landingCopy.hero.leadProviders,
       landingHero.more_products,
     ),
-    [heroNoteKey]: landingHeroNote(true),
-    'landingHeroNote() without referrals': landingHeroNote(false),
+    'landingHeroNote()': landingHeroNote(),
+    'landingEarlyAccessLine()': landingEarlyAccessLine(true),
+    'landingEarlyAccessLine() without referrals': landingEarlyAccessLine(false),
     'landingCopy.paused.body': landingCopy.paused.body,
     'landingCopy.catalogue.body': landingCopy.catalogue.body,
     [sellerLineKey]: landingCopy.seller.supportingLine,
@@ -209,10 +211,9 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
   }
 });
 
-test('only the named hero, seller and Promise III supporting lines exceed the line budget', () => {
+test('only the named hero lead, seller and Promise III supporting lines exceed the line budget', () => {
   assert.deepEqual(landingLineBudgetExceptions, [
     'landingCopy.hero.lead()',
-    'landingHeroNote()',
     'landingCopy.seller.supportingLine',
     'landingCopy.trust.promises[2].line',
   ]);
