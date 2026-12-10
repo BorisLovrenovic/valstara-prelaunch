@@ -10,7 +10,15 @@ compose_file=${DEPLOY_COMPOSE_FILE:-"$project_root/infra/compose/docker-compose.
   exit 1
 }
 
-current_container=$(docker compose -f "$compose_file" ps -q app)
+# Compose interpolates the whole file before it lists containers, and the
+# production file requires an image and a release. Only deploy.sh exports
+# those, so the lookup supplies inert values when they are unset; `ps` uses
+# neither (E12-03).
+current_container=$(
+  VALSTARA_IMAGE=${VALSTARA_IMAGE:-rollback-lookup:unused} \
+    VALSTARA_RELEASE=${VALSTARA_RELEASE:-rollback-lookup} \
+    docker compose -f "$compose_file" ps -q app
+)
 [ -n "$current_container" ] || {
   printf '%s\n' 'No currently serving app container was found; rollback aborted.' >&2
   exit 1

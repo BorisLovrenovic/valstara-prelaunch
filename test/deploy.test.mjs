@@ -542,7 +542,35 @@ test(
       ]);
       assert.equal(servingImage.stdout.trim(), deployedImage);
 
-      await runChecked('sh', [rollbackUrl.pathname], { env: environment });
+      // E12-03: the host's settings name no image or release; only
+      // deploy.sh exports them. The host also sets no COMPOSE_PROJECT_NAME,
+      // so Compose reads the project name from the file and interpolates it
+      // first, before listing containers. With the variable set, Compose
+      // v5.1 skips that, which hid the failure. A copy of the file under an
+      // unused name, with the variable unset, reproduces the host lookup.
+      const hostEnvironment = { ...environment };
+      delete hostEnvironment.VALSTARA_IMAGE;
+      delete hostEnvironment.VALSTARA_RELEASE;
+      const absentComposeFile = join(directory, 'docker-compose.absent.yml');
+      await writeFile(
+        absentComposeFile,
+        (await readFile(productionComposeUrl, 'utf8')).replace(
+          /^name: .*$/mu,
+          `name: ${project}-absent`,
+        ),
+      );
+      const absentEnvironment = {
+        ...hostEnvironment,
+        DEPLOY_COMPOSE_FILE: absentComposeFile,
+      };
+      delete absentEnvironment.COMPOSE_PROJECT_NAME;
+      const hostLookup = await run('sh', [rollbackUrl.pathname], {
+        env: absentEnvironment,
+      });
+      assert.equal(hostLookup.code, 1);
+      assert.doesNotMatch(hostLookup.stderr, /interpolating/u);
+      assert.match(hostLookup.stderr, /No currently serving app container/u);
+      await runChecked('sh', [rollbackUrl.pathname], { env: hostEnvironment });
       const restoredContainer = await compose(project, environment, [
         'ps',
         '--quiet',
