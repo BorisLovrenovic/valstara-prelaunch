@@ -28,6 +28,12 @@ const env = {
   ...process.env,
   ADMIN_CREDENTIAL: 'local-chaos-admin-credential-32-chars',
   ADMIN_TOTP_SECRET: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+  // E12-04: an unresolvable R2 endpoint, set after the inherited environment
+  // so a drill stack never archives into the real backup bucket.
+  BACKUP_R2_ACCESS_KEY_ID: 'local-chaos-r2-key',
+  BACKUP_R2_BUCKET: 'valstara-backups-chaos',
+  BACKUP_R2_ENDPOINT: 'r2.example.test',
+  BACKUP_R2_SECRET_ACCESS_KEY: 'local-chaos-r2-secret',
   CADDY_ORIGIN_CERT_PATH: join(stateDir, 'origin.crt'),
   CADDY_ORIGIN_KEY_PATH: join(stateDir, 'origin.key'),
   EMAIL_BASE_URL: 'https://valstara.com',
@@ -35,6 +41,7 @@ const env = {
   IP_PREFIX_PEPPER: 'local-chaos-ip-prefix-pepper',
   P1_ALERT_WEBHOOK_TOKEN: 'local-chaos-alert-token',
   P1_ALERT_WEBHOOK_URL: 'http://alerts.local.test/alerts',
+  PGBACKREST_REPO1_CIPHER_PASS: 'local-chaos-backup-passphrase',
   REFERRAL_SIGNING_SECRET: 'local-chaos-referral-secret',
   RESEND_API_KEY: 'local-chaos-resend-key',
   RESEND_DKIM_EXPECTED_VALUE: 'p=local-chaos-public-key',

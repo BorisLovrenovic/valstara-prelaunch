@@ -1,9 +1,30 @@
 name: valstara-prelaunch-production
 
 services:
+  # E12-04: the pinned Alpine base production already ran, plus pgBackRest.
+  # WAL is archived continuously to the R2 repository and forced out at least
+  # every five minutes; the host's systemd timers take the full and
+  # differential backups (infra/backups/systemd). Each object-store request
+  # costs a round trip, so small files are bundled and four processes work
+  # in parallel: unbundled and serial, a 41 MB full backup took 8 minutes.
   postgres:
-    image: postgres:17-alpine
+    build:
+      context: ../backups
+      dockerfile: postgres-pgbackrest-production.Dockerfile
+    image: valstara-postgres-pgbackrest:production
     restart: unless-stopped
+    command:
+      [
+        'postgres',
+        '-c',
+        'archive_mode=on',
+        '-c',
+        'archive_command=pgbackrest --stanza=valstara archive-push %p',
+        '-c',
+        'archive_timeout=300',
+        '-c',
+        'wal_level=replica',
+      ]
     environment:
       POSTGRES_DB: valstara_waitlist
       POSTGRES_USER: ${VALSTARA_DB_USER:?VALSTARA_DB_USER is required}
@@ -11,6 +32,18 @@ services:
       UMAMI_DB_NAME: umami
       UMAMI_DB_USER: ${UMAMI_DB_USER:?UMAMI_DB_USER is required}
       UMAMI_DB_PASSWORD: ${UMAMI_DB_PASSWORD:?UMAMI_DB_PASSWORD is required}
+      PGBACKREST_PG1_USER: ${VALSTARA_DB_USER:?VALSTARA_DB_USER is required}
+      PGBACKREST_PROCESS_MAX: '4'
+      PGBACKREST_REPO1_BUNDLE: 'y'
+      PGBACKREST_REPO1_CIPHER_PASS: ${PGBACKREST_REPO1_CIPHER_PASS:?PGBACKREST_REPO1_CIPHER_PASS is required}
+      PGBACKREST_REPO1_TYPE: s3
+      PGBACKREST_REPO1_PATH: /pgbackrest
+      PGBACKREST_REPO1_S3_BUCKET: ${BACKUP_R2_BUCKET:?BACKUP_R2_BUCKET is required}
+      PGBACKREST_REPO1_S3_ENDPOINT: ${BACKUP_R2_ENDPOINT:?BACKUP_R2_ENDPOINT is required}
+      PGBACKREST_REPO1_S3_KEY: ${BACKUP_R2_ACCESS_KEY_ID:?BACKUP_R2_ACCESS_KEY_ID is required}
+      PGBACKREST_REPO1_S3_KEY_SECRET: ${BACKUP_R2_SECRET_ACCESS_KEY:?BACKUP_R2_SECRET_ACCESS_KEY is required}
+      PGBACKREST_REPO1_S3_REGION: auto
+      PGBACKREST_REPO1_S3_URI_STYLE: path
     volumes:
       - postgres-production-data:/var/lib/postgresql/data
       - ./init-umami-db.sh:/docker-entrypoint-initdb.d/init-umami-db.sh:ro
@@ -25,8 +58,11 @@ services:
       retries: 12
     mem_limit: ${POSTGRES_MEM_LIMIT:-512m}
     memswap_limit: ${POSTGRES_MEM_LIMIT:-512m}
+    # outbound: archive-push and backups reach R2 over HTTPS. No port is
+    # published; the database still listens only on the internal network.
     networks:
       - backend
+      - outbound
 
   migrate:
     image: ${VALSTARA_IMAGE:?VALSTARA_IMAGE must be a SHA-tagged GHCR image}

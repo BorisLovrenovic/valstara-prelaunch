@@ -1,5 +1,7 @@
+import { once } from 'node:events';
 import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
+import type { Writable } from 'node:stream';
 import { createDsrRepository } from '../db/dsr.ts';
 import type { DatabasePool } from '../db/pool.ts';
 import type { createErasureService } from './service.ts';
@@ -92,6 +94,32 @@ export async function reapplyErasureCommand(
         options['--actor']!,
       );
     if (rows.length === 0) break;
+    after = rows.at(-1)!.subscriber_id;
+  }
+}
+// E12-04: the off-host copy of the erasure ledger. Writes the whole ledger as
+// the newline-delimited JSON that reapplyErasureCommand reads, in the same
+// bounded keyset batches, honouring backpressure so memory stays flat however
+// large the ledger grows. Only opaque IDs and timestamps leave the database.
+export async function exportErasureLedgerCommand(
+  database: DatabasePool,
+  args: readonly string[],
+  output: Writable,
+) {
+  if (args.length > 0) throw new Error('Invalid command arguments.');
+  const repository = createDsrRepository(database);
+  let after: string | null = null;
+  for (;;) {
+    const rows = await repository.ledger(after);
+    if (rows.length === 0) break;
+    for (const row of rows) {
+      const line =
+        JSON.stringify({
+          subscriber_id: row.subscriber_id,
+          erased_at: row.erased_at.toISOString(),
+        }) + '\n';
+      if (!output.write(line)) await once(output, 'drain');
+    }
     after = rows.at(-1)!.subscriber_id;
   }
 }

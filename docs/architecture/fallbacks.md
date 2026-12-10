@@ -157,7 +157,7 @@ Executed and recorded before the campaign opens (E11). **A drill that does not b
 4. Stop the maintenance worker, which runs the leaderboard snapshot job; confirm the stale snapshot serves with its timestamp, and that a fresh snapshot follows when the worker restarts.
 5. Corrupt a referral counter directly in the database; confirm the maintenance worker's scheduled repair restores it from the edges and alerts.
 6. Flip `leaderboard.public` off; confirm the section disappears within the cache window with no deploy.
-7. Restore the waitlist database into a scratch container and verify against known rows; record the timing.
+7. Restore the waitlist database into a scratch container and verify against known rows; record the timing. On the host this is `infra/backups/r2-restore-drill.sh`, which restores from R2 alone (E12-04).
 8. Replay a verification token, a Turnstile token and an email webhook; confirm each is idempotent.
 9. **Fill the box until a service is OOM-killed**; confirm Compose restarts it, the kill is visible, and recurrence is recorded as a capacity signal rather than tolerated.
 10. **Take Cloudflare out of the path**; confirm the origin refuses a direct connection rather than serving around the proxy.

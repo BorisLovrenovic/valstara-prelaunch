@@ -27,6 +27,10 @@ const composeEnvironment = {
   ...process.env,
   ADMIN_CREDENTIAL: 'production-infra-admin-credential-32-chars',
   ADMIN_TOTP_SECRET: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+  BACKUP_R2_ACCESS_KEY_ID: 'test-r2-access-key',
+  BACKUP_R2_BUCKET: 'valstara-backups-test',
+  BACKUP_R2_ENDPOINT: 'r2.example.test',
+  BACKUP_R2_SECRET_ACCESS_KEY: 'test-r2-secret-key',
   CADDY_ORIGIN_CERT_PATH: '/run/valstara-test-origin-cert.pem',
   CADDY_ORIGIN_KEY_PATH: '/run/valstara-test-origin-key.pem',
   IP_PREFIX_PEPPER: 'test-prefix-pepper',
@@ -35,6 +39,7 @@ const composeEnvironment = {
   EMAIL_TOKEN_SECRET: 'production-infra-email-token-secret-32-chars',
   P1_ALERT_WEBHOOK_TOKEN: 'test-alert-token',
   P1_ALERT_WEBHOOK_URL: 'https://alerts.example.test/valstara',
+  PGBACKREST_REPO1_CIPHER_PASS: 'test-backup-passphrase',
   RESEND_API_KEY: 'test-resend-key',
   RESEND_WEBHOOK_SECRET: 'whsec_dGVzdC1yZXNlbmQtd2ViaG9vay1zZWNyZXQ=',
   BREVO_WEBHOOK_TOKEN: 'production-infra-brevo-webhook-token-32-chars',
@@ -314,8 +319,90 @@ test('production Compose uses the SHA image and hard-disables swap', async () =>
     'backend',
     'outbound',
   ]);
-  assert.deepEqual(Object.keys(config.services.postgres.networks), ['backend']);
+  // E12-04: PostgreSQL reaches R2 for WAL archiving and backups, so it joins
+  // the outbound network as well; it still publishes no port.
+  assert.deepEqual(Object.keys(config.services.postgres.networks), [
+    'backend',
+    'outbound',
+  ]);
   assert.deepEqual(Object.keys(config.services.caddy.ports).length, 2);
+});
+
+test('production PostgreSQL archives WAL to the R2 repository with encryption on (E12-04)', async () => {
+  const config = await renderedProductionCompose();
+  const postgres = config.services.postgres;
+  assert.equal(
+    postgres.build.dockerfile,
+    'postgres-pgbackrest-production.Dockerfile',
+  );
+  assert.match(postgres.build.context, /infra\/backups$/u);
+  assert.deepEqual(postgres.command, [
+    'postgres',
+    '-c',
+    'archive_mode=on',
+    '-c',
+    'archive_command=pgbackrest --stanza=valstara archive-push %p',
+    '-c',
+    'archive_timeout=300',
+    '-c',
+    'wal_level=replica',
+  ]);
+  assert.deepEqual(
+    Object.fromEntries(
+      Object.entries(postgres.environment).filter(([key]) =>
+        key.startsWith('PGBACKREST_'),
+      ),
+    ),
+    {
+      PGBACKREST_PG1_USER: 'valstara',
+      PGBACKREST_PROCESS_MAX: '4',
+      PGBACKREST_REPO1_BUNDLE: 'y',
+      PGBACKREST_REPO1_CIPHER_PASS: 'test-backup-passphrase',
+      PGBACKREST_REPO1_PATH: '/pgbackrest',
+      PGBACKREST_REPO1_S3_BUCKET: 'valstara-backups-test',
+      PGBACKREST_REPO1_S3_ENDPOINT: 'r2.example.test',
+      PGBACKREST_REPO1_S3_KEY: 'test-r2-access-key',
+      PGBACKREST_REPO1_S3_KEY_SECRET: 'test-r2-secret-key',
+      PGBACKREST_REPO1_S3_REGION: 'auto',
+      PGBACKREST_REPO1_S3_URI_STYLE: 'path',
+      PGBACKREST_REPO1_TYPE: 's3',
+    },
+  );
+  assert.ok(
+    postgres.volumes.every((volume) => volume.target !== '/var/lib/pgbackrest'),
+    'production keeps no local backup repository',
+  );
+
+  const pgbackrestConf = await readFile(
+    new URL('../infra/backups/pgbackrest.conf', import.meta.url),
+    'utf8',
+  );
+  assert.match(pgbackrestConf, /^repo1-cipher-type=aes-256-cbc$/mu);
+  assert.match(pgbackrestConf, /^repo1-retention-full=2$/mu);
+
+  // Each backup setting is required: a missing one stops the stack instead
+  // of starting a database that archives nowhere.
+  for (const key of [
+    'BACKUP_R2_ACCESS_KEY_ID',
+    'BACKUP_R2_BUCKET',
+    'BACKUP_R2_ENDPOINT',
+    'BACKUP_R2_SECRET_ACCESS_KEY',
+    'PGBACKREST_REPO1_CIPHER_PASS',
+  ]) {
+    const environment = { ...composeEnvironment };
+    delete environment[key];
+    await assert.rejects(
+      execFileAsync(
+        'docker',
+        ['compose', '-f', composeUrl.pathname, 'config', '--quiet'],
+        { env: environment },
+      ),
+      (error) => {
+        assert.match(error.stderr, new RegExp(`${key} is required`, 'u'));
+        return true;
+      },
+    );
+  }
 });
 
 test('Caddy rejects direct peers and actively health-gates the app', async () => {

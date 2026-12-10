@@ -5,12 +5,13 @@ import { promisify } from 'node:util';
 import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { Writable } from 'node:stream';
 import test from 'node:test';
 import { createPool, type DatabasePool } from '../src/server/db/pool.ts';
 import { runMigrations } from '../src/server/db/migration.ts';
 import { withTransaction } from '../src/server/db/transaction.ts';
 import { createEmailWebhookRepository } from '../src/server/db/email-webhook.ts';
-import { createDsrRepository } from '../src/server/db/dsr.ts';
+import { createDsrRepository, dsrBatchSize } from '../src/server/db/dsr.ts';
 import { createGiveawayEntryRepository } from '../src/server/db/giveaway-entry.ts';
 import { createGiveawayDrawRepository } from '../src/server/db/giveaway-draw.ts';
 import { createRankingRepository } from '../src/server/db/ranking.ts';
@@ -22,6 +23,7 @@ import {
 import { createDsrHandler } from '../src/server/dsr/http.ts';
 import {
   completeErasureCommand,
+  exportErasureLedgerCommand,
   requestErasureCommand,
   reapplyErasureCommand,
   commandOptions,
@@ -600,6 +602,115 @@ test('newest ledger re-application erases restored live data and is idempotent',
       })
     )?.n,
     1,
+  );
+});
+
+// E12-04: the off-host ledger copy is this export. It must hold every row,
+// past several keyset batches and under backpressure, in exactly the form the
+// restore gate's re-apply command reads.
+test('the erasure ledger export writes every row in batches, and a restored database re-applies it', async (t) => {
+  const source = await fixture();
+  t.after(() => source.close());
+  const restored = await fixture();
+  t.after(() => restored.close());
+  const live = await person(restored.owner);
+  const ids = [live.id];
+  for (let i = 0; i < dsrBatchSize * 2; i += 1) ids.push(randomUUID());
+  const erasedAt = new Date('2026-12-01T08:30:00.123Z');
+  await source.owner.execute({
+    text: 'INSERT INTO erasure_ledger(subscriber_id,erased_at) SELECT unnest($1::uuid[]),$2',
+    values: [ids, erasedAt],
+  });
+
+  const chunks: string[] = [];
+  let drains = 0;
+  const output = new Writable({
+    highWaterMark: 1,
+    write(chunk, _encoding, callback) {
+      chunks.push(String(chunk));
+      setImmediate(callback);
+    },
+  });
+  output.on('drain', () => {
+    drains += 1;
+  });
+  await exportErasureLedgerCommand(source.app, [], output);
+  const text = chunks.join('');
+  const lines = text.trimEnd().split('\n');
+  assert.ok(text.endsWith('\n'));
+  assert.ok(drains > 0, 'the export ignored backpressure');
+  assert.equal(lines.length, ids.length);
+  assert.deepEqual(
+    lines.map((line) => JSON.parse(line)),
+    [...ids].sort().map((subscriber_id) => ({
+      subscriber_id,
+      erased_at: erasedAt.toISOString(),
+    })),
+  );
+  await assert.rejects(
+    exportErasureLedgerCommand(source.app, ['--extra', 'x'], output),
+    /Invalid command arguments/,
+  );
+
+  const directory = await mkdtemp(join(tmpdir(), 'dsr-ledger-export-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const file = join(directory, 'ledger.jsonl');
+  await writeFile(file, text);
+  const e = environment(restored.app);
+  await reapplyErasureCommand(restored.app, e.service, [
+    '--ledger-file',
+    file,
+    '--actor',
+    'operator:restore',
+  ]);
+  const subject = await createDsrRepository(restored.app).subject(live.id);
+  assert.equal(subject?.status, 'erased');
+  assert.equal(subject?.email_normalised, null);
+  assert.deepEqual(e.calls, []);
+  assert.equal(
+    (
+      await restored.owner.readOne({
+        text: 'SELECT count(*)::int n FROM erasure_ledger',
+      })
+    )?.n,
+    ids.length,
+  );
+});
+
+test('the shipped ledger export keeps stdout to ledger rows only', async (t) => {
+  const f = await fixture();
+  t.after(() => f.close());
+  const id = randomUUID();
+  await f.owner.execute({
+    text: 'INSERT INTO erasure_ledger(subscriber_id,erased_at) VALUES($1,$2)',
+    values: [id, new Date('2026-12-02T00:00:00Z')],
+  });
+  const env: NodeJS.ProcessEnv = { ...process.env, DATABASE_URL: f.appUrl };
+  delete env.P1_ALERT_WEBHOOK_URL;
+  delete env.P1_ALERT_WEBHOOK_TOKEN;
+  delete env.BREVO_API_KEY;
+  const run = (args: string[]) =>
+    promisify(execFile)(
+      process.execPath,
+      ['--import', 'tsx', 'scripts/export-erasure-ledger.ts', ...args],
+      { env },
+    );
+  const result = await run([]);
+  assert.equal(
+    result.stdout,
+    JSON.stringify({
+      subscriber_id: id,
+      erased_at: '2026-12-02T00:00:00.000Z',
+    }) + '\n',
+  );
+  assert.match(result.stderr, /Erasure command completed/);
+  await assert.rejects(
+    run(['--extra', 'x']),
+    (error: { code?: number; stdout?: string }) => {
+      assert.equal(error.code, 1);
+      assert.equal(error.stdout, '');
+      return true;
+    },
   );
 });
 
