@@ -240,6 +240,22 @@ failure remain visible in the attempt record. Failures before the migration
 service starts record an empty migration list; if the ledger cannot be queried
 after a migration attempt, the record preserves that uncertainty as `null`.
 
+**On the production host (E12-02).** Run deploys as root with the production
+settings loaded, from the host checkout:
+
+```sh
+sudo valstara-run sh infra/deploy/deploy.sh ghcr.io/borislovrenovic/valstara-prelaunch:<sha>
+```
+
+`valstara-run` (`/usr/local/sbin`, root-only) loads
+`/etc/valstara/production.env` and runs the command from
+`/opt/valstara/prelaunch`. Root's Docker login is the GHCR read-only token.
+The audit directory `/var/lib/valstara` is `0700 root:root`, and
+`deploy-audit.jsonl` is `0600 root:root`, because the script writes under
+`umask 077`. Neither is mounted into any container or served by Caddy. The
+first host deploy, its induced health-check failure and the raw audit records
+are in [`docs/testing/e12-02-host-deploy.md`](../testing/e12-02-host-deploy.md).
+
 ## Rollback
 
 **Redeploy the previous release identifier — one command.** Because migrations
@@ -280,8 +296,22 @@ cache both. **That measurement is the RTO**, and the five-minute target applies
 to it. A cold-cache figure above five minutes is a blocking finding: fix the
 deploy path or change the documented objective, never neither.
 
-Until E12-03 has run, **this system has no measured RTO**, and no document
-should imply otherwise.
+**Measured RTO (E12-03, 2026-12-10): 45 s warm, at most 98 s cold.** The
+figures are measured from the rollback command until the previous release
+answers through Caddy with its `X-Valstara-Release`.
+[`docs/testing/e12-03-rollback-drill.md`](../testing/e12-03-rollback-drill.md)
+holds the evidence, and explains why the cold figure is an upper bound.
+
+On the host, run it as root with the production settings loaded:
+
+```sh
+sudo valstara-run sh infra/deploy/rollback.sh
+```
+
+The host's settings name no image or release, and set no
+`COMPOSE_PROJECT_NAME`. Only `deploy.sh` exports the image and release. So
+`rollback.sh` must find the serving app without them. The E1-07 drill checks
+that lookup the host's way.
 
 ## Backups
 

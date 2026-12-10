@@ -138,6 +138,21 @@ test('main pushes produce an immutable SHA image and retain three versions', asy
   );
   assert.match(workflow, /min-versions-to-keep: 3/);
   assert.match(workflow, /package-type: container/);
+  // Retention counts every manifest as a package version. A pushed index's
+  // attestation children were pruned while tagged indexes still referenced
+  // them, so no tag was pullable on the host (E12-02). The push must be one
+  // plain manifest, unique to its commit.
+  const pushStep = workflow.slice(
+    workflow.indexOf('name: Build and push immutable image'),
+    workflow.indexOf('name: Keep only the newest three images'),
+  );
+  assert.match(pushStep, /push: true/);
+  assert.match(pushStep, /^ {10}provenance: false$/m);
+  assert.match(pushStep, /^ {10}sbom: false$/m);
+  assert.match(
+    pushStep,
+    /^ {10}labels: org\.opencontainers\.image\.revision=\$\{\{ github\.sha \}\}$/m,
+  );
   // The job holds packages: write, so every action it runs is pinned to a
   // commit SHA rather than a mutable tag (pre-PR review R1-N1).
   const actions = [...workflow.matchAll(/^\s*(?:- )?uses: (\S+)/gm)].map(
@@ -336,6 +351,37 @@ test('Caddy rejects direct peers and actively health-gates the app', async () =>
 
   assert.match(caddyfile, /@not_cloudflare not remote_ip/);
   assert.match(caddyfile, /respond @not_cloudflare 403/);
+
+  // Caddy reorders site-block directives, and `redir` and `handle` sort ahead
+  // of `respond`, so a top-level `import cloudflare_only` never runs once a
+  // site block proxies through `handle` (found on the host in E12-01). Each
+  // site block must hold its handlers in one `route`, which keeps written
+  // order, and the Cloudflare-only check must be that route's first line.
+  const siteBlocks = [
+    ...caddyfile.matchAll(/^(https?:\/\/\S+) \{\n([\s\S]*?)^\}$/gmu),
+  ];
+  assert.deepEqual(
+    siteBlocks.map(([, address]) => address),
+    ['http://{$SITE_HOST}', 'https://{$SITE_HOST}'],
+  );
+  for (const [, address, body] of siteBlocks) {
+    const directives = body
+      .split('\n')
+      .filter((line) => /^\t\S/u.test(line))
+      .map((line) => line.trim());
+    const handlers = directives.filter((line) => !line.startsWith('tls '));
+    assert.deepEqual(
+      handlers,
+      ['route {', '}'],
+      `${address} has a handler outside its route`,
+    );
+    assert.match(
+      body,
+      /^\troute \{\n\t\timport cloudflare_only\n/mu,
+      `${address} does not check for Cloudflare first`,
+    );
+  }
+
   assert.match(caddyfile, /tls \/run\/secrets\/caddy_origin_cert/);
   assert.match(caddyfile, /health_uri \//);
   assert.match(caddyfile, /health_fails 2/);

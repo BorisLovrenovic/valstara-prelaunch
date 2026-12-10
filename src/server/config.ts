@@ -53,6 +53,7 @@ const optionalKeys = [
   'BREVO_TIER',
   'RESEND_DAILY_CAP',
   'BREVO_DAILY_CAP',
+  'VALSTARA_RELEASE',
 ] as const;
 export const p1AlertEnvironmentKeys = [
   'P1_ALERT_WEBHOOK_TOKEN',
@@ -128,6 +129,7 @@ export function validateConfig(environment: NodeJS.ProcessEnv): AppConfig {
         : getWeeklySendConfiguration(environment),
     partnerDigest: getPartnerDigestConfiguration(environment),
     emailQuota: getEmailQuotaConfiguration(environment),
+    release: getRelease(environment),
   };
   return Object.freeze(config);
 }
@@ -386,6 +388,24 @@ export function getGiveawayEntryPeriodStart(
       : giveawayPublishedStart;
   }
   return liveAt > giveawayPublishedStart ? liveAt : giveawayPublishedStart;
+}
+
+// The commit SHA of the running image, set by Compose from the deploy's
+// VALSTARA_RELEASE. Every server response names it in X-Valstara-Release, so
+// a deploy or rollback is confirmed through the proxy by release identity
+// (E12-03, founder decision 2026-12-09). Optional: unset outside a deploy.
+export function getRelease(
+  environment: NodeJS.ProcessEnv = process.env,
+): string | null {
+  const value = environment.VALSTARA_RELEASE;
+  if (value === undefined || value === '') return null;
+  if (!/^[0-9a-f]{40}$/u.test(value)) {
+    return invalid(
+      'VALSTARA_RELEASE',
+      'must be a 40-character lowercase commit SHA',
+    );
+  }
+  return value;
 }
 
 function waitlistLiveAt(environment: NodeJS.ProcessEnv): Date | null {
@@ -875,6 +895,7 @@ export interface AppConfig {
   readonly verificationRate: VerificationRateConfiguration;
   readonly referralAttribution: ReferralAttributionConfiguration;
   readonly waitlistLiveAt: Date | null;
+  readonly release: string | null;
   readonly drand: DrandConfiguration | null;
   readonly giveawaySanctionedCountries: readonly string[];
   readonly giveawaySubstitutionDays: number;

@@ -339,9 +339,10 @@ test(
       served.get(foreign('/')).body,
       /<title>Valstara Warteliste<\/title>/u,
     );
-    assert.doesNotMatch(
+    // Founder decision 2026-12-09 (P-038): the opt-in shows in every language.
+    assert.match(
       served.get(foreign('/')).body,
-      /name="marketing_opt_in"/u,
+      /name="marketing_opt_in"[^>]*value="v3"/u,
     );
     for (const form of tags(served.get(foreign('/')).body, 'form')) {
       const languageFields = elements(
@@ -687,82 +688,69 @@ function post(path, fields) {
   };
 }
 
-test('signup refuses language-page grants after challenge and rate limit ahead of any subscriber work', async () => {
-  const order = [];
+test('signup accepts a language-page grant under the English wording version and refuses an unknown one', async () => {
+  const received = [];
   const signup = createSignupRoute({
     isSignupEnabled: async () => true,
-    verifyTurnstile: async () => {
-      order.push('challenge');
-      return 'verified';
+    verifyTurnstile: async () => 'verified',
+    consumeIpRateLimit: async () => 'ok',
+    signup: async (input) => {
+      received.push(input.marketingOptInVersion);
+      return {
+        kind: 'created',
+        subscriber: { created: true, id: 'subscriber-id', status: 'pending' },
+      };
     },
-    consumeIpRateLimit: async () => {
-      order.push('limit');
-      return 'ok';
-    },
-    signup: async () => {
-      throw new Error('A refused grant must never reach signup');
-    },
-    flagChallengeTimeout: async () => {
-      throw new Error('A refused grant must never flag anyone');
-    },
+    flagChallengeTimeout: async () => undefined,
     ipPrefixPepper: 'fixture-prefix-pepper',
+    verifyReferralCapture: () => null,
+    monotonicClock: () => 500,
+    sleep: async () => undefined,
   });
-  const replies = [];
-  for (const status of ['unknown', 'pending', 'verified']) {
-    const response = await signup(
-      post('/api/signup', {
-        email: `${status}@example.test`,
-        marketing_opt_in: 'v1',
-      }),
-    );
-    assert.equal(response.status, 400);
-    const body = await response.json();
-    assert.equal(body.error.code, 'invalid_input');
-    replies.push(body);
-  }
-  assert.deepEqual(replies, [replies[0], replies[0], replies[0]]);
-  assert.deepEqual(order, [
-    'challenge',
-    'limit',
-    'challenge',
-    'limit',
-    'challenge',
-    'limit',
-  ]);
+  const accepted = await signup(
+    post('/api/signup', {
+      email: 'person@example.test',
+      marketing_opt_in: 'v3',
+    }),
+  );
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(received, ['v3']);
+  const refused = await signup(
+    post('/api/signup', {
+      email: 'other@example.test',
+      marketing_opt_in: `v3-${language}`,
+    }),
+  );
+  assert.equal(refused.status, 400);
+  assert.equal((await refused.json()).error.code, 'invalid_input');
+  assert.deepEqual(received, ['v3']);
 });
 
-test('the member endpoint rejects all language-page grants before token work and accepts a withdrawal', async () => {
+test('the member endpoint records a language-page grant under the English wording version and accepts a withdrawal', async () => {
   const changes = [];
   const marketing = createMarketingRoute({
     verifyTurnstile: async () => 'verified',
     change: async (input) => {
-      changes.push(input.marketing);
+      changes.push([input.marketing, input.version]);
       return 'accepted';
     },
     ipPrefixPepper: 'fixture-prefix-pepper',
   });
-  let first;
-  for (const t of ['valid-link-fixture', 'tampered-link-fixture']) {
+  for (const value of ['on', 'off']) {
     const response = await marketing(
-      post('/api/me/marketing', { t, marketing: 'on' }),
+      post('/api/me/marketing', { t: 'valid-link-fixture', marketing: value }),
     );
-    assert.equal(response.status, 400);
-    const body = await response.json();
-    assert.equal(body.error.code, 'invalid_input');
-    first ??= body;
-    assert.deepEqual(body, first);
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).status, 'accepted');
   }
-  assert.deepEqual(changes, []);
-  const response = await marketing(
-    post('/api/me/marketing', { t: 'valid-link-fixture', marketing: 'off' }),
-  );
-  assert.equal(response.status, 200);
-  assert.equal((await response.json()).status, 'accepted');
-  assert.deepEqual(changes, ['off']);
+  assert.deepEqual(changes, [
+    ['on', 'v3'],
+    ['off', 'v3'],
+  ]);
 });
 
 test(
-  'localized native consent forms refuse grants and allow withdrawal against PostgreSQL',
+  'localized native consent forms grant and withdraw under the English wording versions against PostgreSQL',
   { timeout: 180_000 },
   async (t) => {
     const { root } = await priceFixtureSite({}, { languageFixture: true });
@@ -781,9 +769,9 @@ test(
     await db.query(
       `INSERT INTO subscriber
     (id, email, email_normalised, email_domain, status, verified_at, referral_code, access_window)
-    VALUES ($1, 'verified@example.test', 'verified@example.test', 'example.test', 'verified',
+    VALUES ($1, 'languageverified@gmail.com', 'languageverified@gmail.com', 'gmail.com', 'verified',
             '2026-11-01Z', 'LANGUAGE2345', 'wave-1'),
-           ($2, 'pending@example.test', 'pending@example.test', 'example.test', 'pending',
+           ($2, 'languagepending@gmail.com', 'languagepending@gmail.com', 'gmail.com', 'pending',
             NULL, NULL, NULL)`,
       [subscriberId, pendingId],
     );
@@ -810,22 +798,16 @@ test(
         }),
       });
     const me = foreign(`/me?t=${statusToken}`);
-    assert.doesNotMatch(
-      (await get(me)).body,
-      /name="marketing"|name="marketing_age_affirmed"/u,
-    );
-    const grants = [];
+    assert.match((await get(me)).body, /name="marketing"[^>]*value="on"/u);
     for (const status of ['unknown', 'pending', 'verified']) {
       const response = await submit('/api/signup', {
-        email: `${status}@example.test`,
-        marketing_opt_in: 'v1',
+        // Signup runs the live MX screen, so these use a domain with mail
+        // exchangers. Nothing is sent to them.
+        email: `language${status}@gmail.com`,
+        marketing_opt_in: 'v3',
       });
-      assert.equal(response.status, 400);
-      grants.push(await response.json());
+      assert.equal(response.status, 200, status);
     }
-    assert.equal(grants[0].error.code, 'invalid_input');
-    assert.equal(grants[0].error.message, 'Prüfen Sie die Eingabe.');
-    assert.deepEqual(grants, [grants[0], grants[0], grants[0]]);
     const subscribers = () =>
       db
         .query(
@@ -836,28 +818,18 @@ test(
     assert.deepEqual(
       (await subscribers()).map((row) => Object.values(row)),
       [
-        ['pending@example.test', null, null],
-        ['verified@example.test', null, null],
+        ['languagepending@gmail.com', null, 'v3'],
+        ['languageunknown@gmail.com', null, 'v3'],
+        ['languageverified@gmail.com', null, null],
       ],
     );
-    const memberGrants = [];
-    for (const token of [statusToken, 'tampered']) {
-      const response = await submit('/api/me/marketing', {
-        t: token,
-        marketing: 'on',
-      });
-      assert.equal(response.status, 400);
-      memberGrants.push(await response.json());
-    }
-    assert.equal(memberGrants[0].error.code, 'invalid_input');
-    assert.deepEqual(memberGrants, [memberGrants[0], memberGrants[0]]);
-    assert.equal((await subscribers())[1].marketing_consent_version, null);
-    await db.query(
-      `UPDATE subscriber SET marketing_consent_at = '2026-11-04Z',
-    marketing_consent_source = 'signup', marketing_consent_version = 'v1'
-    WHERE id = $1`,
-      [subscriberId],
-    );
+    const memberGrant = await submit('/api/me/marketing', {
+      t: statusToken,
+      marketing: 'on',
+    });
+    assert.equal(memberGrant.status, 200);
+    assert.equal((await memberGrant.json()).status, 'accepted');
+    assert.equal((await subscribers())[2].marketing_consent_version, 'v3');
     assert.match((await get(me)).body, /name="marketing"[^>]*value="off"/u);
     const withdrew = await submit('/api/me/marketing', {
       t: statusToken,
@@ -865,7 +837,7 @@ test(
     });
     assert.equal(withdrew.status, 200);
     assert.equal((await withdrew.json()).status, 'accepted');
-    assert.equal((await subscribers())[1].marketing_consent_version, null);
+    assert.equal((await subscribers())[2].marketing_consent_version, null);
 
     const resend = await submit('/api/resend-verification', {
       email: 'absent@example.test',
@@ -876,22 +848,19 @@ test(
       'Die Antwort folgt per E-Mail.',
     );
 
+    // Founder decision 2026-12-09 (P-039): one partner leaderboard, and the
+    // same name-sharing settings on every dashboard language.
     const dashboard = foreign('/partners/dashboard');
     const getSettings = async () => {
       const response = await get(`${dashboard}?t=${partner.token}`);
       assert.equal(response.status, 200);
-      assert.doesNotMatch(
-        response.body,
-        /name="confirm_leaderboard_name"|name="show_on_leaderboard"/u,
-      );
       const fields = tags(response.body, 'input');
       const val = (name) =>
         fields.find((field) => field.attribs.name === name)?.attribs;
-      assert.equal(val('display_name')?.type, 'hidden');
-      return {
-        settings_token: val('settings_token')?.value,
-        display_name: val('display_name')?.value,
-      };
+      assert.ok(val('display_name'));
+      assert.notEqual(val('display_name').type, 'hidden');
+      assert.equal(val('show_on_leaderboard')?.type, 'checkbox');
+      return { settings_token: val('settings_token')?.value };
     };
     const settings = () =>
       db
@@ -901,43 +870,18 @@ test(
           [partner.partnerId],
         )
         .then((result) => result.rows[0]);
-    async function refuse(fields) {
-      const before = await settings();
-      const response = await submit(dashboard, {
-        ...(await getSettings()),
-        nonessential_email_enabled: before.nonessential_email_enabled
-          ? ''
-          : 'yes',
-        ...fields,
-      });
-      assert.equal(response.status, 400);
-      assert.match(await response.text(), /This settings form has expired/u);
-      assert.deepEqual(await settings(), before);
-    }
-    await refuse({ display_name: 'New display name' });
-    await db.query(
-      "UPDATE partner SET display_name = 'Saved name' WHERE id = $1",
-      [partner.partnerId],
-    );
-    await refuse({ display_name: 'Changed display name' });
-    await refuse({ show_on_leaderboard: 'yes' });
-    await refuse({ confirm_leaderboard_name: 'yes' });
-    await db.query(
-      `UPDATE partner SET display_name_disclosure_version = $2, show_on_leaderboard = true
-    WHERE id = $1`,
-      [partner.partnerId, displayNameDisclosureVersion],
-    );
     const saved = await submit(dashboard, {
       ...(await getSettings()),
-      hide_leaderboard_name: 'yes',
+      display_name: 'Neuer Name',
+      show_on_leaderboard: 'yes',
       nonessential_email_enabled: 'yes',
     });
     assert.equal(saved.status, 303);
     assert.ok(saved.headers.get('location').startsWith(dashboard + '?'));
     assert.deepEqual(await settings(), {
-      display_name: 'Saved name',
+      display_name: 'Neuer Name',
       display_name_disclosure_version: displayNameDisclosureVersion,
-      show_on_leaderboard: false,
+      show_on_leaderboard: true,
       nonessential_email_enabled: true,
     });
     await db.query(
@@ -947,7 +891,7 @@ test(
       (
         await submit(dashboard, {
           ...(await getSettings()),
-          clear_display_name: 'yes',
+          display_name: '',
         })
       ).status,
       303,

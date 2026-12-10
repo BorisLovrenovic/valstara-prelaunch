@@ -208,8 +208,6 @@ const marketingWording =
   marketingGrant === 'sixteen_affirmation'
     ? memberStatusCopy.marketing.sixteen.wording
     : memberStatusCopy.marketing.wording;
-const language = Astro.locals.pageLanguage?.language ?? 'en';
-const showMarketing = language === 'en' || marketingEnabled;
 const marketingGrantPaused = !marketingEnabled && marketingGrant === 'paused';
 const marketingNeedsAffirmation =
   !marketingEnabled && marketingGrant === 'sixteen_affirmation';
@@ -639,124 +637,119 @@ const meterSegments =
                   />
                 </form>
               )}
-              {showMarketing && (
-                <form
-                  action="/api/me/marketing"
-                  class="member-pref member-marketing"
-                  data-marketing-form
-                  data-saved-message={memberStatusCopy.marketing.saved}
-                  data-unavailable-message={
-                    memberStatusCopy.marketing.unavailable
-                  }
-                  method="post"
-                >
-                  <LanguageField />
-                  <h3>{memberStatusCopy.marketing.heading}</h3>
-                  <div class="member-pref-switch">
-                    <p>{marketingWording}</p>
-                    {!marketingGrantPaused && (
-                      <div class="member-switch-row">
-                        {/* Still the submit button posting the existing route;
+              <form
+                action="/api/me/marketing"
+                class="member-pref member-marketing"
+                data-marketing-form
+                data-saved-message={memberStatusCopy.marketing.saved}
+                data-unavailable-message={
+                  memberStatusCopy.marketing.unavailable
+                }
+                method="post"
+              >
+                <LanguageField />
+                <h3>{memberStatusCopy.marketing.heading}</h3>
+                <div class="member-pref-switch">
+                  <p>{marketingWording}</p>
+                  {!marketingGrantPaused && (
+                    <div class="member-switch-row">
+                      {/* Still the submit button posting the existing route;
                         drawn as the component library's switch. Its name is
                         the action, and only the current one is ever in the
                         page (E11.5-11r decision 4). */}
-                        <button
-                          class="member-switch"
-                          data-marketing-switch
-                          data-switch-state={marketingEnabled ? 'on' : 'off'}
-                          name="marketing"
-                          role="switch"
-                          aria-checked={marketingEnabled ? 'true' : 'false'}
-                          type="submit"
-                          value={marketingEnabled ? 'off' : 'on'}
-                        >
-                          <span class="member-switch__track">
-                            <span class="member-switch__knob">
-                              <Icon name="check" size="sm" />
-                            </span>
-                          </span>
-                          <span class="member-switch__label">
-                            {marketingEnabled
-                              ? memberStatusCopy.marketing.turnOff
-                              : memberStatusCopy.marketing.turnOn}
-                          </span>
-                        </button>
-                        <span
-                          class="member-switch__words"
-                          aria-hidden="true"
-                          data-marketing-words
-                          data-next-word={
-                            marketingEnabled
-                              ? memberStatusCopy.marketing.disabled
-                              : memberStatusCopy.marketing.enabled
-                          }
-                        >
-                          <span
-                            class="member-switch__word"
-                            data-marketing-state
-                          >
-                            {marketingEnabled
-                              ? memberStatusCopy.marketing.enabled
-                              : memberStatusCopy.marketing.disabled}
+                      <button
+                        class="member-switch"
+                        data-marketing-switch
+                        data-switch-state={marketingEnabled ? 'on' : 'off'}
+                        name="marketing"
+                        role="switch"
+                        aria-checked={marketingEnabled ? 'true' : 'false'}
+                        type="submit"
+                        value={marketingEnabled ? 'off' : 'on'}
+                      >
+                        <span class="member-switch__track">
+                          <span class="member-switch__knob">
+                            <Icon name="check" size="sm" />
                           </span>
                         </span>
-                      </div>
-                    )}
-                  </div>
-                  {/* E11.8-06 (D-082): while the waitlist is open at 13, a new
+                        <span class="member-switch__label">
+                          {marketingEnabled
+                            ? memberStatusCopy.marketing.turnOff
+                            : memberStatusCopy.marketing.turnOn}
+                        </span>
+                      </button>
+                      <span
+                        class="member-switch__words"
+                        aria-hidden="true"
+                        data-marketing-words
+                        data-next-word={
+                          marketingEnabled
+                            ? memberStatusCopy.marketing.disabled
+                            : memberStatusCopy.marketing.enabled
+                        }
+                      >
+                        <span class="member-switch__word" data-marketing-state>
+                          {marketingEnabled
+                            ? memberStatusCopy.marketing.enabled
+                            : memberStatusCopy.marketing.disabled}
+                        </span>
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {/* E11.8-06 (D-082): while the waitlist is open at 13, a new
                     grant needs the 16+ affirmation; while it is 18 and over
                     again, a member admitted at 13 cannot turn it on. */}
-                  {marketingNeedsAffirmation && (
-                    <div class="member-marketing__age">
-                      <Checkbox
-                        id="member-marketing-age"
-                        name="marketing_age_affirmed"
-                        value="yes"
-                        required
-                      >
-                        {memberStatusCopy.marketing.sixteen.affirmation}
-                      </Checkbox>
-                    </div>
-                  )}
-                  {marketingGrantPaused && (
-                    <p class="member-marketing__paused" data-marketing-paused>
-                      {memberStatusCopy.marketing.grantPaused}
-                    </p>
-                  )}
-                  <input name="t" type="hidden" value={token} />
-
-                  <noscript>
-                    <div class="member-notice member-notice--info member-pref__notice">
-                      <Icon name="info" size="base" />
-                      <p>{memberStatusCopy.marketing.javaScriptRequired}</p>
-                    </div>
-                  </noscript>
-                  <div
-                    class="member-notice member-pref__notice member-result"
-                    data-marketing-result
-                    tabindex="-1"
-                  >
-                    <Icon
-                      name="check-circle"
-                      size="base"
-                      class="member-result__icon member-result__icon--success"
-                    />
-                    <Icon
-                      name="alert-circle"
-                      size="base"
-                      class="member-result__icon member-result__icon--error"
-                    />
-                    <p aria-live="polite" data-marketing-status />
+                {marketingNeedsAffirmation && (
+                  <div class="member-marketing__age">
+                    <Checkbox
+                      id="member-marketing-age"
+                      name="marketing_age_affirmed"
+                      value="yes"
+                      required
+                    >
+                      {memberStatusCopy.marketing.sixteen.affirmation}
+                    </Checkbox>
                   </div>
-                  <div
-                    class="cf-turnstile"
-                    data-sitekey={config.turnstileSiteKey}
-                    data-size="compact"
-                    data-appearance="interaction-only"
-                    data-response-field-name="turnstile_token"
+                )}
+                {marketingGrantPaused && (
+                  <p class="member-marketing__paused" data-marketing-paused>
+                    {memberStatusCopy.marketing.grantPaused}
+                  </p>
+                )}
+                <input name="t" type="hidden" value={token} />
+
+                <noscript>
+                  <div class="member-notice member-notice--info member-pref__notice">
+                    <Icon name="info" size="base" />
+                    <p>{memberStatusCopy.marketing.javaScriptRequired}</p>
+                  </div>
+                </noscript>
+                <div
+                  class="member-notice member-pref__notice member-result"
+                  data-marketing-result
+                  tabindex="-1"
+                >
+                  <Icon
+                    name="check-circle"
+                    size="base"
+                    class="member-result__icon member-result__icon--success"
                   />
-                </form>
-              )}
+                  <Icon
+                    name="alert-circle"
+                    size="base"
+                    class="member-result__icon member-result__icon--error"
+                  />
+                  <p aria-live="polite" data-marketing-status />
+                </div>
+                <div
+                  class="cf-turnstile"
+                  data-sitekey={config.turnstileSiteKey}
+                  data-size="compact"
+                  data-appearance="interaction-only"
+                  data-response-field-name="turnstile_token"
+                />
+              </form>
 
               {surveyEnabled ? (
                 <div class="member-pref member-pref--survey">

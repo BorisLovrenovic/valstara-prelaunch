@@ -102,6 +102,7 @@ services:
       P1_ALERT_WEBHOOK_TOKEN: ${P1_ALERT_WEBHOOK_TOKEN:?P1_ALERT_WEBHOOK_TOKEN is required}
       P1_ALERT_WEBHOOK_URL: ${P1_ALERT_WEBHOOK_URL:?P1_ALERT_WEBHOOK_URL is required}
       PORT: '4321'
+      VALSTARA_RELEASE: ${VALSTARA_RELEASE:?VALSTARA_RELEASE is required}
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,6 +1,6 @@
 # Polish copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `af40b37172868d9f807f0b1e4e097ea6dfd76b37`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `666c74dd95aed9beadbbeae7046896e576834063`)
 - Language: Polish (`pl`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Polish. A key marked "from" reuses another key's value, as the English source does.
@@ -58,8 +58,6 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.settings.nameDisclosure` | Saving a display name lets other partners see your initials on the leaderboard. They see your full display name only if you choose to share it. Clear the name and save to hide both. | Zapisanie nazwy wyświetlanej pozwala innym partnerom widzieć twoje inicjały w rankingu. Pełną nazwę wyświetlaną widzą tylko wtedy, gdy zdecydujesz się ją udostępnić. Aby ukryć jedno i drugie, usuń nazwę i zapisz zmiany. |
 | `partnerDashboardCopy.settings.confirmName` | Use this name for leaderboard sharing | Używaj tej nazwy przy udostępnianiu w rankingu |
 | `partnerDashboardCopy.settings.showOnLeaderboard` | Show my display name on the partner leaderboard | Pokazuj moją nazwę wyświetlaną w rankingu partnerów |
-| `partnerDashboardCopy.settings.clearDisplayName` | Clear my display name | Usuń moją nazwę wyświetlaną |
-| `partnerDashboardCopy.settings.hideDisplayName` | Stop sharing my full display name | Nie udostępniaj już mojej pełnej nazwy wyświetlanej |
 | `partnerDashboardCopy.settings.nonessentialMail` | Send me optional partner programme emails | Wysyłaj mi opcjonalne e-maile programu partnerskiego |
 | `partnerDashboardCopy.settings.save` | Save settings | Zapisz ustawienia |
 | `partnerDashboardCopy.recovery.title` | Request a new partner dashboard link | Poproś o nowy link do panelu partnera |

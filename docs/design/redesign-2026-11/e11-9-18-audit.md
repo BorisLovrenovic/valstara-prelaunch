@@ -1,10 +1,6 @@
 # E11.9-18 integrated redesign audit
 
-**Founder sign-off: Pending** — `FOUNDER-INPUT P-001`
-
-The sign-off criterion is still open under D-136. The decision records what the founder supplies later.
-
-> Look at the contact sheet (including the retaken phone pictures), the extra views and the audit report, then approve the design or list what to change. Please look first at the empty space below 'Sold and guaranteed by us' and below the three steps on desktop, the wide 'Join the waitlist' button at the bottom, the nearly empty status card after confirming, and the tall pink panel beside the partner form. This is needed before the E11.9 redesign is called complete and before it goes live.
+**Founder sign-off: Approved 2026-12-09.** The founder reviewed the redesign and approved it for launch without changes (P-001). Later copy or bug fixes ship as ordinary pull requests.
 
 This audit covers the E11.9-01 through E11.9-17 redesign at `01a9a24` and the E11.9-18 test and evidence changes. The inventory has 183 rendered paths: 24 file-derived paths, 158 committed price paths and the published Trust Ledger fixture. The inventory includes all four permanent rules revisions and the built 500 document. The new route and manifest guards detect an omitted price path or Ledger capture. Nine obsolete measurement and geometry files were retired. The closing and Rewards tests measure the approved live geometry and retain the coverage of copy, controls, contrast and motion.
 

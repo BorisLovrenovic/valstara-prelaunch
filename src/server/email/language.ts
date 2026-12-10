@@ -30,7 +30,8 @@ export function emailRecipientKind(template: string): 'partner' | 'member' {
 function recipientLanguage(
   kind: ReturnType<typeof emailRecipientKind>,
 ): SiteLanguage {
-  // FOUNDER-INPUT P-040: read the partner or subscriber language here after approval.
+  // Founder decision 2026-12-09 (P-040): no language is stored, and every
+  // email goes in English.
   const languages = { partner: 'en', member: 'en' } as const;
   return languages[kind];
 }

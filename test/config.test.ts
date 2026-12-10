@@ -138,6 +138,8 @@ test('E1-12 validates and types the complete application environment', () => {
       resend: { tier: 'free', cap: 100 },
       brevo: { tier: 'free', cap: 300 },
     },
+    // E12-03: unset outside a deploy, so no release header is sent.
+    release: null,
   });
 });
 

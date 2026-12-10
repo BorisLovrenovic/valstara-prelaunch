@@ -77,8 +77,6 @@ export const partnerDashboardCopy = {
       'Zapisanie nazwy wyświetlanej pozwala innym partnerom widzieć twoje inicjały w rankingu. Pełną nazwę wyświetlaną widzą tylko wtedy, gdy zdecydujesz się ją udostępnić. Aby ukryć jedno i drugie, usuń nazwę i zapisz zmiany.',
     confirmName: 'Używaj tej nazwy przy udostępnianiu w rankingu',
     showOnLeaderboard: 'Pokazuj moją nazwę wyświetlaną w rankingu partnerów',
-    clearDisplayName: 'Usuń moją nazwę wyświetlaną',
-    hideDisplayName: 'Nie udostępniaj już mojej pełnej nazwy wyświetlanej',
     nonessentialMail: 'Wysyłaj mi opcjonalne e-maile programu partnerskiego',
     save: 'Zapisz ustawienia',
   },
