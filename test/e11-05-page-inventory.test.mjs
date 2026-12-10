@@ -5,7 +5,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import test from 'node:test';
+import test, { after, before, describe } from 'node:test';
 import { chromium } from 'playwright';
 import axe from 'axe-core';
 import { languagePath, languageRoute } from '../src/server/languages/routes.ts';
@@ -1302,293 +1302,187 @@ test(
   },
 );
 
-test(
-  'E11.10-04 crawls each page kind in the fixture and published languages and checks axe',
-  { timeout: 600_000 },
-  async () => {
-    const fixture = await priceFixtureSite({}, { languageFixture: true });
-    const ledger = await trustLedgerFixtureSite(undefined, {
-      languageFixture: true,
-    });
-    const german = await priceFixtureSite({}, { languageFixture: 'german' });
-    const germanLedger = await trustLedgerFixtureSite(undefined, {
-      languageFixture: 'german',
-    });
-    const french = await priceFixtureSite({}, { languageFixture: 'french' });
-    const frenchLedger = await trustLedgerFixtureSite(undefined, {
-      languageFixture: 'french',
-    });
-    const polish = await priceFixtureSite({}, { languageFixture: 'polish' });
-    const polishLedger = await trustLedgerFixtureSite(undefined, {
-      languageFixture: 'polish',
-    });
-    const swedish = await priceFixtureSite({}, { languageFixture: 'swedish' });
-    const swedishLedger = await trustLedgerFixtureSite(undefined, {
-      languageFixture: 'swedish',
-    });
-    const italian = await priceFixtureSite({}, { languageFixture: 'italian' });
-    const italianLedger = await trustLedgerFixtureSite(undefined, {
-      languageFixture: 'italian',
-    });
-    const spanish = await priceFixtureSite({}, { languageFixture: 'spanish' });
-    const spanishLedger = await trustLedgerFixtureSite(undefined, {
-      languageFixture: 'spanish',
-    });
-    const fixtureSite = createPriceSite(await priceFixtureInputs());
-    const { routes } = await sourcePagePaths();
-    const pricePaths = (site) => {
-      const generated = site.routes.find((route) => route.kind === 'generated');
-      assert.ok(generated);
-      const unavailable = site.routes.find(
-        (route) => route.kind === 'unavailable',
-      );
-      if (unavailable !== undefined) pricePagePaths.add(unavailable.path);
-      pricePagePaths.add(generated.path);
-      return [
-        generated.path,
-        ...(unavailable === undefined ? [] : [unavailable.path]),
-        ...['service-hub', 'market-hub'].map((kind) => {
-          const hub = site.hubs.find((candidate) => candidate.kind === kind);
-          assert.ok(hub);
-          return hub.path;
-        }),
-        '/price-index',
-        '/prices',
-        ...site.monthlyReports.slice(0, 1).map((report) => report.path),
-      ];
-    };
-    const remote = await startBrowser();
+// E11.10-04: the language crawl. Each language is its own test with its own
+// budget: one test for all of them ran 450–580 s of a 600 s budget in CI,
+// most of it fourteen fixture-site builds and a fixed five-second Turnstile
+// settle on every protected page, and timed out once for no code reason
+// (2026-12-10). Every page, language and assertion is the same; the tests
+// share one browser and one seeded database.
+const languageFixtures = [
+  { name: 'language fixture', fixture: true, code: fixtureLanguage },
+  { name: 'German', fixture: 'german', code: 'de' },
+  { name: 'French', fixture: 'french', code: 'fr' },
+  { name: 'Polish', fixture: 'polish', code: 'pl' },
+  { name: 'Swedish', fixture: 'swedish', code: 'sv' },
+  { name: 'Italian', fixture: 'italian', code: 'it' },
+  { name: 'Spanish', fixture: 'spanish', code: 'es' },
+];
+
+describe('E11.10-04 crawls each page kind in the fixture and published languages and checks axe', () => {
+  const shared = {};
+  let releaseDatabase;
+  let databaseClosed;
+
+  const pricePaths = (site) => {
+    const generated = site.routes.find((route) => route.kind === 'generated');
+    assert.ok(generated);
+    const unavailable = site.routes.find(
+      (route) => route.kind === 'unavailable',
+    );
+    if (unavailable !== undefined) pricePagePaths.add(unavailable.path);
+    pricePagePaths.add(generated.path);
+    return [
+      generated.path,
+      ...(unavailable === undefined ? [] : [unavailable.path]),
+      ...['service-hub', 'market-hub'].map((kind) => {
+        const hub = site.hubs.find((candidate) => candidate.kind === kind);
+        assert.ok(hub);
+        return hub.path;
+      }),
+      '/price-index',
+      '/prices',
+      ...site.monthlyReports.slice(0, 1).map((report) => report.path),
+    ];
+  };
+
+  const crawlLanguages = async (origin, codes, pages, buildRoot) => {
+    const entries = await readdir(join(buildRoot, trustLedgerDirectory));
+    const liveLedger = entries.some((file) => trustLedgerEntryFile.test(file));
+    const livePages = liveLedger ? [...pages, trustLedgerPath] : pages;
+    const visited = [];
+    for (const code of codes) {
+      const localizedPages = await inPool(livePages, 4, async (path) => {
+        const localized = languagePath(code, path);
+        const observation = await crawl(
+          shared.remote.browser,
+          origin,
+          localized,
+          undefined,
+          { auditLanguage: true },
+        );
+        assert.equal(observation.status, 200, localized);
+        return localized;
+      });
+      visited.push(...localizedPages);
+    }
+    return visited;
+  };
+
+  before(
+    async () => {
+      shared.fixtureSite = createPriceSite(await priceFixtureInputs());
+      const { routes } = await sourcePagePaths();
+      shared.remote = await startBrowser();
+      // withDatabase keeps its database for as long as its callback runs, so
+      // the callback seeds, hands the database to the tests and waits for
+      // after() to release it.
+      await new Promise((resolve, reject) => {
+        databaseClosed = withDatabase(async (database, databaseUrl) => {
+          const tokens = await seedEmailLinkedPages(database);
+          await database.query(`INSERT INTO campaign_flag (key, enabled, updated_by)
+          VALUES ('site.languages', true, 'language-crawl'), ('trust_ledger.page', true, 'language-crawl')`);
+          await database.query(`UPDATE subscriber SET marketing_consent_at = '2026-11-01Z',
+          marketing_consent_source = 'signup', marketing_consent_version = 'v1'
+          WHERE email_normalised = 'privacy-owner@example.test'`);
+          const privatePages = new Map([
+            ['/me', `/me?t=${tokens.status}`],
+            ['/verify', `/verify?token=${tokens.verify}`],
+            ['/unsubscribe', `/unsubscribe?t=${tokens.unsubscribe}`],
+            [
+              '/giveaway/award',
+              `/giveaway/award?award=${tokens.awardId}&t=${tokens.status}`,
+            ],
+            [
+              '/partners/dashboard',
+              `/partners/dashboard?t=${tokens.dashboard}`,
+            ],
+            [
+              '/partners/dashboard/flyer',
+              `/partners/dashboard/flyer?t=${tokens.dashboard}`,
+            ],
+          ]);
+          shared.databaseUrl = databaseUrl;
+          shared.documents = routes
+            .filter((path) => path !== '/404' && path !== '/500')
+            .map((path) => privatePages.get(path) ?? path);
+          await new Promise((release) => {
+            releaseDatabase = release;
+            resolve();
+          });
+        });
+        databaseClosed.catch(reject);
+      });
+    },
+    { timeout: 300_000 },
+  );
+
+  after(async () => {
     try {
-      await withDatabase(async (database, databaseUrl) => {
-        const tokens = await seedEmailLinkedPages(database);
-        await database.query(`INSERT INTO campaign_flag (key, enabled, updated_by)
-        VALUES ('site.languages', true, 'language-crawl'), ('trust_ledger.page', true, 'language-crawl')`);
-        await database.query(`UPDATE subscriber SET marketing_consent_at = '2026-11-01Z',
-        marketing_consent_source = 'signup', marketing_consent_version = 'v1'
-        WHERE email_normalised = 'privacy-owner@example.test'`);
-        const privatePages = new Map([
-          ['/me', `/me?t=${tokens.status}`],
-          ['/verify', `/verify?token=${tokens.verify}`],
-          ['/unsubscribe', `/unsubscribe?t=${tokens.unsubscribe}`],
-          [
-            '/giveaway/award',
-            `/giveaway/award?award=${tokens.awardId}&t=${tokens.status}`,
-          ],
-          ['/partners/dashboard', `/partners/dashboard?t=${tokens.dashboard}`],
-          [
-            '/partners/dashboard/flyer',
-            `/partners/dashboard/flyer?t=${tokens.dashboard}`,
-          ],
-        ]);
-        const crawlLanguages = async (origin, codes, pages, buildRoot) => {
-          const entries = await readdir(join(buildRoot, trustLedgerDirectory));
-          const liveLedger = entries.some((file) =>
-            trustLedgerEntryFile.test(file),
-          );
-          const livePages = liveLedger ? [...pages, trustLedgerPath] : pages;
-          const visited = [];
-          for (const code of codes) {
-            const localizedPages = await inPool(livePages, 4, async (path) => {
-              const localized = languagePath(code, path);
-              const observation = await crawl(
-                remote.browser,
-                origin,
-                localized,
-                undefined,
-                { auditLanguage: true },
-              );
-              assert.equal(observation.status, 200, localized);
-              return localized;
-            });
-            visited.push(...localizedPages);
-          }
-          return visited;
-        };
-        const documents = routes
-          .filter((path) => path !== '/404' && path !== '/500')
-          .map((path) => privatePages.get(path) ?? path);
+      // A setup that failed before seeding has already reported its error.
+      if (releaseDatabase !== undefined) {
+        releaseDatabase();
+        await databaseClosed;
+      }
+    } finally {
+      pricePagePaths.clear();
+      await shared.remote?.close();
+    }
+  });
+
+  for (const language of languageFixtures) {
+    test(
+      `E11.10-04 crawls each page kind in the ${language.name} site (${language.code}) and checks axe`,
+      { timeout: 300_000 },
+      async () => {
+        const site = await priceFixtureSite(
+          {},
+          { languageFixture: language.fixture },
+        );
+        const ledger = await trustLedgerFixtureSite(undefined, {
+          languageFixture: language.fixture,
+        });
         await withServer(
-          databaseUrl,
+          shared.databaseUrl,
           (origin) =>
             crawlLanguages(
               origin,
-              [fixtureLanguage],
-              [...documents, ...pricePaths(fixtureSite)],
-              fixture.root,
+              [language.code],
+              [...shared.documents, ...pricePaths(shared.fixtureSite)],
+              site.root,
             ),
-          fixture.root,
+          site.root,
         );
         await withServer(
-          databaseUrl,
+          shared.databaseUrl,
           async (origin) => {
             const visited = await crawlLanguages(
               origin,
-              [fixtureLanguage],
+              [language.code],
               [],
               ledger.root,
             );
             assert.deepEqual(visited, [
-              languagePath(fixtureLanguage, trustLedgerPath),
+              languagePath(language.code, trustLedgerPath),
             ]);
           },
           ledger.root,
         );
-        await withServer(
-          databaseUrl,
-          (origin) =>
-            crawlLanguages(
-              origin,
-              ['de'],
-              [...documents, ...pricePaths(fixtureSite)],
-              german.root,
-            ),
-          german.root,
+      },
+    );
+  }
+
+  for (const code of publishedLanguages) {
+    test(
+      `E11.10-04 crawls each page kind in published language ${code} on the repository's build and checks axe`,
+      { timeout: 300_000 },
+      async () => {
+        await ensureAppBuild();
+        const { site } = await committedPriceData();
+        const pages = [...shared.documents, ...pricePaths(site)];
+        await withServer(shared.databaseUrl, (origin) =>
+          crawlLanguages(origin, [code], pages, root),
         );
-        await withServer(
-          databaseUrl,
-          async (origin) => {
-            const visited = await crawlLanguages(
-              origin,
-              ['de'],
-              [],
-              germanLedger.root,
-            );
-            assert.deepEqual(visited, [languagePath('de', trustLedgerPath)]);
-          },
-          germanLedger.root,
-        );
-        await withServer(
-          databaseUrl,
-          (origin) =>
-            crawlLanguages(
-              origin,
-              ['fr'],
-              [...documents, ...pricePaths(fixtureSite)],
-              french.root,
-            ),
-          french.root,
-        );
-        await withServer(
-          databaseUrl,
-          async (origin) => {
-            const visited = await crawlLanguages(
-              origin,
-              ['fr'],
-              [],
-              frenchLedger.root,
-            );
-            assert.deepEqual(visited, [languagePath('fr', trustLedgerPath)]);
-          },
-          frenchLedger.root,
-        );
-        await withServer(
-          databaseUrl,
-          (origin) =>
-            crawlLanguages(
-              origin,
-              ['pl'],
-              [...documents, ...pricePaths(fixtureSite)],
-              polish.root,
-            ),
-          polish.root,
-        );
-        await withServer(
-          databaseUrl,
-          async (origin) => {
-            const visited = await crawlLanguages(
-              origin,
-              ['pl'],
-              [],
-              polishLedger.root,
-            );
-            assert.deepEqual(visited, [languagePath('pl', trustLedgerPath)]);
-          },
-          polishLedger.root,
-        );
-        await withServer(
-          databaseUrl,
-          (origin) =>
-            crawlLanguages(
-              origin,
-              ['sv'],
-              [...documents, ...pricePaths(fixtureSite)],
-              swedish.root,
-            ),
-          swedish.root,
-        );
-        await withServer(
-          databaseUrl,
-          async (origin) => {
-            const visited = await crawlLanguages(
-              origin,
-              ['sv'],
-              [],
-              swedishLedger.root,
-            );
-            assert.deepEqual(visited, [languagePath('sv', trustLedgerPath)]);
-          },
-          swedishLedger.root,
-        );
-        await withServer(
-          databaseUrl,
-          (origin) =>
-            crawlLanguages(
-              origin,
-              ['it'],
-              [...documents, ...pricePaths(fixtureSite)],
-              italian.root,
-            ),
-          italian.root,
-        );
-        await withServer(
-          databaseUrl,
-          async (origin) => {
-            const visited = await crawlLanguages(
-              origin,
-              ['it'],
-              [],
-              italianLedger.root,
-            );
-            assert.deepEqual(visited, [languagePath('it', trustLedgerPath)]);
-          },
-          italianLedger.root,
-        );
-        await withServer(
-          databaseUrl,
-          (origin) =>
-            crawlLanguages(
-              origin,
-              ['es'],
-              [...documents, ...pricePaths(fixtureSite)],
-              spanish.root,
-            ),
-          spanish.root,
-        );
-        await withServer(
-          databaseUrl,
-          async (origin) => {
-            const visited = await crawlLanguages(
-              origin,
-              ['es'],
-              [],
-              spanishLedger.root,
-            );
-            assert.deepEqual(visited, [languagePath('es', trustLedgerPath)]);
-          },
-          spanishLedger.root,
-        );
-        if (publishedLanguages.length > 0) {
-          await ensureAppBuild();
-          const { site } = await committedPriceData();
-          const pages = [...documents, ...pricePaths(site)];
-          await withServer(databaseUrl, (origin) =>
-            crawlLanguages(origin, publishedLanguages, pages, root),
-          );
-        }
-      });
-    } finally {
-      pricePagePaths.clear();
-      await remote.close();
-    }
-  },
-);
+      },
+    );
+  }
+});

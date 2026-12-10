@@ -87,3 +87,12 @@ No cookie, no storage beyond the theme preference and Turnstile's own key, and n
 ## Products logo requests (E11.9-06)
 
 The landing inventory scrolls the full page and requires the exact 31 approved same-origin provider logo files, including their uses in the hero and closing visual. Since the landing refresh (founder, 2026-12-03), `/` has two protected forms, the hero's and the closing section's, and the crawl requires a Turnstile token in each. The rendered-page probes retain the route and protected-form coverage, the Turnstile allowlist, and the cookie, storage, fingerprinting and off-origin checks.
+
+## The language crawl (E11.10-04)
+
+"E11.10-04 crawls each page kind in the fixture and published languages and checks axe" in `test/e11-05-page-inventory.test.mjs` runs the same `crawl()`, with the `lang` attribute, the language menu and axe checked on each page, over every page kind in every language. It is a group of tests, one per language, sharing one browser and one seeded database:
+
+- one test for each language fixture site: the default language fixture (`de`) and the German, French, Polish, Swedish, Italian and Spanish sites. Each test builds its price fixture site and its Trust Ledger fixture site. It crawls every inventoried page (with the emailed-link variants) and each price page kind on the first site, then the Trust Ledger page on the second;
+- one test for each published language (`config/languages.json`), on the repository's own build, with its committed price pages.
+
+Each test has a 300-second budget. Until 2026-12-10 all of this was one test with a 600-second budget. It ran 450–580 seconds in CI and timed out once with no code cause (pull request #272). Most of its time went to fixed costs that the split keeps: fourteen fixture-site builds, and a five-second Turnstile settle on every protected page. Measured locally on 2026-12-10 from cold fixture builds: each fixture-site test took 45–51 seconds and each published-language test 22–39 seconds. The group took 482 seconds, against 586 seconds for the single test. The pages, languages and assertions are unchanged.
