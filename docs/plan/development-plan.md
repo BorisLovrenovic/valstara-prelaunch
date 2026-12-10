@@ -6300,6 +6300,8 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 **Tests:** The restore drill is the test.
 **Docs:** `docs/engineering/ci-cd.md#backups` · `docs/architecture/adr/003-self-hosted-vps.md`
 
+**Decision (founder, 2026-12-10): the passphrase lives on the host, and pgBackRest stays.** The Build's "move the repository passphrase off the host" and the criterion "absent from the repository and from the VPS" cannot both hold with scheduled backups. pgBackRest uses one passphrase to encrypt and to decrypt, so every scheduled backup and every WAL upload needs it on the host. The founder chose to keep pgBackRest and hold the passphrase in the root-only `/etc/valstara/production.env` like every other production secret. Its master copy stays in the founder's password manager. The rejected options were WAL-G with public-key encryption, which would mean a new ADR and a rebuilt E1-08 drill, and typing the passphrase in after every restart. The criterion therefore reads: **the passphrase is absent from the repository, its master copy is off-host in the founder's password manager, and both locations are documented.** A stolen R2 token yields only encrypted files. Root on the host could read old backups, but it can already read the live database.
+
 ### E12-05 — Cloudflare: proxy, origin lock-down and Turnstile, with Web Analytics off
 **Model:** Opus 5.5 — High · **Priority:** Highest · **Flag:** — · **Area:** security
 **Why this model:** an origin reachable around the proxy defeats the caching the spike plan depends on and exposes the box directly.
