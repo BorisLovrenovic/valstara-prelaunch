@@ -7,7 +7,10 @@ import {
   classifyDirectAttempt,
   pricePageKinds,
 } from '../infra/cloudflare/assert-edge.mjs';
-import { pageFindings } from '../infra/cloudflare/assert-live-privacy.mjs';
+import {
+  hostOf,
+  pageFindings,
+} from '../infra/cloudflare/assert-live-privacy.mjs';
 import {
   cacheRule,
   describeRecord,
@@ -274,5 +277,24 @@ test('any cookie, Set-Cookie or storage key beyond the theme key is a finding', 
       'cookie cf_clearance on .valstara.com',
       'storage setItem visitor on https://valstara.com',
     ],
+  );
+});
+
+test('storage in an opaque-origin frame is a finding, not a crash', () => {
+  assert.equal(hostOf('null'), null);
+  assert.equal(
+    hostOf('https://challenges.cloudflare.com'),
+    'challenges.cloudflare.com',
+  );
+  assert.deepEqual(
+    pageFindings(
+      {
+        ...cleanPage,
+        protectedForms: 1,
+        storage: [{ method: 'cookie.get', key: null, origin: 'null' }],
+      },
+      policy,
+    ),
+    ['storage cookie.get (all keys) on null'],
   );
 });
