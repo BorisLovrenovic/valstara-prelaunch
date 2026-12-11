@@ -11,6 +11,22 @@ export async function readFormLanguage(
   return submittedPageLanguage(form);
 }
 
+/**
+ * The submitted language among the published ones, without reading the
+ * `site.languages` flag: for a response a route sends before Turnstile (the
+ * signup waiting room's turn-away, E12-06), where a flag-store read would
+ * cross the challenge boundary. Text only, so a language switched off by the
+ * flag can at worst answer in a published language's words.
+ */
+export async function readFormLanguageWithoutFlags(
+  form: FormData,
+): Promise<PageLanguage | undefined> {
+  const language = form.get('language');
+  if (typeof language !== 'string' || language === 'en') return undefined;
+  const { submittedPublishedLanguage } = await import('./runtime.ts');
+  return submittedPublishedLanguage(form);
+}
+
 /** Localize an existing API response using the language sent by its form. */
 export async function formCopy<T extends Readonly<Record<string, unknown>>>(
   form: FormData,

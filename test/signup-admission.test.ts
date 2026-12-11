@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import * as germanSignup from '../src/copy/languages/de/signup.ts';
 import { signupCopy } from '../src/copy/signup.ts';
 import {
   createSignupRoute,
   type SignupRouteDependencies,
+  signupAdmissionGate,
 } from '../src/pages/api/signup.ts';
 import {
   type AdmissionTimers,
@@ -66,14 +68,14 @@ test('the gate admits up to its concurrency at once and hands each freed slot to
   assert.equal(gate.waiting(), 2);
 
   first();
-  const thirdSlot = await third;
+  const thirdSlot = await Promise.race([third, settle()]);
   assert.ok(thirdSlot);
   assert.deepEqual(order, ['third']);
   assert.equal(gate.active(), 2, 'the slot passed on; it was not freed');
   assert.equal(timers.pending(), 1, "the third's wait timer was cancelled");
 
   second();
-  const fourthSlot = await fourth;
+  const fourthSlot = await Promise.race([fourth, settle()]);
   assert.ok(fourthSlot);
   assert.deepEqual(order, ['third', 'fourth']);
 
@@ -127,7 +129,7 @@ test('when the waiting room is full the next request is turned away at once', as
   await gate.enter();
   void gate.enter();
   void gate.enter();
-  assert.equal(await gate.enter(), null);
+  assert.equal(await Promise.race([gate.enter(), settle()]), null);
   assert.equal(turnedAway, 1);
   assert.equal(gate.waiting(), 2);
 });
@@ -191,12 +193,13 @@ test('turned-away requests are logged at most once a minute, with only a count',
   );
 });
 
-function makeRequest(): Request {
+function makeRequest(extra: Record<string, string> = {}): Request {
   return new Request('http://valstara.test/api/signup', {
     method: 'POST',
     body: new URLSearchParams({
       email: 'person@example.test',
       turnstile_token: 'valid-token',
+      ...extra,
     }),
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   });
@@ -346,4 +349,53 @@ test('through the route, no more signups work at once than the gate allows, and 
   const statuses = (await Promise.all(responses)).map(({ status }) => status);
   assert.deepEqual(statuses, [200, 200, 200, 200, 200]);
   assert.equal(mostAtOnce, 2);
+});
+
+test('a turned-away signup from a language page answers in its language without reading the flag store', async () => {
+  const lookups: string[] = [];
+  const german = {
+    language: 'de',
+    published: ['de'],
+    copy: { signup: germanSignup },
+  } as const;
+  const route = createSignupRoute(
+    deps({
+      admit: async () => null,
+      // The flag-reading lookup belongs after Turnstile; it must not run here.
+      language: async () => {
+        lookups.push('flag-reading lookup');
+        return undefined;
+      },
+      turnedAwayLanguage: async (form) => {
+        lookups.push(`flag-free lookup: ${String(form.get('language'))}`);
+        return german as never;
+      },
+    }),
+  );
+  const response = await route(routeContext(makeRequest({ language: 'de' })));
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: {
+      code: 'unavailable',
+      message: germanSignup.signupCopy.unavailable,
+    },
+  });
+  assert.deepEqual(lookups, ['flag-free lookup: de']);
+});
+
+test('a route given no gate uses the shared signup waiting room', async () => {
+  const gate = signupAdmissionGate();
+  const held = [];
+  for (let slot = 0; slot < signupAdmission.concurrency; slot += 1) {
+    held.push(await gate.enter());
+  }
+  const route = createSignupRoute(deps());
+  const pending = route(routeContext(makeRequest()));
+  for (let tick = 0; tick < 50 && gate.waiting() === 0; tick += 1)
+    await settle();
+  assert.equal(gate.waiting(), 1, 'the request waits for a slot');
+  held.shift()?.();
+  assert.equal((await pending).status, 200);
+  for (const release of held) release?.();
+  assert.equal(gate.active(), 0);
 });

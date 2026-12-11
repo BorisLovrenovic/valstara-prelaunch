@@ -28,6 +28,21 @@ export async function activeLanguages() {
   }
 }
 
+/** As below, against the published list alone: no flag-store read. */
+export async function submittedPublishedLanguage(
+  form: FormData,
+): Promise<PageLanguage | undefined> {
+  const fields = form.getAll('language');
+  const [language] = fields;
+  if (fields.length !== 1 || !isSupportedLanguage(language)) return undefined;
+  if (!publishedLanguages.includes(language)) return undefined;
+  return {
+    language,
+    published: publishedLanguages,
+    copy: await loadLanguageCopy(language),
+  };
+}
+
 /** For existing API endpoints that receive a form from a language page. */
 export async function submittedPageLanguage(
   form: FormData,

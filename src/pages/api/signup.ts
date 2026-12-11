@@ -11,7 +11,10 @@ import { sourceBucket } from '../../server/analytics/funnel.ts';
 import { createAnalyticsService } from '../../server/analytics/service.ts';
 import { signupCopy as englishSignupCopy } from '../../copy/signup.ts';
 import { pageCopy } from '../../server/languages/copy.ts';
-import { readFormLanguage } from '../../server/languages/form-copy.ts';
+import {
+  readFormLanguage,
+  readFormLanguageWithoutFlags,
+} from '../../server/languages/form-copy.ts';
 import type { PageLanguage } from '../../server/languages/routes.ts';
 import { getConfig } from '../../server/config.ts';
 import { DatabaseUnavailableError } from '../../server/db/errors.ts';
@@ -95,6 +98,14 @@ function errorMessages(
 
 export interface SignupRouteDependencies {
   readonly language?: (form: FormData) => Promise<PageLanguage | undefined>;
+  /**
+   * E12-06: the language of a request turned away by the waiting room. It
+   * runs before Turnstile, so it must not read the flag store; `language`
+   * checks the `site.languages` flag and is used only after Turnstile.
+   */
+  readonly turnedAwayLanguage?: (
+    form: FormData,
+  ) => Promise<PageLanguage | undefined>;
   readonly onRejected?: (reason: SignupErrorCode) => void;
   readonly isSignupEnabled: () => Promise<boolean>;
   /**
@@ -105,7 +116,8 @@ export interface SignupRouteDependencies {
   readonly verifyTurnstile: (token: string) => Promise<TurnstileOutcome>;
   /**
    * E12-06: the waiting room. A slot to do the signup's work in, or null when
-   * the request waited too long or too many are waiting. Absent, no gate.
+   * the request waited too long or too many are waiting. Absent, the
+   * process's shared signup gate, so no wiring can leave the route ungated.
    */
   readonly admit?: () => Promise<AdmissionRelease | null>;
   readonly consumeIpRateLimit: (
@@ -291,12 +303,15 @@ export function createSignupRoute(
     // and a spike costs the box a waiting request, not a provider call.
     // Turned away, the visitor is told to come back in a few minutes rather
     // than seconds, so the crowd does not come straight back.
-    const release =
-      dependencies.admit === undefined ? () => {} : await dependencies.admit();
+    const release = await (
+      dependencies.admit ?? (() => signupAdmissionGate().enter())
+    )();
     if (release === null) {
-      signupCopy = pageCopy(await dependencies.language?.(formData), 'signup', {
-        signupCopy: englishSignupCopy,
-      }).signupCopy;
+      signupCopy = pageCopy(
+        await dependencies.turnedAwayLanguage?.(formData),
+        'signup',
+        { signupCopy: englishSignupCopy },
+      ).signupCopy;
       return rejected('unavailable', signupAdmission.retryAfterSeconds);
     }
     let admitted: AdmittedResult;
@@ -506,7 +521,8 @@ export function createSignupRoute(
 // One waiting room for the whole process: every request shares its slots.
 let signupGate: AdmissionGate | undefined;
 
-function signupAdmissionGate(): AdmissionGate {
+/** The process's one signup waiting room, shared by every request. */
+export function signupAdmissionGate(): AdmissionGate {
   signupGate ??= createAdmissionGate({
     concurrency: signupAdmission.concurrency,
     maxWaitMs: signupAdmission.maxWaitMs,
@@ -524,7 +540,7 @@ function defaultDependencies(): SignupRouteDependencies {
   const config = getConfig();
   const analytics = createAnalyticsService();
   return {
-    admit: () => signupAdmissionGate().enter(),
+    turnedAwayLanguage: readFormLanguageWithoutFlags,
     language: readFormLanguage,
     onRejected: (reason) => {
       void analytics
