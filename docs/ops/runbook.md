@@ -386,6 +386,24 @@ again: late, never lost.
 
 ---
 
+## A container was killed out of memory
+
+A P1 `container_oom_killed` alert carries only `service` and `kills_24h`. It
+comes from the host timer `valstara-oom-watch` (E12-06), which reads Docker's
+`oom` events for the production project every minute and sends one alert per
+kill. Telegram shows only the fixed notice; the admin health view does not
+show this one, so read the host's journal. Compose's restart policy has
+usually brought the service back before the alert arrives (drill 9: the
+maintenance worker was healthy again 13 to 27 seconds after the kill).
+
+1. Confirm the service is back: `docker compose -f infra/compose/docker-compose.production.yml ps <service>`.
+2. Read what the watch saw: `sudo journalctl -u valstara-oom-watch.service --since -1h`. The state file `/var/lib/valstara/oom-watch/kills` lists the last 24 hours' kills as epoch seconds and service.
+3. **A `kills_24h` above one is the capacity signal.** Do not let it become a restart loop: raise that service's `*_MEM_LIMIT` in `/etc/valstara/production.env` if the box has headroom (the limits must still add up to less than its memory, with no swap), or reduce the load on it, and record the change in `infra/ENV.md`.
+
+If the timer itself fails (Docker unreachable, the webhook down), `systemctl status valstara-oom-watch.service` shows it; it keeps its place and retries the unsent alert on its next run.
+
+---
+
 ## "We need to stop everything"
 
 In order: `signup.enabled` off → the form shows an honest paused message. `giveaway.open` off → no further accrual. `email.broadcast` off → no further sends. **None of these needs a deploy**, and each takes effect within the flag TTL. The site keeps serving its trust and legal pages, which is the state you want to be in while deciding what happened.

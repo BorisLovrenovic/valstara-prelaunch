@@ -167,6 +167,7 @@ and telemetry switches are neither live nor sandbox credentials.
 | `DEPLOY_COMPOSE_FILE`                | Production Compose file used by deploy and rollback scripts                                                    | Deploy scripts                        | Production Compose path                                                                                                                               | No                            |
 | `DEPLOY_HEALTH_TIMEOUT_SECONDS`      | Candidate and restarted-app health deadline                                                                    | Deploy scripts                        | `60`                                                                                                                                                  | No                            |
 | `DEPLOY_HEALTH_POLL_SECONDS`         | Health polling interval                                                                                        | Deploy scripts                        | `2`                                                                                                                                                   | No                            |
+| `OOM_WATCH_STATE_DIR`                | Where the out-of-memory watch keeps its cursor and its last 24 hours of kills (E12-06)                         | Host OOM-watch timer                  | `/var/lib/valstara/oom-watch`                                                                                                                         | No                            |
 | `SITE_HOST`                          | Hostname on the Cloudflare-proxied DNS record                                                                  | Caddy                                 | `valstara.com`                                                                                                                                        | No                            |
 | `CADDY_ORIGIN_CERT_PATH`             | Host path to the Cloudflare Origin CA certificate mounted read-only into Caddy                                 | Production Compose                    | None                                                                                                                                                  | No                            |
 | `CADDY_ORIGIN_KEY_PATH`              | Host path to the Cloudflare Origin CA private key mounted read-only into Caddy                                 | Production Compose                    | None                                                                                                                                                  | Yes                           |
@@ -643,6 +644,26 @@ add up to 2,304 MiB, or 3,072 MiB while `migrate` runs. So even with every
 container at its hard limit, about 8.9 GiB stays free for the shared box's
 other pre-launch stacks. E12-06 measures the same containers under load
 against this baseline.
+
+### Out-of-memory watch (E12-06)
+
+The host timer `valstara-oom-watch` reads Docker's `oom` events for the
+production project every minute and sends one P1 `container_oom_killed` per
+kill through `P1_ALERT_WEBHOOK_URL`, carrying only the service and its kill
+count in the last 24 hours (founder decision 2026-12-11). Its units are in
+`infra/monitoring/systemd/`; it runs through `valstara-run` like the backup
+timers and keeps its state in `OOM_WATCH_STATE_DIR`. Install or update it
+with:
+
+```sh
+sudo install -m 0644 infra/monitoring/systemd/* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now valstara-oom-watch.timer
+```
+
+Its first run only records where to start. The runbook entry
+["A container was killed out of memory"](../docs/ops/runbook.md#a-container-was-killed-out-of-memory)
+says what to do with an alert.
 
 The host prefers IPv4 for its own outbound connections
 (`precedence ::ffff:0:0/96 100` in `/etc/gai.conf`). Its IPv6 path reset
