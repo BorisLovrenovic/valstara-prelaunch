@@ -45,3 +45,5 @@ The provider-timeout "accept, strict-limit and flag" path records the flag as a 
 
 
 **D-089 (Gate 8).** Partner applications and dashboard recovery verify Turnstile before the flag, rate limits or preflight. After preflight, the response depends on durable intake rather than membership or link creation. Workers perform membership-dependent work separately. The address-based limits, purpose-bound confirmations and existing fail modes still apply.
+
+**E12-05 production keys (2026-12-11).** Production verifies with the live widget's keys: a Managed widget scoped to `valstara.com`, with pre-clearance off, so it sets no `cf_clearance` cookie. Through Cloudflare, a forged token and a missing token are both refused as `challenge_failed`, which the always-pass test secret would have accepted. A real widget token issued in a browser on the live site passes server-side verification and is refused only by validation, so no row is written (`docs/testing/e12-05-cloudflare.md`).

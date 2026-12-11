@@ -54,7 +54,7 @@ table and fails if it differs from `src/server/config.ts`.
 | `RESEND_TEST_RECIPIENT`                | Optional local test-delivery override marker                                                                                                            | App and maintenance boot                | Must be absent in production                                                                                                                                                                                               |
 | `SEED_TEST_CONFIG_PATH`                | Absolute path to the four seed mailbox credentials and Outlook OAuth rotation hook                                                                      | Maintenance boot, weekly seed test      | Optional until E12-07; points to a production secret-manager mount. Never set locally                                                                                                                                      |
 | `TURNSTILE_SECRET_KEY`                 | Verifies every public write challenge server-side                                                                                                       | App boot, signup route                  | Turnstile test key locally; live key in production                                                                                                                                                                         |
-| `TURNSTILE_SITE_KEY`                   | Public Turnstile site key rendered into the signup form island (E3-05)                                                                                  | App boot, signup form                   | Optional; defaults to Cloudflare's always-pass test key. **Temporary placeholder — the founder provisions the real key, and E12-05 swaps it in.** Public, not a secret                                                     |
+| `TURNSTILE_SITE_KEY`                   | Public Turnstile site key rendered into the signup form island (E3-05)                                                                                  | App boot, signup form                   | Optional; defaults to Cloudflare's always-pass test key for local and CI use. Production has carried the live widget's key since E12-05 (2026-12-11). Public, not a secret                                                     |
 | `VERIFICATION_RATE_BASELINE_DAYS`      | Prior whole days used as the rolling verification-rate baseline                                                                                         | App boot, maintenance, admin health     | Optional; defaults to `7`                                                                                                                                                                                                  |
 | `VERIFICATION_RATE_COHORT_HOURS`       | Hours in the rolling signup cohort used by the verification-rate monitor                                                                                | App boot, maintenance, admin health     | Optional; defaults to `24`                                                                                                                                                                                                 |
 | `VERIFICATION_RATE_COLLAPSE_PERCENT`   | Relative verification-rate drop that raises P1                                                                                                          | App boot, maintenance, admin health     | Optional; defaults to `50`                                                                                                                                                                                                 |
@@ -445,7 +445,78 @@ in Cloudflare's published IPv4 or IPv6 ranges. Requests from any other peer
 receive `403` before the app is reached, on both HTTP and HTTPS. When
 Cloudflare publishes a range change, update both occurrences in
 `infra/compose/Caddyfile` in one reviewed change before the new range begins
-sending traffic.
+sending traffic, then restart the host firewall below on the host
+(`sudo systemctl restart valstara-origin-firewall`), which reads the same
+list.
+
+### Origin lock-down (E12-05)
+
+The host firewall drops every connection to the published ports 80 and 443
+that does not come from a Cloudflare range, before it reaches Caddy, so a
+direct attempt gets no answer and no certificate. Caddy's `403` stays as a
+second layer. `infra/firewall/origin-firewall.sh` builds a `VALSTARA-ORIGIN`
+chain from the Caddyfile's `@not_cloudflare` list and jumps to it from
+Docker's `DOCKER-USER` chain, matched on the port the client dialled and on
+the default-route interface only, so container-to-container traffic is not
+filtered. Docker's published ports bypass `INPUT` (and `ufw`), which is why
+the filter sits in `DOCKER-USER`. It covers IPv4 and IPv6. SSH (port 22) is
+not affected. The systemd unit `valstara-origin-firewall.service`, installed
+from `infra/firewall/`, runs it after Docker starts and again whenever
+Docker restarts:
+
+```sh
+sudo install -m 0644 infra/firewall/valstara-origin-firewall.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now valstara-origin-firewall.service
+sudo iptables -S VALSTARA-ORIGIN
+```
+
+### Cloudflare zone (E12-05)
+
+The `valstara.com` zone (Free plan) is configured through the API by
+`infra/cloudflare/zone.mjs` (founder decision 2026-12-11, item 2).
+`node infra/cloudflare/zone.mjs status` reads every setting below and exits
+`1` when one differs; `apply` makes the changes first and needs
+`ORIGIN_IPV4`. Neither prints the token or the origin's address.
+
+- **Apex:** `A valstara.com`, proxied. There is no AAAA record, because the
+  origin publishes no IPv6 port.
+- **`www`:** `AAAA www.valstara.com 100::` (Cloudflare's address for a
+  redirect-only name), proxied. A redirect rule answers `301` to
+  `https://valstara.com`, keeping path and query, so `www` traffic never
+  reaches the host.
+- **TLS:** Full (strict) to the Origin CA certificate, minimum TLS 1.2,
+  Always Use HTTPS on.
+- **Browser Cache TTL:** respect existing headers (`0`), so the origin's
+  `max-age=0` reaches browsers unchanged. Any other value raises it.
+- **Nothing injected into pages:** email obfuscation, Rocket Loader, Bot
+  Fight Mode and its JavaScript detections are off, because each injects a
+  `/cdn-cgi/` script. Web Analytics is off for the zone, including its
+  automatic beacon injection (ADR-007). It is an account-level setting the
+  zone's API token cannot read, so the live privacy check is its proof: on
+  2026-12-11 that check found the beacon injected on every page of a zone
+  believed never to have had it enabled.
+- **Always Online and Development Mode:** off.
+- **Cache rule:** extensionless paths on `valstara.com` are eligible for
+  cache, with the edge lifetime taken from the origin's `Cache-Control` and
+  no caching when it sends none. The key is Cloudflare's default: scheme,
+  host, path and query string, with no country, header or cookie.
+
+Files with an extension keep Cloudflare's default static caching. The hashed
+`/_astro/` files are `immutable` for a year. The `public/` files send
+`max-age=0` and are revalidated at the origin on each request.
+
+The API token is scoped to the zone, plus Turnstile read on the account. It
+lives in a `0600` file on the operator's machine
+(`~/.config/valstara/cloudflare-api-token`, or `CLOUDFLARE_API_TOKEN_FILE`)
+and never enters the repository, the host or a log. Its master copy is in
+the founder's password manager.
+
+The outside-in checks run from a machine that is not the host:
+`node infra/cloudflare/assert-edge.mjs` (with `ORIGIN_IPV4` and
+`ORIGIN_IPV6` set) and `node infra/cloudflare/assert-live-privacy.mjs`. The
+record of their first run is
+[`docs/testing/e12-05-cloudflare.md`](../docs/testing/e12-05-cloudflare.md).
 
 Render the production configuration without starting it:
 
@@ -513,11 +584,12 @@ with hidden input and generates the rest. The founder copied the result into
 the password manager. `sudo valstara-run <command>` runs a command with the
 file loaded, from the host checkout.
 
-Until E12-05 points `valstara.com` at the host, `TURNSTILE_SITE_KEY` and
-`TURNSTILE_SECRET_KEY` hold Cloudflare's always-pass test pair. The
-production widget's keys wait in the same file as `TURNSTILE_LIVE_SITE_KEY`
-and `TURNSTILE_LIVE_SECRET_KEY`, which no service reads. E12-05 moves them
-into place and proves that Turnstile still fails closed.
+Since E12-05 (2026-12-11), `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`
+hold the production widget's keys: a Managed widget for `valstara.com` with
+pre-clearance off, so it sets no `cf_clearance` cookie. Until then they held
+Cloudflare's always-pass test pair, with the live keys waiting in
+`TURNSTILE_LIVE_SITE_KEY` and `TURNSTILE_LIVE_SECRET_KEY`; those two lines
+were removed when the keys moved into place.
 
 `P1_ALERT_WEBHOOK_URL` is a Telegram Bot API `sendMessage` URL for the
 founder's alert bot (founder decision 2026-12-09). Its query string carries

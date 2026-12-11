@@ -414,7 +414,10 @@ actor, and changes nothing. Every change goes through `FlagService.set()`,
 which writes the override and a `flag.changed` audit record with the named
 actor and the flag key as its subject in one transaction. The app and the
 maintenance worker see the change within the five-second flag cache TTL; no
-deploy and no restart is needed. Turning `giveaway.open` on still refuses, and
+deploy and no restart is needed. Cloudflare may serve the landing or a price
+page from its cache for up to ten more seconds, the edge lifetime those pages
+send (E12-05), so a visitor sees the change within about fifteen seconds; no
+purge is needed. Turning `giveaway.open` on still refuses, and
 audits the refusal, while either email provider is on its free tier (E8-09).
 There is no admin HTTP route for flags.
 

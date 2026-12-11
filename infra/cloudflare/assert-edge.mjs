@@ -20,6 +20,14 @@ export const siteOrigin = process.env.SITE_ORIGIN ?? 'https://valstara.com';
 export const cacheableControl = 'public, max-age=0, s-maxage=10';
 export const privateControl = 'private, no-store';
 const userAgent = 'valstara-e12-05-edge-check';
+// Cloudflare injects its Web Analytics beacon only into responses to
+// requests that ask for HTML, so every check asks as a browser does. Found
+// on 2026-12-11, when a request with `Accept: */*` came back clean while a
+// browser's received the beacon.
+export const browserHeaders = Object.freeze({
+  accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'user-agent': `Mozilla/5.0 (compatible; ${userAgent})`,
+});
 
 // The documented header contract per checked page (docs/api/README.md,
 // threat model): the token pages send no referrer, and Cloudflare must pass
@@ -72,7 +80,7 @@ function directHttps(address, timeoutMs = 5000) {
         host: address,
         port: 443,
         servername: 'valstara.com',
-        headers: { host: 'valstara.com', 'user-agent': userAgent },
+        headers: { host: 'valstara.com', ...browserHeaders },
         rejectUnauthorized: false,
         timeout: timeoutMs,
       },
@@ -94,7 +102,7 @@ async function get(path, init = {}) {
   const response = await globalThis.fetch(new URL(path, siteOrigin), {
     redirect: 'manual',
     ...init,
-    headers: { 'user-agent': userAgent, ...init.headers },
+    headers: { ...browserHeaders, ...init.headers },
   });
   const body = await response.text();
   return {
@@ -218,7 +226,7 @@ async function runChecks() {
   );
   const plain = await globalThis.fetch('http://valstara.com/prices?x=1', {
     redirect: 'manual',
-    headers: { 'user-agent': userAgent },
+    headers: browserHeaders,
   });
   check(
     'http:// redirects to https:// with path and query',
@@ -228,7 +236,7 @@ async function runChecks() {
   );
   const www = await globalThis.fetch('https://www.valstara.com/prices?x=1', {
     redirect: 'manual',
-    headers: { 'user-agent': userAgent },
+    headers: browserHeaders,
   });
   check(
     'www redirects 301 to the apex with path and query',
@@ -238,7 +246,7 @@ async function runChecks() {
   );
   const wwwPlain = await globalThis.fetch('http://www.valstara.com/', {
     redirect: 'manual',
-    headers: { 'user-agent': userAgent },
+    headers: browserHeaders,
   });
   check(
     'http://www redirects toward https',
@@ -294,7 +302,12 @@ async function runChecks() {
   check(
     '/ names its flag generation and varies on it at the origin',
     /^[0-9a-f]{16}$/u.test(generation ?? '') &&
-      landing.headers.get('vary') === 'X-Valstara-Flag-Generation',
+      // Cloudflare appends Accept-Encoding when it compresses; the origin's
+      // own value must survive alongside it.
+      (landing.headers.get('vary') ?? '')
+        .split(',')
+        .map((value) => value.trim())
+        .includes('X-Valstara-Flag-Generation'),
     `${generation} vary=${landing.headers.get('vary')}`,
   );
 

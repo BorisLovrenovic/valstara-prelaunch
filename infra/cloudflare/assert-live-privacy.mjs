@@ -14,7 +14,7 @@
 //   storage beyond the allowlisted theme key and Turnstile's own key.
 // The landing's signup field is typed into so Turnstile's widget runs too.
 import { execFile } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readFile, realpath } from 'node:fs/promises';
 import console from 'node:console';
 import process from 'node:process';
 import { setTimeout } from 'node:timers/promises';
@@ -83,6 +83,9 @@ export function pageFindings(
 }
 
 async function startBrowser() {
+  // node_modules may be a link into another checkout (a worktree); mount
+  // its real directory so the container can run Playwright from it.
+  const modules = await realpath(`${root}node_modules`);
   const { stdout } = await executeFile(
     'docker',
     [
@@ -93,6 +96,8 @@ async function startBrowser() {
       '127.0.0.1::3000',
       '--volume',
       `${root}:/work:ro`,
+      '--volume',
+      `${modules}:/work/node_modules:ro`,
       '--workdir',
       '/work',
       playwrightImage,
@@ -199,6 +204,7 @@ async function crawl(browser, path, policy) {
     const html = (await response?.text()) ?? '';
     const protectedForms = await page.locator(protectedFormSelector).count();
     let turnstileToken = null;
+    let turnstileVerification = null;
     if (path === '/' && protectedForms > 0) {
       // Start the hero form's Turnstile widget, as a visitor typing does.
       await page.locator('#signup-email').fill('privacy-probe@example.test');
@@ -218,6 +224,26 @@ async function crawl(browser, path, policy) {
           turnstileToken = 'not issued within 30 s';
         });
       await page.waitForTimeout(3000);
+      if (turnstileToken === 'issued') {
+        // Prove the production secret verifies a real widget token: submit
+        // it with an address that is not one. Turnstile runs first, so a
+        // verified token reaches validation and is refused there, and no
+        // subscriber row is ever written.
+        turnstileVerification = await page.evaluate(async () => {
+          const token = globalThis.document.querySelector(
+            '#join input[name="turnstile_token"]',
+          ).value;
+          const response = await globalThis.fetch('/api/signup', {
+            method: 'POST',
+            body: new globalThis.URLSearchParams({
+              email: 'not-an-email-address',
+              turnstile_token: token,
+            }),
+          });
+          const body = await response.json().catch(() => ({}));
+          return `${response.status} ${body.error?.code ?? body.status}`;
+        });
+      }
     }
     const cookies = await context.cookies();
     const findings = pageFindings(
@@ -231,6 +257,7 @@ async function crawl(browser, path, policy) {
       protectedForms,
       hosts,
       turnstileToken,
+      turnstileVerification,
       findings,
     };
   } finally {
@@ -299,13 +326,18 @@ async function main() {
           (result) => result.protectedForms > 0,
         ).length,
         landingTurnstileToken: landing?.turnstileToken ?? null,
+        landingTurnstileVerification: landing?.turnstileVerification ?? null,
         failedPages: failed.length,
       },
       null,
       2,
     ),
   );
-  return failed.length === 0 && landing?.turnstileToken === 'issued' ? 0 : 1;
+  // A real token gets past Turnstile and is refused only by validation.
+  const verified = /^400 invalid_(?:input|email)$/u.test(
+    landing?.turnstileVerification ?? '',
+  );
+  return failed.length === 0 && verified ? 0 : 1;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

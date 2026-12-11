@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  browserHeaders,
   cacheableControl,
   classifyDirectAttempt,
   pricePageKinds,
@@ -35,6 +36,10 @@ const cleanPage = {
 
 test('the edge check expects the 10-second edge lifetime the pages send', () => {
   assert.equal(cacheableControl, 'public, max-age=0, s-maxage=10');
+});
+
+test('the edge check asks for HTML, as Cloudflare injects its beacon only into HTML requests', () => {
+  assert.match(browserHeaders.accept, /^text\/html/u);
 });
 
 test('the cache rule makes extensionless HTML follow the origin, with the default key', () => {
