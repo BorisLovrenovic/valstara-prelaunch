@@ -7,8 +7,10 @@ out of this public repository.
 
 **Result: every drill behaves as the matrix claims on the host, after two
 fixes this ticket makes. The capacity run FAILED: the box does not hold 10×
-expected peak. That is an open blocking finding awaiting the founder's
-decision ([below](#the-capacity-run)).**
+expected peak. A waiting room now turns that collapse into honest answers,
+but the box's ceiling is about 2.5 signups a second. That is an open blocking
+finding awaiting the founder's decision
+([below](#the-waiting-room-and-the-edge-rule)).**
 
 The two fixes, each a finding under the ticket's "fix the system or fix the
 matrix" rule:
@@ -32,7 +34,7 @@ drill passed ([below](#drills-16-8-and-11)).
 | Drills 7, 9 and 10 executed on the host and recorded | [Drill 7](#drill-7-restore-from-r2), [drill 9](#drill-9-an-out-of-memory-kill-on-production) and [drill 10](#drill-10-cloudflare-out-of-the-path) below |
 | Drills 1–6 and 8 re-run on the host, behaving the same | All passed, with drill 11 too ([below](#drills-16-8-and-11)); figures in [`e12-06-chaos-results.json`](e12-06-chaos-results.json) |
 | A drill that does not behave as the matrix claims is a blocking finding | Drill 6's first failure, the missing OOM alert and Caddy's health check: each fixed and re-run here |
-| The signup endpoint holds at 10× expected peak on the real box, with correct behaviour | [Capacity run](#the-capacity-run) |
+| The signup endpoint holds at 10× expected peak on the real box, with correct behaviour | **Not met.** [Capacity run](#the-capacity-run) and [the waiting room](#the-waiting-room-and-the-edge-rule): about 2.5 signups a second, open for the founder's decision |
 | The leaderboard serves from cache under spike load and never touches `subscriber` | [Capacity run](#the-capacity-run) |
 | An OOM kill restarts the service, is visible in monitoring, and recurrence is recorded | [Drill 9](#drill-9-an-out-of-memory-kill-on-production) |
 | Memory headroom under full load recorded against E12-01's baseline | [Memory](#memory-against-the-e12-01-baseline) |
@@ -203,6 +205,52 @@ between 08:38 and 09:25 UTC, under its old one-second setting.
 serves the ref-less landing and price pages from its cache; this run hits the
 origin directly with every request. Expected peak is 1.7 signups/s; the box's
 sustainable rate lies below 10/s and was not pinned down.
+
+## The waiting room and the edge rule
+
+Founder decision 2026-12-11, after the failed run: rather than let every
+signup in at once, the app lets four work at a time. The rest wait in arrival
+order for up to 15 seconds, then get the existing `503` "We can't take signups
+right now — try again in a few minutes." with `Retry-After: 180`. Nobody is
+told to check their inbox before their signup is made
+(`src/server/ratelimit/admission.ts`, `test/signup-admission.test.ts`). The
+same runner and the same throwaway stack measured an image built from this
+branch, two minutes of signups at each rate:
+
+| Rate offered | Signed up | Turned away, honestly | 500s and timeouts | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| 20/s, before the waiting room (run `3bccd287`, first two minutes of 11) | 243 of 15,000 over the whole run | — | 2,079 and 1,690 | 96,178 ms |
+| 20/s, with it (run `d6ed39f6`) | **316** (2.6/s) | 2,083 | 0 and 2 | 22,115 ms |
+| 3/s, with it (run `584b845a`) | **278** (2.3/s) | 80 | 0 and 3 | 18,814 ms |
+
+Results: [`e12-06-waiting-room-20-results.json`](e12-06-waiting-room-20-results.json),
+[`e12-06-waiting-room-3-results.json`](e12-06-waiting-room-3-results.json). The
+runner marks both runs failed because it expects every signup to succeed.
+
+**The collapse is gone: every visitor gets a true answer.** But **the box's
+ceiling is about 2.5 signups a second**: above the expected peak of 1.7, far
+below the 10× target of 20. Even a steady 3 a second turned one in five away.
+Each signup holds its slot for about 1.5 seconds. Whether that time is CPU or
+waiting on the network (Turnstile, the MX lookup, the database) is not yet
+known; it decides whether more slots would help. **This acceptance criterion
+stays open** until the founder decides.
+
+**The Cloudflare rule** (`E12-06:` in `infra/cloudflare/zone.mjs`) blocks one
+address for ten seconds past five signups in ten seconds. It was applied on
+2026-12-11 after the founder gave the zone script's token the Zone WAF
+permission, and a second apply changed nothing. A live test sent bursts of
+empty signups, which the origin answers `400` before any write. The first 12
+passed; in the next burst Cloudflare answered `429` to 11 of 12. Cloudflare
+counts approximately, so a burst gets a little past five before the block.
+
+## The uptime monitor
+
+Founder decision 2026-12-11: an external Better Stack monitor (free plan) on
+`https://valstara.com/`, checking every three minutes from all its regions with
+a 30-second timeout and an e-mail alert, other settings at their defaults. The
+founder set it up on 2026-12-11 and it reported the site up. It checks through
+Cloudflare from outside, so it catches the box being gone, which nothing on the
+box can.
 
 ## Memory against the E12-01 baseline
 

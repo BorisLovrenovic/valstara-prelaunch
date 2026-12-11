@@ -121,8 +121,8 @@ export function createAdmissionGate(options: AdmissionOptions): AdmissionGate {
  * The signup route's gate (founder decision 2026-12-11): a request waits at
  * most 15 seconds for one of four working slots, and is then told to try again
  * in a few minutes, so that people turned away do not crowd straight back.
- * The concurrency was chosen from the host measurements in
- * `docs/testing/e12-06-chaos-and-capacity.md`.
+ * Four slots is a starting point, not a measured optimum; the host
+ * measurements are in `docs/testing/e12-06-chaos-and-capacity.md`.
  */
 export const signupAdmission = {
   concurrency: 4,

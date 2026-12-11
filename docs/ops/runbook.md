@@ -386,6 +386,33 @@ again: late, never lost.
 
 ---
 
+## "The site is down" (an uptime alert)
+
+The Better Stack monitor (E12-06) checks `https://valstara.com/` every three
+minutes from all its regions and e-mails the founder when it stops answering.
+It checks from outside, through Cloudflare, so it also catches the box being
+gone, which no alert on the box can report.
+
+1. Open `https://valstara.com/` yourself. A Cloudflare error page (5xx) means the origin is not answering; Cloudflare itself down means its own status page will say so.
+2. On the host: `docker compose -f infra/compose/docker-compose.production.yml ps`. A stopped `caddy` or `app` is the [VPS or container row](../architecture/fallbacks.md#infrastructure-and-third-parties); if the host itself does not answer SSH, use Contabo's console.
+3. Check memory kills first: `sudo journalctl -u valstara-oom-watch.service --since -1h`.
+
+---
+
+## "Signups are being turned away"
+
+The app writes `{"event":"signup_turned_away","turned_away":N}` to its log at
+most once a minute while its signup waiting room is turning people away
+(E12-06). They were told "We can't take signups right now — try again in a
+few minutes." with `Retry-After: 180`. Nobody was told to check their inbox
+without being signed up.
+
+1. Read how often: `docker compose -f infra/compose/docker-compose.production.yml logs --since 1h app | grep signup_turned_away`.
+2. A few lines during a spike is the waiting room doing its job. Lines for more than a few minutes mean the box cannot keep up: the capacity figures are in [the E12-06 report](../testing/e12-06-chaos-and-capacity.md). The remedy is more CPU for the app, not a bigger waiting room, because a longer wait only turns the same people away later.
+3. If one address is flooding, Cloudflare's rate-limit rule (`E12-06:` in `infra/cloudflare/zone.mjs`) should already be blocking it; check its events in the Cloudflare dashboard under Security.
+
+---
+
 ## A container was killed out of memory
 
 A P1 `container_oom_killed` alert carries only `service` and `kills_24h`. It
