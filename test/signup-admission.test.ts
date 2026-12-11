@@ -7,7 +7,9 @@ import {
   type SignupRouteDependencies,
   signupAdmissionGate,
 } from '../src/pages/api/signup.ts';
+import { readFormLanguageWithoutFlags } from '../src/server/languages/form-copy.ts';
 import {
+  type AdmissionRelease,
   type AdmissionTimers,
   createAdmissionGate,
   createTurnedAwayLog,
@@ -47,6 +49,13 @@ function fakeTimers(): AdmissionTimers & {
 
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 
+/** A slot, or a failure naming what the gate gave instead. */
+function slotOf(value: unknown): AdmissionRelease {
+  if (typeof value !== 'function')
+    assert.fail(`expected a slot, got ${String(value)}`);
+  return value as AdmissionRelease;
+}
+
 test('the gate admits up to its concurrency at once and hands each freed slot to the longest waiter', async () => {
   const timers = fakeTimers();
   const gate = createAdmissionGate({
@@ -68,15 +77,13 @@ test('the gate admits up to its concurrency at once and hands each freed slot to
   assert.equal(gate.waiting(), 2);
 
   first();
-  const thirdSlot = await Promise.race([third, settle()]);
-  assert.ok(thirdSlot);
+  const thirdSlot = slotOf(await Promise.race([third, settle()]));
   assert.deepEqual(order, ['third']);
   assert.equal(gate.active(), 2, 'the slot passed on; it was not freed');
   assert.equal(timers.pending(), 1, "the third's wait timer was cancelled");
 
   second();
-  const fourthSlot = await Promise.race([fourth, settle()]);
-  assert.ok(fourthSlot);
+  const fourthSlot = slotOf(await Promise.race([fourth, settle()]));
   assert.deepEqual(order, ['third', 'fourth']);
 
   thirdSlot();
@@ -398,4 +405,40 @@ test('a route given no gate uses the shared signup waiting room', async () => {
   assert.equal((await pending).status, 200);
   for (const release of held) release?.();
   assert.equal(gate.active(), 0);
+});
+
+test('the turn-away language lookup takes the published languages from configuration, not the flag store', async () => {
+  const loaded: string[] = [];
+  const loadCopy = async (language: string) => {
+    loaded.push(language);
+    return { signup: germanSignup };
+  };
+  const form = (fields: [string, string][]) => {
+    const data = new FormData();
+    for (const [name, value] of fields) data.append(name, value);
+    return data;
+  };
+  // A module that reads the flag store cannot load here: the language
+  // runtime it would need is bundled by Astro, so this lookup must not use it.
+  const german = await readFormLanguageWithoutFlags(
+    form([['language', 'de']]),
+    loadCopy,
+  );
+  assert.equal(german?.language, 'de');
+  assert.equal(german?.copy?.signup, germanSignup);
+  for (const fields of [
+    [],
+    [['language', 'en']],
+    [['language', 'xx']],
+    [
+      ['language', 'de'],
+      ['language', 'fr'],
+    ],
+  ] as [string, string][][]) {
+    assert.equal(
+      await readFormLanguageWithoutFlags(form(fields), loadCopy),
+      undefined,
+    );
+  }
+  assert.deepEqual(loaded, ['de']);
 });

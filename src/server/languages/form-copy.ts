@@ -1,4 +1,9 @@
-import { pageCopy } from './copy.ts';
+import {
+  isSupportedLanguage,
+  type PublishedLanguage,
+  publishedLanguages,
+} from './config.ts';
+import { type LanguageCopy, pageCopy } from './copy.ts';
 import type { PageLanguage } from './routes.ts';
 
 /** Only translated forms need the Astro-bundled copy loader. */
@@ -20,11 +25,24 @@ export async function readFormLanguage(
  */
 export async function readFormLanguageWithoutFlags(
   form: FormData,
+  loadCopy: (
+    language: PublishedLanguage,
+  ) => Promise<LanguageCopy> = loadBundledCopy,
 ): Promise<PageLanguage | undefined> {
-  const language = form.get('language');
-  if (typeof language !== 'string' || language === 'en') return undefined;
-  const { submittedPublishedLanguage } = await import('./runtime.ts');
-  return submittedPublishedLanguage(form);
+  const fields = form.getAll('language');
+  const [language] = fields;
+  if (fields.length !== 1 || !isSupportedLanguage(language)) return undefined;
+  if (!publishedLanguages.includes(language)) return undefined;
+  return {
+    language,
+    published: publishedLanguages,
+    copy: await loadCopy(language),
+  };
+}
+
+async function loadBundledCopy(language: PublishedLanguage) {
+  const { loadLanguageCopy } = await import('./runtime.ts');
+  return loadLanguageCopy(language);
 }
 
 /** Localize an existing API response using the language sent by its form. */
