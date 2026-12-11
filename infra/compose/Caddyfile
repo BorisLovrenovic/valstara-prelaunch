@@ -40,12 +40,17 @@ https://{$SITE_HOST} {
 		}
 
 		handle {
+			# The host's shared vCPUs stall for up to half a second at a time,
+			# so even the cached landing takes up to 2.7 s at idle (E12-06).
+			# A one-second, two-strike check took the only upstream out about
+			# once an hour; five seconds and three strikes still remove an app
+			# that stops answering within about ten seconds.
 			reverse_proxy app:4321 {
 				health_uri /
 				health_interval 2s
-				health_timeout 1s
+				health_timeout 5s
 				health_status 200
-				health_fails 2
+				health_fails 3
 				health_passes 2
 				fail_duration 10s
 				max_fails 1

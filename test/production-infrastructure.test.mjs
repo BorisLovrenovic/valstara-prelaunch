@@ -471,6 +471,8 @@ test('Caddy rejects direct peers and actively health-gates the app', async () =>
 
   assert.match(caddyfile, /tls \/run\/secrets\/caddy_origin_cert/);
   assert.match(caddyfile, /health_uri \//);
-  assert.match(caddyfile, /health_fails 2/);
+  // E12-06: the host stalls for up to 2.7 s on a cached page at idle.
+  assert.match(caddyfile, /health_timeout 5s/);
+  assert.match(caddyfile, /health_fails 3/);
   assert.match(caddyfile, /health_passes 2/);
 });
