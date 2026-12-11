@@ -155,6 +155,7 @@
   "test/member-leaderboard-redesign.test.mjs": 88.1,
   "test/motion-properties.test.mjs": 0.3,
   "test/motion-system.test.mjs": 120.5,
+  "test/oom-watch.test.mjs": 0.4,
   "test/origin-firewall.test.mjs": 0.5,
   "test/p1-alert.test.ts": 0.6,
   "test/page-view-rendered.test.mjs": 57.9,
