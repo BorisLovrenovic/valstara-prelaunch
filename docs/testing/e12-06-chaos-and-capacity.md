@@ -119,7 +119,8 @@ The second alert's count is the capacity signal: the runbook's
 says to raise that service's limit or reduce its load. `State.OOMKilled`
 reads `false` again once Docker restarts the container, which is why the
 watch reads Docker's events rather than that flag. The webhook accepted both
-sends; Telegram shows its fixed notice.
+sends, and the founder confirmed that both Telegram notices arrived at those
+times (2026-12-11).
 
 ## Drill 10: Cloudflare out of the path
 
