@@ -37,7 +37,7 @@ drill passed ([below](#drills-16-8-and-11)).
 | Drills 1–6 and 8 re-run on the host, behaving the same | All passed, with drill 11 too ([below](#drills-16-8-and-11)); figures in [`e12-06-chaos-results.json`](e12-06-chaos-results.json) |
 | A drill that does not behave as the matrix claims is a blocking finding | Drill 6's first failure, the missing OOM alert and Caddy's health check: each fixed and re-run here |
 | The signup endpoint holds at 10× expected peak on the real box, with correct behaviour | **Not met.** [Capacity run](#the-capacity-run) and [the waiting room](#the-waiting-room-and-the-edge-rule): signups degrade honestly (94% signed up, no errors); referral landings hold about 104/s of 200. **Accepted for go-live by the founder (2026-12-11); E13-01 runs the app on every core and re-measures** |
-| The leaderboard serves from cache under spike load and never touches `subscriber` | [Capacity run](#the-capacity-run) |
+| The leaderboard serves from cache under spike load and never touches `subscriber` | **Met.** [The leaderboard API spike](#the-leaderboard-api-spike-run-5d52ec4a): `/api/leaderboard` 24,000 of 24,000 at 200/s, all from the cached snapshot, no `subscriber` query; the `/leaderboard` page 24,000 of 24,000 at 200/s, no `subscriber` query ([eight-slot run](#the-full-profile-with-eight-slots-run-ef503752)) |
 | An OOM kill restarts the service, is visible in monitoring, and recurrence is recorded | [Drill 9](#drill-9-an-out-of-memory-kill-on-production) |
 | Memory headroom under full load recorded against E12-01's baseline | [Memory](#memory-against-the-e12-01-baseline) |
 
@@ -170,7 +170,7 @@ restarting the Caddy container, which was healthy again 15 seconds later
 
 ## The capacity run
 
-**Failed, 2026-12-11 UTC. Open blocking finding.** Run `3bccd287` used the
+**Failed, 2026-12-11 UTC.** This first run collapsed; the waiting room below followed, and the founder closed the finding on 2026-12-11 (decision 6). Run `3bccd287` used the
 unchanged authorised profile `scripts/load/e11-01-profile.json` and the
 unchanged runner, against a throwaway production-Compose project on the host
 with the load overlay and the image production serves. It ran from 08:40 to
@@ -247,6 +247,28 @@ slots** gave twice the margin and the fastest answers; twelve was slower than
 eight, being more than the database pool's ten connections. The app now uses
 eight.
 
+### The leaderboard API spike (run `5d52ec4a`)
+
+No full run reached the runner's `/api/leaderboard` phase, which comes after
+every signup check. This run gave it the full spike, 200 requests a second
+for 120 seconds, with light signups (30) and page traffic (20/s for 10 s) so
+the checks before it pass, on the eight-slot image from this branch
+([`e12-06-leaderboard-api-results.json`](e12-06-leaderboard-api-results.json)):
+
+- **24,000 of 24,000 answered 200, every one from the cached snapshot**
+  (`wrongSnapshot` 0), with no 5xx anywhere in the run.
+- **No `subscriber` query** during the phase, from `pg_stat_statements`
+  reset just before it, and at most five `leaderboard_snapshot` reads: the
+  bounded background refresh, not a read per request.
+- The 30 signups were each signed up once, verified in the database and
+  drained to the test mail sink: the row, business-key and drain checks
+  passed at this small scale.
+
+The runner then failed its last check: 5 of the 200 hostile-prefix requests,
+an earlier phase, ended in a transport error (the other 195 were 5 accepted
+and 190 `429`s). The eight-slot full run had none; the cause is not
+identified, and it does not touch the leaderboard.
+
 ### The full profile with eight slots (run `ef503752`)
 
 The ticket's full profile, the one that collapsed this morning, on an image
@@ -260,8 +282,16 @@ built from commit `d05b596`
 | Referral landings alone at 200/s | 20,472 served (about 104/s); **3,528 timed out** | 19,301 ms |
 | Both pages at 200/s each with 20 signups/s | pages: about 16% timed out; signups: 1,234 signed up, 875 turned away, 291 transport errors | about 24,600 ms (pages), 66,498 ms (signups) |
 | Export, hostile prefix | as before: export complete; the hostile prefix got 5 accepted and 195 `429`s with honest waits | — |
+| `/api/leaderboard` at 200/s | not reached: the runner stops at its all-succeed signup check first; measured in [its own run](#the-leaderboard-api-spike-run-5d52ec4a) | — |
 
-Signups now degrade instead of collapsing, with no server errors. **Page
+Signups now degrade instead of collapsing, with no server errors. **The
+runner's row, business-key and email-drain checks ("no duplicate rows, no
+dropped emails") were not reached in this or any full run on the host**: it
+stops at its first check, which expects every signup to succeed and counts an
+honest turn-away as a failure. The short probes stopped at the first
+row-count check (see above). E13-01 measures them on the host, with the
+runner counting an honest turn-away as correct; locally, E11-01 passed them
+at this rate. **Page
 traffic does not hold 200/s on this box.** The app ran at 115–160% CPU of six
 vCPUs throughout. A landing-only probe sampling each thread every three
 seconds found the app's main thread at 70–100% of one core: **one Node process
@@ -297,14 +327,15 @@ box can.
 
 ## Memory against the E12-01 baseline
 
-Memory was never the limit. Sampled every ten seconds on the host during the
-run, against E12-01's 10,987 MiB available at idle:
+Memory was never the limit. Sampled on the host during each full run,
+against E12-01's 10,987 MiB available at idle:
 
-| Reading | Value |
-| --- | ---: |
-| Lowest host memory available | 8,761 MiB |
-| Highest host memory used | 3,198 MiB |
-| Load-stack app peak | 208 MiB of 768 MiB |
-| Load-stack PostgreSQL peak | 142 MiB of 512 MiB |
-| Production app peak during the run | 95 MiB of 768 MiB |
-| Highest load average | 13.5 on 6 vCPUs |
+| Reading | Run `3bccd287` (collapsed, every ten seconds) | Run `ef503752` (eight slots, every five seconds) |
+| --- | ---: | ---: |
+| Lowest host memory available | 8,761 MiB | 8,868 MiB |
+| Highest host memory used | 3,198 MiB | not sampled |
+| Load-stack app peak | 208 MiB of 768 MiB | 160 MiB of 768 MiB |
+| Load-stack PostgreSQL peak | 142 MiB of 512 MiB | 180 MiB of 512 MiB |
+| Load-stack Umami peak | not sampled | 250 MiB of 768 MiB |
+| Production app peak during the run | 95 MiB of 768 MiB | not sampled |
+| Highest one-minute load average | 13.5 on 6 vCPUs | 9.6 on 6 vCPUs |

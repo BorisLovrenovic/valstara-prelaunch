@@ -6401,7 +6401,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 
 **Acceptance criteria:**
 - **Referral landings and the `/leaderboard` page hold 200 requests/s each on the host, alone and with 20 signups/s, with zero 5xx**, recorded against E12-01's memory baseline
-- Signups at 10× expected peak keep E12-06's behaviour: no server errors, no duplicate rows, no dropped emails, and anyone turned away told honestly
+- Signups at 10× expected peak: no server errors, anyone turned away told honestly, and **no duplicate rows and no dropped emails, measured on the host for the first time**. E12-06's runner stopped before those checks in every full run, because it expects every signup to succeed; E13-01 makes it count an honest turn-away as correct
 - The signup kill switch still removes the form within five seconds on every process, re-run as drill 6 on the host
 - **The total database connections of all processes stay below PostgreSQL's limit**, with a test on the configuration
 - Deploy and rollback still work and the rollback is still timed under five minutes

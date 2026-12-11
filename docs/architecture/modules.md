@@ -118,7 +118,7 @@ valstara-prelaunch/
 | **audit** | Append-only event log | Append-only by database permission, not convention |
 | **analytics** | Server-side funnel events to Umami; the event schema | **Never carries an email address, a referral code or an IP** |
 | **turnstile** | Server-side token verification | The only consumer of the Turnstile secret |
-| **ratelimit** | Per-IP-prefix and per-identity windows | Backed by the database; batch-capped cleanup |
+| **ratelimit** | Per-IP-prefix and per-identity windows; the signup waiting room (E12-06) | The windows are backed by the database, with batch-capped cleanup. The waiting room (`admission.ts`) is in-process and per app process: eight signups work at once, the rest wait in arrival order up to 15 s, then are turned away; it reads and writes nothing |
 | **verification-rate** | Rolling verification-rate calculation, provider breakdown and collapse alert | Runs hourly; reports P1 only after the configured cohort is large enough |
 | **admin-auth** | Single-operator bearer credential, TOTP verification, actor propagation and admin-route registry | Stateless and fail-closed over every `/api/admin/*` route; no user, password, session or permission system |
 | **trust-ledger** (`server/trust-ledger/`, E11.8-01) | The Trust Ledger: the entry schema and the entries bundled at build, the page's view and flag rule, and the founder's waitlist figures, one aggregate read of `subscriber` and `referral_edge` through `server/db/trust-ledger.ts` | Owns no table. Counts only, and every read of the figures is audited; a published entry never changes (CI) |

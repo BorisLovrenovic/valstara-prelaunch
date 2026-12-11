@@ -237,5 +237,5 @@ Gates 1 to 6 are recorded `done` because every later epic has merged and no epic
 | 215 | E12-05 | Cloudflare: proxy, origin lock-down and Turnstile, with Web Analytics off | Epic E12 — Production bring-up | done | manual |
 | 216 | E12-06 | Chaos drills and the capacity run on the real box | Epic E12 — Production bring-up | done | manual |
 | 217 | E12-07 | Production readiness gate | Epic E12 — Production bring-up | todo | manual |
-| 218 | E13-01 | Run more than one app process, so page traffic uses every core | Epic E13 — Post-launch development | todo | auto |
+| 218 | E13-01 | Run more than one app process, so page traffic uses every core | Epic E13 — Post-launch development | todo | manual |
 | 219 | E11.8-07 | Apply the lawyer's review: privacy, terms and the age change | Epic E11.8 — The Trust Ledger, reporting and pre-launch revisions | todo | auto |

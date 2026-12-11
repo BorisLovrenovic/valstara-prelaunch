@@ -509,12 +509,20 @@ as a note, not a problem, because the live privacy check is its proof; `apply` m
   cache, with the edge lifetime taken from the origin's `Cache-Control` and
   no caching when it sends none. The key is Cloudflare's default: scheme,
   host, path and query string, with no country, header or cookie.
+- **Signup rate-limit rule (E12-06, founder decision 2026-12-11):** the
+  zone's one Free-plan rate-limiting rule, in the `http_ratelimit` phase.
+  Requests to `/api/signup` are counted per client address and Cloudflare
+  location; past five in ten seconds, that address is blocked for ten
+  seconds. It keeps one sender from filling the signup waiting room, and
+  refuses no one the origin's own limit (five per address prefix in fifteen
+  minutes) would accept.
 
 Files with an extension keep Cloudflare's default static caching. The hashed
 `/_astro/` files are `immutable` for a year. The `public/` files send
 `max-age=0` and are revalidated at the origin on each request.
 
-The API token is scoped to the zone, plus Turnstile read on the account. It
+The API token is scoped to the zone, including Zone WAF edit for the
+rate-limit rule (added 2026-12-11), plus Turnstile read on the account. It
 lives in a `0600` file on the operator's machine
 (`~/.config/valstara/cloudflare-api-token`, or `CLOUDFLARE_API_TOKEN_FILE`)
 and never enters the repository, the host or a log. Its master copy is in
