@@ -20,6 +20,9 @@ export const zoneName = 'valstara.com';
 export const wwwName = `www.${zoneName}`;
 const apiBase = 'https://api.cloudflare.com/client/v4';
 const rulePrefix = 'E12-05:';
+// Rules this script writes carry one of these prefixes; any other rule in a
+// phase it manages makes it refuse to write that phase.
+const ownedPrefixes = Object.freeze([rulePrefix, 'E12-06:']);
 // A redirect-only hostname needs a proxied record but no origin: Cloudflare
 // documents the IPv6 discard prefix for this, so www traffic never leaves
 // Cloudflare.
@@ -91,9 +94,31 @@ export const wwwRedirectRule = Object.freeze({
   enabled: true,
 });
 
+// E12-06 (founder decision 2026-12-11): one address may send at most five
+// signups in ten seconds, counted at each Cloudflare location; past that it is
+// blocked at the edge for ten seconds. The origin already allows only five
+// signups per address prefix in fifteen minutes, so this refuses no one the
+// origin would accept. It stops a flood from one address before it reaches
+// the box, where it would hold the signup waiting room's slots and cost a
+// Turnstile check each. The Free plan allows one such rule, counted by
+// address and location, with a ten-second period and block time.
+export const signupRateLimitRule = Object.freeze({
+  description: 'E12-06: at most 5 signups per 10 s from one address',
+  expression: '(http.request.uri.path eq "/api/signup")',
+  action: 'block',
+  ratelimit: {
+    characteristics: ['cf.colo.id', 'ip.src'],
+    period: 10,
+    requests_per_period: 5,
+    mitigation_timeout: 10,
+  },
+  enabled: true,
+});
+
 export const rulePhases = Object.freeze({
   http_request_cache_settings: [cacheRule],
   http_request_dynamic_redirect: [wwwRedirectRule],
+  http_ratelimit: [signupRateLimitRule],
 });
 
 // Serialises with object keys sorted: Cloudflare returns a stored rule's
@@ -117,6 +142,7 @@ export function ruleShape(rule) {
       expression: rule.expression,
       action: rule.action,
       action_parameters: rule.action_parameters,
+      ratelimit: rule.ratelimit,
       enabled: rule.enabled,
     }),
   );
@@ -125,12 +151,15 @@ export function ruleShape(rule) {
 // Refuses to replace a phase holding rules this ticket did not write.
 export function planPhase(existingRules, desiredRules) {
   const foreign = existingRules.filter(
-    (rule) => !String(rule.description ?? '').startsWith(rulePrefix),
+    (rule) =>
+      !ownedPrefixes.some((prefix) =>
+        String(rule.description ?? '').startsWith(prefix),
+      ),
   );
   if (foreign.length > 0) {
     return {
       action: 'refuse',
-      reason: `holds ${foreign.length} rule(s) not written by E12-05: ${foreign
+      reason: `holds ${foreign.length} rule(s) not written by this script: ${foreign
         .map((rule) => JSON.stringify(rule.description ?? rule.expression))
         .join(', ')}`,
     };
