@@ -96,13 +96,42 @@ Static assets: a hashed `/_astro/` stylesheet is a `HIT` with
 `/images/providers/chatgpt.svg` keeps the origin's `public, max-age=0` in the
 browser and is `REVALIDATED` at the origin.
 
-**Not yet recorded: the 10-second lifetime on the host.** Images are
-published from `main` only, so the host still served `e9ddab0`, whose pages
-send `s-maxage=300`; seven of the 35 edge checks failed on that string alone.
-After this change merges and its image is deployed, two things are recorded
-here in a docs follow-up: the edge check passing in full, and the flag-flip
-timing (`assert-edge.mjs watch private`, then `watch public`, around
-`partners.digest` turned on and off).
+### After deploy: the 10-second lifetime and a flag flip (2026-12-11)
+
+The pull request merged as `4900d13c`, and `deploy.sh` deployed its `main`
+image the same day (no migrations; release header `4900d13c…` through
+Cloudflare). Before that, the host served `e9ddab0`, whose pages sent
+`s-maxage=300`, and seven of the 35 edge checks failed on that string alone.
+
+**The edge check, run again from `main`: 35 of 35 passed.** Every cacheable
+page now sends `public, max-age=0, s-maxage=10` and goes `MISS` then `HIT`;
+every `?ref=` response stays `private, no-store` and `BYPASS`. The
+direct-origin attempts, redirects, headers and Turnstile checks pass as in
+the sections above.
+
+**A flag flip at the edge.** `partners.digest` was turned on and off again
+with the audited flag CLI (actor `boris`). With `email.broadcast` off, the
+digest queues no mail, so the flip changes only the flag state: on is a
+non-default state, which makes the landing and price pages
+`private, no-store`. Both pages were warm `HIT`s first. `assert-edge.mjs
+watch` started the moment the command returned and polled once a second:
+
+| Step                        | Page                                  | Served                                        | After |
+| --------------------------- | ------------------------------------- | --------------------------------------------- | ----- |
+| Before                      | `/`, `/prices/amazon-prime/australia` | `public, max-age=0, s-maxage=10`, `HIT`       | —     |
+| `partners.digest` on        | `/`                                   | `private, no-store`, `BYPASS`, new generation | 0.6 s |
+| `partners.digest` on        | `/prices/amazon-prime/australia`      | `private, no-store`, `BYPASS`, new generation | 2.6 s |
+| `partners.digest` off again | `/prices/amazon-prime/australia`      | `s-maxage=10`, `HIT`, the original generation | 1.8 s |
+| `partners.digest` off again | `/`                                   | `s-maxage=10`, `HIT`, the original generation | 2.7 s |
+
+The times run from when the flag command returned. The audit log records
+the two `flag.changed` writes, both by `boris`, at 05:48:51.4 and 05:49:03.0
+UTC, within a second of each return, so the delay from the write is at most
+about a second longer than shown. That is well inside the documented bound:
+the five-second flag cache plus the ten-second edge lifetime, about fifteen
+seconds in all. Turning the flag off restored the original flag generation,
+so the default-state pages became cacheable again on their own, with no
+purge.
 
 ## 5. No Web Analytics, no cookie, no storage
 
