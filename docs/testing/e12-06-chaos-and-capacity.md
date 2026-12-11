@@ -10,7 +10,8 @@ fixes this ticket makes. The capacity run FAILED: the box does not hold 10×
 expected peak. A waiting room now turns that collapse into honest answers,
 and with eight slots 94% of the 10× signup load was signed up, with no server
 errors. Page traffic still does not hold 200/s, because one Node process uses
-one core. That is an open blocking finding awaiting the founder's decision
+one core. The founder accepted that for go-live on 2026-12-11, and E13-01
+fixes it after launch
 ([below](#the-waiting-room-and-the-edge-rule)).**
 
 The two fixes, each a finding under the ticket's "fix the system or fix the
@@ -35,7 +36,7 @@ drill passed ([below](#drills-16-8-and-11)).
 | Drills 7, 9 and 10 executed on the host and recorded | [Drill 7](#drill-7-restore-from-r2), [drill 9](#drill-9-an-out-of-memory-kill-on-production) and [drill 10](#drill-10-cloudflare-out-of-the-path) below |
 | Drills 1–6 and 8 re-run on the host, behaving the same | All passed, with drill 11 too ([below](#drills-16-8-and-11)); figures in [`e12-06-chaos-results.json`](e12-06-chaos-results.json) |
 | A drill that does not behave as the matrix claims is a blocking finding | Drill 6's first failure, the missing OOM alert and Caddy's health check: each fixed and re-run here |
-| The signup endpoint holds at 10× expected peak on the real box, with correct behaviour | **Not met.** [Capacity run](#the-capacity-run) and [the waiting room](#the-waiting-room-and-the-edge-rule): signups degrade honestly (94% signed up, no errors); referral landings hold about 104/s of 200; open for the founder's decision |
+| The signup endpoint holds at 10× expected peak on the real box, with correct behaviour | **Not met.** [Capacity run](#the-capacity-run) and [the waiting room](#the-waiting-room-and-the-edge-rule): signups degrade honestly (94% signed up, no errors); referral landings hold about 104/s of 200. **Accepted for go-live by the founder (2026-12-11); E13-01 runs the app on every core and re-measures** |
 | The leaderboard serves from cache under spike load and never touches `subscriber` | [Capacity run](#the-capacity-run) |
 | An OOM kill restarts the service, is visible in monitoring, and recurrence is recorded | [Drill 9](#drill-9-an-out-of-memory-kill-on-production) |
 | Memory headroom under full load recorded against E12-01's baseline | [Memory](#memory-against-the-e12-01-baseline) |
@@ -271,9 +272,11 @@ measured ceiling is a lower bound. Locally the same pages held 200/s
 ([E11-01 report](e11-01-load-report.md#qa-gate-7-the-uncacheable-page-renders))
 on faster cores.
 
-**This acceptance criterion stays open** for the founder's decision: run more
-than one app process (an architecture change), or accept the measured
-capacity as the target.
+**Founder decision 2026-12-11: the measured capacity is accepted for
+go-live, and the fix moves to E13-01.** Launch traffic is friends and family,
+far below even the expected peak, and no campaign drives traffic before
+E13-01 runs the app as more than one process and re-runs this profile. The
+criterion is closed by that decision, not by measurement.
 
 **The Cloudflare rule** (`E12-06:` in `infra/cloudflare/zone.mjs`) blocks one
 address for ten seconds past five signups in ten seconds. It was applied on

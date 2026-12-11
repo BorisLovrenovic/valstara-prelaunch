@@ -146,6 +146,7 @@ flowchart TD
   E118 --> E119[E11.9 The redesign]
   E119 --> E1110[E11.10 Trust-page copy and price-page search copy]
   E1110 --> E12[E12 Production bring-up]
+  E12 --> E13[E13 Post-launch development]
 ```
 
 **E11.5 runs after E11 and before E12 (founder-authorised 2026-10-19).** It redesigns every surface a visitor sees without changing behaviour, then re-runs E11's accessibility, claims and privacy audits on the new surfaces, so E12 deploys and measures the final build.
@@ -165,6 +166,8 @@ flowchart TD
 **E11.10 runs after GATE-9 and before E12, with its own gate, GATE-10 (founder-authorised 2026-12-04; widened 2026-12-05).** It rewrites `/guarantee` and `/about` by the landing page's three-way copy method and the English price pages' search copy from the founder's keyword research. Then it adds the language layer and translates every page and every email into German, French, Polish, Swedish, Italian and Spanish (P15, answered 2026-12-05). Every ticket runs now, before launch; none moves after E12.
 
 **Everything through E11 is built and verified locally.** The VPS is provisioned once, at the end, and **E12 collects every piece of evidence that needs real infrastructure** — the rollback RTO, a restore from R2, capacity on the actual box (founder decision, 2026-08-27).
+
+**E13 runs after E12-07, once the site is live, and before E11.8-07 (founder-authorised 2026-12-11).** It holds the development that does not gate go-live, starting with running the app as more than one process (E13-01).
 
 **S-01 is a standalone ticket outside every epic (founder-authorised 2026-09-25).** It brings everything already built into line with ADR-026 and ADR-027 and **must be merged before any E7 ticket starts.**
 
@@ -6350,6 +6353,8 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 2. **The uptime probe is an external free monitor the founder sets up.** The matrix named an uptime probe for "VPS or container down" and "Cloudflare proxy or DNS down", but none existed, and a probe on the box cannot report the box down. The founder creates a free external monitor on `https://valstara.com/` with its own alert; E12-06 records it in the matrix and the runbook. It sends nothing from visitors' browsers.
 3. **Drill 9 OOM-kills the production `maintenance` container**, by lowering its memory limit until the kernel kills it, then restoring the limit. Visitors see nothing; mail waits a minute or two. It proves the real restart, the alert and the recurrence count on production.
 4. **The drills and the capacity run may run on throwaway stacks on the host while the live site serves.** No production data is touched; the live site has no subscribers yet.
+5. **The signup waiting room, the edge rule and the Better Stack monitor (2026-12-11).** After the first capacity run collapsed, the founder chose a waiting room over a background queue: a fixed number of signups work at once, the rest wait up to 15 seconds, then are told "try again in a few minutes" (minutes, so they do not crowd straight back); one Cloudflare rate-limit rule stops one address filling it; the uptime probe is Better Stack's free monitor.
+6. **The measured capacity is accepted for launch, and the fix for page traffic moves to E13-01 (2026-12-11).** With eight signup slots the 10× profile signed up 14,074 of 15,000 with no server errors and turned the rest away honestly, and `/leaderboard` held 200/s; referral landings held about 104/s of 200, because the app is one Node process rendering on one core of six. The founder accepts this for go-live: launch traffic is friends and family, far below even the expected peak, and no campaign drives traffic before E13-01. This closes the capacity criterion by founder decision, not by measurement; E13-01 re-runs the capacity profile on the host after the app uses every core.
 
 **Docs:** `docs/architecture/fallbacks.md` · `docs/security/threat-model.md#t8--the-box-goes-down-under-a-viral-spike`
 
@@ -6381,6 +6386,32 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 
 ---
 
+## Epic E13 — Post-launch development
+
+**Goal:** the development that follows go-live while the pre-launch campaign runs. *1 ticket.*
+
+**Why this epic exists.** The founder decided on 2026-12-11 to go live once E12-07 passes, with launch traffic limited to friends and family, and to build what does not block go-live afterwards. Nothing in this epic gates go-live.
+
+**Prerequisite: E12-07 has passed and the site is live.** E13 runs after E12-07 and before E11.8-07, so it does not wait on the lawyer's review (founder-authorised 2026-12-11).
+
+### E13-01 — Run more than one app process, so page traffic uses every core
+**Model:** Opus 5.5 — High · **Priority:** High · **Flag:** — · **Area:** infra
+
+**Build:** E12-06 found that referral landings hold about 104 requests/s of the 200 asked on the host, because the app is one Node process and renders on one core of six (`docs/testing/e12-06-chaos-and-capacity.md`). Run the app as more than one process on the production host, behind Caddy, sized from the host's cores and memory, and record the design in an ADR. Everything that today assumes one process must be made correct for several: the in-process render cache, the signup waiting room (its slots per process against the database pool and PostgreSQL's connection limit), flag reads and the kill switch's five-second window, health checks, rollback and deploy. Then re-run E12-06's capacity profile on the host.
+
+**Acceptance criteria:**
+- **Referral landings and the `/leaderboard` page hold 200 requests/s each on the host, alone and with 20 signups/s, with zero 5xx**, recorded against E12-01's memory baseline
+- Signups at 10× expected peak keep E12-06's behaviour: no server errors, no duplicate rows, no dropped emails, and anyone turned away told honestly
+- The signup kill switch still removes the form within five seconds on every process, re-run as drill 6 on the host
+- **The total database connections of all processes stay below PostgreSQL's limit**, with a test on the configuration
+- Deploy and rollback still work and the rollback is still timed under five minutes
+- An ADR records the process model; `docs/architecture/overview.md`, the fallback matrix and threat-model T8 are updated
+
+**Tests:** Unit tests for any new configuration logic; the capacity profile and drill 6 on the host are the integration tests, all figures recorded.
+**Docs:** `docs/architecture/overview.md` · `docs/architecture/fallbacks.md` · `docs/security/threat-model.md#t8--the-box-goes-down-under-a-viral-spike` · `docs/testing/e12-06-chaos-and-capacity.md`
+
+---
+
 ## Summary
 
 | Epic | Tickets | Focus |
@@ -6402,7 +6433,8 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 | E11.7 Pre-launch partner programme | 15 | Shared code registry, voids, **the coupon ladder and wave 1 under the reward-gating invariant**, ladder copy, the application, founder commands, activation and `/r/{CODE}`, the typed code, the private dashboard, the partner leaderboard, the asset kit, the invite and first-signup emails, the digest, **the attribution export and hand-over**, the audit |
 | E11.9 The redesign | 18 | The Taste Skill for every agent, the design source and amended brand rules, **the shared components**, the shell, **the hero with its product price cards**, signup states, the products in four groups, the two scroll moments rebuilt in CSS, the guarantee band, "How it works" with the arrow loop, rewards with their own pictures, ten questions and the support photo, every other page, design QA and re-audits |
 | E12 Production bring-up | 7 | Provision, deploy, **timed rollback**, **restore from R2**, Cloudflare, drills, readiness gate |
-| **Total** | **179** | |
+| E13 Post-launch development | 1 | **More than one app process**, so page traffic uses every core |
+| **Total** | **180** | |
 
 **Models (founder-authorised 2026-11-11):** every ticket not yet merged runs on Opus 5.5 at the level on its Model line (§3). The Codex distribution recorded on 2026-09-28 and the tier distribution below are history.
 
