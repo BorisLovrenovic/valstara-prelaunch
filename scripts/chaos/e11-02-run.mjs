@@ -562,12 +562,52 @@ try {
   await time('drill6_leaderboard_kill_switch', async () => {
     const before = await page('/leaderboard');
     assert.ok((await before.text()).includes('data-leaderboard-section'));
-    const { changedAtMs } = await oneShot('flag', ['off']);
-    await waitFor(async () => {
-      const response = await page('/leaderboard');
-      return !(await response.text()).includes('data-leaderboard-section');
-    }, 'leaderboard removal');
-    const removalMs = Math.round(startedAt() - changedAtMs);
+    // E12-06: the page is polled from before the flip, not from when the
+    // one-shot returns. On the host, removing the one-shot container takes
+    // several seconds after the flag has committed, so polling only after it
+    // returned measured Docker's teardown, not the kill switch. Each poll
+    // records when its response arrived; the removal time is the first poll
+    // that started after the commit and no longer shows the section.
+    const polls = [];
+    let polling = true;
+    const poller = (async () => {
+      while (polling) {
+        const start = startedAt();
+        const html = await (await page('/leaderboard')).text();
+        polls.push({
+          start,
+          end: startedAt(),
+          shown: html.includes('data-leaderboard-section'),
+        });
+        await new Promise((resolve) => globalThis.setTimeout(resolve, 100));
+      }
+    })();
+    let changedAtMs;
+    let oneShotReturnMs;
+    try {
+      ({ changedAtMs } = await oneShot('flag', ['off']));
+      const oneShotReturnedMs = startedAt();
+      await waitFor(
+        async () =>
+          polls.some((poll) => poll.start > changedAtMs && !poll.shown),
+        'leaderboard removal',
+      );
+      // Keep polling briefly: once gone, the section must stay gone.
+      await new Promise((resolve) => globalThis.setTimeout(resolve, 1_000));
+      polling = false;
+      await poller;
+      oneShotReturnMs = Math.round(oneShotReturnedMs - changedAtMs);
+    } finally {
+      polling = false;
+      await poller.catch(() => {});
+    }
+    const after = polls.filter((poll) => poll.start > changedAtMs);
+    const firstGone = after.findIndex((poll) => !poll.shown);
+    assert.ok(
+      after.slice(firstGone).every((poll) => !poll.shown),
+      'the section came back after it was removed',
+    );
+    const removalMs = Math.round(after[firstGone].end - changedAtMs);
     assert.ok(removalMs <= 5_000, `kill switch took ${removalMs} ms`);
     await oneShot('flag', ['on']);
     await waitFor(
@@ -577,7 +617,13 @@ try {
           .then((html) => html.includes('data-leaderboard-section')),
       'leaderboard restoration',
     );
-    return { removalMs, restored: true, deploys: 0 };
+    return {
+      removalMs,
+      oneShotReturnMs,
+      pollsAfterFlip: after.length,
+      restored: true,
+      deploys: 0,
+    };
   });
 
   await time('drill8_replays', async () => {
