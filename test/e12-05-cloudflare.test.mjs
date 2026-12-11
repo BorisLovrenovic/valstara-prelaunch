@@ -280,21 +280,103 @@ test('any cookie, Set-Cookie or storage key beyond the theme key is a finding', 
   );
 });
 
-test('storage in an opaque-origin frame is a finding, not a crash', () => {
+test('an opaque-origin frame neither crashes the check nor passes off a form page', () => {
   assert.equal(hostOf('null'), null);
   assert.equal(
     hostOf('https://challenges.cloudflare.com'),
     'challenges.cloudflare.com',
   );
+  const opaque = {
+    ...cleanPage,
+    storage: [{ method: 'cookie.get', key: null, origin: 'null' }],
+  };
+  assert.deepEqual(pageFindings({ ...opaque, protectedForms: 0 }, policy), [
+    'storage cookie.get (all keys) on null',
+  ]);
+  assert.deepEqual(pageFindings({ ...opaque, protectedForms: 1 }, policy), []);
+});
+
+// Founder decision 2026-12-11 (E12-05, item 5).
+test("Turnstile's challenge path passes on a form page when it leaves nothing but cf.turnstile.u behind", () => {
+  const challenge = {
+    ...cleanPage,
+    protectedForms: 1,
+    requests: [
+      'https://challenges.cloudflare.com/turnstile/v0/api.js',
+      'https://brunhild.challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/x',
+    ],
+    storage: [
+      {
+        method: 'setItem',
+        key: '0.3756',
+        origin: 'https://challenges.cloudflare.com',
+      },
+      {
+        method: 'removeItem',
+        key: '0.3756',
+        origin: 'https://challenges.cloudflare.com',
+      },
+      {
+        method: 'cookie.get',
+        key: null,
+        origin: 'https://challenges.cloudflare.com',
+      },
+    ],
+    persisted: [
+      {
+        origin: 'https://challenges.cloudflare.com',
+        area: 'local',
+        key: 'cf.turnstile.u',
+      },
+      { origin: 'https://valstara.com', area: 'local', key: 'valstara-theme' },
+    ],
+  };
+  assert.deepEqual(pageFindings(challenge, policy), []);
+  assert.deepEqual(
+    pageFindings(
+      {
+        ...challenge,
+        persisted: [
+          ...challenge.persisted,
+          {
+            origin: 'https://challenges.cloudflare.com',
+            area: 'local',
+            key: '0.3756',
+          },
+        ],
+      },
+      policy,
+    ),
+    ['left stored local 0.3756 on https://challenges.cloudflare.com'],
+  );
+  assert.deepEqual(
+    pageFindings(
+      { ...challenge, protectedForms: 0, storage: [], persisted: [] },
+      policy,
+    ),
+    [
+      'off-origin request to challenges.cloudflare.com',
+      'off-origin request to brunhild.challenges.cloudflare.com',
+    ],
+  );
+});
+
+test('a look-alike host is not Turnstile, and the site may leave only its theme key', () => {
   assert.deepEqual(
     pageFindings(
       {
         ...cleanPage,
         protectedForms: 1,
-        storage: [{ method: 'cookie.get', key: null, origin: 'null' }],
+        requests: ['https://evilchallenges.cloudflare.com.example.net/x'],
+        persisted: [
+          { origin: 'https://valstara.com', area: 'session', key: 'visit' },
+        ],
       },
       policy,
     ),
-    ['storage cookie.get (all keys) on null'],
+    [
+      'off-origin request to evilchallenges.cloudflare.com.example.net',
+      'left stored session visit on https://valstara.com',
+    ],
   );
 });

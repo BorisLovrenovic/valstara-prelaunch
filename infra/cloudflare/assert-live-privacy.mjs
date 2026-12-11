@@ -10,8 +10,9 @@
 //   a protected form (scripts/ci/privacy-allowlist.json);
 // - requests Cloudflare Web Analytics (static.cloudflareinsights.com or
 //   /cdn-cgi/rum) or any first-party /cdn-cgi/ path;
-// - receives a Set-Cookie, ends with any cookie in the browser, or touches
-//   storage beyond the allowlisted theme key and Turnstile's own key.
+// - receives a Set-Cookie, ends with any cookie in the browser, or ends with
+//   anything stored beyond the theme key and Turnstile's `cf.turnstile.u`
+//   (founder decision 2026-12-11 on Turnstile's challenge path).
 // The landing's signup field is typed into so Turnstile's widget runs too;
 // whether Cloudflare issues and accepts that automated token is reported.
 import { execFile } from 'node:child_process';
@@ -54,10 +55,29 @@ export function hostOf(value) {
 }
 
 // Decides one page's findings from what the browser recorded.
+//
+// Founder decision 2026-12-11 (E12-05, item 5): on a protected-form page,
+// Turnstile's hosts (challenges.cloudflare.com and its subdomains) and any
+// storage activity inside Cloudflare's own frames (its origin, or an
+// opaque-origin frame) are part of the Turnstile sanction, including the
+// self-test an interactive challenge runs. What must hold is the outcome:
+// no cookie is left, and nothing is left stored but `cf.turnstile.u` in
+// Cloudflare's frames and the theme key on the site's own origin. The
+// site's own code may touch only the theme key.
 export function pageFindings(
-  { requests, setCookies, cookies, storage, protectedForms, html },
+  {
+    requests,
+    setCookies,
+    cookies,
+    storage,
+    persisted = [],
+    protectedForms,
+    html,
+  },
   { turnstileHost, turnstileKey, themeKey },
 ) {
+  const isTurnstile = (host) =>
+    host === turnstileHost || (host ?? '').endsWith(`.${turnstileHost}`);
   const findings = [];
   for (const url of requests) {
     const parsed = new URL(url);
@@ -70,7 +90,7 @@ export function pageFindings(
     else if (parsed.host === siteHost) {
       if (parsed.pathname.startsWith('/cdn-cgi/'))
         findings.push(`first-party Cloudflare path ${parsed.pathname}`);
-    } else if (parsed.hostname !== turnstileHost || protectedForms === 0)
+    } else if (!(isTurnstile(parsed.hostname) && protectedForms > 0))
       findings.push(`off-origin request to ${parsed.hostname}`);
   }
   for (const header of setCookies)
@@ -79,13 +99,24 @@ export function pageFindings(
     findings.push(`cookie ${cookie.name} on ${cookie.domain}`);
   for (const entry of storage) {
     const allowed =
-      (entry.origin === siteOrigin && entry.key === themeKey) ||
-      (hostOf(entry.origin) === turnstileHost &&
-        entry.key === turnstileKey &&
-        protectedForms > 0);
+      entry.origin === siteOrigin
+        ? entry.key === themeKey
+        : protectedForms > 0 &&
+          (entry.origin === 'null' || isTurnstile(hostOf(entry.origin)));
     if (!allowed)
       findings.push(
         `storage ${entry.method} ${entry.key ?? '(all keys)'} on ${entry.origin}`,
+      );
+  }
+  for (const entry of persisted) {
+    const allowed =
+      (entry.origin === siteOrigin && entry.key === themeKey) ||
+      (protectedForms > 0 &&
+        isTurnstile(hostOf(entry.origin)) &&
+        entry.key === turnstileKey);
+    if (!allowed)
+      findings.push(
+        `left stored ${entry.area} ${entry.key} on ${entry.origin}`,
       );
   }
   for (const marker of ['cloudflareinsights', 'data-cf-beacon', '/cdn-cgi/'])
@@ -263,8 +294,32 @@ async function crawl(browser, path, policy) {
       }
     }
     const cookies = await context.cookies();
+    // What each frame has left in its (partitioned) storage at the end of
+    // the visit. An opaque-origin frame has no storage and throws.
+    const persisted = [];
+    for (const frame of page.frames()) {
+      const left = await frame
+        .evaluate(() => ({
+          origin: globalThis.location.origin,
+          local: Object.keys(globalThis.localStorage),
+          session: Object.keys(globalThis.sessionStorage),
+        }))
+        .catch(() => null);
+      if (left === null) continue;
+      for (const area of ['local', 'session'])
+        for (const key of left[area])
+          persisted.push({ origin: left.origin, area, key });
+    }
     const findings = pageFindings(
-      { requests, setCookies, cookies, storage, protectedForms, html },
+      {
+        requests,
+        setCookies,
+        cookies,
+        storage,
+        persisted,
+        protectedForms,
+        html,
+      },
       policy,
     );
     const hosts = [...new Set(requests.map((url) => hostOf(url) ?? url))];
