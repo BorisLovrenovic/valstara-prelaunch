@@ -8,8 +8,9 @@ out of this public repository.
 **Result: every drill behaves as the matrix claims on the host, after two
 fixes this ticket makes. The capacity run FAILED: the box does not hold 10×
 expected peak. A waiting room now turns that collapse into honest answers,
-but the box's ceiling is about 2.5 signups a second. That is an open blocking
-finding awaiting the founder's decision
+and with eight slots 94% of the 10× signup load was signed up, with no server
+errors. Page traffic still does not hold 200/s, because one Node process uses
+one core. That is an open blocking finding awaiting the founder's decision
 ([below](#the-waiting-room-and-the-edge-rule)).**
 
 The two fixes, each a finding under the ticket's "fix the system or fix the
@@ -34,7 +35,7 @@ drill passed ([below](#drills-16-8-and-11)).
 | Drills 7, 9 and 10 executed on the host and recorded | [Drill 7](#drill-7-restore-from-r2), [drill 9](#drill-9-an-out-of-memory-kill-on-production) and [drill 10](#drill-10-cloudflare-out-of-the-path) below |
 | Drills 1–6 and 8 re-run on the host, behaving the same | All passed, with drill 11 too ([below](#drills-16-8-and-11)); figures in [`e12-06-chaos-results.json`](e12-06-chaos-results.json) |
 | A drill that does not behave as the matrix claims is a blocking finding | Drill 6's first failure, the missing OOM alert and Caddy's health check: each fixed and re-run here |
-| The signup endpoint holds at 10× expected peak on the real box, with correct behaviour | **Not met.** [Capacity run](#the-capacity-run) and [the waiting room](#the-waiting-room-and-the-edge-rule): about 2.5 signups a second, open for the founder's decision |
+| The signup endpoint holds at 10× expected peak on the real box, with correct behaviour | **Not met.** [Capacity run](#the-capacity-run) and [the waiting room](#the-waiting-room-and-the-edge-rule): signups degrade honestly (94% signed up, no errors); referral landings hold about 104/s of 200; open for the founder's decision |
 | The leaderboard serves from cache under spike load and never touches `subscriber` | [Capacity run](#the-capacity-run) |
 | An OOM kill restarts the service, is visible in monitoring, and recurrence is recorded | [Drill 9](#drill-9-an-out-of-memory-kill-on-production) |
 | Memory headroom under full load recorded against E12-01's baseline | [Memory](#memory-against-the-e12-01-baseline) |
@@ -209,31 +210,70 @@ sustainable rate lies below 10/s and was not pinned down.
 ## The waiting room and the edge rule
 
 Founder decision 2026-12-11, after the failed run: rather than let every
-signup in at once, the app lets four work at a time. The rest wait in arrival
-order for up to 15 seconds, then get the existing `503` "We can't take signups
-right now — try again in a few minutes." with `Retry-After: 180`. Nobody is
-told to check their inbox before their signup is made
+signup in at once, the app lets a fixed number work at a time. The rest wait
+in arrival order for up to 15 seconds, then get the existing `503` "We can't
+take signups right now — try again in a few minutes." with `Retry-After: 180`.
+Nobody is told to check their inbox before their signup is made
 (`src/server/ratelimit/admission.ts`, `test/signup-admission.test.ts`). The
-same runner and the same throwaway stack measured an image built from this
-branch, two minutes of signups at each rate:
+same runner and the same throwaway stack measured images built from this
+branch, differing only in the number of slots. Two minutes of signups each:
 
-| Rate offered | Signed up | Turned away, honestly | 500s and timeouts | p95 |
+| Slots, rate, time (UTC) | Signed up | Turned away, honestly | 500s and timeouts | p95 |
 | --- | ---: | ---: | ---: | ---: |
-| 20/s, before the waiting room (run `3bccd287`, first two minutes of 11) | 243 of 15,000 over the whole run | — | 2,079 and 1,690 | 96,178 ms |
-| 20/s, with it (run `d6ed39f6`) | **316** (2.6/s) | 2,083 | 0 and 2 | 22,115 ms |
-| 3/s, with it (run `584b845a`) | **278** (2.3/s) | 80 | 0 and 3 | 18,814 ms |
+| none, 20/s (run `3bccd287`, whole 11-minute run) | 243 of 15,000 | — | 2,079 and 1,690 | 96,178 ms |
+| 4, 20/s, 12:53 (`d6ed39f6`) | 316 | 2,083 | 0 and 2 | 22,115 ms |
+| 4, 3/s, 12:59 (`584b845a`) | 278 | 80 | 0 and 3 | 18,814 ms |
+| 8, 20/s, 14:01 (`4b8d4334`) | **2,400 of 2,401** | 0 | 0 and 1 | **1,037 ms** |
+| 12, 20/s, 14:04 (`e6753e36`) | 2,401 of 2,401 | 0 | 0 and 0 | 1,727 ms |
+| 4, 20/s, 14:10, the 12:53 image again | 2,401 of 2,401 | 0 | 0 and 0 | 7,595 ms |
 
 Results: [`e12-06-waiting-room-20-results.json`](e12-06-waiting-room-20-results.json),
-[`e12-06-waiting-room-3-results.json`](e12-06-waiting-room-3-results.json). The
-runner marks both runs failed because it expects every signup to succeed.
+[`e12-06-waiting-room-3-results.json`](e12-06-waiting-room-3-results.json),
+[`e12-06-slots-8-results.json`](e12-06-slots-8-results.json),
+[`e12-06-slots-12-results.json`](e12-06-slots-12-results.json),
+[`e12-06-slots-4-results.json`](e12-06-slots-4-results.json). The runner marks
+every short probe failed: it expects every signup to succeed, and its
+duplicate-address count (90% of those sent) is not a whole number for these
+probe sizes.
 
-**The collapse is gone: every visitor gets a true answer.** But **the box's
-ceiling is about 2.5 signups a second**: above the expected peak of 1.7, far
-below the 10× target of 20. Even a steady 3 a second turned one in five away.
-Each signup holds its slot for about 1.5 seconds. Whether that time is CPU or
-waiting on the network (Turnstile, the MX lookup, the database) is not yet
-known; it decides whether more slots would help. **This acceptance criterion
-stays open** until the founder decides.
+**The same four-slot image did eight times worse at 12:53 than at 14:10.**
+The host's ten-minute CPU history (`sar`) shows 33% busy and a load of 7.7 in
+the slow window against 30% and about 2 in the fast one, and reports 0% steal
+in both, as it always does on this box. The cause of the slow window is not
+identified. Four slots sat at the edge even in the good run (p95 7.6 s), and
+at the edge a small slowdown lets waits run out and the room fill. **Eight
+slots** gave twice the margin and the fastest answers; twelve was slower than
+eight, being more than the database pool's ten connections. The app now uses
+eight.
+
+### The full profile with eight slots (run `ef503752`)
+
+The ticket's full profile, the one that collapsed this morning, on an image
+built from commit `d05b596`
+([`e12-06-load-8-slots-results.json`](e12-06-load-8-slots-results.json)):
+
+| Phase | Result | p95 |
+| --- | --- | ---: |
+| Signups, 10 min at 20/s then 60 s at 50/s | **14,074 of 15,000 signed up**; 920 turned away honestly; 0 server errors; 6 transport errors | 15,259 ms |
+| `/leaderboard` page alone at 200/s | **24,000 of 24,000** | 501 ms |
+| Referral landings alone at 200/s | 20,472 served (about 104/s); **3,528 timed out** | 19,301 ms |
+| Both pages at 200/s each with 20 signups/s | pages: about 16% timed out; signups: 1,234 signed up, 875 turned away, 291 transport errors | about 24,600 ms (pages), 66,498 ms (signups) |
+| Export, hostile prefix | as before: export complete; the hostile prefix got 5 accepted and 195 `429`s with honest waits | — |
+
+Signups now degrade instead of collapsing, with no server errors. **Page
+traffic does not hold 200/s on this box.** The app ran at 115–160% CPU of six
+vCPUs throughout. A landing-only probe sampling each thread every three
+seconds found the app's main thread at 70–100% of one core: **one Node process
+renders on one core, so the app cannot use the box's other cores.** The load
+driver, itself one Node process on the same box, ran at 55–100% of a core and
+fell behind its schedule (120 seconds of landings took 197 to send), so the
+measured ceiling is a lower bound. Locally the same pages held 200/s
+([E11-01 report](e11-01-load-report.md#qa-gate-7-the-uncacheable-page-renders))
+on faster cores.
+
+**This acceptance criterion stays open** for the founder's decision: run more
+than one app process (an architecture change), or accept the measured
+capacity as the target.
 
 **The Cloudflare rule** (`E12-06:` in `infra/cloudflare/zone.mjs`) blocks one
 address for ten seconds past five signups in ten seconds. It was applied on
