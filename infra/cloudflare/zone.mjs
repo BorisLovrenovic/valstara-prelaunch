@@ -96,16 +96,30 @@ export const rulePhases = Object.freeze({
   http_request_dynamic_redirect: [wwwRedirectRule],
 });
 
+// Serialises with object keys sorted: Cloudflare returns a stored rule's
+// keys in its own order, which must not read as a change.
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.keys(value)
+      .sort()
+      .map((key) => [key, canonical(value[key])]),
+  );
+}
+
 // The parts of a rule this ticket owns; Cloudflare adds id, version, ref
 // and last_updated, which a comparison ignores.
 export function ruleShape(rule) {
-  return JSON.stringify({
-    description: rule.description,
-    expression: rule.expression,
-    action: rule.action,
-    action_parameters: rule.action_parameters,
-    enabled: rule.enabled,
-  });
+  return JSON.stringify(
+    canonical({
+      description: rule.description,
+      expression: rule.expression,
+      action: rule.action,
+      action_parameters: rule.action_parameters,
+      enabled: rule.enabled,
+    }),
+  );
 }
 
 // Refuses to replace a phase holding rules this ticket did not write.

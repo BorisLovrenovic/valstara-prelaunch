@@ -79,6 +79,19 @@ test('a rule phase is kept when identical, replaced when ours differs, and never
   const stored = { ...cacheRule, id: 'abc', version: '3', last_updated: 'x' };
   assert.deepEqual(planPhase([stored], [cacheRule]), { action: 'keep' });
   assert.deepEqual(planPhase([], [cacheRule]), { action: 'replace' });
+  // Cloudflare returns stored keys in its own order; that is not a change.
+  const reordered = {
+    enabled: true,
+    action_parameters: {
+      edge_ttl: { mode: 'bypass_by_default' },
+      cache: true,
+      browser_ttl: { mode: 'respect_origin' },
+    },
+    action: cacheRule.action,
+    expression: cacheRule.expression,
+    description: cacheRule.description,
+  };
+  assert.deepEqual(planPhase([reordered], [cacheRule]), { action: 'keep' });
   assert.deepEqual(
     planPhase(
       [{ ...stored, action_parameters: { cache: false } }],
