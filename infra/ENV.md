@@ -476,7 +476,8 @@ sudo iptables -S VALSTARA-ORIGIN
 The `valstara.com` zone (Free plan) is configured through the API by
 `infra/cloudflare/zone.mjs` (founder decision 2026-12-11, item 2).
 `node infra/cloudflare/zone.mjs status` reads every setting below and exits
-`1` when one differs; `apply` makes the changes first and needs
+`1` when one differs. A Web Analytics list the token cannot read is printed
+as a note, not a problem, because the live privacy check is its proof; `apply` makes the changes first and needs
 `ORIGIN_IPV4`. Neither prints the token or the origin's address.
 
 - **Apex:** `A valstara.com`, proxied. There is no AAAA record, because the

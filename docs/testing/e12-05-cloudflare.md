@@ -37,8 +37,9 @@ IPv6 too. SSH is unaffected. The apex `A` record is proxied, there is no
 
 ## 2. The zone
 
-`infra/cloudflare/zone.mjs apply`, then `status` with no problems except the
-Web Analytics list, which the zone token cannot read (section 5). Changed:
+`infra/cloudflare/zone.mjs apply`, then `status`: exit `0`, no problems, the
+zone's `rum` setting `off`, and one note that the zone token cannot read the
+account's Web Analytics list (section 5 is the proof). Changed:
 
 | Setting               | Before     | After                                  |
 | --------------------- | ---------- | -------------------------------------- |

@@ -325,6 +325,13 @@ async function status(call, zone) {
       )
       .map((setting) => [setting.id, setting.value]),
   );
+  // The zone's Web Analytics flag is not in the settings list. It read `off`
+  // while Cloudflare was still injecting the beacon (E12-05), so it is
+  // recorded as evidence, not proof.
+  const rumSetting = await call('GET', `/zones/${zone.id}/settings/rum`);
+  settings.rum = rumSetting.ok
+    ? rumSetting.result?.value
+    : `unreadable: HTTP ${rumSetting.status}`;
   const bots = await call('GET', `/zones/${zone.id}/bot_management`);
   const records = must(
     await call('GET', `/zones/${zone.id}/dns_records?per_page=100`),
@@ -401,7 +408,7 @@ async function status(call, zone) {
       ? report.webAnalytics
           .filter((site) => site.auto_install || site.enabled)
           .map((site) => `Web Analytics is on for ${site.host}`)
-      : [`Web Analytics ${report.webAnalytics}`]),
+      : []),
     ...(bots.ok && (bots.result.fight_mode || bots.result.enable_js)
       ? ['Bot Fight Mode or JavaScript detections is on']
       : []),
@@ -412,7 +419,14 @@ async function status(call, zone) {
       )
       .map(([phase]) => `${phase} is not as E12-05 sets it`),
   ];
-  return { report, problems };
+  // The zone token cannot read the account's Web Analytics list; that is
+  // expected, and the live privacy check is the proof (infra/ENV.md).
+  const notes = Array.isArray(report.webAnalytics)
+    ? []
+    : [
+        `Web Analytics list ${report.webAnalytics}; prove it with infra/cloudflare/assert-live-privacy.mjs`,
+      ];
+  return { report, problems, notes };
 }
 
 async function main(command) {
@@ -431,8 +445,8 @@ async function main(command) {
     const changes = await apply(call, zone);
     console.log(JSON.stringify({ applied: changes }, null, 2));
   }
-  const { report, problems } = await status(call, zone);
-  console.log(JSON.stringify({ ...report, problems }, null, 2));
+  const { report, problems, notes } = await status(call, zone);
+  console.log(JSON.stringify({ ...report, problems, notes }, null, 2));
   return problems.length === 0 ? 0 : 1;
 }
 
