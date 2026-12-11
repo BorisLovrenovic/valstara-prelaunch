@@ -494,7 +494,7 @@ test('the landing cache header follows flag state and a ref, from the rendered p
   const [cacheable, referred] = await renderLanding({
     paths: ['/', '/?ref=signed-ref'],
   });
-  assert.equal(cacheable.cacheControl, 'public, max-age=0, s-maxage=300');
+  assert.equal(cacheable.cacheControl, 'public, max-age=0, s-maxage=10');
   assert.equal(cacheable.vary, 'X-Valstara-Flag-Generation');
   assert.match(cacheable.flagGeneration ?? '', /^[a-f0-9]{16}$/u);
 

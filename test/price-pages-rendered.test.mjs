@@ -808,7 +808,7 @@ test('a ref-less default render is cacheable by flag generation; a ?ref= render 
     const plain = await get(route.path);
     assert.equal(
       plain.headers.get('cache-control'),
-      'public, max-age=0, s-maxage=300',
+      'public, max-age=0, s-maxage=10',
       route.path,
     );
     assert.equal(plain.headers.get('vary'), 'X-Valstara-Flag-Generation');

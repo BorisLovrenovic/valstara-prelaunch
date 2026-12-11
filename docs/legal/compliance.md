@@ -109,6 +109,8 @@ The [E11-05 local audit](../testing/e11-05-privacy-audit.md) crawled every rende
 
 **FOUNDER RISK ACCEPTANCE — LEGAL REVIEW WAIVED, NOT COMPLETED (ADR-030, 2026-10-18).** The founder accepts the launch risk of proceeding without a lawyer's review of the stated Article 5(3) strictly-necessary exemption for Cloudflare Turnstile's `cf.turnstile.u` read and write on protected forms, the two-entry published inventory, the processor wording here, and the draft `/privacy` and `/terms` pages. No legal conclusion or reviewed replacement wording is claimed. The site runs no device-fingerprinting API. For bot and abuse prevention, Cloudflare processes the visitor's **IP**, **TLS** connection characteristics and **user-agent** server-side in its role as Valstara's security processor. The storage basis does not claim that Cloudflare processes no security signals.
 
+**The challenge path, verified on the live site (E12-05, founder decision 2026-12-11).** When Cloudflare is unsure about a visitor, the widget runs an interactive challenge inside Cloudflare's own frames on the protected form's page. It loads from a `*.challenges.cloudflare.com` subdomain, briefly writes and removes a random test key in its own storage, and reads cookies without setting any. The founder treats this as within the same processor role and the same strictly-necessary basis. A visit leaves no cookie, and nothing stored beyond `cf.turnstile.u`; the live privacy check enforces that. The published storage inventory is unchanged, because it lists what is stored.
+
 ---
 
 ## 4. Giveaway — one global draw under Hong Kong law

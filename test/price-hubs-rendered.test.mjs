@@ -179,7 +179,7 @@ test('/prices and every hub render; a service or market with no page has no hub'
     assert.equal(page.headers.get('x-robots-tag'), null, path);
     assert.equal(
       page.headers.get('cache-control'),
-      'public, max-age=0, s-maxage=300',
+      'public, max-age=0, s-maxage=10',
       path,
     );
     // A hub carries no signup form and no signed referral field.
