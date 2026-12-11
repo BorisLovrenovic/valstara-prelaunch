@@ -163,6 +163,7 @@ test('the gate refuses settings that would admit nothing', () => {
 
 test('the signup settings: a 15-second wait, and "a few minutes" before trying again', () => {
   assert.equal(signupAdmission.maxWaitMs, 15_000);
+  assert.equal(signupAdmission.concurrency, 8, 'measured on the host (E12-06)');
   assert.ok(signupAdmission.retryAfterSeconds >= 120);
   assert.match(signupCopy.unavailable, /try again in a few minutes/u);
 });
