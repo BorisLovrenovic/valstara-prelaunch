@@ -615,6 +615,46 @@ test('frame 1, hero in view: the bar stays hidden while the hero form is on scre
   }
 });
 
+test('scrolled through every later section, no content paints over the bar', async () => {
+  // Founder report, 2026-12-12: the Triple Guarantee cards and text and the
+  // referral progress bar scrolled over the bar. The bar is fixed inside the
+  // hero's stacking context, so the hero must sit at the bar's layer.
+  const { context, page } = await openPage({ reducedMotion: 'reduce' });
+  try {
+    await scrollPastHero(page);
+    await page.waitForFunction(barShown);
+    const covered = await page.evaluate(async () => {
+      const bar = globalThis.document.querySelector('[data-dock]');
+      const frame = () => new Promise(globalThis.requestAnimationFrame);
+      const found = [];
+      let checked = 0;
+      const end =
+        globalThis.document.documentElement.scrollHeight -
+        globalThis.innerHeight;
+      for (let y = globalThis.scrollY; y <= end; y += 40) {
+        globalThis.scrollTo(0, y);
+        await frame();
+        // Near the footer the bar hides by design (frame 7).
+        if (bar.hidden) continue;
+        checked += 1;
+        const box = bar.getBoundingClientRect();
+        for (const x of [8, box.width * 0.25, box.width * 0.5, box.width - 8]) {
+          for (const top of [box.top + 2, box.top + box.height / 2]) {
+            const element = globalThis.document.elementFromPoint(x, top);
+            if (element !== null && !bar.contains(element))
+              found.push(`${y}: ${element.tagName}.${element.className}`);
+          }
+        }
+      }
+      return { found, checked };
+    });
+    assert.ok(covered.checked > 100, `checked ${covered.checked} positions`);
+    assert.deepEqual(covered.found, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test('frame 2, scrolled past the hero: the bar slides in as drawn and the page reserves its height', async () => {
   for (const colorScheme of themes) {
     const where = `frame 2, ${colorScheme}`;

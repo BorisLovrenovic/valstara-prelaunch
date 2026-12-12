@@ -312,6 +312,12 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     --gutter-wide: var(--space-3);
 
     position: relative;
+    /* The hero is its own stacking context, and the signup island's mobile
+       dock is fixed inside it: at the dock's layer the whole hero paints
+       above the later sections, so no positioned card, title or progress bar
+       below crosses the dock. The hero clips its own overflow, so nothing
+       else of it can cover those sections. */
+    z-index: var(--layer-dock);
     isolation: isolate;
     display: flex;
     flex-direction: column;
