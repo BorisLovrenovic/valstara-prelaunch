@@ -1,6 +1,6 @@
 # Spanish copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `666c74dd95aed9beadbbeae7046896e576834063`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `fb17a38f2500178c2141196d9049c0c3a1f91074`)
 - Language: Spanish (`es`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does.
@@ -50,7 +50,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.terms.commission` | You earn 10% of order value on all products from customers you refer during the pre-launch campaign. The rate applies to their orders from early access until one year after public launch. | Ganas el 10&nbsp;% del valor de los pedidos, en todos los productos, de los clientes que invites durante la campaña previa al lanzamiento. Ese porcentaje se aplica a sus pedidos desde el acceso anticipado hasta un año después del lanzamiento oficial. |
 | `partnerDashboardCopy.terms.level` | Commission is one level and applies to customers you refer directly. | La comisión es de un solo nivel y se aplica a los clientes que invitas directamente. |
 | `partnerDashboardCopy.terms.lock` | Your founding rate is locked for that one year. | Tu comisión reservada a los primeros partners queda fijada durante ese año. |
-| `partnerDashboardCopy.terms.timing` | Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified. | La comisión empieza con los pedidos válidos del acceso anticipado, cuando la adjudicación de los premios del sorteo haya concluido y hayamos verificado el paso a la tienda. |
+| `partnerDashboardCopy.terms.timing` | Commission starts with eligible early-access orders from 12 September 2027. | La comisión empieza con los pedidos válidos del acceso anticipado, a partir del 12 de septiembre de 2027. |
 | `partnerDashboardCopy.terms.date` | Contract signed | Contrato firmado el |
 | `partnerDashboardCopy.terms.version` | Contract version | Versión del contrato |
 | `partnerDashboardCopy.settings.heading` | Settings | Ajustes |

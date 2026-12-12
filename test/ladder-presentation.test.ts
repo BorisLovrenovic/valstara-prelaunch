@@ -116,8 +116,7 @@ test('early access says why a member is in wave 1, or exactly what earns it', ()
       inWaveOne: true,
       reason: 'first_members',
       remaining: 0,
-      timing:
-        'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      timing: 'Early access opens on 12 September 2027.',
       line: 'You have early access as one of the first 1,000 verified members.',
     },
   );
@@ -208,10 +207,7 @@ test('early-access timing is conditional for qualified and unqualified members',
       confirmedReferrals,
     });
     assert.equal(access.inWaveOne, confirmedReferrals === 3);
-    assert.equal(
-      access.timing,
-      'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
-    );
+    assert.equal(access.timing, 'Early access opens on 12 September 2027.');
   }
 });
 
@@ -228,7 +224,7 @@ test('only a qualified member sees the compact handover label', () => {
     });
     assert.equal(
       view.fields.find(({ key }) => key === 'earlyAccess')?.value,
-      confirmedReferrals === 3 ? 'After handover' : 'Not yet',
+      confirmedReferrals === 3 ? '12 Sept 2027' : 'Not yet',
     );
   }
 });
@@ -241,8 +237,7 @@ test('the landing ladder states the first unlock, the steps and wave 1 from conf
     sentence: '3 confirmed referrals → early access and a 5% coupon',
     steps: 'Each coupon rises 5% every 3 more confirmed referrals, up to 30%.',
     moreCoupons: 'Coupons 2 and 3 start at 21 and 39.',
-    waveOne:
-      'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    waveOne: 'Early access opens on 12 September 2027.',
     held: 'Coupons apply once a referred friend places a first order, for 5 years after launch.',
   });
   // A wave-1 threshold apart from the first unlock gets its own line.
@@ -256,7 +251,7 @@ test('the landing ladder states the first unlock, the steps and wave 1 from conf
   assert.equal(apart.moreCoupons, null);
   assert.equal(
     apart.waveOne,
-    '3 confirmed referrals also get you early access. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    '3 confirmed referrals also get you early access. Early access opens on 12 September 2027.',
   );
 });
 

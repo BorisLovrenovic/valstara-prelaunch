@@ -1,6 +1,6 @@
 # German content: src/content/partner-programme.json
 
-- Source: `src/content/partner-programme.json` (English blob `e4e8f2a17bd346e1eb4cd1c7deb9940899b27a4e`)
+- Source: `src/content/partner-programme.json` (English blob `3ef72b732916bca144b954895618efc1c6b05c86`)
 - Language: German (`de`)
 
 The German file is the whole JSON document inside the fence below. Keys, order, codes, paths and names are unchanged; only visitor-facing text is German. `_comment` values are developer notes and stay in English.
@@ -26,7 +26,7 @@ The German file is the whole JSON document inside the fence below. Keys, order, 
         "Diese Bestellungen zählen vom Vorabzugang bis ein Jahr nach dem offiziellen Start. Danach wird dir ein Kunde unter diesen Bedingungen nicht mehr zugerechnet.",
         "Nur eine Ebene: Für das Anwerben anderer Partner gibt es keine Provision.",
         "Diese Bedingungen gelten nur für Partner, die während der Vorstart-Kampagne angenommen werden. Der Gründungssatz gilt dieses eine Jahr, und es gibt keine lebenslange Bindung. Für Kunden, die du nach dem offiziellen Start wirbst, gelten die Sätze nach dem Start, die gesondert vereinbart werden.",
-        "Die Provision beginnt mit berechtigten Bestellungen im Vorabzugang, nachdem die Gewinnvergabe des Gewinnspiels abgeschlossen ist und die Übergabe an den Shop geprüft ist. Die Provision wird nach dem Start vom Valstara-Shop berechnet und ausgezahlt, nie auf dieser Website."
+        "Die Provision beginnt mit berechtigten Bestellungen im Vorabzugang ab dem 12. September 2027. Die Provision wird nach dem Start vom Valstara-Shop berechnet und ausgezahlt, nie auf dieser Website."
       ]
     },
     {

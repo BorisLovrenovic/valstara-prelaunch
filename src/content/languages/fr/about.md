@@ -36,6 +36,6 @@ Vous trouverez sur valstara.com/legit les informations d'immatriculation de la s
 
 ## Quand nous ouvrons
 
-La boutique n'est pas encore ouverte. L'accès anticipé ouvrira quand l'attribution des lots du jeu-concours sera terminée et que nous aurons vérifié le transfert vers la boutique. Le lancement officiel aura lieu le 1er octobre 2027. Rejoignez la liste d'attente et nous vous enverrons un e-mail à l'ouverture de la boutique.
+La boutique n'est pas encore ouverte. L'accès anticipé ouvrira le 12 septembre 2027. Le lancement officiel aura lieu le 12 décembre 2027. Rejoignez la liste d'attente et nous vous enverrons un e-mail à l'ouverture de la boutique.
 
 Le premium pour moins cher.

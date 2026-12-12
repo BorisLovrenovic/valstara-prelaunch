@@ -53,9 +53,10 @@ const tableRoutes = ['/legit', '/privacy', '/privacy/storage'];
 // E11.7-05 re-records it again: its Build discloses the partner application's
 // fields, purpose and retention there. E11.7-06 re-records it once more: the
 // founder's notes and contract record, and the partners' Brevo import (D-052).
-// The About page is re-recorded for its launch timing: early access opens
-// after the giveaway awards are resolved and the store handover is verified,
-// and the public launch is on 1 October 2027 (D-090 Q1 A, 2026-11-29).
+// The About page is re-recorded for its launch timing: early access opens on
+// 12 September 2027 and the public launch is on 12 December 2027 (founder,
+// 2026-12-12; it re-records the partner programme and message templates for
+// the same dates).
 // The privacy notice and terms are re-recorded on 2026-12-12 (founder
 // decision): both lose their draft notices, and the privacy notice gains its
 // recipients, international transfers, rights and complaint sections.
@@ -66,7 +67,7 @@ const recordedContent = new Map([
   ],
   [
     'src/content/about.md',
-    'db78d32d78388ff6b8f83745d928b179dbe17997d2b5aa92a9fe1505c1b96b8d',
+    '7b43f42b3a53cb01a5d416f5678860859765fa99468e2e5a8c1167270b3edb59',
   ],
   [
     'src/content/giveaway-award-catalog.json',

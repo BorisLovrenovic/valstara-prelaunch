@@ -9,7 +9,7 @@ const list = (values: readonly (number | string)[]) =>
     : `${values.slice(0, -1).join(', ')} y ${values.at(-1)}`;
 
 const earlyAccessOpens =
-  'El acceso anticipado se abre cuando haya concluido la adjudicación de los premios del sorteo y hayamos comprobado el paso a la tienda.';
+  'El acceso anticipado se abre el 12 de septiembre de 2027.';
 
 export const referralLadderCopy = {
   separator: ' · ',
@@ -29,7 +29,7 @@ export const referralLadderCopy = {
   heldState: 'En espera',
   nextAt: (target: number) => `Con ${target} invitaciones confirmadas`,
   earlyAccessPill: 'Acceso anticipado',
-  afterHandover: 'Tras el paso a la tienda',
+  afterHandover: '12 sept 2027',
   earlyAccessOpens,
   partnerWelcome: {
     named: 'Te has unido gracias a ',

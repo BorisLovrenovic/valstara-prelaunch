@@ -28,6 +28,7 @@ import { readPriceSiteInputs } from '../src/server/prices/files.ts';
 import { publishedLanguages } from '../src/server/languages/config.ts';
 import { languagePath } from '../src/server/languages/routes.ts';
 import { formatLanguageDate } from '../src/server/languages/locale.ts';
+import { launchDates } from '../src/server/referral/ladder-presentation.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const currentVersion = 'VAL-GW-LAUNCH-20261126-r1';
@@ -601,7 +602,7 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
     stepReferrals: 3,
     stepPercent: 5,
     maximumPercent: 30,
-    publicLaunchDate: '2027-10-01',
+    publicLaunchDate: '2027-12-12',
     expiryYears: 5,
   });
   const [first, second, third] = couponLadder.unlocks;
@@ -636,14 +637,14 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
     .replace(/<(style|script)\b[\s\S]*?<\/\1>/gu, ' ')
     .replace(/<[^>]+>/gu, ' ')
     .replace(/\s+/gu, ' ');
-  assert.ok(
-    visible.includes(
-      'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
-    ),
-  );
+  // The founder fixed early access on 12 September 2027 (2026-12-12): the
+  // page names that date, as configured, and no other early-access date.
+  const earlyAccessSentence = `Early access opens on ${launchDates().earlyAccess}.`;
+  assert.equal(earlyAccessSentence, 'Early access opens on 12 September 2027.');
+  assert.ok(visible.includes(earlyAccessSentence));
   assert.doesNotMatch(
-    visible,
-    /early access (?:opens |starts )?(?:in|from|on) [^.!?]*2027/iu,
+    visible.replaceAll(earlyAccessSentence, ' '),
+    /early access (?:opens |starts )?(?:in|from|on) [^.!?]*20\d\d/iu,
   );
   const row = (name) => {
     const match = new RegExp(

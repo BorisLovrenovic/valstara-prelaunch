@@ -10,6 +10,7 @@ import {
   assertCouponLadder,
   computeCouponLadder,
   couponLadder,
+  earlyAccessDate,
   waveOneReferralThreshold,
   type AccessWindow,
   type AccessWindowBand,
@@ -392,11 +393,13 @@ export function landingRewardLadder(
 }
 
 /**
- * The launch date as the copy names it: "1 October 2027". No surface names an
- * early-access date (D-090 Q1 A): early access opens after the giveaway awards
- * are resolved and the store handover is verified.
+ * The launch dates as the copy names them: "12 September 2027" and
+ * "12 December 2027" (founder, 2026-12-12, replacing D-090 Q1 A's conditional
+ * early access).
  */
 export interface LaunchDates {
+  /** The configured early-access date. */
+  readonly earlyAccess: string;
   /** The configured public-launch date. */
   readonly publicLaunch: string;
 }
@@ -408,29 +411,40 @@ const dayLabel = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 });
 
+function utcDay(date: string, name: string): Date {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(date);
+  const day =
+    parts === null
+      ? null
+      : new Date(
+          Date.UTC(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3])),
+        );
+  if (
+    parts === null ||
+    day === null ||
+    day.getUTCDate() !== Number(parts[3]) ||
+    day.getUTCMonth() !== Number(parts[2]) - 1
+  ) {
+    throw new RangeError(`The ${name} date must be a valid YYYY-MM-DD.`);
+  }
+  return day;
+}
+
 /**
- * The configured public-launch date (founder, 2026-11-28: 1 October 2027;
- * kept by D-090 Q1 A, 2026-11-29).
+ * The configured early-access and public-launch dates (founder, 2026-12-12:
+ * 12 September and 12 December 2027), in the page's language.
  */
 export function launchDates(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+  earlyAccess: string = earlyAccessDate,
 ): LaunchDates {
-  const launch = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(
+  const launchDate = utcDay(
     configuration.ladder.publicLaunchDate,
+    'public-launch',
   );
-  const launchDate =
-    launch === null
-      ? null
-      : new Date(
-          Date.UTC(Number(launch[1]), Number(launch[2]) - 1, Number(launch[3])),
-        );
-  if (
-    launch === null ||
-    launchDate === null ||
-    launchDate.getUTCDate() !== Number(launch[3]) ||
-    launchDate.getUTCMonth() !== Number(launch[2]) - 1
-  ) {
-    throw new RangeError('The public-launch date must be a valid YYYY-MM-DD.');
+  const earlyAccessDay = utcDay(earlyAccess, 'early-access');
+  if (earlyAccessDay >= launchDate) {
+    throw new RangeError('Early access must open before the public launch.');
   }
   const language = configuration.pageLanguage?.language;
   const label =
@@ -442,7 +456,10 @@ export function launchDates(
           year: 'numeric',
           timeZone: 'UTC',
         });
-  return { publicLaunch: label.format(launchDate) };
+  return {
+    earlyAccess: label.format(earlyAccessDay),
+    publicLaunch: label.format(launchDate),
+  };
 }
 
 /** One landing-page FAQ item, as the page renders it. */

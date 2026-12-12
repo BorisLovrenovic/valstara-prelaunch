@@ -1,6 +1,6 @@
 # German copy: src/copy/referral-ladder.ts
 
-- Source: `src/copy/referral-ladder.ts` (English blob `50e46e6a6757f71eac0b453a7797730dbed0ec1a`)
+- Source: `src/copy/referral-ladder.ts` (English blob `28aa0817bae864aa6f9c6b891ecb82825e72721f`)
 - Language: German (`de`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are German. A key marked "from" reuses another key's value, as the English source does.
@@ -19,8 +19,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `referralLadderCopy.heldState` | Held | Zurückgehalten |
 | `referralLadderCopy.nextAt` | `` (target: number) => `At ${target} confirmed referrals` `` | `` (target: number) => `Bei ${target} bestätigten Empfehlungen` `` |
 | `referralLadderCopy.earlyAccessPill` | Early access | Vorabzugang |
-| `referralLadderCopy.afterHandover` | After handover | Nach der Übergabe |
-| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens after the giveaway awards are resolved and we verify the handover to the store. | Der Vorabzugang startet, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und wir die Übergabe an den Shop geprüft haben. |
+| `referralLadderCopy.afterHandover` | 12 Sept 2027 | 12. Sept. 2027 |
+| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens on 12 September 2027. | Der Vorabzugang startet am 12. September 2027. |
 | `referralLadderCopy.partnerWelcome.named` | You joined through&#32; | Du bist über&#32; |
 | `referralLadderCopy.partnerWelcome.namedBenefits` | `` (percent: number) => `: early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => ` dabei: Vorabzugang und ${percent}\u00a0% Rabatt auf deine erste Bestellung. ${earlyAccessOpens}` `` |
 | `referralLadderCopy.partnerWelcome.retained` | `` (percent: number) => `Your partner referral gives you early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `Deine Partner-Empfehlung gibt dir Vorabzugang und ${percent}\u00a0% Rabatt auf deine erste Bestellung. ${earlyAccessOpens}` `` |
@@ -52,5 +52,5 @@ const list = (values: readonly (number | string)[]) =>
     : `${values.slice(0, -1).join(', ')} und ${values.at(-1)}`;
 
 const earlyAccessOpens =
-  'Der Vorabzugang startet, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und wir die Übergabe an den Shop geprüft haben.';
+  'Der Vorabzugang startet am 12. September 2027.';
 ```

@@ -1,6 +1,6 @@
 # Spanish content: src/content/partner-programme.json
 
-- Source: `src/content/partner-programme.json` (English blob `e4e8f2a17bd346e1eb4cd1c7deb9940899b27a4e`)
+- Source: `src/content/partner-programme.json` (English blob `3ef72b732916bca144b954895618efc1c6b05c86`)
 - Language: Spanish (`es`)
 
 The Spanish file is the whole JSON document inside the fence below. Keys, order, codes, paths and names are unchanged; only visitor-facing text is Spanish. `_comment` values are developer notes and stay in English.
@@ -26,7 +26,7 @@ The Spanish file is the whole JSON document inside the fence below. Keys, order,
         "Cuentan los pedidos desde el acceso anticipado hasta un año después del lanzamiento oficial. A partir de entonces, con estas condiciones, ese cliente deja de estar asociado a ti.",
         "Un solo nivel: no hay comisión por captar a otros partners.",
         "Estas condiciones solo se aplican a los partners aceptados durante la campaña previa al lanzamiento. La comisión reservada a los primeros partners dura ese año y no es de por vida. Los clientes que invites después del lanzamiento oficial se rigen por las comisiones posteriores al lanzamiento, que se acuerdan aparte.",
-        "La comisión empieza con los pedidos válidos del acceso anticipado, cuando haya concluido la adjudicación de los premios del sorteo y hayamos comprobado el paso a la tienda. La tienda de Valstara calcula y paga la comisión después del lanzamiento, nunca en este sitio."
+        "La comisión empieza con los pedidos válidos del acceso anticipado, a partir del 12 de septiembre de 2027. La tienda de Valstara calcula y paga la comisión después del lanzamiento, nunca en este sitio."
       ]
     },
     {

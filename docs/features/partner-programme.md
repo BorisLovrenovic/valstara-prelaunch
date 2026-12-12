@@ -156,7 +156,7 @@ The count is confirmed, non-voided referrals, including retroactive partner attr
 
 - **The ladder ends after coupon 3 reaches 30%.** Further referrals still count for attribution, the leaderboard and partner commission.
 - **Each coupon is single-use.** Only one discount applies per order, with no stacking with each other or with any other discount. A coupon is usable on any order.
-- **Coupons expire five years after public launch.** The launch date is configured (default 2027-10-01, so 2032-10-01; founder, 2026-11-22, previously 2027-09-01). The founder sets the real date at handoff, and the export carries the computed expiry.
+- **Coupons expire five years after public launch.** The launch date is configured (default 2027-12-12, so 2032-12-12; founder, 2026-12-12, previously 2027-10-01 and before that 2027-09-01). Commission starts with eligible early-access orders from 12 September 2027 (founder, 2026-12-12). The founder sets the real date at handoff, and the export carries the computed expiry.
 - **Voids recalculate the ladder from the current count, up to handoff.**
 - **The reward-gating invariant stands (ADR-012, `AGENTS.md` rule 3; founder, 2026-11-17).**
   - Every coupon is recorded here as **`held`**.

@@ -42,7 +42,7 @@ import {
 
 const run = promisify(execFile);
 const actor = 'founder:test';
-const expiry = '2032-10-01T00:00:00.000Z';
+const expiry = '2032-12-12T00:00:00.000Z';
 const kinds = Object.keys(attributionExportSections) as AttributionRecordKind[];
 type Json = Record<string, unknown>;
 

@@ -65,7 +65,7 @@ export const partnerDashboardCopy = {
     level: 'Provisionen har en nivå och gäller kunder som du värvar direkt.',
     lock: 'Din sats som tidig partner är låst under det året.',
     timing:
-      'Provisionen börjar med kvalificerade beställningar under den tidiga tillgången, efter att vinsterna i utlottningen har avgjorts och överlämningen till butiken har verifierats.',
+      'Provisionen börjar med kvalificerade beställningar under den tidiga tillgången, från och med den 12 september 2027.',
     date: 'Avtal undertecknat',
     version: 'Avtalsversion',
   },

@@ -36,6 +36,6 @@ Los datos de registro de la empresa, cómo contactarnos y cómo comprobar quién
 
 ## Cuándo abrimos
 
-La tienda aún no está abierta. El acceso anticipado se abre cuando concluya la adjudicación de los premios del sorteo y comprobemos el paso a la tienda. El lanzamiento oficial es el 1 de octubre de 2027. Únete a la lista de espera y te enviaremos un email cuando abra la tienda.
+La tienda aún no está abierta. El acceso anticipado se abre el 12 de septiembre de 2027. El lanzamiento oficial es el 12 de diciembre de 2027. Únete a la lista de espera y te enviaremos un email cuando abra la tienda.
 
 Premium por menos.

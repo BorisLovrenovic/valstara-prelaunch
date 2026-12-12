@@ -8,8 +8,7 @@ const list = (values: readonly (number | string)[]) =>
     ? values.join('')
     : `${values.slice(0, -1).join(', ')} och ${values.at(-1)}`;
 
-const earlyAccessOpens =
-  'Tidig tillgång öppnar när vinsterna i utlottningen är avgjorda och vi har kontrollerat överlämningen till butiken.';
+const earlyAccessOpens = 'Tidig tillgång öppnar den 12 september 2027.';
 
 export const referralLadderCopy = {
   separator: ' · ',
@@ -29,7 +28,7 @@ export const referralLadderCopy = {
   heldState: 'Väntar',
   nextAt: (target: number) => `Vid ${target} bekräftade värvningar`,
   earlyAccessPill: 'Tidig tillgång',
-  afterHandover: 'Efter överlämningen',
+  afterHandover: '12 sep. 2027',
   earlyAccessOpens,
   partnerWelcome: {
     named: 'Du gick med via ',

@@ -36,6 +36,6 @@ Företagets registreringsuppgifter, hur du når oss och hur du själv kan kontro
 
 ## När vi öppnar
 
-Butiken har inte öppnat än. Den tidiga tillgången öppnar när vinsterna i utlottningen är avgjorda och vi har kontrollerat överlämningen till butiken. Den officiella lanseringen är den 1 oktober 2027. Gå med i väntelistan, så mejlar vi dig när butiken öppnar.
+Butiken har inte öppnat än. Den tidiga tillgången öppnar den 12 september 2027. Den officiella lanseringen är den 12 december 2027. Gå med i väntelistan, så mejlar vi dig när butiken öppnar.
 
 Premium för mindre.

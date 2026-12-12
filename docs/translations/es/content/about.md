@@ -1,6 +1,6 @@
 # Spanish content: src/content/about.md
 
-- Source: `src/content/about.md` (English blob `9a01854efa90b5101406fe658e635e6c765debe3`)
+- Source: `src/content/about.md` (English blob `bc71ac906b1eba8fd842bc0afa5db681bf4718c8`)
 - Language: Spanish (`es`)
 
 The Spanish document is everything inside the fence below, frontmatter included.
@@ -44,7 +44,7 @@ Los datos de registro de la empresa, cómo contactarnos y cómo comprobar quién
 
 ## Cuándo abrimos
 
-La tienda aún no está abierta. El acceso anticipado se abre cuando concluya la adjudicación de los premios del sorteo y comprobemos el paso a la tienda. El lanzamiento oficial es el 1 de octubre de 2027. Únete a la lista de espera y te enviaremos un email cuando abra la tienda.
+La tienda aún no está abierta. El acceso anticipado se abre el 12 de septiembre de 2027. El lanzamiento oficial es el 12 de diciembre de 2027. Únete a la lista de espera y te enviaremos un email cuando abra la tienda.
 
 Premium por menos.
 ````

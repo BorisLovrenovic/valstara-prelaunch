@@ -72,8 +72,7 @@ test('a new member sees the first coupon and early access as the next step', () 
         span: 3,
         target: 3,
         coupon: { number: 1, percent: 5 },
-        earlyAccessTiming:
-          'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+        earlyAccessTiming: 'Early access opens on 12 September 2027.',
       },
     },
   });
@@ -174,8 +173,7 @@ test('the meter ends at a wave-1 threshold that falls before the next ladder ste
     span: 4,
     target: 4,
     coupon: null,
-    earlyAccessTiming:
-      'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+    earlyAccessTiming: 'Early access opens on 12 September 2027.',
   });
   // Past the threshold, the meter runs on to the ladder step.
   assert.deepEqual(

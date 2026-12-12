@@ -8,8 +8,7 @@ const list = (values: readonly (number | string)[]) =>
     ? values.join('')
     : `${values.slice(0, -1).join(', ')} und ${values.at(-1)}`;
 
-const earlyAccessOpens =
-  'Der Vorabzugang startet, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und wir die Übergabe an den Shop geprüft haben.';
+const earlyAccessOpens = 'Der Vorabzugang startet am 12. September 2027.';
 
 export const referralLadderCopy = {
   separator: ' · ',
@@ -29,7 +28,7 @@ export const referralLadderCopy = {
   heldState: 'Zurückgehalten',
   nextAt: (target: number) => `Bei ${target} bestätigten Empfehlungen`,
   earlyAccessPill: 'Vorabzugang',
-  afterHandover: 'Nach der Übergabe',
+  afterHandover: '12. Sept. 2027',
   earlyAccessOpens: earlyAccessOpens,
   partnerWelcome: {
     named: 'Du bist über ',

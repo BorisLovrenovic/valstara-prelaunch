@@ -1,6 +1,6 @@
 # Swedish content: src/content/about.md
 
-- Source: `src/content/about.md` (English blob `9a01854efa90b5101406fe658e635e6c765debe3`)
+- Source: `src/content/about.md` (English blob `bc71ac906b1eba8fd842bc0afa5db681bf4718c8`)
 - Language: Swedish (`sv`)
 
 The Swedish document is everything inside the fence below, frontmatter included.
@@ -44,7 +44,7 @@ Företagets registreringsuppgifter, hur du når oss och hur du själv kan kontro
 
 ## När vi öppnar
 
-Butiken har inte öppnat än. Den tidiga tillgången öppnar när vinsterna i utlottningen är avgjorda och vi har kontrollerat överlämningen till butiken. Den officiella lanseringen är den 1 oktober 2027. Gå med i väntelistan, så mejlar vi dig när butiken öppnar.
+Butiken har inte öppnat än. Den tidiga tillgången öppnar den 12 september 2027. Den officiella lanseringen är den 12 december 2027. Gå med i väntelistan, så mejlar vi dig när butiken öppnar.
 
 Premium för mindre.
 ````

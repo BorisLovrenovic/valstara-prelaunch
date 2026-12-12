@@ -1,6 +1,6 @@
 # Italian copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `666c74dd95aed9beadbbeae7046896e576834063`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `fb17a38f2500178c2141196d9049c0c3a1f91074`)
 - Language: Italian (`it`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Italian. A key marked "from" reuses another key's value, as the English source does.
@@ -50,7 +50,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.terms.commission` | You earn 10% of order value on all products from customers you refer during the pre-launch campaign. The rate applies to their orders from early access until one year after public launch. | Guadagni il 10% del valore degli ordini su tutti i prodotti acquistati dai clienti che inviti durante la campagna di prelancio. La percentuale vale per i loro ordini dall'accesso anticipato fino a un anno dopo il lancio ufficiale. |
 | `partnerDashboardCopy.terms.level` | Commission is one level and applies to customers you refer directly. | La commissione è a un solo livello e vale per i clienti che inviti direttamente. |
 | `partnerDashboardCopy.terms.lock` | Your founding rate is locked for that one year. | La percentuale riservata ai primi partner resta bloccata per te per quell'anno. |
-| `partnerDashboardCopy.terms.timing` | Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified. | La commissione parte con gli ordini idonei dell'accesso anticipato, dopo che si è conclusa l'assegnazione dei premi del giveaway e abbiamo verificato il passaggio al negozio. |
+| `partnerDashboardCopy.terms.timing` | Commission starts with eligible early-access orders from 12 September 2027. | La commissione parte con gli ordini idonei dell'accesso anticipato, dal 12 settembre 2027. |
 | `partnerDashboardCopy.terms.date` | Contract signed | Contratto firmato il |
 | `partnerDashboardCopy.terms.version` | Contract version | Versione del contratto |
 | `partnerDashboardCopy.settings.heading` | Settings | Impostazioni |

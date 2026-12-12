@@ -1,6 +1,6 @@
 # Polish content: src/content/partner-programme.json
 
-- Source: `src/content/partner-programme.json` (English blob `e4e8f2a17bd346e1eb4cd1c7deb9940899b27a4e`)
+- Source: `src/content/partner-programme.json` (English blob `3ef72b732916bca144b954895618efc1c6b05c86`)
 - Language: Polish (`pl`)
 
 The Polish file is the whole JSON document inside the fence below. Keys, order, codes, paths and names are unchanged; only visitor-facing text is Polish. `_comment` values are developer notes and stay in English.
@@ -26,7 +26,7 @@ The Polish file is the whole JSON document inside the fence below. Keys, order, 
         "Te zamówienia liczą się od wcześniejszego dostępu do roku po oficjalnym starcie. Po tym czasie klient nie jest już przypisany do ciebie na tych warunkach.",
         "Tylko jeden poziom: za pozyskiwanie innych partnerów nie ma prowizji.",
         "Te warunki dotyczą tylko partnerów przyjętych w czasie kampanii przed startem. Stawka pierwszych partnerów obowiązuje przez ten jeden rok i nie jest przyznawana dożywotnio. Klienci, których polecisz po oficjalnym starcie, podlegają stawkom po starcie, ustalanym osobno.",
-        "Prowizja zaczyna się od kwalifikujących się zamówień z wcześniejszego dostępu, po zakończeniu przyznawania nagród z losowania i po sprawdzeniu przekazania do sklepu. Prowizję nalicza i wypłaca sklep Valstara po starcie, nigdy na tej stronie."
+        "Prowizja zaczyna się od kwalifikujących się zamówień z wcześniejszego dostępu, od 12 września 2027. Prowizję nalicza i wypłaca sklep Valstara po starcie, nigdy na tej stronie."
       ]
     },
     {

@@ -36,6 +36,6 @@ I dati di registrazione della società, come contattarci e come verificarci in a
 
 ## Quando apriamo
 
-Il negozio non è ancora aperto. L'accesso anticipato apre quando l'assegnazione dei premi del giveaway è conclusa e abbiamo verificato il passaggio al negozio. Il lancio ufficiale è il 1º ottobre 2027. Iscriviti alla lista d'attesa e ti scriveremo quando il negozio apre.
+Il negozio non è ancora aperto. L'accesso anticipato apre il 12 settembre 2027. Il lancio ufficiale è il 12 dicembre 2027. Iscriviti alla lista d'attesa e ti scriveremo quando il negozio apre.
 
 Premium per meno.

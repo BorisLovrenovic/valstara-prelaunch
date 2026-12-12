@@ -1,6 +1,6 @@
 # Polish copy: src/copy/referral-ladder.ts
 
-- Source: `src/copy/referral-ladder.ts` (English blob `50e46e6a6757f71eac0b453a7797730dbed0ec1a`)
+- Source: `src/copy/referral-ladder.ts` (English blob `28aa0817bae864aa6f9c6b891ecb82825e72721f`)
 - Language: Polish (`pl`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Polish. A key marked "from" reuses another key's value, as the English source does.
@@ -19,8 +19,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `referralLadderCopy.heldState` | Held | Oczekuje |
 | `referralLadderCopy.nextAt` | `` (target: number) => `At ${target} confirmed referrals` `` | `` (target: number) => `Przy ${target} potwierdzonych poleceniach` `` |
 | `referralLadderCopy.earlyAccessPill` | Early access | Wcześniejszy dostęp |
-| `referralLadderCopy.afterHandover` | After handover | Po przekazaniu do sklepu |
-| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens after the giveaway awards are resolved and we verify the handover to the store. | Wcześniejszy dostęp otworzymy, gdy rozstrzygniemy przyznanie nagród z losowania i sprawdzimy przekazanie do sklepu. |
+| `referralLadderCopy.afterHandover` | 12 Sept 2027 | 12 wrz 2027 |
+| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens on 12 September 2027. | Wcześniejszy dostęp otworzymy 12 września 2027. |
 | `referralLadderCopy.partnerWelcome.named` | You joined through&#32; | Jesteś na liście z polecenia partnera&#32; |
 | `referralLadderCopy.partnerWelcome.namedBenefits` | `` (percent: number) => `: early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `: wcześniejszy dostęp i ${percent}% rabatu na pierwsze zamówienie. ${earlyAccessOpens}` `` |
 | `referralLadderCopy.partnerWelcome.retained` | `` (percent: number) => `Your partner referral gives you early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `Polecenie partnera daje ci wcześniejszy dostęp i ${percent}% rabatu na pierwsze zamówienie. ${earlyAccessOpens}` `` |
@@ -59,5 +59,5 @@ const list = (values: readonly (number | string)[]) =>
     : `${values.slice(0, -1).join(', ')} i ${values.at(-1)}`;
 
 const earlyAccessOpens =
-  'Wcześniejszy dostęp otworzymy, gdy rozstrzygniemy przyznanie nagród z losowania i sprawdzimy przekazanie do sklepu.';
+  'Wcześniejszy dostęp otworzymy 12 września 2027.';
 ```

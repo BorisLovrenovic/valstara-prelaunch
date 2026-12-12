@@ -2,17 +2,28 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
+import { referralLadderCopy as englishLadder } from '../src/copy/referral-ladder.ts';
+import { referralLadderCopy as deLadder } from '../src/copy/languages/de/referral-ladder.ts';
+import { referralLadderCopy as esLadder } from '../src/copy/languages/es/referral-ladder.ts';
+import { referralLadderCopy as frLadder } from '../src/copy/languages/fr/referral-ladder.ts';
+import { referralLadderCopy as itLadder } from '../src/copy/languages/it/referral-ladder.ts';
+import { referralLadderCopy as plLadder } from '../src/copy/languages/pl/referral-ladder.ts';
+import { referralLadderCopy as svLadder } from '../src/copy/languages/sv/referral-ladder.ts';
+import type { PageLanguage } from '../src/server/languages/routes.ts';
+import { earlyAccessDate } from '../src/server/referral/config.ts';
 import {
   ladderPresentationConfiguration,
   landingFaq,
   launchDates,
+  type LaunchDates,
 } from '../src/server/referral/ladder-presentation.ts';
 
-// The landing FAQ and the About page state conditional early access and the
-// configured public-launch date (D-090 Q1 A, founder 2026-11-29, reconciling
-// #208 of 2026-11-28 with D-089 Q4 A). No early-access date is named. The FAQ
-// fills the date from the configuration; the About page is prose, so this
-// checks it against the same date.
+// The founder fixed the dates on 2026-12-12: early access opens on
+// 12 September 2027 for every member who holds it, and the public launch is on
+// 12 December 2027. This replaces D-090 Q1 A's conditional early access ("after
+// the giveaway awards are resolved"). The FAQ fills both dates from the
+// configuration; the About page, the referral sentence and the compact label
+// are prose, so this checks them against the same dates in every language.
 // E11.9-11 named rewrite (founder-authorised 2026-12-01): the question is
 // "When does Valstara open?", and the list is the Build's ten with both flags
 // on.
@@ -27,21 +38,15 @@ const bothFlagsOn = {
     referralEntryWithoutGiveawayBox: false,
   },
 };
-const conditionalEarlyAccess =
-  'Early access opens after the giveaway awards are resolved and we verify the handover to the store.';
-const sentence = ({ publicLaunch }: ReturnType<typeof launchDates>) =>
-  `${conditionalEarlyAccess} The public launch is on ${publicLaunch}.`;
-// Any early-access date: "early access opens on/in/from … <year>", or a month
-// named anywhere before "The public launch".
-const datedEarlyAccess =
-  /early access (?:opens |starts )?(?:on|in|from) [^.!?]*\d{4}/iu;
-const earlyAccessPart = (text: string) =>
-  text.split('The public launch')[0] ?? '';
-const monthName =
-  /\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\b|\d{4}/u;
+const datedSentence = ({ earlyAccess, publicLaunch }: LaunchDates) =>
+  `Early access opens on ${earlyAccess}. The public launch is on ${publicLaunch}.`;
 
-test('the configured launch dates are 1 September and 1 October 2027', () => {
-  assert.deepEqual(launchDates(), { publicLaunch: '1 October 2027' });
+test('the configured launch dates are 12 September and 12 December 2027', () => {
+  assert.equal(earlyAccessDate, '2027-09-12');
+  assert.deepEqual(launchDates(), {
+    earlyAccess: '12 September 2027',
+    publicLaunch: '12 December 2027',
+  });
 });
 
 test('the landing FAQ answer follows the configured dates', () => {
@@ -51,10 +56,8 @@ test('the landing FAQ answer follows the configured dates', () => {
     )?.answer;
   assert.equal(
     answer(),
-    "Early access opens after the giveaway awards are resolved and we verify the handover to the store. The public launch is on 1 October 2027. Join the waitlist and we'll email you when the store opens.",
+    "Early access opens on 12 September 2027. The public launch is on 12 December 2027. Join the waitlist and we'll email you when the store opens.",
   );
-  assert.doesNotMatch(answer() ?? '', datedEarlyAccess);
-  assert.doesNotMatch(earlyAccessPart(answer() ?? ''), monthName);
   const moved = {
     ...ladderPresentationConfiguration,
     ladder: {
@@ -64,9 +67,39 @@ test('the landing FAQ answer follows the configured dates', () => {
   };
   assert.ok(
     answer(moved)?.startsWith(
-      `${conditionalEarlyAccess} The public launch is on 15 March 2028.`,
+      'Early access opens on 12 September 2027. The public launch is on 15 March 2028.',
     ),
   );
+});
+
+test('every language names the configured early-access date in its referral sentence and compact label', () => {
+  const languages = {
+    en: englishLadder,
+    de: deLadder,
+    fr: frLadder,
+    sv: svLadder,
+    pl: plLadder,
+    it: itLadder,
+    es: esLadder,
+  };
+  for (const [language, copy] of Object.entries(languages)) {
+    const { earlyAccess } = launchDates({
+      ...ladderPresentationConfiguration,
+      pageLanguage: { language } as PageLanguage,
+    });
+    assert.ok(copy.earlyAccessOpens.includes(earlyAccess), language);
+    // The compact label is the same date with a short month.
+    assert.equal(
+      copy.afterHandover,
+      new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : language, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).format(new Date(`${earlyAccessDate}T00:00:00Z`)),
+      language,
+    );
+  }
 });
 
 test('the other FAQ answers are unchanged by the dates', () => {
@@ -85,7 +118,7 @@ test('the other FAQ answers are unchanged by the dates', () => {
   ]);
 });
 
-test('an invalid public-launch date is refused', () => {
+test('an invalid public-launch date, or early access on or after it, is refused', () => {
   assert.throws(
     () =>
       launchDates({
@@ -97,6 +130,14 @@ test('an invalid public-launch date is refused', () => {
       }),
     /valid YYYY-MM-DD/u,
   );
+  assert.throws(
+    () => launchDates(ladderPresentationConfiguration, '2027-09-31'),
+    /valid YYYY-MM-DD/u,
+  );
+  assert.throws(
+    () => launchDates(ladderPresentationConfiguration, '2027-12-12'),
+    /before the public launch/u,
+  );
 });
 
 test('the About page states the configured launch dates', async () => {
@@ -105,8 +146,7 @@ test('the About page states the configured launch dates', async () => {
     'utf8',
   );
   const section = (about.split('## When we open')[1] ?? '').split('\n## ')[0];
-  const expected = sentence(launchDates());
+  const expected = datedSentence(launchDates());
   assert.ok(section.includes(expected), `"When we open" says "${expected}"`);
-  assert.doesNotMatch(section, datedEarlyAccess);
-  assert.doesNotMatch(earlyAccessPart(section), monthName);
+  assert.doesNotMatch(section, /giveaway awards|handover/u);
 });

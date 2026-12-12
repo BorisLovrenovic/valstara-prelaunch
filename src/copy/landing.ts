@@ -237,8 +237,8 @@ export const landingCopy = {
       // The public-launch date comes from the configuration, through
       // landingFaq() in ladder-presentation.ts (D-090 Q1 A). No early-access
       // date is named.
-      launch: (dates: { publicLaunch: string }) =>
-        `Early access opens after the giveaway awards are resolved and we verify the handover to the store. The public launch is on ${dates.publicLaunch}. Join the waitlist and we'll email you when the store opens.`,
+      launch: (dates: { earlyAccess: string; publicLaunch: string }) =>
+        `Early access opens on ${dates.earlyAccess}. The public launch is on ${dates.publicLaunch}. Join the waitlist and we'll email you when the store opens.`,
       // The wave-1 member limit and, while referral.enabled is on, the
       // referral threshold, from configuration.
       earlyAccess: (members: number) =>

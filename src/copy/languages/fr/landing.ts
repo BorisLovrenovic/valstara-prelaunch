@@ -216,8 +216,8 @@ export const landingCopy = {
         "Nous achetons auprès de fournisseurs vérifiés ou nous nous procurons les produits directement. Nous n'aurons pas toujours le prix le plus bas d'Internet, mais chaque commande est couverte par notre Triple garantie\u00a0: nous résolvons le problème, remplaçons le produit ou vous remboursons.",
       company: (legalLine: string) =>
         `Oui. ${legalLine} Les informations d'immatriculation de la société, et la façon de nous vérifier vous-même, se trouvent sur valstara.com/legit.`,
-      launch: (dates: { publicLaunch: string }) =>
-        `L'accès anticipé ouvre une fois la procédure d'attribution des lots du jeu-concours terminée et le transfert vers la boutique vérifié. Le lancement officiel a lieu le ${dates.publicLaunch}. Rejoignez la liste d'attente et nous vous écrirons à l'ouverture de la boutique.`,
+      launch: (dates: { earlyAccess: string; publicLaunch: string }) =>
+        `L'accès anticipé ouvre le ${dates.earlyAccess}. Le lancement officiel a lieu le ${dates.publicLaunch}. Rejoignez la liste d'attente et nous vous écrirons à l'ouverture de la boutique.`,
       earlyAccess: (members: number) =>
         `Les ${members.toLocaleString('fr-FR')} premiers membres qui s'inscrivent et confirment leur adresse e-mail.`,
       earlyAccessReferrals: (threshold: number) =>
