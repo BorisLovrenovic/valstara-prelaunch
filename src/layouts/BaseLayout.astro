@@ -129,6 +129,12 @@ const image = socialImageUrl(
     : Astro.url.pathname,
 );
 const fallbackImage = socialFallbackImageUrl(socialKind);
+// The header Join button has a fixed width (zero CLS on the font swap). A
+// label longer than the English one, which fills that width, takes the
+// smaller type and padding so it still fits on one line; a longer one still
+// wraps inside the button rather than spilling out of it.
+const joinLabelIsLong =
+  layoutCopy.joinLabel.length > englishLayout.joinLabel.length;
 ---
 
 <!doctype html>
@@ -323,37 +329,18 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
                   ))
                 }
               </nav>
-              {
-                languages.length > 0 && (
-                  <nav
-                    class="site-mobile-menu__links site-mobile-menu__languages"
-                    aria-label={layoutCopy.languageMenuLabel}
-                  >
-                    {languageLinks.map(({ code, flag, label, href }) => (
-                      <a
-                        class="site-mobile-language"
-                        href={href}
-                        lang={code}
-                        hreflang={code}
-                        aria-current={language === code ? 'page' : undefined}
-                      >
-                        <MarketFlag market={flag} />
-                        <span>{label}</span>
-                      </a>
-                    ))}
-                  </nav>
-                )
-              }
               {themeToggle && <ThemeToggle />}
             </div>
           </div>
           {
             /*
-              The language menu (founder, 2026-12-08): from 64rem a button
-              with the current language's flag and, from 80rem, its name,
-              then a chevron; it opens a card anchored under it with every
-              published language by its flag and its own name, the current
-              one ticked. Below 64rem the languages are in the menu panel.
+              The language menu (founder, 2026-12-08): a button with the
+              current language's flag and, from 80rem, its name, then a
+              chevron; it opens a card anchored under it with every published
+              language by its flag and its own name, the current one ticked.
+              Below 64rem it sits in the bar too, showing the flag and the
+              language code (founder, 2026-12-12, option A), and the menu
+              panel no longer lists the languages.
             */
             languages.length > 0 && currentLanguage !== undefined && (
               <div class="site-language-menu">
@@ -369,6 +356,9 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
                     </span>
                     <span class="site-language-toggle__name">
                       {currentLanguage.label}
+                    </span>
+                    <span class="site-language-toggle__code" aria-hidden="true">
+                      {currentLanguage.code}
                     </span>
                   </span>
                   <Icon
@@ -428,7 +418,9 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
             )
           }
           <Button
-            class="site-header__join"
+            class={joinLabelIsLong
+              ? 'site-header__join site-header__join--long'
+              : 'site-header__join'}
             variant={isLanding ? 'primary' : 'secondary'}
             size="h44"
             href={`${sectionPrefix}${layoutCopy.joinAnchor}`}
@@ -691,8 +683,13 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
   }
 
   .site-language-menu {
-    display: none;
     order: -1;
+  }
+
+  /* The visible language code beside the flag, below 64rem only; the
+     button's accessible name stays the menu label and the language name. */
+  .site-language-toggle__code {
+    text-transform: uppercase;
   }
 
   /* The language button: the theme toggle's tone and height, the current
@@ -799,13 +796,24 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
 
   /* Where anchor positioning is supported, the card sits in the area under
      the button, spanning leftwards from its right edge. */
+  /* The card hangs 8px under the button. From 64rem its right edge meets
+     the button's; below it the button sits too far left for the card, so
+     the card spans under the bar and keeps the header's right line. */
   @supports (position-area: block-end span-inline-start) {
     .site-language-panel {
       position-anchor: --site-language;
-      position-area: block-end span-inline-start;
+      position-area: block-end span-all;
+      justify-self: end;
       inset-block-start: auto;
-      inset-inline-end: auto;
       margin-block-start: var(--space-1);
+    }
+
+    @media (min-width: 64rem) {
+      .site-language-panel {
+        position-area: block-end span-inline-start;
+        justify-self: auto;
+        inset-inline-end: auto;
+      }
     }
   }
 
@@ -920,28 +928,6 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
       opacity: 0;
       transform: translateY(calc(var(--space-1) * -1));
     }
-  }
-
-  /* The languages in the menu panel below 64rem: two columns of flag
-     chips. */
-  .site-mobile-menu__languages {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding-block-start: var(--space-1-5);
-    border-block-start: var(--border-thin) solid var(--line);
-  }
-
-  .site-mobile-menu__languages .site-mobile-language {
-    gap: var(--space-1);
-  }
-
-  .site-mobile-menu__languages .site-mobile-language[aria-current='page'] {
-    color: var(--ink);
-    font-weight: var(--weight-semibold);
-    background-color: var(--coral-tint);
-  }
-
-  .site-mobile-language :global(.market-flag) {
-    block-size: var(--space-2);
   }
 
   .site-nav__links > li > a,
@@ -1146,14 +1132,93 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
     white-space: nowrap;
   }
 
-  /* Below 22.5rem the Join button is the xs size so the row fits at 320px:
-     130px, a 106px label padded 12px each side. */
-  @media (width < 22.5rem) {
-    .site-header :global(.site-header__join) {
-      inline-size: calc(var(--space-2-5) * 6.5);
+  /* A label longer than the English one (other languages): if it does not
+     fit, it wraps inside the button instead of overflowing it. From 64rem it
+     also takes smaller type and padding, so it fits on one line. */
+  .site-header :global(.site-header__join--long) {
+    text-align: center;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  @media (min-width: 64rem) {
+    .site-header :global(.site-header__join--long) {
       padding-inline: var(--space-1-5);
       font-size: var(--step-1);
-      line-height: var(--leading-1);
+      line-height: var(--leading-0);
+    }
+  }
+
+  /* Below 64rem the bar holds the language button, the menu button and
+     Join, so all three look compact (founder, 2026-12-12): each is drawn
+     36px high inside a transparent 4px border, so its touch target stays
+     44px (the layout checks' minimum), without the raised shadow. Join is a
+     fixed 124px at 14px with 4px padding, which holds every label (the
+     widest, French and Italian, are 111px) and fits the 360px bar, and still
+     does not move on the font swap. Below 22.5rem Join is 120px at 13px and
+     the language button shows the flag alone, without the code or the
+     chevron. Below 48rem the lockup shows the mark alone. */
+  @media (width < 64rem) {
+    .site-header .site-header__actions {
+      gap: var(--space-0-5);
+    }
+
+    .site-header .site-header__actions :global(.site-header__join),
+    .site-header .site-menu-toggle--mobile,
+    .site-header .site-language-toggle {
+      box-sizing: border-box;
+      background-clip: padding-box;
+      border-block: var(--space-0-5) solid transparent;
+      /* The drawn shape keeps the control radius inside the border. */
+      border-radius: calc(var(--radius-control) + var(--space-0-5));
+    }
+
+    .site-header .site-header__actions :global(.site-header__join),
+    .site-header .site-header__actions :global(.site-header__join:hover),
+    .site-header .site-header__actions :global(.site-header__join:active),
+    .site-header .site-language-toggle,
+    .site-header .site-language-toggle:hover {
+      box-shadow: none;
+    }
+
+    .site-header .site-header__actions :global(.site-header__join) {
+      inline-size: calc(var(--space-2) * 7.75);
+      min-block-size: var(--tap-min);
+      padding-inline: var(--space-0-5);
+      font-size: var(--step-1);
+      line-height: var(--leading-0);
+    }
+
+    .site-header .site-menu-toggle--mobile {
+      border-inline: var(--space-0-5) solid transparent;
+    }
+
+    .site-header .site-menu-toggle--mobile svg {
+      inline-size: var(--space-2-5);
+      block-size: var(--space-2-5);
+    }
+
+    .site-header .site-language-toggle {
+      gap: var(--space-0-75);
+      padding-inline: var(--space-1) var(--space-0-75);
+    }
+  }
+
+  @media (width < 48rem) {
+    .site-header .site-name :global(.brand-lockup__wordmark) {
+      display: none;
+    }
+  }
+
+  @media (width < 22.5rem) {
+    .site-header .site-header__actions :global(.site-header__join) {
+      inline-size: calc(var(--space-2) * 7.5);
+      font-size: var(--step-0);
+    }
+
+    .site-language-toggle__code,
+    .site-header .site-language-toggle :global(.site-language-toggle__chevron) {
+      display: none;
     }
   }
 
@@ -1305,8 +1370,8 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
   }
 
   @media (min-width: 64rem) {
-    .site-language-menu {
-      display: block;
+    .site-language-toggle__code {
+      display: none;
     }
 
     .site-menu-toggle--mobile,

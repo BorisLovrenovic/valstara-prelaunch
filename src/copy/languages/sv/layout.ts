@@ -31,7 +31,7 @@ export const layoutCopy = {
     },
   ],
   joinAnchor: '#join',
-  joinLabel: 'Gå med i väntelistan',
+  joinLabel: 'Gå med i listan',
   footerNavLabel: 'Produkter och företag',
   footerGroups: [
     {

@@ -1009,6 +1009,18 @@ test('the page never scrolls horizontally from 320px upward', async () => {
 // rest: each context reduces motion, as the shell check does (design rule 12).
 const canvasWidths = [1440, 1024, 768, 390, 360, 320];
 
+// The header Join's box (founder, 2026-12-12): below 64rem the bar also holds
+// the language button, so Join is compact, drawn 36px high inside a 44px
+// target: 124px at 14/18 with 4px padding, and 120px at 13px below 22.5rem.
+// From 64rem it is the canvas's 160px.
+function headerJoinBox(width) {
+  if (width < 360)
+    return { width: 120, padding: '4px', fontSize: '13px', lineHeight: '18px' };
+  if (width < 1024)
+    return { width: 124, padding: '4px', fontSize: '14px', lineHeight: '18px' };
+  return null;
+}
+
 function near(actual, expected, message) {
   assert.ok(
     Math.abs(actual - expected) <= 1,
@@ -1070,7 +1082,7 @@ test('the fixed header follows the redesign grid at every frame width in both th
       near(join.x + join.width, right, label);
       near(toggle.width, 44, label);
       near(toggle.height, 44, label);
-      near(join.width, width < 360 ? 130 : 160, label);
+      near(join.width, headerJoinBox(width)?.width ?? 160, label);
       near(join.height, 44, label);
       for (const control of [wordmark, join, toggle]) {
         near(control.y + control.height / 2, bannerHeight + height / 2, label);
@@ -1102,10 +1114,12 @@ test('the fixed header follows the redesign grid at every frame width in both th
   }
 });
 
-test('the header Join button steps from xs to h44 at 22.5rem', async () => {
+test('the header Join button steps through its compact sizes below 64rem', async () => {
   for (const [width, padding] of [
-    [359, '12px'],
-    [360, '20px'],
+    [359, '4px'],
+    [360, '4px'],
+    [1023, '4px'],
+    [1024, '20px'],
   ]) {
     const { context, page } = await openSettled(width, 'light');
     const join = page.locator('.site-header__join');
@@ -1262,9 +1276,10 @@ test('every header and footer link reaches a real route, and footer targets are 
   }
 });
 
-// E11.5-11k: off the landing page the header Join is secondary, 44 × 160 (130
-// below 22.5rem), with the secondary's 14/20 label below 48rem and 16/24 from
-// 48rem. Every page with a toggle lays out as the landing page does.
+// E11.5-11k: off the landing page the header Join is secondary. Its box is the
+// landing page's (headerJoinBox): compact below 64rem (founder, 2026-12-12),
+// 44 × 160 at 16/24 from 64rem. Every page with a toggle lays out as the
+// landing page does.
 test('the header Join is primary only on the landing page, and secondary at the canvas size elsewhere', async () => {
   for (const [path, primary] of [
     ['/', true],
@@ -1298,17 +1313,12 @@ test('the header Join is primary only on the landing page, and secondary at the 
           !primary,
           label,
         );
-        const xs = width < 360;
+        const compact = headerJoinBox(width);
         near(join.height, 44, `${label}: height`);
-        near(join.width, xs ? 130 : 160, `${label}: width`);
-        const small = !primary && width < 768;
-        assert.equal(join.fontSize, xs || small ? '14px' : '16px', label);
-        assert.equal(join.lineHeight, xs || small ? '20px' : '24px', label);
-        assert.equal(
-          join.paddingLeft,
-          xs ? '12px' : small ? '16px' : '20px',
-          label,
-        );
+        near(join.width, compact?.width ?? 160, `${label}: width`);
+        assert.equal(join.fontSize, compact?.fontSize ?? '16px', label);
+        assert.equal(join.lineHeight, compact?.lineHeight ?? '24px', label);
+        assert.equal(join.paddingLeft, compact?.padding ?? '20px', label);
         assert.equal(
           await page.evaluate(
             () =>
