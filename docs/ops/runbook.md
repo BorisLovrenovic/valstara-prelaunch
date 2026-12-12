@@ -73,6 +73,38 @@ in both provider accounts, inspect the affected mailbox and sending domain,
 then allow the next hourly check to record a clean delivery. The first live
 Brevo seed is E12-07's; local tests use injected messages.
 
+**Production status (founder decision 2026-12-12, E12-07):** the seed mailboxes
+are checked by hand. `SEED_TEST_CONFIG_PATH` stays unset on the host, so the
+weekly seed test, its Brevo probe and the Outlook rotation hook do not run;
+the founder reads placement in each seed mailbox after every proof run below.
+
+### Template proofs to the seed mailboxes
+
+`scripts/send-template-proofs.ts` sends every email template, rendered from
+the contact-sheet fixtures, to up to four seed addresses: transactional
+templates through Resend, broadcast-domain templates through Brevo. It reads
+no database and creates no subscriber; links carry fixture tokens and do not
+work. It refuses to run unless `NODE_ENV=production`, `RESEND_KEY_MODE=live`
+and no `RESEND_TEST_RECIPIENT` is set, and it sends nothing if a template's
+provider is not configured. Reusing a `--run` ID within the providers' replay
+windows (Resend 24 hours, Brevo 15 minutes) sends nothing twice. Run it on the
+host from a checkout at the deployed release, in a one-shot container of the
+deployed image with the checkout's `src` and `scripts` mounted over the
+image's:
+
+```sh
+cd /opt/valstara/prelaunch
+release=$(git rev-parse HEAD)
+sudo docker run --rm --env-file /etc/valstara/production.env -e NODE_ENV=production \
+  -v "$PWD/src:/app/src:ro" -v "$PWD/scripts:/app/scripts:ro" -w /app \
+  "ghcr.io/borislovrenovic/valstara-prelaunch:$release" \
+  node scripts/send-template-proofs.ts --run <id> \
+  --to <gmail seed> --to <outlook seed> --to <gmx seed> --to <web.de seed>
+```
+
+It prints one line per send with the template, provider, recipient position
+and provider message ID, never an address.
+
 `brevo_contact_sync_failed` is P2. Check Brevo availability and list
 configuration, then leave the job to resume its bounded batches. PostgreSQL
 consent and suppression stay authoritative; dispatch rechecks both even if
