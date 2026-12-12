@@ -13,6 +13,8 @@ import {
 } from '../infra/cloudflare/assert-live-privacy.mjs';
 import {
   cacheRule,
+  rulePhases,
+  signupRateLimitRule,
   describeRecord,
   planPhase,
   wwwRedirectRule,
@@ -113,6 +115,54 @@ test('a rule phase is kept when identical, replaced when ours differs, and never
   );
   assert.equal(foreign.action, 'refuse');
   assert.match(foreign.reason, /founder: cache images/u);
+});
+
+test('E12-06: the signup rule blocks one address past five signups in ten seconds, within the Free plan', () => {
+  assert.deepEqual(rulePhases.http_ratelimit, [signupRateLimitRule]);
+  assert.equal(
+    signupRateLimitRule.expression,
+    '(http.request.uri.path eq "/api/signup")',
+  );
+  assert.equal(signupRateLimitRule.action, 'block');
+  assert.deepEqual(signupRateLimitRule.ratelimit, {
+    characteristics: ['cf.colo.id', 'ip.src'],
+    period: 10,
+    requests_per_period: 5,
+    mitigation_timeout: 10,
+  });
+  assert.equal(signupRateLimitRule.enabled, true);
+});
+
+test('E12-06: a stored rate-limit rule is kept when identical and replaced when its limit differs', () => {
+  const stored = {
+    id: 'r1',
+    version: '1',
+    enabled: true,
+    ratelimit: {
+      mitigation_timeout: 10,
+      requests_per_period: 5,
+      period: 10,
+      characteristics: ['cf.colo.id', 'ip.src'],
+    },
+    action: 'block',
+    expression: signupRateLimitRule.expression,
+    description: signupRateLimitRule.description,
+  };
+  assert.deepEqual(planPhase([stored], [signupRateLimitRule]), {
+    action: 'keep',
+  });
+  assert.deepEqual(
+    planPhase(
+      [
+        {
+          ...stored,
+          ratelimit: { ...stored.ratelimit, requests_per_period: 50 },
+        },
+      ],
+      [signupRateLimitRule],
+    ),
+    { action: 'replace' },
+  );
 });
 
 test('DNS evidence never shows the origin address, and flags an unproxied record that would', () => {

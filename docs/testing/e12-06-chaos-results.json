@@ -1,0 +1,77 @@
+{
+  "ticket": "E12-06",
+  "stack": "isolated production-Compose project with provider fault injection, on the production host",
+  "startedAt": "2026-12-11T07:58:43Z",
+  "image": "ghcr.io/borislovrenovic/valstara-prelaunch:4900d13c5a802f629735191f0365687b8649d1d7 (tagged valstara-chaos:e11-02 for the harness)",
+  "imageId": "sha256:43f805c230a54d4d384d198f023b8c21784e945fc9c0c7914a11924eb8245b79",
+  "harness": "scripts/chaos/e11-02-run.mjs at the E12-06 drill 6 timing fix",
+  "drills": {
+    "drill1_postgres_mid_signup": {
+      "elapsedMs": 23316,
+      "response": 503,
+      "insertReached": true,
+      "partialRows": 0
+    },
+    "drill2_resend_revoked": {
+      "elapsedMs": 82701,
+      "via": "maintenance container",
+      "committedRows": 1,
+      "attempts": 2,
+      "queuedAfterRecovery": 0
+    },
+    "drill3_turnstile": {
+      "elapsedMs": 4848,
+      "invalidRows": 0,
+      "replayRows": 0,
+      "strictAccepted": 2,
+      "strictLimited": 1,
+      "flagged": 2,
+      "p1Alerts": 1,
+      "restored": true
+    },
+    "drill4_snapshot_job_stopped": {
+      "elapsedMs": 336646,
+      "via": "maintenance container",
+      "snapshotId": "a13cdccb-b127-4ca9-bdea-02205924c451",
+      "asOf": "2026-12-11T08:00:47.000Z",
+      "stoppedForMs": 305885,
+      "staleServed": true,
+      "refreshedAfterRestart": true
+    },
+    "drill5_counter_repair": {
+      "elapsedMs": 8589,
+      "via": "maintenance container",
+      "corrected": 1,
+      "restoredCount": 1,
+      "p2Alerts": 1,
+      "auditRows": 1
+    },
+    "drill6_leaderboard_kill_switch": {
+      "elapsedMs": 29671,
+      "removalMs": 489,
+      "oneShotReturnMs": 4918,
+      "pollsAfterFlip": 27,
+      "restored": true,
+      "deploys": 0
+    },
+    "drill8_replays": {
+      "elapsedMs": 2426,
+      "verificationReplay": "success",
+      "verificationEffectsUnchanged": true,
+      "turnstileReplay": "rejected",
+      "webhookEvents": 1,
+      "suppressionRows": 1
+    },
+    "drill11_maintenance_heartbeat": {
+      "elapsedMs": 170694,
+      "via": "maintenance container",
+      "p1Alerts": 1,
+      "alertAfterPauseMs": 95197,
+      "clearedAfterUnpauseMs": 1017,
+      "detailKeys": [
+        "age_seconds",
+        "loop_key"
+      ]
+    }
+  }
+}

@@ -386,6 +386,51 @@ again: late, never lost.
 
 ---
 
+## "The site is down" (an uptime alert)
+
+The Better Stack monitor (E12-06) checks `https://valstara.com/` every three
+minutes from all its regions and e-mails the founder when it stops answering.
+It checks from outside, through Cloudflare, so it also catches the box being
+gone, which no alert on the box can report.
+
+1. Open `https://valstara.com/` yourself. A Cloudflare error page (5xx) means the origin is not answering; Cloudflare itself down means its own status page will say so.
+2. On the host: `docker compose -f infra/compose/docker-compose.production.yml ps`. A stopped `caddy` or `app` is the [VPS or container row](../architecture/fallbacks.md#infrastructure-and-third-parties); if the host itself does not answer SSH, use Contabo's console.
+3. Check memory kills first: `sudo journalctl -u valstara-oom-watch.service --since -1h`.
+
+---
+
+## "Signups are being turned away"
+
+The app writes `{"event":"signup_turned_away","turned_away":N}` to its log at
+most once a minute while its signup waiting room is turning people away
+(E12-06). They were told "We can't take signups right now — try again in a
+few minutes." with `Retry-After: 180`. Nobody was told to check their inbox
+without being signed up.
+
+1. Read how often: `docker compose -f infra/compose/docker-compose.production.yml logs --since 1h app | grep signup_turned_away`.
+2. A few lines during a spike is the waiting room doing its job. Lines for more than a few minutes mean the box cannot keep up: the capacity figures are in [the E12-06 report](../testing/e12-06-chaos-and-capacity.md). The remedy is more CPU for the app, not a bigger waiting room, because a longer wait only turns the same people away later.
+3. If one address is flooding, Cloudflare's rate-limit rule (`E12-06:` in `infra/cloudflare/zone.mjs`) should already be blocking it; check its events in the Cloudflare dashboard under Security.
+
+---
+
+## A container was killed out of memory
+
+A P1 `container_oom_killed` alert carries only `service` and `kills_24h`. It
+comes from the host timer `valstara-oom-watch` (E12-06), which reads Docker's
+`oom` events for the production project every minute and sends one alert per
+kill. Telegram shows only the fixed notice; the admin health view does not
+show this one, so read the host's journal. Compose's restart policy has
+usually brought the service back before the alert arrives (drill 9: the
+maintenance worker was healthy again 13 to 27 seconds after the kill).
+
+1. Confirm the service is back: `docker compose -f infra/compose/docker-compose.production.yml ps <service>`.
+2. Read what the watch saw: `sudo journalctl -u valstara-oom-watch.service --since -1h`. The state file `/var/lib/valstara/oom-watch/kills` lists the last 24 hours' kills as epoch seconds and service.
+3. **A `kills_24h` above one is the capacity signal.** Do not let it become a restart loop: raise that service's `*_MEM_LIMIT` in `/etc/valstara/production.env` if the box has headroom (the limits must still add up to less than its memory, with no swap), or reduce the load on it, and record the change in `infra/ENV.md`.
+
+If the timer itself fails (Docker unreachable, the webhook down), `systemctl status valstara-oom-watch.service` shows it; it keeps its place and retries the unsent alert on its next run.
+
+---
+
 ## "We need to stop everything"
 
 In order: `signup.enabled` off → the form shows an honest paused message. `giveaway.open` off → no further accrual. `email.broadcast` off → no further sends. **None of these needs a deploy**, and each takes effect within the flag TTL. The site keeps serving its trust and legal pages, which is the state you want to be in while deciding what happened.

@@ -1,0 +1,439 @@
+{
+  "status": "failed",
+  "runId": "c295e98f",
+  "startedAt": "2026-12-11T09:33:27.622Z",
+  "profile": {
+    "signupRate": 10,
+    "signupSeconds": 90,
+    "burstRate": 1,
+    "burstSeconds": 1,
+    "leaderboardRate": 10,
+    "leaderboardSeconds": 5,
+    "referralLandingRate": 10,
+    "leaderboardPageRate": 10,
+    "pageSeconds": 5,
+    "referralCodes": 10,
+    "hostileRate": 20,
+    "hostileSeconds": 10,
+    "exportRows": 1000,
+    "maxFiveHundreds": 0,
+    "memorySampleSeconds": 5
+  },
+  "error": "large export must be authorised and available\n\n503 !== 200\n",
+  "signup": {
+    "count": 874,
+    "statuses": {
+      "200": 76,
+      "500": 257,
+      "503": 541
+    },
+    "transportErrors": 27,
+    "p95Ms": 43407,
+    "sustainedP95Ms": 43407,
+    "burstP95Ms": null
+  },
+  "signupWithPages": {
+    "count": 50,
+    "statuses": {
+      "200": 50
+    },
+    "transportErrors": 0,
+    "p95Ms": 10064
+  },
+  "hostile": {
+    "count": 200,
+    "statuses": {
+      "429": 33,
+      "500": 4,
+      "503": 163
+    },
+    "invalidWait": 0
+  },
+  "leaderboard": {
+    "count": 0,
+    "statuses": {},
+    "wrongSnapshot": 0
+  },
+  "landingPhase": {
+    "scheduled": 50,
+    "elapsedSeconds": 5.995722900003194
+  },
+  "pagePhase": {
+    "scheduled": 50,
+    "elapsedSeconds": 6.725867766976356
+  },
+  "combinedPhase": {
+    "signup": {
+      "scheduled": 50,
+      "elapsedSeconds": 12.953680646002292
+    },
+    "referralLanding": {
+      "scheduled": 50,
+      "elapsedSeconds": 7.438792940020561
+    },
+    "leaderboardPage": {
+      "scheduled": 50,
+      "elapsedSeconds": 6.883391644001007
+    }
+  },
+  "referralLanding": {
+    "count": 50,
+    "statuses": {
+      "200": 50
+    },
+    "wrongPage": 0,
+    "transportErrors": 0,
+    "p95Ms": 2693
+  },
+  "leaderboardPage": {
+    "count": 50,
+    "statuses": {
+      "200": 50
+    },
+    "wrongPage": 0,
+    "transportErrors": 0,
+    "p95Ms": 1985
+  },
+  "referralLandingWithSignup": {
+    "count": 50,
+    "statuses": {
+      "200": 50
+    },
+    "wrongPage": 0,
+    "transportErrors": 0,
+    "p95Ms": 2027
+  },
+  "leaderboardPageWithSignup": {
+    "count": 50,
+    "statuses": {
+      "200": 50
+    },
+    "wrongPage": 0,
+    "transportErrors": 0,
+    "p95Ms": 2656
+  },
+  "landingQueries": [],
+  "pageQueries": [],
+  "memory": [
+    {
+      "atSeconds": 7.524,
+      "phase": "interval",
+      "app": {
+        "used": 62725816,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 82480988,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 139565466,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 13.528,
+      "phase": "interval",
+      "app": {
+        "used": 62170071,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 82963333,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 189477683,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 19.803,
+      "phase": "interval",
+      "app": {
+        "used": 73211576,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 88290099,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 226492416,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 28.447,
+      "phase": "interval",
+      "app": {
+        "used": 89883935,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 109785907,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 185178522,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 35.785,
+      "phase": "interval",
+      "app": {
+        "used": 82827018,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 97297367,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 193147699,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 41.021,
+      "phase": "interval",
+      "app": {
+        "used": 89663734,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 97370767,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 196503142,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 47.12,
+      "phase": "interval",
+      "app": {
+        "used": 99300147,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 98125742,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 193986560,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 57.871,
+      "phase": "interval",
+      "app": {
+        "used": 117545370,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 93774152,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 196712858,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 67.614,
+      "phase": "interval",
+      "app": {
+        "used": 107688755,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 96804536,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 194720563,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 77.18,
+      "phase": "interval",
+      "app": {
+        "used": 104962458,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 111149056,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 206779187,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 81.249,
+      "phase": "interval",
+      "app": {
+        "used": 106535322,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 111987917,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 207722906,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 86.169,
+      "phase": "interval",
+      "app": {
+        "used": 105906176,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 108632474,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 211183206,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 91.466,
+      "phase": "interval",
+      "app": {
+        "used": 106325606,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 109261619,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 217579520,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 96.9,
+      "phase": "interval",
+      "app": {
+        "used": 119852237,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 109366477,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 224604979,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 101.392,
+      "phase": "interval",
+      "app": {
+        "used": 106325606,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 108632474,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 230372147,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 106.644,
+      "phase": "interval",
+      "app": {
+        "used": 106430464,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 114819072,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 229533286,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 113.664,
+      "phase": "interval",
+      "app": {
+        "used": 120586240,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 118803661,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 237292749,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 124.885,
+      "phase": "interval",
+      "app": {
+        "used": 114085069,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 115343360,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 243374490,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 135.52,
+      "phase": "interval",
+      "app": {
+        "used": 128555418,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 86077604,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 243374490,
+        "limit": 805306368
+      }
+    },
+    {
+      "atSeconds": 143.882,
+      "phase": "interval",
+      "app": {
+        "used": 113875354,
+        "limit": 805306368
+      },
+      "postgres": {
+        "used": 107688755,
+        "limit": 536870912
+      },
+      "umami": {
+        "used": 243689062,
+        "limit": 805306368
+      }
+    }
+  ]
+}

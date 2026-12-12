@@ -11,7 +11,10 @@ import { sourceBucket } from '../../server/analytics/funnel.ts';
 import { createAnalyticsService } from '../../server/analytics/service.ts';
 import { signupCopy as englishSignupCopy } from '../../copy/signup.ts';
 import { pageCopy } from '../../server/languages/copy.ts';
-import { readFormLanguage } from '../../server/languages/form-copy.ts';
+import {
+  readFormLanguage,
+  readFormLanguageWithoutFlags,
+} from '../../server/languages/form-copy.ts';
 import type { PageLanguage } from '../../server/languages/routes.ts';
 import { getConfig } from '../../server/config.ts';
 import { DatabaseUnavailableError } from '../../server/db/errors.ts';
@@ -33,6 +36,13 @@ import {
   type ReferralCapture,
 } from '../../server/referral/capture.ts';
 import { createReferralService } from '../../server/referral/service.ts';
+import {
+  type AdmissionGate,
+  type AdmissionRelease,
+  createAdmissionGate,
+  createTurnedAwayLog,
+  signupAdmission,
+} from '../../server/ratelimit/admission.ts';
 import { consumeRateLimitWithWindow } from '../../server/ratelimit/consume.ts';
 import {
   createSignupService,
@@ -88,6 +98,14 @@ function errorMessages(
 
 export interface SignupRouteDependencies {
   readonly language?: (form: FormData) => Promise<PageLanguage | undefined>;
+  /**
+   * E12-06: the language of a request turned away by the waiting room. It
+   * runs before Turnstile, so it must not read the flag store; `language`
+   * checks the `site.languages` flag and is used only after Turnstile.
+   */
+  readonly turnedAwayLanguage?: (
+    form: FormData,
+  ) => Promise<PageLanguage | undefined>;
   readonly onRejected?: (reason: SignupErrorCode) => void;
   readonly isSignupEnabled: () => Promise<boolean>;
   /**
@@ -96,6 +114,12 @@ export interface SignupRouteDependencies {
    */
   readonly currentAgePolicy?: () => Promise<AgePolicy>;
   readonly verifyTurnstile: (token: string) => Promise<TurnstileOutcome>;
+  /**
+   * E12-06: the waiting room. A slot to do the signup's work in, or null when
+   * the request waited too long or too many are waiting. Absent, the
+   * process's shared signup gate, so no wiring can leave the route ungated.
+   */
+  readonly admit?: () => Promise<AdmissionRelease | null>;
   readonly consumeIpRateLimit: (
     prefixHash: string,
     now: Date,
@@ -153,6 +177,12 @@ export function hashIpPrefix(
     .map((part) => Number.parseInt(part, 16).toString(16))
     .join(':')}::/64`;
   return createHmac('sha256', pepper).update(prefix).digest();
+}
+
+interface AdmittedResult {
+  readonly response: Response;
+  /** When set, the response waits until the floor has passed from here. */
+  readonly floorFrom?: number;
 }
 
 function jsonResponse(status: number, body: Record<string, unknown>): Response {
@@ -261,16 +291,69 @@ export function createSignupRoute(
       }
       return errorResponse(reason, retryAfterSeconds, signupCopy);
     };
-    const dependencyRejection = (error: unknown): Response =>
-      rejected(
-        error instanceof DatabaseUnavailableError ? 'unavailable' : 'internal',
-      );
     let formData: FormData;
     try {
       formData = await request.formData();
     } catch {
       return rejected('invalid_input');
     }
+
+    // 0. E12-06: wait for a working slot (founder decision 2026-12-11). This
+    // comes before Turnstile, so a visitor turned away keeps an unused token,
+    // and a spike costs the box a waiting request, not a provider call.
+    // Turned away, the visitor is told to come back in a few minutes rather
+    // than seconds, so the crowd does not come straight back.
+    const release = await (
+      dependencies.admit ?? (() => signupAdmissionGate().enter())
+    )();
+    if (release === null) {
+      signupCopy = pageCopy(
+        await dependencies.turnedAwayLanguage?.(formData),
+        'signup',
+        { signupCopy: englishSignupCopy },
+      ).signupCopy;
+      return rejected('unavailable', signupAdmission.retryAfterSeconds);
+    }
+    let admitted: AdmittedResult;
+    try {
+      admitted = await admittedWork(formData, clientAddress, request);
+    } finally {
+      release();
+    }
+    // The slot is free before the response floor, which only waits.
+    if (admitted.floorFrom !== undefined) {
+      const remaining =
+        signupResponseTargetMs - (monotonicClock() - admitted.floorFrom);
+      if (remaining > 0) {
+        await sleep(remaining);
+      }
+    }
+    return admitted.response;
+  };
+
+  async function admittedWork(
+    formData: FormData,
+    clientAddress: string | undefined,
+    request: Request,
+  ): Promise<AdmittedResult> {
+    let signupCopy = englishSignupCopy;
+    const rejected = (
+      reason: SignupErrorCode,
+      retryAfterSeconds?: number,
+    ): AdmittedResult => {
+      try {
+        dependencies.onRejected?.(reason);
+      } catch {
+        /* Analytics is best-effort. */
+      }
+      return {
+        response: errorResponse(reason, retryAfterSeconds, signupCopy),
+      };
+    };
+    const dependencyRejection = (error: unknown): AdmittedResult =>
+      rejected(
+        error instanceof DatabaseUnavailableError ? 'unavailable' : 'internal',
+      );
 
     // 1. Turnstile, server-side, before any other work. A missing token is a
     // failed challenge; a rejected verdict fails closed. A provider timeout
@@ -301,10 +384,12 @@ export function createSignupRoute(
       return dependencyRejection(error);
     }
     if (!signupEnabled) {
-      return jsonResponse(200, {
-        status: 'paused',
-        message: signupCopy.paused,
-      });
+      return {
+        response: jsonResponse(200, {
+          status: 'paused',
+          message: signupCopy.paused,
+        }),
+      };
     }
 
     // 2. Rate-limit per hashed IP prefix — the strict window when the challenge
@@ -347,9 +432,11 @@ export function createSignupRoute(
       } catch {
         /* Analytics is best-effort. */
       }
-      return jsonResponse(signupErrorCatalogue.invalid_input, {
-        error: { code: 'invalid_input', message: signupCopy.formChanged },
-      });
+      return {
+        response: jsonResponse(signupErrorCatalogue.invalid_input, {
+          error: { code: 'invalid_input', message: signupCopy.formChanged },
+        }),
+      };
     }
     if (!fitsAgePolicy(body, agePolicy)) {
       return rejected('invalid_input');
@@ -415,28 +502,45 @@ export function createSignupRoute(
       }
     }
 
-    const remaining =
-      signupResponseTargetMs - (monotonicClock() - membershipWorkStartedAt);
-    if (remaining > 0) {
-      await sleep(remaining);
-    }
-
     // Created, existing pending, and already verified all receive the same
-    // accepted response. Whether an address is on the list is disclosed only
-    // by email to that address, never through this public route.
-    return jsonResponse(200, {
-      status: 'pending',
-      message: outcome.referralUnavailable
-        ? signupCopy.referralUnavailable
-        : signupCopy.pending,
-    });
-  };
+    // accepted response, after the same response floor. Whether an address is
+    // on the list is disclosed only by email to that address, never through
+    // this public route.
+    return {
+      response: jsonResponse(200, {
+        status: 'pending',
+        message: outcome.referralUnavailable
+          ? signupCopy.referralUnavailable
+          : signupCopy.pending,
+      }),
+      floorFrom: membershipWorkStartedAt,
+    };
+  }
+}
+
+// One waiting room for the whole process: every request shares its slots.
+let signupGate: AdmissionGate | undefined;
+
+/** The process's one signup waiting room, shared by every request. */
+export function signupAdmissionGate(): AdmissionGate {
+  signupGate ??= createAdmissionGate({
+    concurrency: signupAdmission.concurrency,
+    maxWaitMs: signupAdmission.maxWaitMs,
+    maxWaiting: signupAdmission.maxWaiting,
+    onTurnedAway: createTurnedAwayLog(
+      (line) => process.stdout.write(line),
+      () => Number(process.hrtime.bigint() / 1_000_000n),
+      'signup_turned_away',
+    ),
+  });
+  return signupGate;
 }
 
 function defaultDependencies(): SignupRouteDependencies {
   const config = getConfig();
   const analytics = createAnalyticsService();
   return {
+    turnedAwayLanguage: readFormLanguageWithoutFlags,
     language: readFormLanguage,
     onRejected: (reason) => {
       void analytics
