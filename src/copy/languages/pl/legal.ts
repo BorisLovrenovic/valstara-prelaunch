@@ -3,13 +3,12 @@
 export const legalPageCopy = {
   terms: {
     title: 'Regulamin listy oczekujących',
-    description:
-      'Projekt regulaminu listy oczekujących Valstara przed startem.',
+    description: 'Regulamin listy oczekujących Valstara przed startem.',
   },
   privacy: {
     title: 'Polityka prywatności',
     description:
-      'Projekt polityki prywatności listy oczekujących Valstara przed startem.',
+      'Polityka prywatności listy oczekujących Valstara przed startem.',
   },
   storage: {
     title: 'Wykaz plików cookie i danych w przeglądarce',

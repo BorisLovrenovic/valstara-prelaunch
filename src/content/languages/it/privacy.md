@@ -4,8 +4,6 @@ portTarget: /privacy
 
 # Informativa sulla privacy
 
-**Bozza.** Questo è un testo provvisorio che chi ha fondato Valstara ha approvato per la pubblicazione. Il testo definitivo e verificato dell'informativa sulla privacy non è ancora stato fornito.
-
 3NITY DIGITAL LIMITED, società registrata a Hong Kong, è titolare del trattamento dei dati personali usati per la lista d'attesa di Valstara prima del lancio e per il giveaway. Puoi contattarci all'indirizzo support@valstara.com.
 
 ## Quali dati usiamo e perché
@@ -37,7 +35,25 @@ All'iscrizione non raccogliamo il paese né altri dati sulla posizione. Chiediam
 
 Conserviamo per un breve periodo i dati che invii per chiedere una candidatura come partner o un nuovo link al pannello, così possiamo gestire la tua richiesta o riprovare se la gestione si interrompe. Usiamo questi dati per adottare misure che chiedi prima di un contratto da partner o per darti l'accesso previsto dal tuo contratto esistente. Cancelliamo la richiesta temporanea quando la gestione finisce, ed entro 24 ore dalla ricezione.
 
-I nostri fornitori di email trattano i dati dei messaggi per consegnarli. Cloudflare tratta i dati di connessione per la sicurezza del sito e per il controllo di sicurezza. Il database della lista d'attesa è separato da quello del negozio. Questa bozza sarà sostituita da informazioni verificate sui destinatari, sui trasferimenti e sui tuoi diritti.
+Per iscriverti alla lista d'attesa ti basta darci un indirizzo email. Tutto il resto in questa pagina è facoltativo oppure lo raccogliamo solo per l'assegnazione di un premio del giveaway o per una candidatura come partner.
+
+## Chi riceve i tuoi dati
+
+Non vendiamo i tuoi dati e non li condividiamo per la pubblicità. Questi fornitori li trattano per nostro conto, in base ad accordi sul trattamento dei dati, solo per gestire la lista d'attesa:
+
+| Fornitore                     | Cosa fa per noi                                                                                                            | Dove tratta i dati                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Contabo GmbH                  | Ospita il nostro server e il database della lista d'attesa                                                                 | Unione europea                                                    |
+| Cloudflare, Inc.              | Distribuisce e protegge il sito, esegue il controllo Turnstile dei moduli e conserva i nostri backup cifrati               | La sua rete globale; i backup sono conservati nell'Unione europea |
+| Resend (Plus Five Five, Inc.) | Invia le email di conferma, di stato e le altre email sul tuo posto                                                        | Stati Uniti                                                       |
+| Brevo (Sendinblue SAS)        | Invia gli aggiornamenti settimanali e le email promozionali a cui hai acconsentito, oltre alle email del programma partner | Unione europea                                                    |
+| SignFree SRL                  | Invia i contratti da partner da firmare, solo a chi è stato accettato nel programma partner                                | Principalmente nello Spazio economico europeo                     |
+
+Il database della lista d'attesa è separato da quello del negozio.
+
+## Trasferimenti internazionali
+
+Abbiamo sede a Hong Kong, fuori dall'Unione europea e dal Regno Unito. Cloudflare e Resend trattano dati negli Stati Uniti. Entrambi dichiarano di essere certificati nell'ambito del quadro UE-USA per la protezione dei dati (Data Privacy Framework) e della sua estensione al Regno Unito, ed entrambi gli accordi sul trattamento dei dati includono anche le clausole contrattuali tipo della Commissione europea. Quando un altro fornitore trasferisce dati fuori dallo Spazio economico europeo, si basa su clausole contrattuali tipo o su una decisione di adeguatezza. Puoi chiedere una copia di queste garanzie scrivendo a support@valstara.com.
 
 ## Elenco dei cookie e dei dati salvati nel browser
 
@@ -66,4 +82,17 @@ La cancellazione elimina anche la registrazione di blocco per il tuo indirizzo. 
 
 La cancellazione mantiene il numero di inviti in forma anonima. Se il partner che ti ha invitato viene cancellato dopo che hai ottenuto lo sconto di benvenuto e il posto nel turno 1, conserviamo questi vantaggi in una registrazione a tuo nome. Non contiene un identificativo del partner, un codice o un collegamento alla registrazione originale dell'invito. Prima che l'istantanea per l'estrazione sia fissata, le tue partecipazioni vengono annullate ed escluse. Dopo che è stata fissata, registriamo la cancellazione a parte, così l'estrazione originale resta verificabile. Se sei un vincitore provvisorio, il premio passa alla prima riserva disponibile. Un premio confermato o consegnato non viene riassegnato.
 
-Puoi [chiedere una copia dei tuoi dati](/dsr?operation=export) o [chiederne la cancellazione](/dsr?operation=delete). Ti mandiamo via email un link di conferma, per provare che controlli il tuo indirizzo. Per una domanda sui tuoi dati, scrivi a support@valstara.com.
+## I tuoi diritti
+
+Puoi:
+
+- [ottenere una copia dei tuoi dati](/dsr?operation=export), in un formato leggibile da macchina che puoi portare a un altro servizio;
+- chiederci di correggere dati sbagliati o incompleti;
+- [chiederci di cancellare i tuoi dati](/dsr?operation=delete);
+- chiederci di limitare l'uso dei tuoi dati, per esempio mentre verifichiamo una correzione;
+- opporti a qualsiasi uso basato sul nostro legittimo interesse, e al marketing in qualsiasi momento;
+- revocare qualsiasi consenso in qualsiasi momento. Questo non cambia ciò che abbiamo fatto con il tuo consenso prima della revoca.
+
+Per una copia o la cancellazione usa i link qui sopra; ti mandiamo via email un link di conferma, per provare che controlli il tuo indirizzo. Per tutto il resto scrivi a support@valstara.com. Rispondiamo entro un mese. Una persona esamina ogni sospetto di abuso; nessun sistema automatico ti squalifica.
+
+Se pensi che abbiamo gestito male i tuoi dati, diccelo prima, così possiamo rimediare. Hai anche il diritto di presentare un reclamo a un'autorità per la protezione dei dati: nell'Unione europea o nello Spazio economico europeo, all'autorità del paese in cui vivi, lavori o in cui ritieni sia nato il problema; nel Regno Unito, all'Information Commissioner's Office.

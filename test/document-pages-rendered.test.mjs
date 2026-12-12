@@ -56,6 +56,9 @@ const tableRoutes = ['/legit', '/privacy', '/privacy/storage'];
 // The About page is re-recorded for its launch timing: early access opens
 // after the giveaway awards are resolved and the store handover is verified,
 // and the public launch is on 1 October 2027 (D-090 Q1 A, 2026-11-29).
+// The privacy notice and terms are re-recorded on 2026-12-12 (founder
+// decision): both lose their draft notices, and the privacy notice gains its
+// recipients, international transfers, rights and complaint sections.
 const recordedContent = new Map([
   [
     'src/content/.gitkeep',
@@ -95,11 +98,11 @@ const recordedContent = new Map([
   ],
   [
     'src/content/privacy.md',
-    '96811b50dfc2d9af6d3ad9711c34d253a95622c7e8295d3ba06e5f65876db207',
+    '86a46352595bf1bc95a31247180cbdfdcc882615b41620dd5ec287e41107b740',
   ],
   [
     'src/content/terms.md',
-    '6f405982f1c891e50d659579c6f7f95c97a0d3b1b3ca6997c19aa93dc96cbaf8',
+    '03b1c3db8dabc74667c662685c835511982ec46c1ac715b4265667fcfd930e68',
   ],
 ]);
 

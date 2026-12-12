@@ -1,6 +1,6 @@
 # Compliance
 
-Status: authoritative for **what the code must do**. It is not legal advice. The founder authorised temporary draft wording for `/terms` and `/privacy` on 2026-10-01; reviewed replacement wording remains outstanding (ADR-029). The founder accepted the launch risk of proceeding without lawyer review on 2026-10-18 (ADR-030).
+Status: authoritative for **what the code must do**. It is not legal advice. The founder authorised temporary draft wording for `/terms` and `/privacy` on 2026-10-01; reviewed replacement wording remains outstanding (ADR-029). On 2026-12-12 the founder removed the draft labels and added the privacy notice's recipients, international transfers, rights and complaint sections; the pages are published as final wording, not legally reviewed (ADR-029, ADR-030). The founder accepted the launch risk of proceeding without lawyer review on 2026-10-18 (ADR-030).
 
 Three regimes bind this campaign: **GDPR/UK GDPR** on the data, **ePrivacy** on what may be stored on a visitor's device, and **Hong Kong law** on the giveaway. Valstara is incorporated in Hong Kong and runs one global giveaway under Hong Kong law; the founder accepts residual foreign promotion-law risk as a business cost (ADR-026, 2026-09-25). Data protection is **not** part of that trade-off: GDPR and UK GDPR apply in full to people in the EU and UK.
 

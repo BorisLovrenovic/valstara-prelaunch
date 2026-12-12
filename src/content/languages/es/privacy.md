@@ -4,8 +4,6 @@ portTarget: /privacy
 
 # Política de privacidad
 
-**Borrador.** Este es un texto provisional que quien fundó Valstara ha aprobado para su publicación. Todavía no tenemos el texto definitivo y revisado de la política de privacidad.
-
 3NITY DIGITAL LIMITED, sociedad registrada en Hong Kong, es la responsable de los datos personales que se usan para la lista de espera previa al lanzamiento de Valstara y para el sorteo. Puedes escribirnos a support@valstara.com.
 
 ## Qué datos usamos y para qué
@@ -37,7 +35,25 @@ Al registrarte no recogemos tu país ni ninguna otra ubicación. Pedimos el paí
 
 Guardamos durante un tiempo los datos que envías para pedir una solicitud de partner o un nuevo enlace al panel, para poder tramitar tu petición o repetirla si el proceso se interrumpe. Usamos estos datos para dar los pasos que pides antes de un contrato de partner o para darte acceso según tu contrato actual. Borramos la petición temporal cuando termina el proceso, y en todo caso en las 24 horas siguientes a recibirla.
 
-Nuestros proveedores de email tratan los datos de los mensajes para entregar el correo. Cloudflare trata la información de conexión para la seguridad del sitio y la comprobación de seguridad. La base de datos de la lista de espera está separada de la base de datos de la tienda. Este borrador se sustituirá por información revisada sobre los destinatarios, las transferencias y tus derechos.
+Para unirte a la lista de espera solo necesitas darnos una dirección de email. Todo lo demás en esta página es opcional o solo lo recogemos para adjudicar un premio del sorteo o para una solicitud de partner.
+
+## Quién recibe tus datos
+
+No vendemos tus datos ni los compartimos con fines publicitarios. Estos proveedores los tratan por cuenta nuestra, con acuerdos de tratamiento de datos, solo para gestionar la lista de espera:
+
+| Proveedor                     | Qué hace por nosotros                                                                                                      | Dónde trata los datos                                                 |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Contabo GmbH                  | Aloja nuestro servidor y la base de datos de la lista de espera                                                            | Unión Europea                                                         |
+| Cloudflare, Inc.              | Sirve y protege el sitio, hace la comprobación Turnstile de los formularios y guarda nuestras copias de seguridad cifradas | Su red global; las copias de seguridad se guardan en la Unión Europea |
+| Resend (Plus Five Five, Inc.) | Envía los emails de confirmación, de estado y otros emails sobre tu plaza                                                  | Estados Unidos                                                        |
+| Brevo (Sendinblue SAS)        | Envía las novedades semanales y los emails promocionales que aceptas, además de los emails del programa de partners        | Unión Europea                                                         |
+| SignFree SRL                  | Envía los contratos de partner para firmar, solo a las solicitudes de partner aceptadas                                    | Principalmente en el Espacio Económico Europeo                        |
+
+La base de datos de la lista de espera está separada de la base de datos de la tienda.
+
+## Transferencias internacionales
+
+Tenemos nuestra sede en Hong Kong, fuera de la Unión Europea y del Reino Unido. Cloudflare y Resend tratan datos en Estados Unidos. Ambos afirman estar certificados en el Marco de Privacidad de Datos UE-EE. UU. (Data Privacy Framework) y su extensión al Reino Unido, y sus dos acuerdos de tratamiento de datos incluyen también las cláusulas contractuales tipo de la Comisión Europea. Cuando otro proveedor transfiere datos fuera del Espacio Económico Europeo, se basa en cláusulas contractuales tipo o en una decisión de adecuación. Puedes pedir una copia de estas garantías en support@valstara.com.
 
 ## Lista de cookies y datos guardados en el navegador
 
@@ -66,4 +82,17 @@ La supresión también elimina el registro de bloqueo de envíos de tu direcció
 
 La supresión mantiene los recuentos de invitaciones de forma anónima. Si se suprimen los datos del partner que te invitó después de que obtengas tu descuento de bienvenida y tu plaza en la tanda 1, conservamos esas ventajas en un registro para ti. No contiene ningún identificador, código ni vínculo del partner con el registro original de la invitación. Si la supresión ocurre antes de fijar la instantánea del sorteo, tus participaciones se anulan y se excluyen. Si ocurre después, registramos la supresión por separado para que el sorteo original se pueda seguir comprobando. Si eres una persona ganadora provisional, el premio pasa a la siguiente persona de reserva disponible. Un premio confirmado o entregado no se reasigna.
 
-Puedes [pedir una copia de tus datos](/dsr?operation=export) o [pedir la supresión](/dsr?operation=delete). Te enviamos por email un enlace de confirmación para comprobar que controlas tu dirección. Si tienes alguna pregunta sobre tus datos, escribe a support@valstara.com.
+## Tus derechos
+
+Puedes:
+
+- [obtener una copia de tus datos](/dsr?operation=export), en un formato legible por máquina que puedes llevar a otro servicio;
+- pedirnos que corrijamos datos incorrectos o incompletos;
+- [pedirnos que suprimamos tus datos](/dsr?operation=delete);
+- pedirnos que limitemos cómo usamos tus datos, por ejemplo mientras comprobamos una corrección;
+- oponerte a cualquier uso basado en nuestro interés legítimo, y a los emails promocionales en cualquier momento;
+- retirar cualquier consentimiento en cualquier momento. Esto no afecta a lo que hicimos con tu consentimiento antes de retirarlo.
+
+Para una copia o la supresión, usa los enlaces de arriba; te enviamos por email un enlace de confirmación para comprobar que controlas tu dirección. Para todo lo demás, escribe a support@valstara.com. Respondemos en el plazo de un mes. Una persona revisa cualquier sospecha de abuso; ningún sistema automático te descalifica.
+
+Si crees que hemos tratado mal tus datos, dínoslo primero para que podamos arreglarlo. También tienes derecho a presentar una reclamación ante una autoridad de protección de datos: en la Unión Europea o el Espacio Económico Europeo, ante la autoridad del país donde vives, trabajas o donde crees que ocurrió el problema; en el Reino Unido, ante la Information Commissioner's Office.

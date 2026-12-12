@@ -4,12 +4,12 @@ export const legalPageCopy = {
   terms: {
     title: "Conditions d'utilisation de la liste d'attente",
     description:
-      "Projet de conditions d'utilisation pour la liste d'attente Valstara avant le lancement.",
+      "Conditions d'utilisation pour la liste d'attente Valstara avant le lancement.",
   },
   privacy: {
     title: 'Politique de confidentialité',
     description:
-      "Projet de politique de confidentialité pour la liste d'attente Valstara avant le lancement.",
+      "Politique de confidentialité pour la liste d'attente Valstara avant le lancement.",
   },
   storage: {
     title: 'Inventaire des cookies et du stockage dans le navigateur',

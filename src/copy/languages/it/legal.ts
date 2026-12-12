@@ -3,13 +3,12 @@
 export const legalPageCopy = {
   terms: {
     title: "Termini della lista d'attesa",
-    description:
-      "Bozza dei termini della lista d'attesa di Valstara prima del lancio.",
+    description: "Termini della lista d'attesa di Valstara prima del lancio.",
   },
   privacy: {
     title: 'Informativa sulla privacy',
     description:
-      "Bozza dell'informativa sulla privacy della lista d'attesa di Valstara prima del lancio.",
+      "Informativa sulla privacy della lista d'attesa di Valstara prima del lancio.",
   },
   storage: {
     title: 'Elenco dei cookie e dei dati salvati nel browser',
