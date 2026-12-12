@@ -9,20 +9,21 @@ for presence and form, never printed.
 **Status: not yet a pass.** Every line the tech lead can check is evidenced
 below. The lines that need a person reading a mailbox or a provider dashboard
 are the founder's (decision 2 of 2026-12-12), and are marked **FOUNDER** until
-recorded. GMX and Web.de have no seed mailbox yet.
+recorded. GMX and Web.de are deferred past go-live by founder decision
+(2026-12-12); they do not hold this gate.
 
 | # | Checklist line | Status |
 | --- | --- | --- |
 | 1 | Live Resend and Brevo keys on the host; no sandbox key; no live key in the repository or a developer environment | **GREEN** |
-| 2 | SPF, DKIM and DMARC verify on both sending domains from the host; a seed round-trips to the inbox at all four major providers | DNS **GREEN**; placement **FOUNDER** (Gmail, Outlook, iCloud); GMX and Web.de **OPEN** |
-| 3 | Every transactional template renders correctly in Gmail, Outlook, Apple Mail, GMX and Web.de | **FOUNDER**; GMX and Web.de **OPEN** |
+| 2 | SPF, DKIM and DMARC verify on both sending domains from the host; a seed round-trips to the inbox at all four major providers | DNS **GREEN**; placement **FOUNDER** (Gmail, Outlook, iCloud); GMX and Web.de **DEFERRED** past go-live |
+| 3 | Every transactional template renders correctly in Gmail, Outlook, Apple Mail, GMX and Web.de | **FOUNDER**; GMX and Web.de **DEFERRED** past go-live |
 | 4 | The first live Brevo broadcast seed has a real plain-text part, no tracking pixel and no rewritten first-party link; open and click tracking off at both providers | **FOUNDER** |
 | 5 | Umami first-party through the proxy, setting no cookie; the privacy gate re-run against production | **GREEN** (0 of 1,214 live pages failed) |
 | 6 | MFA active on the admin account; admin routes unreachable except as documented | **GREEN** |
 | 7 | Backups on schedule, with the E12-04 restore evidence | **GREEN** |
 | 8 | The E12-03 rollback timing recorded and inside five minutes | **GREEN** |
 | 9 | Every flag at its intended state: `giveaway.open` on and `email.broadcast` off (decision 1 of 2026-12-12) | **GREEN** |
-| 10 | The E11-08 campaign launch gate re-verified on the real host | **GREEN** except the lines above marked FOUNDER or OPEN |
+| 10 | The E11-08 campaign launch gate re-verified on the real host | **GREEN** except the lines above marked FOUNDER or DEFERRED |
 | 11 | P1, P2, P3b and P4 complete or expressly waived; P5 recorded open by founder decision | **GREEN** |
 | 12 | The founder's sign-off on the redesign (E11.9-18) is recorded | **GREEN** |
 
@@ -73,9 +74,15 @@ the earlier Brevo account to the one that owns `valstara.com` that day; P1's
 **Seed placement (FOUNDER).** The proof run of section 3 sent every template
 to the Gmail, Outlook and iCloud seed mailboxes. The founder records, per
 mailbox, whether each message reached the inbox and what the
-`Authentication-Results` header says for SPF, DKIM and DMARC. GMX and Web.de
-have no seed mailbox (founder, 2026-12-12: they wait); this half of the line
-stays open until they are registered and checked, or the founder defers it.
+`Authentication-Results` header says for SPF, DKIM and DMARC.
+
+**GMX and Web.de: deferred past go-live (founder decision, 2026-12-12).**
+Neither has a seed mailbox. The founder deferred both checks: they do not
+hold this gate. After go-live the founder registers one mailbox at each, the
+proof run of section 3 is repeated to them with a new run ID, and the
+placement, `Authentication-Results` and rendering results are added here.
+Until then, delivery to GMX and Web.de is unproven: the DNS records they
+read are the same ones verified above.
 
 ## 3. Template rendering (FOUNDER)
 
