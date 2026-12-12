@@ -245,3 +245,52 @@ test('header and footer copy stays within the E11.5 copy budget', async () => {
   }
   assert.ok(words(layoutCopy.legalLine) <= 20);
 });
+
+test('every language fits its header Join label inside the fixed-width button', async () => {
+  // Measured in Chromium on the live site, 2026-12-12: the 160px button
+  // (130px below 22.5rem) holds the English label, 17 characters, at full size
+  // with 1px to spare. A longer label takes the long style (14px, 12px padding;
+  // 13px below 22.5rem), which holds 20 characters on one line; anything
+  // longer still wraps inside the button instead of overflowing it.
+  const { layoutCopy: english } = await import('../src/copy/layout.ts');
+  const labels = {
+    de: (await import('../src/copy/languages/de/layout.ts')).layoutCopy
+      .joinLabel,
+    es: (await import('../src/copy/languages/es/layout.ts')).layoutCopy
+      .joinLabel,
+    fr: (await import('../src/copy/languages/fr/layout.ts')).layoutCopy
+      .joinLabel,
+    it: (await import('../src/copy/languages/it/layout.ts')).layoutCopy
+      .joinLabel,
+    pl: (await import('../src/copy/languages/pl/layout.ts')).layoutCopy
+      .joinLabel,
+    sv: (await import('../src/copy/languages/sv/layout.ts')).layoutCopy
+      .joinLabel,
+  };
+  const { supportedLanguages } =
+    await import('../src/server/languages/config.ts');
+  assert.deepEqual(
+    Object.keys(labels).sort(),
+    Object.keys(supportedLanguages)
+      .filter((language) => language !== 'en')
+      .sort(),
+  );
+  const longStyleCharacters = 20;
+  for (const [language, label] of Object.entries(labels)) {
+    assert.ok(
+      label.length <= longStyleCharacters,
+      `${language}: "${label}" is longer than the header Join button holds on one line`,
+    );
+  }
+  assert.equal(english.joinLabel.length, 17);
+
+  const source = await layoutSource();
+  assert.match(
+    source,
+    /const joinLabelIsLong =\s+layoutCopy\.joinLabel\.length > englishLayout\.joinLabel\.length;/u,
+  );
+  assert.match(
+    source,
+    /\.site-header :global\(\.site-header__join--long\) \{[^}]*white-space: normal;/u,
+  );
+});

@@ -129,6 +129,12 @@ const image = socialImageUrl(
     : Astro.url.pathname,
 );
 const fallbackImage = socialFallbackImageUrl(socialKind);
+// The header Join button has a fixed width (zero CLS on the font swap). A
+// label longer than the English one, which fills that width, takes the
+// smaller type and padding so it still fits on one line; a longer one still
+// wraps inside the button rather than spilling out of it.
+const joinLabelIsLong =
+  layoutCopy.joinLabel.length > englishLayout.joinLabel.length;
 ---
 
 <!doctype html>
@@ -428,7 +434,9 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
             )
           }
           <Button
-            class="site-header__join"
+            class={joinLabelIsLong
+              ? 'site-header__join site-header__join--long'
+              : 'site-header__join'}
             variant={isLanding ? 'primary' : 'secondary'}
             size="h44"
             href={`${sectionPrefix}${layoutCopy.joinAnchor}`}
@@ -1154,6 +1162,25 @@ const fallbackImage = socialFallbackImageUrl(socialKind);
       padding-inline: var(--space-1-5);
       font-size: var(--step-1);
       line-height: var(--leading-1);
+    }
+  }
+
+  /* A label longer than the English one (other languages): smaller type and
+     padding, and if it still does not fit, it wraps inside the button instead
+     of overflowing it. */
+  .site-header :global(.site-header__join--long) {
+    padding-inline: var(--space-1-5);
+    font-size: var(--step-1);
+    line-height: var(--leading-0);
+    text-align: center;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  @media (width < 22.5rem) {
+    .site-header :global(.site-header__join--long) {
+      font-size: var(--step-0);
+      line-height: var(--leading-0);
     }
   }
 

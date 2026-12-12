@@ -25,7 +25,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `layoutCopy.headerLinks[4].anchor` | #faq | #faq |
 | `layoutCopy.headerLinks[4].label` | Questions | Domande |
 | `layoutCopy.joinAnchor` | #join | #join |
-| `layoutCopy.joinLabel` | Join the waitlist | Iscriviti alla lista d'attesa |
+| `layoutCopy.joinLabel` | Join the waitlist | Iscriviti alla lista |
 | `layoutCopy.footerNavLabel` | Products and company | Prodotti e azienda |
 | `layoutCopy.footerGroups[0].id` | products | products |
 | `layoutCopy.footerGroups[0].heading` | Products | Prodotti |

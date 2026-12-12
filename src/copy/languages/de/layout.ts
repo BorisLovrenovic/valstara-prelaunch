@@ -31,7 +31,7 @@ export const layoutCopy = {
     },
   ],
   joinAnchor: '#join',
-  joinLabel: 'Auf die Warteliste',
+  joinLabel: 'Zur Warteliste',
   footerNavLabel: 'Produkte und Unternehmen',
   footerGroups: [
     {
