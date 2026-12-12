@@ -8,7 +8,9 @@ Check this list before launch, after launch, and whenever a ticket ships somethi
 
 ## Open
 
-*(Nothing yet.)*
+### Buy Brevo Starter before marketing campaigns (P5)
+
+Added 2026-12-12. The site goes live with Brevo on its free plan (300 emails a day, and a "Sent with Brevo" badge on free-plan mail), which is enough for the friends-and-family launch. Before any campaign brings real traffic: buy Brevo Starter (removing the Brevo badge is a paid add-on even on Starter), record the plan and its monthly limit in the P5 line of `docs/ops/e11-08-launch-readiness.md`, set `BREVO_TIER=paid` and `BREVO_DAILY_CAP=1000` on the host, recheck both, and mark P5 complete.
 
 ## Deferred
 

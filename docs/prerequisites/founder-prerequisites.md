@@ -13,7 +13,7 @@
 | **P1** | DNS records + email authentication | ✅ Satisfied 2026-09-27 | —; E8 unblocked | Done |
 | **P2** | EU + UK Article 27 representatives | Waived by founder 2026-10-01 (ADR-029) | No representative gate | Done |
 | **P4** | Giveaway prize + final text of the one global rules page (Hong Kong law) | ✅ Supplied 2026-09-25 | Publishing E7-02's page | Done |
-| **P5** | Upgrade Resend + Brevo past free tiers | 🔴 Partially evidenced; still outstanding | Turning `giveaway.open` on | Before E7 exit |
+| **P5** | Upgrade Resend + Brevo past free tiers | 🔴 Resend on Pro; Brevo Starter not bought (open by founder decision, 2026-12-12) | Nothing at go-live; buy Brevo Starter before marketing campaigns | Before marketing campaigns |
 | **P7** | The four seed mailboxes (Gmail, Outlook.com, GMX, Web.de) | 🔴 Outstanding | E12-07: the first live seed run and the rendering check | Before E12 |
 | **P3b** | Trust-page prose (`/legit`, `/guarantee`, `/about`) | ✅ Supplied 2026-09-30; E9-02 published it | E9-02 | Done |
 | **P8** | Launch provider list and logo files | ✅ Supplied 2026-10-25 | E11.5-04: the provider showcase | Done |
@@ -157,7 +157,7 @@ Every one of these must pass **SPF, DKIM, and DMARC** or mail lands in spam — 
 
 - **Status:** 🔴 Partially evidenced; still outstanding
 - **Nature:** Purchase
-- **Gates:** Turning `giveaway.open` **on** (E7 exit).
+- **Gates:** Originally turning `giveaway.open` **on** (E7 exit). **Amended 2026-12-12 (founder):** the giveaway opens at go-live with Brevo on its free plan; the code requires only Resend's paid tier, which is active. P5 stays open, neither waived nor complete, and is closed when Brevo Starter is bought before marketing campaigns bring traffic.
 - **Deadline:** **Before the giveaway opens — not when the limits are hit.** Upgrading reactively means dropped mail at the worst possible moment.
 
 ### Account evidence received 2026-10-18

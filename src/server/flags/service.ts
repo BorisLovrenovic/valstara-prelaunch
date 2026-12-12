@@ -105,17 +105,18 @@ export function createFlagService(
         });
         throw new Error('waitlist_age_13_requires_reviewed_wording');
       }
+      // E8-09, amended by the founder on 2026-12-12: the giveaway's own
+      // mail (receipts, winner notices) goes through Resend, so only the
+      // Resend tier gates it. Brevo carries broadcasts and may stay on its
+      // free plan until marketing campaigns start (P5 stays open).
       if (key === 'giveaway.open' && enabled) {
         const quota = giveaway.emailQuota ?? getEmailQuotaConfiguration();
-        const freeProviders = (['resend', 'brevo'] as const).filter(
-          (provider) => quota[provider].tier !== 'paid',
-        );
-        if (freeProviders.length > 0) {
+        if (quota.resend.tier !== 'paid') {
           await refuseEnable(key, actor, {
             reason: 'email_free_tier',
-            providers: freeProviders,
+            providers: ['resend'],
           });
-          throw new Error('giveaway_open_requires_paid_email_tiers');
+          throw new Error('giveaway_open_requires_paid_resend_tier');
         }
       }
       const periodStart = giveaway.periodStart ?? getGiveawayEntryPeriodStart();

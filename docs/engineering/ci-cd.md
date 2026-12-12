@@ -423,7 +423,7 @@ Three things must be true before the DNS record points at this site publicly, an
 
 1. **The privacy notice and terms are published**, with the founder's Article 27 decision recorded in ADR-029. The E11-05 legal finding covering Turnstile's `cf.turnstile.u` basis, the Cloudflare processor wording and the draft `/privacy` and `/terms` is closed by the founder's risk acceptance in ADR-030 (2026-10-18). It is **waived**, not legally reviewed; the E12-05 production privacy check remains required.
 2. **SPF, DKIM and DMARC verify on every sending domain**, and the seed test round-trips.
-3. **The ESP tiers are upgraded past the free caps** before `giveaway.open` is turned on. E11-08 records each provider's founder-supplied account plan and limit; only then may its configured cap and `RESEND_TIER`/`BREVO_TIER` move to `paid` and P5 be marked complete (founder decision, 2026-10-18).
+3. **The ESP tiers are upgraded past the free caps** before `giveaway.open` is turned on. E11-08 records each provider's founder-supplied account plan and limit; only then may its configured cap and `RESEND_TIER`/`BREVO_TIER` move to `paid` and P5 be marked complete (founder decision, 2026-10-18). **Amended 2026-12-12 (founder):** only Resend's paid tier gates `giveaway.open`; Brevo stays on its free plan for the friends-and-family launch, `BREVO_TIER` stays `free`, and P5 stays open until the founder buys Brevo Starter before marketing campaigns.
 
 The per-line local evidence and open founder inputs are in [the E11-08 readiness checklist](../ops/e11-08-launch-readiness.md). E12-07 repeats that gate on the production host; the first live four-provider seed test and live-key installation belong there.
 
