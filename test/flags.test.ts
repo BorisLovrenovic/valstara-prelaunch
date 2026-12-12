@@ -413,14 +413,21 @@ test('a persisted flag change records the flag key and actor in the audit log', 
   }
 });
 
-test('E8-09 audits a free-tier giveaway refusal, permits paid enable and always permits off', async () => {
+test('E8-09 audits a free-Resend giveaway refusal, permits Resend paid with Brevo free or paid, and always permits off', async () => {
   const fixture = await createDatabaseFixture();
-  const free = createFlagService(fixture.applicationDatabase, {
+  const resendFree = createFlagService(fixture.applicationDatabase, {
     emailQuota: {
       resend: { tier: 'free', cap: 100 },
       brevo: { tier: 'paid', cap: 301 },
     },
   });
+  const bothFree = createFlagService(fixture.applicationDatabase, {
+    emailQuota: {
+      resend: { tier: 'free', cap: 100 },
+      brevo: { tier: 'free', cap: 300 },
+    },
+  });
+  // Founder decision 2026-12-12: Brevo's tier no longer gates the giveaway.
   const brevoFree = createFlagService(fixture.applicationDatabase, {
     emailQuota: {
       resend: { tier: 'paid', cap: 101 },
@@ -433,42 +440,46 @@ test('E8-09 audits a free-tier giveaway refusal, permits paid enable and always 
       brevo: { tier: 'paid', cap: 301 },
     },
   });
-  try {
-    await assert.rejects(
-      free.set('giveaway.open', true, 'operator-free'),
-      /giveaway_open_requires_paid_email_tiers/u,
-    );
-    assert.equal(await free.isEnabled('giveaway.open'), false);
-    const refusal = await fixture.database.readOne<{
+  const refusalBy = (actor: string) =>
+    fixture.database.readOne<{
       actor: string;
       detail: { providers: string[]; reason: string };
     }>({
       text: `SELECT actor, detail FROM audit_log
-        WHERE action = 'flag.enable_refused' AND subject_id = 'giveaway.open'`,
+        WHERE action = 'flag.enable_refused' AND subject_id = 'giveaway.open'
+          AND actor = $1`,
+      values: [actor],
     });
-    assert.deepEqual(refusal, {
-      actor: 'operator-free',
+  try {
+    await assert.rejects(
+      resendFree.set('giveaway.open', true, 'operator-resend-free'),
+      /giveaway_open_requires_paid_resend_tier/u,
+    );
+    assert.equal(await resendFree.isEnabled('giveaway.open'), false);
+    assert.deepEqual(await refusalBy('operator-resend-free'), {
+      actor: 'operator-resend-free',
       detail: { reason: 'email_free_tier', providers: ['resend'] },
     });
     await assert.rejects(
-      brevoFree.set('giveaway.open', true, 'operator-brevo-free'),
-      /giveaway_open_requires_paid_email_tiers/u,
+      bothFree.set('giveaway.open', true, 'operator-both-free'),
+      /giveaway_open_requires_paid_resend_tier/u,
     );
-    const brevoRefusal = await fixture.database.readOne<{
-      actor: string;
-      detail: { providers: string[]; reason: string };
-    }>({
-      text: `SELECT actor, detail FROM audit_log
-        WHERE action = 'flag.enable_refused' AND actor = 'operator-brevo-free'`,
+    assert.equal(await bothFree.isEnabled('giveaway.open'), false);
+    assert.deepEqual(await refusalBy('operator-both-free'), {
+      actor: 'operator-both-free',
+      detail: { reason: 'email_free_tier', providers: ['resend'] },
     });
-    assert.deepEqual(brevoRefusal, {
-      actor: 'operator-brevo-free',
-      detail: { reason: 'email_free_tier', providers: ['brevo'] },
-    });
+
+    await brevoFree.set('giveaway.open', true, 'operator-brevo-free');
+    assert.equal(await brevoFree.isEnabled('giveaway.open'), true);
+    assert.equal(await refusalBy('operator-brevo-free'), null);
+    await brevoFree.set('giveaway.open', false, 'operator-off');
+    assert.equal(await brevoFree.isEnabled('giveaway.open'), false);
+
     await paid.set('giveaway.open', true, 'operator-paid');
     assert.equal(await paid.isEnabled('giveaway.open'), true);
-    await free.set('giveaway.open', false, 'operator-off');
-    assert.equal(await free.isEnabled('giveaway.open'), false);
+    await resendFree.set('giveaway.open', false, 'operator-off');
+    assert.equal(await resendFree.isEnabled('giveaway.open'), false);
   } finally {
     await fixture.applicationDatabase.close();
     await fixture.dispose();
