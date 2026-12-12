@@ -185,7 +185,6 @@ test('concurrent retries write one base and one confirmed-edge entry with first 
         flags,
         () => firstRules,
         undefined,
-        () => fixedTime,
         undefined,
         (method) => eventMethods.push(method),
       );
@@ -565,7 +564,6 @@ test('flag-on reconciliation restores missed entries, audits counts, and reruns 
       flags,
       async () => secondRules,
       undefined,
-      () => fixedTime,
       (method) => eventMethods.push(method),
     );
     assert.deepEqual(await job.run(10), { checked: 0, accrued: 0 });

@@ -9,7 +9,7 @@ None. It cannot be switched off.
 ## User flows
 1. **Queue** — the verification mail is queued on the same request that creates the subscriber, idempotent on `verify:{subscriber_id}:{token_id}`.
 2. **Token** — single use, **hashed at rest**; the plaintext exists only in the emailed URL. Default expiry 7 days.
-3. **Confirm** — `GET /verify?token=…` renders an inert confirmation page; scanners and prefetchers cannot mutate state. Its token-authenticated `POST /verify` consumes the token, sets `verified`, confirms referral edges, settles cheap rewards, holds high-value rewards and assigns access windows in one transaction.
+3. **Confirm** — `GET /verify?token=…` renders an inert confirmation page; scanners and prefetchers cannot mutate state. One click confirms (founder decision 2026-12-13): when a person opens the link, the page's inline script submits its own confirm form once, after the page has loaded and while it is visible (`document.visibilityState`). A scanner that fetches the page runs no script, and a prefetched page that is never shown never submits. Without JavaScript the page shows the confirm button. The token-authenticated `POST /verify` consumes the token, sets `verified`, confirms referral edges, settles cheap rewards, holds high-value rewards and assigns access windows in one transaction.
 4. **Success page** — the referral link, the two survey questions, and the signed status link. This is the highest-attention moment in the funnel and is treated as such.
 5. **Welcome mail** — referral link and status link, so the page is not the only place they exist.
 
@@ -30,7 +30,8 @@ Token replayed → **renders the same success page.** An already-verified person
 Verification rate by cohort and source, time-to-verify distribution, reminder attribution, expiry count, resend requests, per-mailbox-provider verification rate from the weekly seed tests.
 
 ## E11.5-07 verification page
-The inert GET presents one confirmation card. Token-authenticated POST still
+The inert GET presents one confirmation card, which a visible page submits for
+the person at once (see step 3). Token-authenticated POST still
 commits verification once, and a replay renders the same success state. The
 success page shows wave 1 in words (see below), the shared referral status and
 configured tier ladder when referrals are enabled, the v2 survey when enabled,

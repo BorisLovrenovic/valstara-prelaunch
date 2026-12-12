@@ -1,6 +1,6 @@
 # Spanish email: partner_approved
 
-- Source: `src/copy/partners.ts` (English blob `6f13088275145750fb07642016b53b61dac50905`)
+- Source: `src/copy/partners.ts` (English blob `ca4630015083dada97b73014c0a8965135487f2d`)
 - Language: Spanish (`es`)
 
 The `partner_approved` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Spanish, as in `copy/partners.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
@@ -9,6 +9,6 @@ The `partner_approved` email (`src/server/email/template-copy.ts`), as its subje
 |---|---|---|---|
 | Subject | `partnersCopy.email.approved.subject` | Your Valstara partner application is approved | Tu solicitud de partner de Valstara está aprobada |
 | Preheader | `partnersCopy.email.approved.preheader` | Your partner contract is the next step. | El siguiente paso es tu contrato de partner. |
-| Body | `partnersCopy.email.approved.firstLine` | Your partner application is approved. | Tu solicitud de partner está aprobada. |
-| Body | `partnersCopy.email.approved.body` | Your contract will arrive by email from signfree.io shortly. Your code and link go live once your signed contract is recorded, and we will email you when they do. | En breve recibirás tu contrato por email desde signfree.io. Tu código y tu enlace se activan cuando registremos tu contrato firmado, y te avisaremos por email cuando ocurra. |
-| Body | `partnersCopy.email.approved.action` | Read about the partner programme | Leer cómo funciona el programa de partners |
+| Body | `partnersCopy.email.approved.firstLine` | Your partner application is approved | Tu solicitud de partner está aprobada |
+| Body | `partnersCopy.email.approved.body` | Next, you’ll get your partner contract by email from signfree.io, the service we use for signatures. Once you sign it, your code and link go live, and we’ll email you when they do. | El siguiente paso: recibirás tu contrato de partner por email desde signfree.io, el servicio que usamos para las firmas. Cuando lo firmes, tu código y tu enlace se activarán, y te escribiremos cuando ocurra. |
+| Body | `partnersCopy.email.approved.action` | See the partner programme | Ver el programa de partners |

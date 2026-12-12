@@ -27,64 +27,63 @@ export const emailCopy = {
     broadcastHtml: (marker: string, url: string) =>
       `<p>Test wysyłki zbiorczej Valstara ${marker}.</p><a href="${url}">Valstara</a>`,
   },
-  unsubscribe: 'Wypisz się z e-maili od sklepu Valstara',
-  status: 'Zobacz swój status na liście oczekujących',
-  referral: 'Twój link polecający',
-  trust: 'Jak działa Valstara',
-  rules: 'Przeczytaj regulamin losowania, który obowiązuje dla tych losów',
+  unsubscribe: 'Wypisz się',
+  status: 'Zobacz swój status',
+  rules: 'Przeczytaj regulamin losowania',
+  logoAlt: 'Valstara',
   verify: {
-    subject: 'Valstara: potwierdź swój adres e-mail',
-    preheader: 'Potwierdź adres e-mail, aby dołączyć do listy oczekujących.',
-    firstLine:
-      'Potwierdź swój adres e-mail podany na liście oczekujących Valstara.',
-    body: 'Kliknij link poniżej, aby potwierdzić swoje miejsce na liście oczekujących.',
+    subject: 'Potwierdź e-mail na liście oczekujących Valstara',
+    preheader:
+      'Potwierdź adres e-mail, aby zachować miejsce na liście oczekujących.',
+    firstLine: 'Potwierdź swój adres e-mail',
+    body: 'Ten adres e-mail został podany przy zapisie na listę oczekujących Valstara. Potwierdź go, aby zachować swoje miejsce.',
+    ignore:
+      'Link działa przez 7 dni. Jeśli to nie twój zapis, możesz zignorować tę wiadomość.',
     action: 'Potwierdź adres e-mail',
   },
   reminder: {
-    subject: 'Przypomnienie: potwierdź swój adres e-mail na liście Valstara',
-    preheader:
-      'Potwierdź adres, jeśli nadal chcesz dołączyć do listy oczekujących.',
-    firstLine:
-      'Twój adres e-mail na liście oczekujących Valstara nadal nie jest potwierdzony.',
-    body: 'Kliknij link poniżej, jeśli nadal chcesz dołączyć do listy oczekujących.',
+    subject:
+      'Twoje miejsce na liście oczekujących Valstara nie jest jeszcze potwierdzone',
+    preheader: 'Potwierdź adres e-mail, aby dołączyć do listy oczekujących.',
+    firstLine: 'Twój adres e-mail nie jest jeszcze potwierdzony',
+    body: 'Zapis na listę oczekujących Valstara został rozpoczęty, ale twój adres e-mail nie jest potwierdzony. Twoje miejsce liczy się dopiero po potwierdzeniu.',
+    ignore: 'Jeśli to nie twój zapis, możesz zignorować tę wiadomość.',
     action: 'Potwierdź adres e-mail',
   },
   welcome: {
-    subject: 'Witamy na liście oczekujących Valstara',
-    preheader: 'Twój link do statusu, link polecający i aktualne dane.',
-    firstLine:
-      'Twoje miejsce na liście oczekujących Valstara jest potwierdzone.',
-    body: 'Poniżej znajdziesz swoje aktualne dane. Mogą się zmieniać, gdy polecone osoby będą potwierdzać swoje adresy.',
+    subject: 'Jesteś na liście oczekujących Valstara',
+    preheader: 'Twoje miejsce jest potwierdzone. Oto twój link polecający.',
+    firstLine: 'Jesteś na liście oczekujących',
+    body: 'Twój adres e-mail jest potwierdzony, a twoje miejsce na liście oczekujących Valstara jest zapisane.',
+    earlyAccessNotYet: (remaining: number) =>
+      `Wcześniejszy dostęp otworzymy 12 września 2027. Poleć nas ${remaining} ${plural(remaining, 'znajomej osobie', 'znajomym osobom', 'znajomym osobom')}, aby go dostać.`,
+    referral: (maximumPercent: number) =>
+      `Każda znajoma osoba, która zapisze się przez twój link polecający i potwierdzi swój e-mail, liczy się jako polecenie. Za polecenia dostajesz też kupony z dodatkowym rabatem do ${maximumPercent}%. Z kuponu skorzystasz, gdy polecona osoba złoży pierwsze zamówienie.`,
+    referralLabel: 'Twój link polecający',
+    giveaway: (entries: number, drawDate: string) =>
+      `Masz też ${entries} ${plural(entries, 'los', 'losy', 'losów')} w losowaniu nagród. Losowanie odbędzie się ${new Date(`${drawDate} UTC`).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.`,
+    status:
+      'Na stronie statusu zobaczysz swoje polecenia i nagrody, gdy tylko się pojawią.',
     referredByMember:
       'Jesteś na liście, bo zaprosiła cię znajoma osoba. Jeśli chcesz zrobić to samo, oto twój własny link.',
   },
-  milestone: {
-    subject: 'Twoje nagrody za polecenia na liście Valstara',
-    preheader: 'Twoje kupony i wcześniejszy dostęp według stanu na dziś.',
-    firstLine: 'Tak wyglądają teraz twoje nagrody za polecenia.',
-  },
   statusLink: {
-    subject: 'Twój link do statusu na liście oczekujących Valstara',
-    preheader:
-      'Twój prywatny link, pod którym sprawdzisz status na liście oczekujących.',
-    firstLine: 'Oto twój prywatny link do statusu na liście oczekujących.',
-    body: 'Ten link wygasa 30 dni od wystawienia. Gdy wygaśnie, możesz poprosić o nowy.',
-  },
-  receipt: {
-    subject: 'Potwierdzenie twoich losów w losowaniu nagród Valstara',
-    preheader: 'Twoje losy i wersja regulaminu, która ich dotyczy.',
-    firstLine: 'Twoje losy w losowaniu nagród są zapisane.',
-    count: (entries: number, version: string) =>
-      `Masz ${entries} ${plural(entries, 'los', 'losy', 'losów')} według regulaminu w wersji ${version}.`,
+    subject: 'Twój link do statusu Valstara',
+    preheader: 'Otwórz stronę swojego statusu na liście oczekujących.',
+    firstLine: 'Twój link do statusu',
+    body: 'Oto twój link. Otwiera stronę twojego statusu, na której widać twoje polecenia i nagrody.',
+    ignore:
+      'Link działa przez 30 dni. Jeśli to nie twoja prośba, możesz zignorować tę wiadomość.',
   },
   winner: {
-    subject: 'Potrzebna twoja odpowiedź w sprawie wstępnie przyznanej nagrody',
+    subject: 'Twój los został wylosowany w losowaniu Valstara',
     preheader:
-      'Przejdź weryfikację zwycięzcy przed upływem terminu odpowiedzi.',
-    firstLine: 'Wstępnie przyznaliśmy ci nagrodę w losowaniu Valstara.',
+      'Potwierdź, że spełniasz warunki, przed upływem terminu, aby otrzymać nagrodę.',
+    firstLine: 'Twój los został wylosowany',
+    body: 'Twój los został wylosowany w losowaniu nagród Valstara. Zanim przyznamy ci nagrodę, musisz potwierdzić, że masz co najmniej 18 lat, i podać kraj zamieszkania.',
     deadline: (date: Date) =>
-      `Odpowiedz do ${date.toISOString()}, aby przejść weryfikację zwycięzcy opisaną w punkcie 9 regulaminu losowania.`,
-    action: 'Odpowiedz w sprawie wstępnie przyznanej nagrody',
+      `Odpowiedz do ${date.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. Jeśli do tego czasu się nie odezwiesz, nagroda przejdzie na kolejny wylosowany los.`,
+    action: 'Potwierdź, że spełniasz warunki',
   },
   weekly: {
     subject: 'Cotygodniowe wieści z listy oczekujących Valstara',

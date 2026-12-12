@@ -1,6 +1,6 @@
 # French email: partner_approved
 
-- Source: `src/copy/partners.ts` (English blob `6f13088275145750fb07642016b53b61dac50905`)
+- Source: `src/copy/partners.ts` (English blob `ca4630015083dada97b73014c0a8965135487f2d`)
 - Language: French (`fr`)
 
 The `partner_approved` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same French, as in `copy/partners.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
@@ -9,6 +9,6 @@ The `partner_approved` email (`src/server/email/template-copy.ts`), as its subje
 |---|---|---|---|
 | Subject | `partnersCopy.email.approved.subject` | Your Valstara partner application is approved | Votre candidature de partenaire Valstara est acceptée |
 | Preheader | `partnersCopy.email.approved.preheader` | Your partner contract is the next step. | La prochaine étape est votre contrat de partenariat. |
-| Body | `partnersCopy.email.approved.firstLine` | Your partner application is approved. | Votre candidature de partenaire est acceptée. |
-| Body | `partnersCopy.email.approved.body` | Your contract will arrive by email from signfree.io shortly. Your code and link go live once your signed contract is recorded, and we will email you when they do. | Vous recevrez bientôt votre contrat par e-mail, envoyé par signfree.io. Votre code et votre lien seront activés dès que votre contrat signé sera enregistré, et nous vous préviendrons par e-mail à ce moment-là. |
-| Body | `partnersCopy.email.approved.action` | Read about the partner programme | Découvrir le programme partenaires |
+| Body | `partnersCopy.email.approved.firstLine` | Your partner application is approved | Votre candidature de partenaire est acceptée |
+| Body | `partnersCopy.email.approved.body` | Next, you’ll get your partner contract by email from signfree.io, the service we use for signatures. Once you sign it, your code and link go live, and we’ll email you when they do. | Prochaine étape&nbsp;: vous recevrez votre contrat de partenaire par e-mail de signfree.io, le service que nous utilisons pour les signatures. Dès que vous l'aurez signé, votre code et votre lien seront actifs, et nous vous écrirons à ce moment-là. |
+| Body | `partnersCopy.email.approved.action` | See the partner programme | Voir le programme partenaires |

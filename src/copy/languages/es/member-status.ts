@@ -123,6 +123,13 @@ export const memberStatusCopy = {
     description: 'Consulta tu estado en la lista de espera de Valstara.',
     title: 'Tu estado en la lista de espera',
   },
+  signIn: {
+    heading: 'Entra en tu página de estado',
+    body: 'Escribe la dirección de email con la que te uniste y te enviaremos por email un enlace a tu página de estado.',
+    emailLabel: 'Dirección de email',
+    submit: 'Enviarme un enlace',
+    sent: 'Si esta dirección de email está confirmada en la lista de espera, te llegará un enlace a tu página de estado.',
+  },
   recovery: {
     body: 'Pide un nuevo enlace privado por email.',
     challengeFailed:

@@ -1,6 +1,6 @@
 # French email: partner_invite
 
-- Source: `src/copy/partners.ts` (English blob `6f13088275145750fb07642016b53b61dac50905`)
+- Source: `src/copy/partners.ts` (English blob `ca4630015083dada97b73014c0a8965135487f2d`)
 - Language: French (`fr`)
 
 The `partner_invite` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same French, as in `copy/partners.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.

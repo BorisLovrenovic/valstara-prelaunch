@@ -123,7 +123,10 @@ test('the privacy policy describes the coupon ladder and its held condition', as
   assert.doesNotMatch(privacy, /\bmilestone\b/iu);
 });
 
-test('the referral emails state the ladder with its held condition and no retired reward', async () => {
+// Founder decision 2026-12-12: the welcome is the one referral email. It
+// states the coupons' reach and their first-order condition, not the ladder;
+// the milestone email was deleted.
+test('the welcome email states coupons with their held condition and no retired reward', async () => {
   const status = {
     accessWindow: 'wave-1',
     confirmedReferrals: 4,
@@ -139,17 +142,18 @@ test('the referral emails state the ladder with its held condition and no retire
     data: {
       referralStatus: async () => status,
       memberReferral: async () => false,
-      receiptEntries: async () => 1,
+      entriesUnderRules: async () => 1,
+      drawDate: async () => '1 April 2027',
       winnerDetails: async () => ({
         deadline: new Date('2027-04-15T09:00:00.000Z'),
         rulesVersion: 'VAL-GW-LAUNCH-20261009-r1',
       }),
     },
   });
-  for (const template of ['welcome', 'milestone_reached']) {
+  for (const template of ['welcome']) {
     const message = await renderers.get(template).render({
       email: 'reader@example.test',
-      payload: { status_token_id: 'status-id', tier: 1 },
+      payload: { status_token_id: 'status-id' },
       token: async () => 'status-signature',
       unsubscribePageUrl: 'https://valstara.test/unsubscribe?t=x',
     });
@@ -161,9 +165,17 @@ test('the referral emails state the ladder with its held condition and no retire
       assert.deepEqual(retiredMatches(text), [], `${template} ${part}`);
       assert.equal(heldConditionMissing(text), false, `${template} ${part}`);
     }
-    assert.match(message.text, /Coupon 1: 5%/u, template);
+    assert.match(
+      message.text,
+      new RegExp(
+        `coupons of up to ${couponLadder.maximumPercent}% extra off`,
+        'u',
+      ),
+      template,
+    );
   }
-  assert.equal(emailCopy.milestone.subject, 'Your Valstara referral rewards');
+  assert.equal(renderers.has('milestone_reached'), false);
+  assert.equal('milestone' in emailCopy, false);
 });
 
 test('the landing, verification and member pages state the ladder, each coupon with its held condition, and no retired reward', async () => {

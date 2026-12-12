@@ -1,6 +1,6 @@
 # French copy: src/copy/email.ts
 
-- Source: `src/copy/email.ts` (English blob `f916b18b85915eb405dcdec23a37c0e96cc59d2f`)
+- Source: `src/copy/email.ts` (English blob `f5c2a0130d13bc64d09c8b1eec765adddaae3c2e`)
 - Language: French (`fr`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are French. A key marked "from" reuses another key's value, as the English source does.
@@ -15,42 +15,43 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `emailCopy.seed.text` | `` (marker: string) => `Valstara delivery seed ${marker}. This mailbox is used for delivery monitoring.` `` | `` (marker: string) => `Test de distribution Valstara ${marker}. Cette boîte aux lettres sert à surveiller la distribution des e-mails.` `` |
 | `emailCopy.seed.broadcastText` | `` (marker: string, url: string) => `Valstara broadcast seed ${marker}. Link: ${url}` `` | `` (marker: string, url: string) => `Test d'envoi groupé Valstara ${marker}. Lien\u00a0: ${url}` `` |
 | `emailCopy.seed.broadcastHtml` | `` (marker: string, url: string) => `<p>Valstara broadcast seed ${marker}.</p><a href="${url}">Valstara</a>` `` | `` (marker: string, url: string) => `<p>Test d'envoi groupé Valstara ${marker}.</p><a href="${url}">Valstara</a>` `` |
-| `emailCopy.unsubscribe` | Unsubscribe from Valstara email | Se désabonner des e-mails de Valstara |
-| `emailCopy.status` | View your waitlist status | Voir votre statut sur la liste d'attente |
-| `emailCopy.referral` | Your referral link | Votre lien de parrainage |
-| `emailCopy.trust` | How Valstara works | Comment fonctionne Valstara |
-| `emailCopy.rules` | Read the giveaway rules that apply to these entries | Lire le règlement du jeu-concours qui s'applique à ces participations |
-| `emailCopy.verify.subject` | Verify your Valstara email address | Confirmez votre adresse e-mail pour Valstara |
-| `emailCopy.verify.preheader` | Confirm your email address to join the waitlist. | Confirmez votre adresse e-mail pour rejoindre la liste d'attente. |
-| `emailCopy.verify.firstLine` | Verify your Valstara email address. | Confirmez votre adresse e-mail pour Valstara. |
-| `emailCopy.verify.body` | Use the link below to confirm your place on the waitlist. | Utilisez le lien ci-dessous pour confirmer votre place sur la liste d'attente. |
-| `emailCopy.verify.action` | Verify email address | Confirmer mon adresse e-mail |
-| `emailCopy.reminder.subject` | Reminder: verify your Valstara email address | Rappel&nbsp;: confirmez votre adresse e-mail pour Valstara |
-| `emailCopy.reminder.preheader` | Confirm your address if you still want to join the waitlist. | Confirmez votre adresse si vous voulez toujours rejoindre la liste d'attente. |
-| `emailCopy.reminder.firstLine` | Your Valstara email address is still unverified. | Votre adresse e-mail pour Valstara n'est pas encore confirmée. |
-| `emailCopy.reminder.body` | Use the link below if you still want to join the waitlist. | Utilisez le lien ci-dessous si vous voulez toujours rejoindre la liste d'attente. |
-| `emailCopy.reminder.action` | Verify email address | Confirmer mon adresse e-mail |
-| `emailCopy.welcome.subject` | Welcome to the Valstara waitlist | Bienvenue sur la liste d'attente Valstara |
-| `emailCopy.welcome.preheader` | Your status link, referral link and current details. | Votre lien de suivi, votre lien de parrainage et vos informations actuelles. |
-| `emailCopy.welcome.firstLine` | Your place on the Valstara waitlist is confirmed. | Votre place sur la liste d'attente Valstara est confirmée. |
-| `emailCopy.welcome.body` | Your current details are below. They may change as referrals verify. | Vos informations actuelles figurent ci-dessous. Elles peuvent changer à mesure que vos amis parrainés confirment leur adresse. |
+| `emailCopy.unsubscribe` | Unsubscribe | Se désabonner |
+| `emailCopy.status` | View your status | Voir votre statut |
+| `emailCopy.rules` | Read the giveaway rules | Lire le règlement du jeu-concours |
+| `emailCopy.logoAlt` | Valstara | Valstara |
+| `emailCopy.verify.subject` | Confirm your email for the Valstara waitlist | Confirmez votre e-mail pour la liste d'attente Valstara |
+| `emailCopy.verify.preheader` | Confirm your email address to save your place on the waitlist. | Confirmez votre adresse e-mail pour réserver votre place sur la liste d'attente. |
+| `emailCopy.verify.firstLine` | Confirm your email address | Confirmez votre adresse e-mail |
+| `emailCopy.verify.body` | You asked to join the Valstara waitlist with this email address. Confirm it to save your place. | Vous avez demandé à rejoindre la liste d'attente Valstara avec cette adresse e-mail. Confirmez-la pour réserver votre place. |
+| `emailCopy.verify.ignore` | The link works for 7 days. If you didn’t sign up, you can ignore this email. | Le lien est valable 7 jours. Si vous ne vous êtes pas inscrit, vous pouvez ignorer cet e-mail. |
+| `emailCopy.verify.action` | Confirm email address | Confirmer l'adresse e-mail |
+| `emailCopy.reminder.subject` | Your Valstara waitlist place isn’t confirmed yet | Votre place sur la liste d'attente Valstara n'est pas encore confirmée |
+| `emailCopy.reminder.preheader` | Confirm your email address to join the waitlist. | Confirmez votre adresse e-mail pour rejoindre la liste d'attente. |
+| `emailCopy.reminder.firstLine` | Your email address isn’t confirmed yet | Votre adresse e-mail n'est pas encore confirmée |
+| `emailCopy.reminder.body` | You started joining the Valstara waitlist, but your email address isn’t confirmed. Your place only counts once you confirm it. | Vous avez commencé à rejoindre la liste d'attente Valstara, mais votre adresse e-mail n'est pas confirmée. Votre place ne compte qu'une fois l'adresse confirmée. |
+| `emailCopy.reminder.ignore` | If you didn’t sign up, you can ignore this email. | Si vous ne vous êtes pas inscrit, vous pouvez ignorer cet e-mail. |
+| `emailCopy.reminder.action` | Confirm email address | Confirmer l'adresse e-mail |
+| `emailCopy.welcome.subject` | You’re on the Valstara waitlist | Vous êtes sur la liste d'attente Valstara |
+| `emailCopy.welcome.preheader` | Your place is confirmed. Here’s your referral link. | Votre place est confirmée. Voici votre lien de parrainage. |
+| `emailCopy.welcome.firstLine` | You’re on the waitlist | Vous êtes sur la liste d'attente |
+| `emailCopy.welcome.body` | Your email address is confirmed and your place on the Valstara waitlist is saved. | Votre adresse e-mail est confirmée et votre place sur la liste d'attente Valstara est réservée. |
+| `emailCopy.welcome.earlyAccessNotYet` | `` (remaining: number) => `Early access opens on 12 September 2027. Refer ${remaining} ${remaining === 1 ? 'friend' : 'friends'} to get it.` `` | `` (remaining: number) => `L'accès anticipé ouvre le 12 septembre 2027. Parrainez ${remaining} ${remaining === 1 ? 'ami' : 'amis'} pour l'obtenir.` `` |
+| `emailCopy.welcome.referral` | `` (maximumPercent: number) => `Each friend who joins with your referral link and confirms their email counts as a referral. Referrals also earn coupons of up to ${maximumPercent}% extra off. You can use a coupon once a referred friend places their first order.` `` | `` (maximumPercent: number) => `Chaque ami qui s'inscrit avec votre lien de parrainage et confirme son e-mail compte comme un parrainage. Vos parrainages vous rapportent aussi des bons de réduction allant jusqu'à ${maximumPercent}\u00a0% de remise supplémentaire. Vous pouvez utiliser un bon dès qu'un ami parrainé passe sa première commande.` `` |
+| `emailCopy.welcome.referralLabel` | Your referral link | Votre lien de parrainage |
+| `emailCopy.welcome.giveaway` | `` (entries: number, drawDate: string) => `You also have ${entries} ${entries === 1 ? 'entry' : 'entries'} in the giveaway. The draw is on ${drawDate}.` `` | `` (entries: number, drawDate: string) => `Vous avez aussi ${entries} ${entries === 1 ? 'participation' : 'participations'} au jeu-concours. Le tirage a lieu le ${new Date(`${drawDate} UTC`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.` `` |
+| `emailCopy.welcome.status` | Your status page shows your referrals and rewards as they come in. | Votre page de statut affiche vos parrainages et vos récompenses au fur et à mesure. |
 | `emailCopy.welcome.referredByMember` | You joined because a friend invited you. If you'd like to do the same, here's your own link. | Vous avez rejoint la liste grâce à l'invitation d'un ami. Si vous voulez faire de même, voici votre propre lien. |
-| `emailCopy.milestone.subject` | Your Valstara referral rewards | Vos récompenses de parrainage Valstara |
-| `emailCopy.milestone.preheader` | Your coupons and early access, as they stand today. | Vos bons de réduction et votre accès anticipé, à ce jour. |
-| `emailCopy.milestone.firstLine` | Here is where your referral rewards stand. | Voici où en sont vos récompenses de parrainage. |
-| `emailCopy.statusLink.subject` | Your Valstara waitlist status link | Votre lien de suivi de la liste d'attente Valstara |
-| `emailCopy.statusLink.preheader` | Your private link to view your waitlist status. | Votre lien privé pour consulter votre statut sur la liste d'attente. |
-| `emailCopy.statusLink.firstLine` | Here is your private waitlist status link. | Voici votre lien privé de suivi sur la liste d'attente. |
-| `emailCopy.statusLink.body` | This link expires 30 days after it was issued. You can request another if it expires. | Ce lien expire 30 jours après son émission. S'il a expiré, vous pouvez en demander un autre. |
-| `emailCopy.receipt.subject` | Your Valstara giveaway entry receipt | Votre reçu de participation au jeu-concours Valstara |
-| `emailCopy.receipt.preheader` | Your entries and the rules version that governs them. | Vos participations et la version du règlement qui s'y applique. |
-| `emailCopy.receipt.firstLine` | Your giveaway entries are recorded. | Vos participations au jeu-concours sont enregistrées. |
-| `emailCopy.receipt.count` | `` (entries: number, version: string) => `You have ${entries} ${entries === 1 ? 'entry' : 'entries'} under rules version ${version}.` `` | `` (entries: number, version: string) => `Vous avez ${entries} ${entries > 1 ? 'participations' : 'participation'} selon la version ${version} du règlement.` `` |
-| `emailCopy.winner.subject` | Response needed for your provisional giveaway award | Réponse requise pour l'attribution provisoire de votre lot |
-| `emailCopy.winner.preheader` | Complete the winner checks before the response deadline. | Effectuez les vérifications prévues pour les gagnants avant la date limite de réponse. |
-| `emailCopy.winner.firstLine` | You are a provisional Valstara giveaway winner. | Vous avez provisoirement gagné au jeu-concours Valstara. |
-| `emailCopy.winner.deadline` | `` (date: Date) => `Respond by ${date.toISOString()} to complete the winner checks in Section 9 of the giveaway rules.` `` | `` (date: Date) => `Répondez au plus tard le ${date.toISOString()} pour effectuer les vérifications prévues pour les gagnants à la section 9 du règlement du jeu-concours.` `` |
-| `emailCopy.winner.action` | Respond to your provisional award | Répondre à l'attribution provisoire de votre lot |
+| `emailCopy.statusLink.subject` | Your Valstara status link | Votre lien de statut Valstara |
+| `emailCopy.statusLink.preheader` | Open your waitlist status page. | Ouvrez votre page de statut sur la liste d'attente. |
+| `emailCopy.statusLink.firstLine` | Your status link | Votre lien de statut |
+| `emailCopy.statusLink.body` | Here’s the link you asked for. It opens your status page, where you can see your referrals and rewards. | Voici le lien que vous avez demandé. Il ouvre votre page de statut, où vous voyez vos parrainages et vos récompenses. |
+| `emailCopy.statusLink.ignore` | The link works for 30 days. If you didn’t ask for it, you can ignore this email. | Le lien est valable 30 jours. Si vous ne l'avez pas demandé, vous pouvez ignorer cet e-mail. |
+| `emailCopy.winner.subject` | You were drawn in the Valstara giveaway | Vous avez été tiré au sort au jeu-concours Valstara |
+| `emailCopy.winner.preheader` | Confirm your eligibility before the deadline to receive your prize. | Confirmez votre éligibilité avant la date limite pour recevoir votre lot. |
+| `emailCopy.winner.firstLine` | You were drawn in the giveaway | Vous avez été tiré au sort |
+| `emailCopy.winner.body` | Your entry was drawn in the Valstara giveaway. Before we can award your prize, we need you to confirm you are 18 or older and tell us your country of residence. | Votre participation a été tirée au sort au jeu-concours Valstara. Avant de vous attribuer votre lot, nous devons vous demander de confirmer que vous avez 18 ans ou plus et de nous indiquer votre pays de résidence. |
+| `emailCopy.winner.deadline` | `` (date: Date) => `Please respond by ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. If we don’t hear from you by then, the prize goes to the next entry drawn.` `` | `` (date: Date) => `Merci de répondre au plus tard le ${date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} à ${date.toISOString().slice(11, 16)} UTC. Sans réponse de votre part d'ici là, le lot revient à la participation tirée ensuite.` `` |
+| `emailCopy.winner.action` | Confirm your eligibility | Confirmer mon éligibilité |
 | `emailCopy.weekly.subject` | Your weekly Valstara waitlist update | Votre point hebdomadaire sur la liste d'attente Valstara |
 | `emailCopy.weekly.preheader` | This week’s leaderboard by confirmed referrals. | Le classement de la semaine par parrainages confirmés. |
 | `emailCopy.weekly.firstLine` | Here is this week’s Valstara waitlist update. | Voici le point de la semaine sur la liste d'attente Valstara. |

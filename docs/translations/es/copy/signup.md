@@ -1,6 +1,6 @@
 # Spanish copy: src/copy/signup.ts
 
-- Source: `src/copy/signup.ts` (English blob `925aa7adce1b0b23c8f90d2400ce3ca4ec7df95c`)
+- Source: `src/copy/signup.ts` (English blob `90cf4f77332ff413ee2259d8647c11d9ff3eaf06`)
 - Language: Spanish (`es`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does.
@@ -25,6 +25,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.submitting` | Adding you to the waitlist… | Te estamos añadiendo a la lista de espera… |
 | `signupFormCopy.connection` | We couldn't reach the waitlist just now — check your connection and try again. | No hemos podido conectar con la lista de espera. Comprueba tu conexión e inténtalo de nuevo. |
 | `signupFormCopy.emailRequired` | Enter your email address. | Introduce tu dirección de email. |
+| `signupFormCopy.signInLead` | Already on the waitlist? | ¿Ya estás en la lista de espera? |
+| `signupFormCopy.signInLink` | Sign in | Entrar |
 | `signupFormCopy.referralToggle` | Have a referral code? | ¿Tienes un código de invitación? |
 | `signupFormCopy.referralLabel` | Referral code | Código de invitación |
 | `signupFormCopy.marketing.version` | v3 | v3 |

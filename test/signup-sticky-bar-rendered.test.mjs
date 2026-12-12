@@ -366,10 +366,11 @@ const barShown = () => {
 };
 
 // Scrolls the hero form just out of view, onto the catalogue, as frame 2.
+// The form block ends with its sign-in line (founder decision 2026-12-13).
 async function scrollPastHero(page) {
   await page.evaluate(() => {
     const form = globalThis.document.querySelector(
-      '#join valstara-signup-form form',
+      '#join valstara-signup-form .signup-sign-in',
     );
     globalThis.scrollTo(
       0,

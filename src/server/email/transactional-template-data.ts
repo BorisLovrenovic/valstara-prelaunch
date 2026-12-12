@@ -1,6 +1,7 @@
 import { createEmailTemplateRepository } from '../db/email-template.ts';
 import type { DatabasePool } from '../db/pool.ts';
 import { createFlagService } from '../flags/service.ts';
+import { rulesDrawDateFromFile } from '../giveaway/current-rules-file.ts';
 import { createReferralService } from '../referral/service.ts';
 
 import type { TransactionalTemplateData } from './transactional-templates.ts';
@@ -33,12 +34,13 @@ export function createTransactionalTemplateData(
       if (!(await flags.isEnabled('email.referred_welcome_line'))) return false;
       return repository.memberReferred(await subject(statusTokenId));
     },
-    async receiptEntries(statusTokenId, rulesVersion) {
-      return repository.receiptEntries(
+    async entriesUnderRules(statusTokenId, rulesVersion) {
+      return repository.entriesUnderRules(
         await subject(statusTokenId),
         rulesVersion,
       );
     },
+    drawDate: (rulesVersion) => rulesDrawDateFromFile(rulesVersion),
     async winnerDetails(awardId, statusTokenId) {
       const details = await repository.winnerDetails(
         awardId,

@@ -1,6 +1,6 @@
 # French copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `fb17a38f2500178c2141196d9049c0c3a1f91074`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `4aa925435f829b5737c15d48f9f55d3a58b73fa9`)
 - Language: French (`fr`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are French. A key marked "from" reuses another key's value, as the English source does.
@@ -97,8 +97,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.flyer.back` | Back to your dashboard | Retour à votre tableau de bord |
 | `partnerDashboardCopy.welcome.subject` | Your Valstara partnership is active | Votre partenariat Valstara est actif |
 | `partnerDashboardCopy.welcome.preheader` | Your dashboard, link, code and asset kit. | Votre tableau de bord, votre lien, votre code et votre kit de partage. |
-| `partnerDashboardCopy.welcome.firstLine` | Your Valstara partnership is active, and your link and code now credit new signups. | Votre partenariat Valstara est actif. Votre lien et votre code vous attribuent désormais les nouvelles inscriptions. |
-| `partnerDashboardCopy.welcome.dashboard` | Your private dashboard shows your confirmed signups, your asset kit and your settings. This link is valid for 30 days, and you can request a new one from the dashboard at any time. | Votre tableau de bord privé affiche vos inscriptions confirmées, votre kit de partage et vos paramètres. Ce lien est valable 30 jours, et vous pouvez à tout moment en demander un nouveau depuis le tableau de bord. |
+| `partnerDashboardCopy.welcome.firstLine` | Your partnership is active | Votre partenariat est actif |
+| `partnerDashboardCopy.welcome.dashboard` | Your partner link and code now credit new signups. Your private dashboard shows your confirmed signups, your asset kit and your settings. The dashboard link works for 30 days, and you can request a new one from the dashboard at any time. | Votre lien et votre code partenaire vous attribuent désormais les nouvelles inscriptions. Votre tableau de bord privé affiche vos inscriptions confirmées, votre kit de partage et vos paramètres. Le lien vers le tableau de bord est valable 30 jours, et vous pouvez à tout moment en demander un nouveau depuis le tableau de bord. |
 | `partnerDashboardCopy.welcome.checklist` | Three steps to get started: | Trois étapes pour commencer&nbsp;: |
 | `partnerDashboardCopy.welcome.steps[0]` | 1. Get your code: it is below and on your dashboard. | 1. Récupérez votre code&nbsp;: il figure ci-dessous et sur votre tableau de bord. |
 | `partnerDashboardCopy.welcome.steps[1]` | 2. Share it once: post a message from your asset kit, or print your flyer. | 2. Partagez-le une fois&nbsp;: publiez un message de votre kit de partage ou imprimez votre flyer. |
@@ -110,5 +110,6 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.welcome.flyer` | Open your print flyer | Ouvrir votre flyer à imprimer |
 | `partnerDashboardCopy.mail.subject` | Your new Valstara partner dashboard link | Votre nouveau lien vers le tableau de bord partenaire Valstara |
 | `partnerDashboardCopy.mail.preheader` | Open your private partner dashboard. | Ouvrez votre tableau de bord partenaire privé. |
-| `partnerDashboardCopy.mail.body` | This private link is valid for 30 days. It replaces your previous dashboard link. | Ce lien privé est valable 30 jours. Il remplace votre ancien lien vers le tableau de bord. |
+| `partnerDashboardCopy.mail.heading` | Your partner dashboard link | Votre lien vers le tableau de bord partenaire |
+| `partnerDashboardCopy.mail.body` | Here’s the new private link to your partner dashboard. It works for 30 days and replaces your previous link. If you didn’t ask for it, you can ignore this email. | Voici le nouveau lien privé vers votre tableau de bord partenaire. Il est valable 30 jours et remplace votre ancien lien. Si vous ne l'avez pas demandé, vous pouvez ignorer cet e-mail. |
 | `partnerDashboardCopy.mail.action` | Open your partner dashboard | Ouvrir votre tableau de bord partenaire |

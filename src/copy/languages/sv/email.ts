@@ -18,59 +18,62 @@ export const emailCopy = {
     broadcastHtml: (marker: string, url: string) =>
       `<p>Valstara utskickstest ${marker}.</p><a href="${url}">Valstara</a>`,
   },
-  unsubscribe: 'Avregistrera dig från Valstaras mejl',
-  status: 'Se din status på väntelistan',
-  referral: 'Din värvningslänk',
-  trust: 'Så fungerar Valstara',
-  rules: 'Läs reglerna för utlottningen som gäller för de här lotterna',
+  unsubscribe: 'Avregistrera dig',
+  status: 'Se din status',
+  rules: 'Läs reglerna för utlottningen',
+  logoAlt: 'Valstara',
   verify: {
-    subject: 'Bekräfta din e-postadress för Valstara',
-    preheader: 'Gå med i väntelistan genom att bekräfta din e-postadress.',
-    firstLine: 'Bekräfta din e-postadress för Valstara.',
-    body: 'Använd länken nedan för att bekräfta din plats på väntelistan.',
-    action: 'Bekräfta din e-postadress',
+    subject: 'Bekräfta din e-postadress för Valstaras väntelista',
+    preheader:
+      'Bekräfta din e-postadress för att spara din plats på väntelistan.',
+    firstLine: 'Bekräfta din e-postadress',
+    body: 'Du bad om att gå med i Valstaras väntelista med den här e-postadressen. Bekräfta den för att spara din plats.',
+    ignore:
+      'Länken gäller i 7 dagar. Om du inte har anmält dig kan du strunta i det här mejlet.',
+    action: 'Bekräfta e-postadressen',
   },
   reminder: {
-    subject: 'Påminnelse: bekräfta din e-postadress för Valstara',
-    preheader:
-      'Om du fortfarande vill gå med i väntelistan behöver du bekräfta din e-postadress.',
-    firstLine: 'Din e-postadress för Valstara är ännu inte bekräftad.',
-    body: 'Använd länken nedan om du fortfarande vill gå med i väntelistan.',
-    action: 'Bekräfta din e-postadress',
+    subject: 'Din plats på Valstaras väntelista är inte bekräftad än',
+    preheader: 'Bekräfta din e-postadress för att gå med i väntelistan.',
+    firstLine: 'Din e-postadress är inte bekräftad än',
+    body: 'Du började gå med i Valstaras väntelista, men din e-postadress är inte bekräftad. Din plats räknas först när du har bekräftat den.',
+    ignore: 'Om du inte har anmält dig kan du strunta i det här mejlet.',
+    action: 'Bekräfta e-postadressen',
   },
   welcome: {
-    subject: 'Välkommen till Valstaras väntelista',
-    preheader: 'Din statuslänk, din värvningslänk och dina aktuella uppgifter.',
-    firstLine: 'Din plats på Valstaras väntelista är bekräftad.',
-    body: 'Här nedan ser du dina aktuella uppgifter. De kan ändras när vänner du har värvat bekräftar sina e-postadresser.',
+    subject: 'Du står på Valstaras väntelista',
+    preheader: 'Din plats är bekräftad. Här är din värvningslänk.',
+    firstLine: 'Du står på väntelistan',
+    body: 'Din e-postadress är bekräftad och din plats på Valstaras väntelista är sparad.',
+    earlyAccessNotYet: (remaining: number) =>
+      `Tidig tillgång öppnar den 12 september 2027. Värva ${remaining} ${remaining === 1 ? 'vän' : 'vänner'} för att få den.`,
+    referral: (maximumPercent: number) =>
+      `Varje vän som går med via din värvningslänk och bekräftar sin e-postadress räknas som en värvning. Värvningar ger dig också kuponger med upp till ${maximumPercent}\u00a0% extra rabatt. Du kan använda en kupong när en värvad vän lägger sin första beställning.`,
+    referralLabel: 'Din värvningslänk',
+    giveaway: (entries: number, drawDate: string) =>
+      `Du har också ${entries} ${entries === 1 ? 'lott' : 'lotter'} i utlottningen. Dragningen sker den ${new Date(`${drawDate} UTC`).toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.`,
+    status:
+      'På din statussida ser du dina värvningar och belöningar när de kommer in.',
     referredByMember:
       'Du gick med för att en vän bjöd in dig. Om du vill göra detsamma har du din egen länk här.',
   },
-  milestone: {
-    subject: 'Dina värvningsbelöningar hos Valstara',
-    preheader: 'Dina kuponger och din tidiga tillgång, som de ser ut i dag.',
-    firstLine: 'Så här ser dina värvningsbelöningar ut just nu.',
-  },
   statusLink: {
-    subject: 'Din statuslänk för Valstaras väntelista',
-    preheader: 'Din privata länk där du ser din status på väntelistan.',
-    firstLine: 'Här är din privata statuslänk för väntelistan.',
-    body: 'Länken slutar gälla 30 dagar efter att den skapades. Du kan be om en ny när den har slutat gälla.',
-  },
-  receipt: {
-    subject: 'Kvitto på dina lotter i Valstaras utlottning',
-    preheader: 'Dina lotter och vilken version av reglerna som gäller för dem.',
-    firstLine: 'Dina lotter i utlottningen är registrerade.',
-    count: (entries: number, version: string) =>
-      `Du har ${entries} ${entries === 1 ? 'lott' : 'lotter'} enligt version ${version} av reglerna.`,
+    subject: 'Din statuslänk från Valstara',
+    preheader: 'Öppna din statussida för väntelistan.',
+    firstLine: 'Din statuslänk',
+    body: 'Här är länken du bad om. Den öppnar din statussida, där du ser dina värvningar och belöningar.',
+    ignore:
+      'Länken gäller i 30 dagar. Om du inte bad om den kan du strunta i det här mejlet.',
   },
   winner: {
-    subject: 'Svar behövs för din preliminära vinst i utlottningen',
-    preheader: 'Slutför vinnarkontrollerna innan tiden för att svara går ut.',
-    firstLine: 'Du är preliminär vinnare i Valstaras utlottning.',
+    subject: 'Din lott drogs i Valstaras utlottning',
+    preheader:
+      'Bekräfta att du uppfyller villkoren före sista svarsdag för att få ditt pris.',
+    firstLine: 'Din lott drogs i utlottningen',
+    body: 'Din lott drogs i Valstaras utlottning. Innan vi kan dela ut ditt pris behöver du bekräfta att du är 18 år eller äldre och berätta vilket land du bor i.',
     deadline: (date: Date) =>
-      `Svara senast ${date.toISOString()} för att slutföra vinnarkontrollerna i avsnitt 9 i reglerna för utlottningen.`,
-    action: 'Svara om din preliminära vinst',
+      `Svara senast den ${date.toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} kl. ${date.toISOString().slice(11, 16)} UTC. Om vi inte hör av dig till dess går priset till nästa lott som dras.`,
+    action: 'Bekräfta att du uppfyller villkoren',
   },
   weekly: {
     subject: 'Din veckouppdatering från Valstaras väntelista',

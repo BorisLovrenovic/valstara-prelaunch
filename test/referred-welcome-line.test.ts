@@ -169,17 +169,19 @@ test('the friend line reaches the member-referred member only, before their own 
   const mail = on.friend;
   assert.equal(mail.text.split(line).length, 2, 'once in the plain text');
   assert.ok(
-    mail.text.includes(`${line}\n\n${emailCopy.referral}: ${mail.link}`),
+    mail.text.includes(
+      `${line}\n\n${emailCopy.welcome.referralLabel}: ${mail.link}`,
+    ),
     'plain text: the line directly precedes the member’s own link',
   );
   assert.equal(mail.html.split(htmlLine).length, 2, 'once in the HTML');
   assert.match(
     mail.html,
     new RegExp(
-      `<p>${escapeRegExp(htmlLine)}</p></td></tr><tr><td class="v-text v-link"[^>]*><a href="${escapeRegExp(mail.link)}">${escapeRegExp(emailCopy.referral)}</a>`,
+      `<p>${escapeRegExp(htmlLine)}</p></td></tr><tr><td style="[^"]*"><table role="presentation"[^>]*><tr><td class="v-callout"[^>]*><div[^>]*>${escapeRegExp(emailCopy.welcome.referralLabel)}</div><div[^>]*>${escapeRegExp(mail.link)}</div>`,
       'u',
     ),
-    'HTML: the line’s row directly precedes the member’s own link',
+    'HTML: the line’s row directly precedes the panel with the member’s own link',
   );
   assert.doesNotMatch(mail.text, /You joined through/u);
 
@@ -189,7 +191,7 @@ test('the friend line reaches the member-referred member only, before their own 
   assert.equal(
     mail.html.replace(
       new RegExp(
-        `<tr><td class="v-text"[^>]*><p>${escapeRegExp(htmlLine)}</p></td></tr>`,
+        `<tr><td class="v-body"[^>]*><p>${escapeRegExp(htmlLine)}</p></td></tr>`,
         'u',
       ),
       '',

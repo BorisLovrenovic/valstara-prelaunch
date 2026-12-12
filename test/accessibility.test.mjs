@@ -29,6 +29,7 @@ import {
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
 import { connectBrowser } from './helpers/site-theme.mjs';
+import { holdAutoConfirm } from './helpers/auto-confirm.mjs';
 
 const execFileAsync = promisify(execFile);
 // No fixed ports: the app server gets a reserved port below the kernel's
@@ -1244,13 +1245,21 @@ test('keyboard-only signup and verification expose errors and reach verified sta
     process.env.EMAIL_TOKEN_SECRET,
   );
 
-  await page.goto(`${browserOrigin}/verify?token=${encodeURIComponent(token)}`);
+  const confirmUrl = `${browserOrigin}/verify?token=${encodeURIComponent(token)}`;
+  // The card a person sees without JavaScript, held before its form sends:
+  // its button is named and reachable by keyboard.
+  const card = await context.newPage();
+  await holdAutoConfirm(card);
+  await card.goto(confirmUrl);
   assert.match(
-    await page.locator('main').ariaSnapshot(),
+    await card.locator('main').ariaSnapshot(),
     /Confirm email address/u,
   );
-  await tabTo(page, 'form.verification-confirm button');
-  await page.keyboard.press('Enter');
+  await tabTo(card, 'form.verification-confirm button');
+  await card.close();
+  // Founder decision 2026-12-13: opening the link confirms, with no key
+  // press or click.
+  await page.goto(confirmUrl);
   await page.getByText('Your email address is verified.').waitFor();
   const verified = await databaseFixture.database.query(
     'SELECT status FROM subscriber WHERE email_normalised = $1',
@@ -1367,6 +1376,7 @@ test('signup and verification text clears AA contrast at rendered font sizes in 
         ],
       ],
     ]) {
+      if (route.startsWith('/verify?token=')) await holdAutoConfirm(page);
       await page.goto(`${browserOrigin}${route}`);
       if (route === '/') {
         await page.evaluate(() =>
@@ -1572,6 +1582,15 @@ test('keyboard-only signup through the sticky bar exposes its error and reaches 
         .evaluate((summary) => summary.matches(':focus-visible')),
       true,
       'Tab from marketing focuses the referral summary',
+    );
+    // The sign-in line closes the hero form (founder decision 2026-12-13).
+    await page.keyboard.press('Tab');
+    assert.equal(
+      await page.evaluate(() =>
+        globalThis.document.activeElement?.matches('#join .signup-sign-in a'),
+      ),
+      true,
+      'Tab from the referral summary reaches the sign-in link',
     );
     await page.keyboard.press('Tab');
     let state = await focusState();

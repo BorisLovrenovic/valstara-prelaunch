@@ -17,30 +17,50 @@ export const emailCopy = {
     broadcastHtml: (marker: string, url: string) =>
       `<p>Valstara broadcast seed ${marker}.</p><a href="${url}">Valstara</a>`,
   },
-  unsubscribe: 'Unsubscribe from Valstara email',
-  status: 'View your waitlist status',
-  referral: 'Your referral link',
-  trust: 'How Valstara works',
-  rules: 'Read the giveaway rules that apply to these entries',
+  unsubscribe: 'Unsubscribe',
+  status: 'View your status',
+  rules: 'Read the giveaway rules',
+  /**
+   * The header lockup's alternative text. The lockup is one first-party
+   * image, the same for every recipient (founder decision 2026-12-12).
+   */
+  logoAlt: 'Valstara',
+  // Founder decision 2026-12-12: every transactional mail opens with a plain
+  // heading (its first line), says why it arrived, and says what to do if
+  // the reader did not ask for it. The site says "confirm", so the mail does.
   verify: {
-    subject: 'Verify your Valstara email address',
-    preheader: 'Confirm your email address to join the waitlist.',
-    firstLine: 'Verify your Valstara email address.',
-    body: 'Use the link below to confirm your place on the waitlist.',
-    action: 'Verify email address',
+    subject: 'Confirm your email for the Valstara waitlist',
+    preheader: 'Confirm your email address to save your place on the waitlist.',
+    firstLine: 'Confirm your email address',
+    body: 'You asked to join the Valstara waitlist with this email address. Confirm it to save your place.',
+    ignore:
+      'The link works for 7 days. If you didn’t sign up, you can ignore this email.',
+    action: 'Confirm email address',
   },
   reminder: {
-    subject: 'Reminder: verify your Valstara email address',
-    preheader: 'Confirm your address if you still want to join the waitlist.',
-    firstLine: 'Your Valstara email address is still unverified.',
-    body: 'Use the link below if you still want to join the waitlist.',
-    action: 'Verify email address',
+    subject: 'Your Valstara waitlist place isn’t confirmed yet',
+    preheader: 'Confirm your email address to join the waitlist.',
+    firstLine: 'Your email address isn’t confirmed yet',
+    body: 'You started joining the Valstara waitlist, but your email address isn’t confirmed. Your place only counts once you confirm it.',
+    ignore: 'If you didn’t sign up, you can ignore this email.',
+    action: 'Confirm email address',
   },
   welcome: {
-    subject: 'Welcome to the Valstara waitlist',
-    preheader: 'Your status link, referral link and current details.',
-    firstLine: 'Your place on the Valstara waitlist is confirmed.',
-    body: 'Your current details are below. They may change as referrals verify.',
+    subject: 'You’re on the Valstara waitlist',
+    preheader: 'Your place is confirmed. Here’s your referral link.',
+    firstLine: 'You’re on the waitlist',
+    body: 'Your email address is confirmed and your place on the Valstara waitlist is saved.',
+    /** A member who is not yet in early access; the count is from configuration. */
+    earlyAccessNotYet: (remaining: number) =>
+      `Early access opens on 12 September 2027. Refer ${remaining} ${remaining === 1 ? 'friend' : 'friends'} to get it.`,
+    /** Every coupon mention carries its first-order condition (ADR-012). */
+    referral: (maximumPercent: number) =>
+      `Each friend who joins with your referral link and confirms their email counts as a referral. Referrals also earn coupons of up to ${maximumPercent}% extra off. You can use a coupon once a referred friend places their first order.`,
+    referralLabel: 'Your referral link',
+    giveaway: (entries: number, drawDate: string) =>
+      `You also have ${entries} ${entries === 1 ? 'entry' : 'entries'} in the giveaway. The draw is on ${drawDate}.`,
+    status:
+      'Your status page shows your referrals and rewards as they come in.',
     /**
      * E11.8-04: placed directly before the member's own referral link, for a
      * member another member referred. It names no one.
@@ -48,31 +68,23 @@ export const emailCopy = {
     referredByMember:
       "You joined because a friend invited you. If you'd like to do the same, here's your own link.",
   },
-  milestone: {
-    subject: 'Your Valstara referral rewards',
-    preheader: 'Your coupons and early access, as they stand today.',
-    firstLine: 'Here is where your referral rewards stand.',
-  },
   statusLink: {
-    subject: 'Your Valstara waitlist status link',
-    preheader: 'Your private link to view your waitlist status.',
-    firstLine: 'Here is your private waitlist status link.',
-    body: 'This link expires 30 days after it was issued. You can request another if it expires.',
-  },
-  receipt: {
-    subject: 'Your Valstara giveaway entry receipt',
-    preheader: 'Your entries and the rules version that governs them.',
-    firstLine: 'Your giveaway entries are recorded.',
-    count: (entries: number, version: string) =>
-      `You have ${entries} ${entries === 1 ? 'entry' : 'entries'} under rules version ${version}.`,
+    subject: 'Your Valstara status link',
+    preheader: 'Open your waitlist status page.',
+    firstLine: 'Your status link',
+    body: 'Here’s the link you asked for. It opens your status page, where you can see your referrals and rewards.',
+    ignore:
+      'The link works for 30 days. If you didn’t ask for it, you can ignore this email.',
   },
   winner: {
-    subject: 'Response needed for your provisional giveaway award',
-    preheader: 'Complete the winner checks before the response deadline.',
-    firstLine: 'You are a provisional Valstara giveaway winner.',
+    subject: 'You were drawn in the Valstara giveaway',
+    preheader:
+      'Confirm your eligibility before the deadline to receive your prize.',
+    firstLine: 'You were drawn in the giveaway',
+    body: 'Your entry was drawn in the Valstara giveaway. Before we can award your prize, we need you to confirm you are 18 or older and tell us your country of residence.',
     deadline: (date: Date) =>
-      `Respond by ${date.toISOString()} to complete the winner checks in Section 9 of the giveaway rules.`,
-    action: 'Respond to your provisional award',
+      `Please respond by ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. If we don’t hear from you by then, the prize goes to the next entry drawn.`,
+    action: 'Confirm your eligibility',
   },
   weekly: {
     subject: 'Your weekly Valstara waitlist update',

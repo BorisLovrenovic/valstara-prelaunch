@@ -124,6 +124,15 @@ export const memberStatusCopy = {
     description: 'View your Valstara waitlist status.',
     title: 'Your waitlist status',
   },
+  // Opened without a link: sign in with the email address you joined with
+  // (founder decision 2026-12-13). The reply is the same for every address.
+  signIn: {
+    heading: 'Sign in to your status page',
+    body: 'Enter the email address you joined with, and we’ll email you a link to your status page.',
+    emailLabel: 'Email address',
+    submit: 'Email me a link',
+    sent: 'If this email address is confirmed on the waitlist, a link to your status page is on its way.',
+  },
   recovery: {
     body: 'Request a new private link by email.',
     challengeFailed:

@@ -132,10 +132,9 @@ export const partnerDashboardCopy = {
   welcome: {
     subject: 'Ditt partnerskap med Valstara är aktivt',
     preheader: 'Din partnerpanel, länk, kod och ditt materialpaket.',
-    firstLine:
-      'Ditt partnerskap med Valstara är aktivt, och nu räknas nya anmälningar via din länk och kod till dig.',
+    firstLine: 'Ditt partnerskap är aktivt',
     dashboard:
-      'Din privata partnerpanel visar dina bekräftade anmälningar, ditt materialpaket och dina inställningar. Den här länken gäller i 30 dagar, och du kan när som helst be om en ny från partnerpanelen.',
+      'Nu räknas nya anmälningar via din partnerlänk och kod till dig. Din privata partnerpanel visar dina bekräftade anmälningar, ditt materialpaket och dina inställningar. Länken till partnerpanelen gäller i 30 dagar, och du kan när som helst be om en ny från partnerpanelen.',
     checklist: 'Tre steg för att komma i gång:',
     steps: [
       '1. Hämta din kod: den står nedan och i din partnerpanel.',
@@ -151,7 +150,8 @@ export const partnerDashboardCopy = {
   mail: {
     subject: 'Din nya länk till Valstaras partnerpanel',
     preheader: 'Öppna din privata partnerpanel.',
-    body: 'Den här privata länken gäller i 30 dagar. Den ersätter din tidigare länk till partnerpanelen.',
+    heading: 'Din länk till partnerpanelen',
+    body: 'Här är den nya privata länken till din partnerpanel. Den gäller i 30 dagar och ersätter din tidigare länk. Om du inte bad om den kan du strunta i det här mejlet.',
     action: 'Öppna din partnerpanel',
   },
 } as const;

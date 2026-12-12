@@ -301,6 +301,18 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       }
       <input name="turnstile_token" type="hidden" />
     </form>
+    {
+      /*
+      A member already on the list reaches their status page from here
+      (founder decision 2026-12-13): /me without a link is the sign-in form.
+    */
+    }
+    <p class="signup-sign-in">
+      {signupFormCopy.signInLead}{' '}
+      <TextLink href={localPageHref(Astro.locals.pageLanguage, '/me')}>
+        {signupFormCopy.signInLink}
+      </TextLink>
+    </p>
   </div>
 
   {
@@ -1854,6 +1866,42 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     font-family: var(--font-sans);
     font-size: var(--step-1);
     line-height: var(--leading-1);
+  }
+
+  /* As the micro line: muted, centred, its link a 44px target below 48rem
+     without moving the line (the link's own padding, held by the margins).
+     The :not([hidden]) outranks the landing page's paragraph reset, as the
+     form's own lines do. */
+  valstara-signup-form .signup-entry > .signup-sign-in:not([hidden]) {
+    margin-block: var(--space-2) var(--space-0);
+    margin-inline: var(--space-0);
+    padding-block-end: var(--space-1-5);
+    color: var(--ink-600);
+    font-family: var(--font-sans);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+    text-align: center;
+  }
+
+  valstara-signup-form .signup-sign-in .text-link {
+    display: inline-block;
+    margin-block: calc(-1 * var(--space-1-5));
+  }
+
+  /* The line leaves with the form: the success panel is the next step. */
+  valstara-signup-form form[hidden] ~ .signup-sign-in {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    valstara-signup-form .signup-entry > .signup-sign-in:not([hidden]) {
+      padding-block-end: var(--space-0);
+    }
+
+    valstara-signup-form .signup-sign-in .text-link {
+      display: inline;
+      margin-block: var(--space-0);
+    }
   }
 
   /* Read by assistive technology, clipped to nothing on screen, and boxed

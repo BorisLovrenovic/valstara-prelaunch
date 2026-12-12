@@ -1,14 +1,15 @@
 # Polish email: verification_reminder
 
-- Source: `src/copy/email.ts` (English blob `f916b18b85915eb405dcdec23a37c0e96cc59d2f`)
+- Source: `src/copy/email.ts` (English blob `f5c2a0130d13bc64d09c8b1eec765adddaae3c2e`)
 - Language: Polish (`pl`)
 
 The `verification_reminder` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Polish, as in `copy/email.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
 
 | Part | Key | English | Polish |
 |---|---|---|---|
-| Subject | `emailCopy.reminder.subject` | Reminder: verify your Valstara email address | Przypomnienie: potwierdź swój adres e-mail na liście Valstara |
-| Preheader | `emailCopy.reminder.preheader` | Confirm your address if you still want to join the waitlist. | Potwierdź adres, jeśli nadal chcesz dołączyć do listy oczekujących. |
-| Body | `emailCopy.reminder.firstLine` | Your Valstara email address is still unverified. | Twój adres e-mail na liście oczekujących Valstara nadal nie jest potwierdzony. |
-| Body | `emailCopy.reminder.body` | Use the link below if you still want to join the waitlist. | Kliknij link poniżej, jeśli nadal chcesz dołączyć do listy oczekujących. |
-| Body | `emailCopy.reminder.action` | Verify email address | Potwierdź adres e-mail |
+| Subject | `emailCopy.reminder.subject` | Your Valstara waitlist place isn’t confirmed yet | Twoje miejsce na liście oczekujących Valstara nie jest jeszcze potwierdzone |
+| Preheader | `emailCopy.reminder.preheader` | Confirm your email address to join the waitlist. | Potwierdź adres e-mail, aby dołączyć do listy oczekujących. |
+| Body | `emailCopy.reminder.firstLine` | Your email address isn’t confirmed yet | Twój adres e-mail nie jest jeszcze potwierdzony |
+| Body | `emailCopy.reminder.body` | You started joining the Valstara waitlist, but your email address isn’t confirmed. Your place only counts once you confirm it. | Zapis na listę oczekujących Valstara został rozpoczęty, ale twój adres e-mail nie jest potwierdzony. Twoje miejsce liczy się dopiero po potwierdzeniu. |
+| Body | `emailCopy.reminder.ignore` | If you didn’t sign up, you can ignore this email. | Jeśli to nie twój zapis, możesz zignorować tę wiadomość. |
+| Body | `emailCopy.reminder.action` | Confirm email address | Potwierdź adres e-mail |

@@ -1,6 +1,6 @@
 # Spanish copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `fb17a38f2500178c2141196d9049c0c3a1f91074`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `4aa925435f829b5737c15d48f9f55d3a58b73fa9`)
 - Language: Spanish (`es`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does.
@@ -97,8 +97,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.flyer.back` | Back to your dashboard | Volver a tu panel |
 | `partnerDashboardCopy.welcome.subject` | Your Valstara partnership is active | Tu colaboración como partner de Valstara está activa |
 | `partnerDashboardCopy.welcome.preheader` | Your dashboard, link, code and asset kit. | Tu panel, tu enlace, tu código y tu kit de materiales. |
-| `partnerDashboardCopy.welcome.firstLine` | Your Valstara partnership is active, and your link and code now credit new signups. | Tu colaboración como partner de Valstara está activa, y tu enlace y tu código ya cuentan los nuevos registros a tu favor. |
-| `partnerDashboardCopy.welcome.dashboard` | Your private dashboard shows your confirmed signups, your asset kit and your settings. This link is valid for 30 days, and you can request a new one from the dashboard at any time. | Tu panel privado muestra tus registros confirmados, tu kit de materiales y tus ajustes. Este enlace es válido durante 30 días, y puedes pedir uno nuevo desde el panel cuando quieras. |
+| `partnerDashboardCopy.welcome.firstLine` | Your partnership is active | Tu colaboración como partner está activa |
+| `partnerDashboardCopy.welcome.dashboard` | Your partner link and code now credit new signups. Your private dashboard shows your confirmed signups, your asset kit and your settings. The dashboard link works for 30 days, and you can request a new one from the dashboard at any time. | Tu enlace y tu código de partner ya cuentan los nuevos registros a tu favor. Tu panel privado muestra tus registros confirmados, tu kit de materiales y tus ajustes. El enlace al panel funciona durante 30 días, y puedes pedir uno nuevo desde el panel cuando quieras. |
 | `partnerDashboardCopy.welcome.checklist` | Three steps to get started: | Tres pasos para empezar: |
 | `partnerDashboardCopy.welcome.steps[0]` | 1. Get your code: it is below and on your dashboard. | 1. Consigue tu código: lo tienes abajo y en tu panel. |
 | `partnerDashboardCopy.welcome.steps[1]` | 2. Share it once: post a message from your asset kit, or print your flyer. | 2. Compártelo una vez: publica un mensaje de tu kit de materiales o imprime tu folleto. |
@@ -110,5 +110,6 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.welcome.flyer` | Open your print flyer | Abrir mi folleto para imprimir |
 | `partnerDashboardCopy.mail.subject` | Your new Valstara partner dashboard link | Tu nuevo enlace al panel de partner de Valstara |
 | `partnerDashboardCopy.mail.preheader` | Open your private partner dashboard. | Abre tu panel de partner privado. |
-| `partnerDashboardCopy.mail.body` | This private link is valid for 30 days. It replaces your previous dashboard link. | Este enlace privado es válido durante 30 días. Sustituye el enlace al panel que tenías antes. |
+| `partnerDashboardCopy.mail.heading` | Your partner dashboard link | Tu enlace al panel de partner |
+| `partnerDashboardCopy.mail.body` | Here’s the new private link to your partner dashboard. It works for 30 days and replaces your previous link. If you didn’t ask for it, you can ignore this email. | Aquí tienes el nuevo enlace privado a tu panel de partner. Funciona durante 30 días y sustituye a tu enlace anterior. Si no lo has pedido tú, puedes ignorar este email. |
 | `partnerDashboardCopy.mail.action` | Open your partner dashboard | Abrir mi panel de partner |

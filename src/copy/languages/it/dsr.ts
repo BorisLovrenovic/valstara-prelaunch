@@ -8,19 +8,24 @@ export const dsrCopy = {
     heading: 'Scarica i tuoi dati',
     body: "Conferma per scaricare i dati che abbiamo sulla tua registrazione nella lista d'attesa.",
     button: 'Scarica i miei dati',
-    subject: 'Il tuo link per scaricare i dati',
+    subject: 'Il tuo link per scaricare i tuoi dati Valstara',
     preheader: 'Conferma la tua richiesta di scaricare i tuoi dati.',
+    emailHeading: 'Scarica i tuoi dati',
+    emailLine: 'Hai chiesto una copia dei dati che Valstara conserva su di te.',
   },
   delete: {
     heading: 'Cancella i tuoi dati',
     body: "Conferma per fermare il trattamento della tua registrazione nella lista d'attesa e chiedere la cancellazione. L'informativa sulla privacy spiega quali registrazioni dell'assegnazione dei premi, backup e registri di consegna conserviamo.",
     button: 'Chiedi la cancellazione',
-    subject: 'Conferma la tua richiesta di cancellazione',
+    subject: 'Conferma la tua richiesta di cancellazione a Valstara',
     preheader:
       "Conferma la tua richiesta di cancellare la tua registrazione nella lista d'attesa.",
+    emailHeading: 'Conferma la tua richiesta di cancellazione',
+    emailLine:
+      "Ci hai chiesto di cancellare la tua iscrizione alla lista d'attesa di Valstara.",
   },
   emailBody:
-    'Usa questo link per confermare la tua richiesta. Vale 24 ore. Se non hai fatto tu questa richiesta, non devi fare nulla.',
+    'Usa il pulsante qui sotto per continuare. Il link vale 24 ore. Se non hai fatto tu la richiesta, puoi ignorare questa email e non cambierà nulla.',
   accepted:
     "Se questo indirizzo ha una registrazione nella lista d'attesa, ti mandiamo via email un link di conferma.",
   pending:

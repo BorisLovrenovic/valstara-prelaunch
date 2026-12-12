@@ -133,29 +133,29 @@ export const partnersCopy = {
       subject: 'Confirmez votre candidature de partenaire Valstara',
       preheader:
         'Confirmez votre adresse e-mail pour envoyer votre candidature.',
-      firstLine: 'Confirmez votre candidature de partenaire Valstara.',
-      body: "Utilisez le lien ci-dessous pour confirmer votre adresse e-mail. Votre candidature compte dès que c'est fait, et cette confirmation vous fait aussi rejoindre la liste d'attente de Valstara. Si vous n'avez pas postulé, ignorez cet e-mail.",
+      firstLine: 'Confirmez votre candidature de partenaire',
+      body: "Confirmez votre adresse e-mail pour envoyer votre candidature au programme partenaires Valstara. La confirmation vous inscrit aussi sur la liste d'attente Valstara. Le lien est valable 7 jours. Si vous n'avez pas postulé, vous pouvez ignorer cet e-mail.",
       action: 'Confirmer ma candidature',
     },
     received: {
       subject: 'Nous avons bien reçu votre candidature de partenaire Valstara',
       preheader: 'Le fondateur examine lui-même chaque candidature.',
-      firstLine: 'Votre candidature de partenaire nous est bien parvenue.',
-      body: "Le fondateur examine lui-même chaque candidature et vous répond par e-mail. Vous n'avez rien d'autre à faire pour le moment.",
-      action: 'Découvrir le programme partenaires',
+      firstLine: 'Nous avons bien reçu votre candidature de partenaire',
+      body: "Merci d'avoir postulé au programme partenaires Valstara. Le fondateur examine lui-même chaque candidature et vous répondra par e-mail. Vous n'avez rien d'autre à faire pour le moment.",
+      action: 'Voir le programme partenaires',
     },
     approved: {
       subject: 'Votre candidature de partenaire Valstara est acceptée',
       preheader: 'La prochaine étape est votre contrat de partenariat.',
-      firstLine: 'Votre candidature de partenaire est acceptée.',
-      body: 'Vous recevrez bientôt votre contrat par e-mail, envoyé par signfree.io. Votre code et votre lien seront activés dès que votre contrat signé sera enregistré, et nous vous préviendrons par e-mail à ce moment-là.',
-      action: 'Découvrir le programme partenaires',
+      firstLine: 'Votre candidature de partenaire est acceptée',
+      body: "Prochaine étape\u00a0: vous recevrez votre contrat de partenaire par e-mail de signfree.io, le service que nous utilisons pour les signatures. Dès que vous l'aurez signé, votre code et votre lien seront actifs, et nous vous écrirons à ce moment-là.",
+      action: 'Voir le programme partenaires',
     },
     rejected: {
       subject: 'Votre candidature de partenaire Valstara',
       preheader: "Merci d'avoir postulé au programme partenaires.",
-      firstLine: "Merci d'avoir postulé au programme partenaires de Valstara.",
-      body: "Nous ne pouvons pas vous proposer de partenariat cette fois-ci. Votre place sur la liste d'attente ne change pas, et vous pourrez postuler à nouveau plus tard si vous le souhaitez.",
+      firstLine: "Merci d'avoir postulé",
+      body: "Nous ne pouvons pas vous proposer de place dans le programme partenaires Valstara cette fois-ci. Votre place sur la liste d'attente ne change pas, et vous pouvez tout à fait postuler à nouveau plus tard.",
     },
     invite: {
       subject: 'Une invitation à postuler au programme partenaires de Valstara',
@@ -173,9 +173,8 @@ export const partnersCopy = {
       subject: 'Votre première inscription confirmée en tant que partenaire',
       preheader:
         'Une personne que vous avez parrainée a confirmé son adresse e-mail.',
-      firstLine:
-        'Vous avez votre première inscription confirmée en tant que partenaire.',
-      body: 'Une personne inscrite avec votre lien ou votre code partenaire a confirmé son adresse e-mail. Elle compte donc désormais dans vos inscriptions confirmées.',
+      firstLine: 'Votre première inscription confirmée est arrivée',
+      body: 'Une personne inscrite avec votre lien ou votre code partenaire a confirmé son adresse e-mail. Elle compte désormais dans vos inscriptions confirmées.',
       dashboard:
         "Votre tableau de bord privé affiche vos chiffres. Vous l'ouvrez avec le lien de votre e-mail de bienvenue partenaire. Si vous n'avez plus ce lien, vous pouvez en demander un nouveau.",
       action: 'Demander un nouveau lien vers le tableau de bord',

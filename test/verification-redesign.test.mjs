@@ -30,6 +30,7 @@ import {
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
 import { connectBrowser } from './helpers/site-theme.mjs';
+import { holdAutoConfirm } from './helpers/auto-confirm.mjs';
 
 const executeFile = promisify(execFile);
 const databaseUrl =
@@ -333,21 +334,23 @@ test('verification states, exact figures, native actions and flags render access
     );
     assert.equal(confirmedBefore.rows[0].status, 'pending');
 
+    // The card a person sees without JavaScript, held before its form sends.
+    const card = await remote.browser.newPage();
+    await holdAutoConfirm(card);
+    await card.goto(origin + confirmPath);
+    assert.equal(await card.locator('.verification-confirm button').count(), 1);
+    assert.equal(await card.locator('.verification-confirm h1').count(), 1);
+    assert.equal(await card.locator('.verification-confirm p').count(), 1);
+    await card.close();
+    const stillPending = await data.database.query(
+      'SELECT status FROM subscriber WHERE email_normalised=$1',
+      ['verify-design@example.test'],
+    );
+    assert.equal(stillPending.rows[0].status, 'pending');
+
+    // Founder decision 2026-12-13: opening the link confirms, with no click.
     const confirmation = await remote.browser.newPage();
     await confirmation.goto(origin + confirmPath);
-    assert.equal(
-      await confirmation.locator('.verification-confirm button').count(),
-      1,
-    );
-    assert.equal(
-      await confirmation.locator('.verification-confirm h1').count(),
-      1,
-    );
-    assert.equal(
-      await confirmation.locator('.verification-confirm p').count(),
-      1,
-    );
-    await confirmation.locator('.verification-confirm button').click();
     await confirmation.getByText('Your email address is verified.').waitFor();
     const successHtml = await confirmation.content();
     assert.equal(await confirmation.locator('[data-referral-card]').count(), 1);
@@ -515,9 +518,10 @@ test('verification states, exact figures, native actions and flags render access
           try {
             const page = await context.newPage();
             await stubTurnstileScript(page);
+            if (label === 'confirmation') await holdAutoConfirm(page);
             await page.goto(origin + path);
             if (label === 'success')
-              await page.locator('.verification-confirm button').click();
+              await page.locator('.verification-success').waitFor();
             assert.deepEqual(
               await checkPageLayout(page),
               [],
@@ -541,14 +545,15 @@ test('verification states, exact figures, native actions and flags render access
       browserEndpoint: remote.browserEndpoint,
       output: '.design-contact-sheets/e11-5-07',
       entries: [
-        { route: confirmPath, state: 'verify-confirmation' },
+        {
+          route: confirmPath,
+          state: 'verify-confirmation',
+          setup: holdAutoConfirm,
+        },
         {
           route: confirmPath,
           state: 'verify-success',
-          actions: [
-            { action: 'click', selector: '.verification-confirm button' },
-            { action: 'waitFor', selector: '.verification-success' },
-          ],
+          actions: [{ action: 'waitFor', selector: '.verification-success' }],
         },
         {
           route: '/verify',
@@ -581,7 +586,6 @@ test('verification states, exact figures, native actions and flags render access
     await skipping.goto(
       origin + '/verify?token=' + encodeURIComponent(data.skipToken),
     );
-    await skipping.locator('.verification-confirm button').click();
     await skipping.getByText('Your email address is verified.').waitFor();
     const skipUrl = skipping.url();
     await skipping.locator('input[value="ai"]').check();

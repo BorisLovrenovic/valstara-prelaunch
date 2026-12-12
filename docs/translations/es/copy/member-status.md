@@ -1,6 +1,6 @@
 # Spanish copy: src/copy/member-status.ts
 
-- Source: `src/copy/member-status.ts` (English blob `7966acf2aad8996f50ea7a6dfc2348b4c21dd11f`)
+- Source: `src/copy/member-status.ts` (English blob `ac1878d86eab2ca597d1fbc3db0b67313a7c93a2`)
 - Language: Spanish (`es`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does.
@@ -81,6 +81,11 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.disabled.heading` | Member page unavailable | Página personal no disponible |
 | `memberStatusCopy.meta.description` | View your Valstara waitlist status. | Consulta tu estado en la lista de espera de Valstara. |
 | `memberStatusCopy.meta.title` | Your waitlist status | Tu estado en la lista de espera |
+| `memberStatusCopy.signIn.heading` | Sign in to your status page | Entra en tu página de estado |
+| `memberStatusCopy.signIn.body` | Enter the email address you joined with, and we’ll email you a link to your status page. | Escribe la dirección de email con la que te uniste y te enviaremos por email un enlace a tu página de estado. |
+| `memberStatusCopy.signIn.emailLabel` | Email address | Dirección de email |
+| `memberStatusCopy.signIn.submit` | Email me a link | Enviarme un enlace |
+| `memberStatusCopy.signIn.sent` | If this email address is confirmed on the waitlist, a link to your status page is on its way. | Si esta dirección de email está confirmada en la lista de espera, te llegará un enlace a tu página de estado. |
 | `memberStatusCopy.recovery.body` | Request a new private link by email. | Pide un nuevo enlace privado por email. |
 | `memberStatusCopy.recovery.challengeFailed` | That security check did not go through. Please try again. | La comprobación de seguridad no ha funcionado. Inténtalo de nuevo. |
 | `memberStatusCopy.recovery.heading` | Request a new status link | Pide un nuevo enlace personal |

@@ -112,6 +112,13 @@ try {
     await context.route('https://challenges.cloudflare.com/**', (route) =>
       route.fulfill({ contentType: 'text/javascript', body: '' }),
     );
+    // The confirmation card sends its form once shown (founder decision
+    // 2026-12-13); answering that POST 204 keeps the probe on the card.
+    await context.route(`${origin}/verify`, (route) =>
+      route.request().method() === 'POST'
+        ? route.fulfill({ status: 204, body: '' })
+        : route.fallback(),
+    );
     const result = [];
     for (const path of [
       '/me?token=private-token',

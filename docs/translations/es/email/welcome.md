@@ -1,14 +1,19 @@
 # Spanish email: welcome
 
-- Source: `src/copy/email.ts` (English blob `f916b18b85915eb405dcdec23a37c0e96cc59d2f`)
+- Source: `src/copy/email.ts` (English blob `f5c2a0130d13bc64d09c8b1eec765adddaae3c2e`)
 - Language: Spanish (`es`)
 
 The `welcome` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Spanish, as in `copy/email.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
 
 | Part | Key | English | Spanish |
 |---|---|---|---|
-| Subject | `emailCopy.welcome.subject` | Welcome to the Valstara waitlist | Te damos la bienvenida a la lista de espera de Valstara |
-| Preheader | `emailCopy.welcome.preheader` | Your status link, referral link and current details. | Tu enlace personal, tu enlace de invitación y tus datos actuales. |
-| Body | `emailCopy.welcome.firstLine` | Your place on the Valstara waitlist is confirmed. | Tu plaza en la lista de espera de Valstara está confirmada. |
-| Body | `emailCopy.welcome.body` | Your current details are below. They may change as referrals verify. | Abajo tienes tus datos actuales. Pueden cambiar cuando las personas a las que has invitado confirmen su email. |
+| Subject | `emailCopy.welcome.subject` | You’re on the Valstara waitlist | Ya estás en la lista de espera de Valstara |
+| Preheader | `emailCopy.welcome.preheader` | Your place is confirmed. Here’s your referral link. | Tu plaza está confirmada. Aquí tienes tu enlace de invitación. |
+| Body | `emailCopy.welcome.firstLine` | You’re on the waitlist | Ya estás en la lista de espera |
+| Body | `emailCopy.welcome.body` | Your email address is confirmed and your place on the Valstara waitlist is saved. | Tu dirección de email está confirmada y tu plaza en la lista de espera de Valstara está guardada. |
+| Body | `emailCopy.welcome.earlyAccessNotYet` | `` (remaining: number) => `Early access opens on 12 September 2027. Refer ${remaining} ${remaining === 1 ? 'friend' : 'friends'} to get it.` `` | `` (remaining: number) => `El acceso anticipado abre el 12 de septiembre de 2027. Invita a ${remaining} ${remaining === 1 ? 'persona amiga' : 'personas amigas'} para conseguirlo.` `` |
+| Body | `emailCopy.welcome.referral` | `` (maximumPercent: number) => `Each friend who joins with your referral link and confirms their email counts as a referral. Referrals also earn coupons of up to ${maximumPercent}% extra off. You can use a coupon once a referred friend places their first order.` `` | `` (maximumPercent: number) => `Cada persona amiga que se une con tu enlace de invitación y confirma su email cuenta como una invitación. Las invitaciones también te dan cupones de hasta un ${maximumPercent}\u00a0% de descuento extra. Puedes usar un cupón cuando una persona a la que invitaste haga su primer pedido.` `` |
+| Body | `emailCopy.welcome.referralLabel` | Your referral link | Tu enlace de invitación |
+| Body | `emailCopy.welcome.giveaway` | `` (entries: number, drawDate: string) => `You also have ${entries} ${entries === 1 ? 'entry' : 'entries'} in the giveaway. The draw is on ${drawDate}.` `` | `` (entries: number, drawDate: string) => `Además, tienes ${entries} ${entries === 1 ? 'participación' : 'participaciones'} en el sorteo. El sorteo es el ${new Date(`${drawDate} UTC`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.` `` |
+| Body | `emailCopy.welcome.status` | Your status page shows your referrals and rewards as they come in. | Tu página de estado muestra tus invitaciones y recompensas a medida que llegan. |
 | Body | `emailCopy.welcome.referredByMember` | You joined because a friend invited you. If you'd like to do the same, here's your own link. | Te has unido porque te ha invitado una persona amiga. Si quieres hacer lo mismo, aquí tienes tu propio enlace. |

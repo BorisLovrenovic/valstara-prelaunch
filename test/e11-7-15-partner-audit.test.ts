@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 
 import { emailPreviewRenderers } from '../scripts/design/email-previews.ts';
 import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
+import { emailLogoPaths } from '../src/server/email/email-logo.ts';
 import { siteOrigin } from '../src/server/seo.ts';
 import {
   attributionExportJsonFile,
@@ -263,8 +264,17 @@ test('every new and changed email renders from the seeded programme through the 
       if (!origins.has(url.origin))
         problems.push(`${label}: link ${url.origin}`);
     }
-    for (const [, source] of html.matchAll(/\bsrc="([^"]*)"/gu))
-      problems.push(`${label}: loads ${source}`);
+    // The one image is the header lockup, a first-party file the same for
+    // every recipient (founder decisions 2026-12-12 and 2026-12-13).
+    for (const [, source] of html.matchAll(/\bsrc="([^"]*)"/gu)) {
+      const url = new URL(decode(source!));
+      if (
+        !origins.has(url.origin) ||
+        url.search !== '' ||
+        !(Object.values(emailLogoPaths) as string[]).includes(url.pathname)
+      )
+        problems.push(`${label}: loads ${source}`);
+    }
     // No address but the recipient's own (the auto-invite's prefill link
     // carries it, D-070), and no other person's.
     const own = row.email.toLowerCase();

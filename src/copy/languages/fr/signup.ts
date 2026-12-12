@@ -35,6 +35,8 @@ export const signupFormCopy = {
   connection:
     "Nous n'avons pas pu joindre la liste d'attente. Vérifiez votre connexion et réessayez.",
   emailRequired: 'Saisissez votre adresse e-mail.',
+  signInLead: "Déjà sur la liste d'attente\u00a0?",
+  signInLink: 'Se connecter',
   referralToggle: 'Vous avez un code de parrainage\u00a0?',
   referralLabel: 'Code de parrainage',
   marketing: marketingOptInCopy,

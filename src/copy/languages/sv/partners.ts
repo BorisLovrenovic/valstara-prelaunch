@@ -129,29 +129,29 @@ export const partnersCopy = {
     confirm: {
       subject: 'Bekräfta din partneransökan till Valstara',
       preheader: 'Bekräfta din e-postadress för att skicka din ansökan.',
-      firstLine: 'Bekräfta din partneransökan till Valstara.',
-      body: 'Använd länken nedan för att bekräfta din e-postadress. Din ansökan räknas när du har gjort det, och när du bekräftar går du också med i Valstaras väntelista. Om du inte har ansökt kan du bortse från det här mejlet.',
+      firstLine: 'Bekräfta din partneransökan',
+      body: 'Bekräfta din e-postadress för att skicka din ansökan till Valstaras partnerprogram. När du bekräftar går du också med i Valstaras väntelista. Länken gäller i 7 dagar. Om du inte har ansökt kan du strunta i det här mejlet.',
       action: 'Bekräfta ansökan',
     },
     received: {
       subject: 'Vi har tagit emot din partneransökan till Valstara',
       preheader: 'Grundaren går igenom varje ansökan personligen.',
-      firstLine: 'Vi har fått din partneransökan.',
-      body: 'Grundaren går igenom varje ansökan personligen och svarar via mejl. Du behöver inte göra något mer just nu.',
-      action: 'Läs om partnerprogrammet',
+      firstLine: 'Vi har fått din partneransökan',
+      body: 'Tack för att du ansökte till Valstaras partnerprogram. Grundaren går igenom varje ansökan personligen och svarar via mejl. Du behöver inte göra något mer just nu.',
+      action: 'Se partnerprogrammet',
     },
     approved: {
       subject: 'Din partneransökan till Valstara är godkänd',
       preheader: 'Nästa steg är ditt partneravtal.',
-      firstLine: 'Din partneransökan är godkänd.',
-      body: 'Ditt avtal kommer snart via mejl från signfree.io. Din kod och länk aktiveras när ditt underskrivna avtal har registrerats, och vi mejlar dig när det sker.',
-      action: 'Läs om partnerprogrammet',
+      firstLine: 'Din partneransökan är godkänd',
+      body: 'Nästa steg: du får ditt partneravtal via mejl från signfree.io, tjänsten vi använder för underskrifter. När du har skrivit under blir din kod och länk aktiva, och vi mejlar dig när det sker.',
+      action: 'Se partnerprogrammet',
     },
     rejected: {
       subject: 'Din partneransökan till Valstara',
       preheader: 'Tack för att du ansökte till partnerprogrammet.',
-      firstLine: 'Tack för att du ansökte till Valstaras partnerprogram.',
-      body: 'Vi kan inte erbjuda dig ett partnerskap den här gången. Din plats på väntelistan är oförändrad, och du är välkommen att ansöka igen senare.',
+      firstLine: 'Tack för din ansökan',
+      body: 'Vi kan inte erbjuda dig en plats i Valstaras partnerprogram den här gången. Din plats på väntelistan är oförändrad, och du är välkommen att ansöka igen senare.',
     },
     invite: {
       subject: 'En inbjudan att ansöka till Valstaras partnerprogram',
@@ -167,9 +167,8 @@ export const partnersCopy = {
     firstSignup: {
       subject: 'Din första bekräftade anmälan via partnerprogrammet',
       preheader: 'Någon som du har värvat har bekräftat sin e-postadress.',
-      firstLine:
-        'Din första bekräftade anmälan via partnerprogrammet har kommit in.',
-      body: 'Någon som anmälde sig via din partnerlänk eller kod har bekräftat sin e-postadress och räknas nu bland dina bekräftade anmälningar.',
+      firstLine: 'Din första bekräftade anmälan har kommit in',
+      body: 'Någon som anmälde sig med din partnerlänk eller kod har bekräftat sin e-postadress. Personen räknas nu bland dina bekräftade anmälningar.',
       dashboard:
         'Din privata partnerpanel visar dina siffror. Du öppnar den med länken i ditt välkomstmejl som partner. Om du inte längre har den länken kan du be om en ny.',
       action: 'Be om en ny länk till partnerpanelen',

@@ -129,32 +129,31 @@ export const partnersCopy = {
     confirm: {
       subject: 'Potwierdź zgłoszenie do programu partnerskiego Valstara',
       preheader: 'Potwierdź adres e-mail, aby wysłać zgłoszenie.',
-      firstLine:
-        'Potwierdź swoje zgłoszenie do programu partnerskiego Valstara.',
-      body: 'Kliknij link poniżej, aby potwierdzić adres e-mail. Od tej chwili twoje zgłoszenie się liczy, a potwierdzenie zapisuje cię też na listę oczekujących Valstara. Jeśli zgłoszenie nie pochodzi od ciebie, zignoruj ten e-mail.',
+      firstLine: 'Potwierdź swoje zgłoszenie partnerskie',
+      body: 'Potwierdź adres e-mail, aby wysłać zgłoszenie do programu partnerskiego Valstara. Potwierdzenie zapisuje cię też na listę oczekujących Valstara. Link działa przez 7 dni. Jeśli to nie twoje zgłoszenie, możesz zignorować tę wiadomość.',
       action: 'Potwierdź zgłoszenie',
     },
     received: {
       subject:
         'Otrzymaliśmy twoje zgłoszenie do programu partnerskiego Valstara',
       preheader: 'Założyciel sam rozpatruje każde zgłoszenie.',
-      firstLine: 'Mamy twoje zgłoszenie do programu partnerskiego.',
-      body: 'Założyciel sam rozpatruje każde zgłoszenie i odpowiada e-mailem. Na razie nie musisz nic więcej robić.',
-      action: 'Przeczytaj o programie partnerskim',
+      firstLine: 'Mamy twoje zgłoszenie partnerskie',
+      body: 'Dziękujemy za zgłoszenie do programu partnerskiego Valstara. Założyciel sam rozpatruje każde zgłoszenie i odpowie ci e-mailem. Na razie nie musisz nic więcej robić.',
+      action: 'Zobacz program partnerski',
     },
     approved: {
       subject:
         'Przyjęliśmy twoje zgłoszenie do programu partnerskiego Valstara',
       preheader: 'Następny krok to umowa partnerska.',
-      firstLine: 'Przyjęliśmy twoje zgłoszenie do programu partnerskiego.',
-      body: 'Wkrótce dostaniesz umowę e-mailem z serwisu signfree.io. Twój kod i link zaczną działać, gdy zarejestrujemy twoją podpisaną umowę. Wtedy damy ci znać e-mailem.',
-      action: 'Przeczytaj o programie partnerskim',
+      firstLine: 'Twoje zgłoszenie partnerskie zostało przyjęte',
+      body: 'Teraz dostaniesz e-mailem umowę partnerską z signfree.io, serwisu, którego używamy do podpisów. Gdy ją podpiszesz, twój kod i link zaczną działać, a my damy ci znać e-mailem.',
+      action: 'Zobacz program partnerski',
     },
     rejected: {
       subject: 'Twoje zgłoszenie do programu partnerskiego Valstara',
       preheader: 'Dziękujemy za zgłoszenie do programu partnerskiego.',
-      firstLine: 'Dziękujemy za zgłoszenie do programu partnerskiego Valstara.',
-      body: 'Tym razem nie możemy zaproponować ci współpracy partnerskiej. Twoje miejsce na liście oczekujących się nie zmienia, a później możesz zgłosić się ponownie.',
+      firstLine: 'Dziękujemy za zgłoszenie',
+      body: 'Tym razem nie możemy zaproponować ci miejsca w programie partnerskim Valstara. Twoje miejsce na liście oczekujących się nie zmienia, a później możesz zgłosić się ponownie.',
     },
     invite: {
       subject: 'Zaproszenie: zgłoś się do programu partnerskiego Valstara',
@@ -171,8 +170,8 @@ export const partnersCopy = {
     firstSignup: {
       subject: 'Twój pierwszy potwierdzony zapis z polecenia',
       preheader: 'Osoba z twojego polecenia potwierdziła adres e-mail.',
-      firstLine: 'Masz pierwszy potwierdzony zapis z polecenia partnerskiego.',
-      body: 'Osoba, która zapisała się przez twój link lub kod partnerski, potwierdziła adres e-mail, więc liczy się już w twoich potwierdzonych zapisach.',
+      firstLine: 'Masz pierwszy potwierdzony zapis',
+      body: 'Osoba, która zapisała się przez twój link lub kod partnerski, potwierdziła swój adres e-mail. Liczy się już do twoich potwierdzonych zapisów.',
       dashboard:
         'Twoje wyniki znajdziesz w prywatnym panelu partnera. Otwiera go link z powitalnego e-maila dla partnerów. Jeśli nie masz już tego linku, możesz poprosić o nowy.',
       action: 'Poproś o nowy link do panelu',

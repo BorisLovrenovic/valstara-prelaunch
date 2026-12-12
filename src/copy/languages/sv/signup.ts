@@ -32,6 +32,8 @@ export const signupFormCopy = {
   connection:
     'Vi kunde inte nå väntelistan just nu. Kontrollera din anslutning och försök igen.',
   emailRequired: 'Ange din e-postadress.',
+  signInLead: 'Redan på väntelistan?',
+  signInLink: 'Logga in',
   referralToggle: 'Har du en värvningskod?',
   referralLabel: 'Värvningskod',
   marketing: marketingOptInCopy,

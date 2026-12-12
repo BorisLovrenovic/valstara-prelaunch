@@ -410,3 +410,193 @@ test('member.dashboard off is graceful and creates no consume or recovery write'
     await fixture.dispose();
   }
 });
+
+async function subscriberEmail(
+  database: DatabasePool,
+  subscriberId: string,
+): Promise<string> {
+  const row = await database.readOne<{ email: string }>({
+    text: 'SELECT email FROM subscriber WHERE id = $1',
+    values: [subscriberId],
+  });
+  assert.ok(row);
+  return row.email;
+}
+
+async function statusLinkSends(database: DatabasePool) {
+  return database.list<{
+    subscriber_id: string;
+    template: string;
+    purpose: string;
+    token_subscriber_id: string;
+  }>(
+    {
+      text: `
+        SELECT e.subscriber_id, e.template, t.purpose,
+          t.subscriber_id AS token_subscriber_id
+        FROM email_send e
+        JOIN verification_token t ON t.id = (e.payload->>'token_id')::uuid
+        ORDER BY e.created_at
+      `,
+    },
+    20,
+  );
+}
+
+// Founder decision 2026-12-13: "Already on the waitlist? Sign in" opens /me,
+// which takes an email address and emails a status link.
+test('sign-in by email sends a status link only to a confirmed member, with the same outcome for every address', async () => {
+  const fixture = await createDatabaseFixture();
+  try {
+    const memberId = await seedSubscriber(fixture.database, 'sign-in-member');
+    const pendingId = await seedSubscriber(fixture.database, 'sign-in-pending');
+    await fixture.database.execute({
+      text: `UPDATE subscriber SET status = 'pending', verified_at = NULL
+        WHERE id = $1`,
+      values: [pendingId],
+    });
+    const service = createStatusLinkService(fixture.applicationDatabase, {
+      clock: () => now,
+      flags: { isEnabled: async () => true },
+    });
+    const memberEmail = await subscriberEmail(fixture.database, memberId);
+    const addresses = [
+      // The member's address as typed differently: normalised before lookup.
+      memberEmail.toUpperCase(),
+      await subscriberEmail(fixture.database, pendingId),
+      'nobody-here@example.test',
+      'not-an-email',
+    ];
+    for (const [index, email] of addresses.entries()) {
+      assert.equal(
+        await service.requestByEmail({
+          challengeTimedOut: false,
+          ipPrefixHash: `sign-in-prefix-${index}`,
+          email,
+        }),
+        'accepted',
+        email,
+      );
+    }
+    assert.deepEqual(await statusLinkSends(fixture.database), [
+      {
+        subscriber_id: memberId,
+        template: 'status_link',
+        purpose: 'status',
+        token_subscriber_id: memberId,
+      },
+    ]);
+    // A second request inside the member's window sends nothing more.
+    assert.equal(
+      await service.requestByEmail({
+        challengeTimedOut: false,
+        ipPrefixHash: 'sign-in-prefix-again',
+        email: memberEmail,
+      }),
+      'rate_limited',
+    );
+    assert.equal((await statusLinkSends(fixture.database)).length, 1);
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('sign-in counts the network prefix for every address, member or not', async () => {
+  const fixture = await createDatabaseFixture();
+  try {
+    const memberId = await seedSubscriber(fixture.database, 'prefix-member');
+    const service = createStatusLinkService(fixture.applicationDatabase, {
+      clock: () => now,
+      flags: { isEnabled: async () => true },
+    });
+    for (let index = 0; index < 5; index += 1) {
+      assert.equal(
+        await service.requestByEmail({
+          challengeTimedOut: false,
+          ipPrefixHash: 'one-prefix',
+          email: `guess-${index}@example.test`,
+        }),
+        'accepted',
+      );
+    }
+    assert.equal(
+      await service.requestByEmail({
+        challengeTimedOut: false,
+        ipPrefixHash: 'one-prefix',
+        email: await subscriberEmail(fixture.database, memberId),
+      }),
+      'rate_limited',
+    );
+    assert.deepEqual(await statusLinkSends(fixture.database), []);
+    // A provider timeout uses the strict bucket and flags the member.
+    assert.equal(
+      await service.requestByEmail({
+        challengeTimedOut: true,
+        ipPrefixHash: 'timeout-prefix',
+        email: await subscriberEmail(fixture.database, memberId),
+      }),
+      'accepted',
+    );
+    const flags = await fixture.database.list<{ kind: string }>(
+      {
+        text: 'SELECT kind FROM fraud_flag WHERE subscriber_id = $1',
+        values: [memberId],
+      },
+      10,
+    );
+    assert.deepEqual(flags, [{ kind: 'challenge_timeout' }]);
+    const strict = await fixture.database.readOne<{ count: string }>({
+      text: `SELECT count(*)::text AS count FROM rate_limit_bucket
+        WHERE key = 'status-link-recovery:ip:strict:timeout-prefix'`,
+    });
+    assert.equal(strict?.count, '1');
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('a confirmed member who joins again gets one status link per window, and none while member.dashboard is off', async () => {
+  const fixture = await createDatabaseFixture();
+  try {
+    const memberId = await seedSubscriber(fixture.database, 'rejoin-member');
+    let enabled = false;
+    const service = createStatusLinkService(fixture.applicationDatabase, {
+      clock: () => now,
+      flags: { isEnabled: async () => enabled },
+    });
+    assert.equal(
+      await service.requestForMember({
+        challengeTimedOut: false,
+        subscriberId: memberId,
+      }),
+      'disabled',
+    );
+    assert.equal(
+      await service.requestByEmail({
+        challengeTimedOut: false,
+        ipPrefixHash: 'disabled-prefix',
+        email: await subscriberEmail(fixture.database, memberId),
+      }),
+      'disabled',
+    );
+    assert.deepEqual(await statusLinkSends(fixture.database), []);
+    enabled = true;
+    assert.equal(
+      await service.requestForMember({
+        challengeTimedOut: false,
+        subscriberId: memberId,
+      }),
+      'accepted',
+    );
+    assert.equal(
+      await service.requestForMember({
+        challengeTimedOut: false,
+        subscriberId: memberId,
+      }),
+      'rate_limited',
+    );
+    assert.equal((await statusLinkSends(fixture.database)).length, 1);
+  } finally {
+    await fixture.dispose();
+  }
+});

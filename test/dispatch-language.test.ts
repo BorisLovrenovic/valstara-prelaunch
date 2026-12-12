@@ -102,9 +102,11 @@ for (const { code, month, installed } of [
           ? dynamicFirstLine[template]
           : 'firstLine' in copy && typeof copy.firstLine === 'string'
             ? copy.firstLine
-            : 'body' in copy
-              ? copy.body
-              : undefined;
+            : 'heading' in copy && typeof copy.heading === 'string'
+              ? copy.heading
+              : 'body' in copy
+                ? copy.body
+                : undefined;
       assert.ok(firstLine, template);
       assert.ok(message.text.startsWith(firstLine), template);
       assert.ok(htmlText(message.html).includes(firstLine), template);
@@ -168,9 +170,7 @@ const copy = {
       verify: fixtureText(emailCopy.verify),
       reminder: fixtureText(emailCopy.reminder),
       welcome: fixtureText(emailCopy.welcome),
-      milestone: fixtureText(emailCopy.milestone),
       statusLink: fixtureText(emailCopy.statusLink),
-      receipt: fixtureText(emailCopy.receipt),
       winner: fixtureText(emailCopy.winner),
       weekly: fixtureText(emailCopy.weekly),
     },
@@ -284,8 +284,17 @@ test('every queued template renders its fixture copy, page links and footer in b
       message.html?.includes('>Sprachprobe Legal line</div>'),
       `${template} HTML footer legal line`,
     );
-    if (template === 'welcome' || template === 'milestone_reached')
-      assert.match(message.text, /Sprachprobe Referrals: 4/u);
+    // The welcome carries no stats (founder decision 2026-12-12): its
+    // referral link label and status line are the language's own.
+    if (template === 'welcome') {
+      assert.ok(
+        message.text.includes(
+          `${marker} ${emailCopy.welcome.referralLabel}: ${baseUrl}/`,
+        ),
+      );
+      assert.ok(message.text.includes(`${marker} ${emailCopy.welcome.status}`));
+      assert.doesNotMatch(message.text, /Sprachprobe Referrals/u);
+    }
     if (template === 'partner_welcome')
       assert.ok(message.text.includes(`${baseUrl}/r/DASHBOARD2345`));
   }

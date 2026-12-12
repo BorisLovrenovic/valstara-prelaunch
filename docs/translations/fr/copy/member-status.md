@@ -1,6 +1,6 @@
 # French copy: src/copy/member-status.ts
 
-- Source: `src/copy/member-status.ts` (English blob `7966acf2aad8996f50ea7a6dfc2348b4c21dd11f`)
+- Source: `src/copy/member-status.ts` (English blob `ac1878d86eab2ca597d1fbc3db0b67313a7c93a2`)
 - Language: French (`fr`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are French. A key marked "from" reuses another key's value, as the English source does.
@@ -81,6 +81,11 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.disabled.heading` | Member page unavailable | Page membre indisponible |
 | `memberStatusCopy.meta.description` | View your Valstara waitlist status. | Consultez votre statut sur la liste d'attente Valstara. |
 | `memberStatusCopy.meta.title` | Your waitlist status | Votre statut sur la liste d'attente |
+| `memberStatusCopy.signIn.heading` | Sign in to your status page | Accéder à votre page de statut |
+| `memberStatusCopy.signIn.body` | Enter the email address you joined with, and we’ll email you a link to your status page. | Saisissez l'adresse e-mail avec laquelle vous vous êtes inscrit, et nous vous enverrons par e-mail un lien vers votre page de statut. |
+| `memberStatusCopy.signIn.emailLabel` | Email address | Adresse e-mail |
+| `memberStatusCopy.signIn.submit` | Email me a link | Recevoir un lien par e-mail |
+| `memberStatusCopy.signIn.sent` | If this email address is confirmed on the waitlist, a link to your status page is on its way. | Si cette adresse e-mail est confirmée sur la liste d'attente, un lien vers votre page de statut est en route. |
 | `memberStatusCopy.recovery.body` | Request a new private link by email. | Demandez un nouveau lien privé par e-mail. |
 | `memberStatusCopy.recovery.challengeFailed` | That security check did not go through. Please try again. | Le contrôle de sécurité n'a pas abouti. Réessayez. |
 | `memberStatusCopy.recovery.heading` | Request a new status link | Demander un nouveau lien de suivi |

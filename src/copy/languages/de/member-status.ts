@@ -123,6 +123,13 @@ export const memberStatusCopy = {
     description: 'Sieh dir deinen Status auf der Warteliste von Valstara an.',
     title: 'Dein Status auf der Warteliste',
   },
+  signIn: {
+    heading: 'Zu deiner Statusseite',
+    body: 'Gib die E-Mail-Adresse ein, mit der du dich angemeldet hast, und wir schicken dir einen Link zu deiner Statusseite.',
+    emailLabel: 'E-Mail-Adresse',
+    submit: 'Link per E-Mail schicken',
+    sent: 'Wenn diese E-Mail-Adresse auf der Warteliste bestätigt ist, ist ein Link zu deiner Statusseite unterwegs.',
+  },
   recovery: {
     body: 'Fordere per E-Mail einen neuen privaten Link an.',
     challengeFailed:

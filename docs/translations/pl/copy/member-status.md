@@ -1,6 +1,6 @@
 # Polish copy: src/copy/member-status.ts
 
-- Source: `src/copy/member-status.ts` (English blob `7966acf2aad8996f50ea7a6dfc2348b4c21dd11f`)
+- Source: `src/copy/member-status.ts` (English blob `ac1878d86eab2ca597d1fbc3db0b67313a7c93a2`)
 - Language: Polish (`pl`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Polish. A key marked "from" reuses another key's value, as the English source does.
@@ -81,6 +81,11 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.disabled.heading` | Member page unavailable | Strona statusu niedostępna |
 | `memberStatusCopy.meta.description` | View your Valstara waitlist status. | Sprawdź swój status na liście oczekujących Valstara. |
 | `memberStatusCopy.meta.title` | Your waitlist status | Twój status na liście oczekujących |
+| `memberStatusCopy.signIn.heading` | Sign in to your status page | Wejdź na stronę swojego statusu |
+| `memberStatusCopy.signIn.body` | Enter the email address you joined with, and we’ll email you a link to your status page. | Wpisz adres e-mail podany przy zapisie, a wyślemy ci link do strony twojego statusu. |
+| `memberStatusCopy.signIn.emailLabel` | Email address | Adres e-mail |
+| `memberStatusCopy.signIn.submit` | Email me a link | Wyślij mi link |
+| `memberStatusCopy.signIn.sent` | If this email address is confirmed on the waitlist, a link to your status page is on its way. | Jeśli ten adres e-mail jest potwierdzony na liście oczekujących, link do strony twojego statusu jest już w drodze. |
 | `memberStatusCopy.recovery.body` | Request a new private link by email. | Poproś o nowy prywatny link. Wyślemy go e-mailem. |
 | `memberStatusCopy.recovery.challengeFailed` | That security check did not go through. Please try again. | Weryfikacja bezpieczeństwa się nie powiodła. Spróbuj ponownie. |
 | `memberStatusCopy.recovery.heading` | Request a new status link | Poproś o nowy link do statusu |

@@ -65,7 +65,8 @@ export function partnerApplicationRenderers(
         document: {
           subject: copy.subject,
           preheader: copy.preheader,
-          paragraphs: [copy.firstLine, copy.body],
+          heading: copy.firstLine,
+          paragraphs: [copy.body],
           links: [
             {
               label: copy.action,
@@ -78,15 +79,13 @@ export function partnerApplicationRenderers(
   };
   const received: TemplateRenderer = {
     kind: 'transactional',
-    async render({ email, payload, token, unsubscribePageUrl, language }) {
+    async render({ email, payload, unsubscribePageUrl, language }) {
       if (
         typeof payload.status_token_id !== 'string' ||
         payload.status_token_id === ''
       ) {
         throw new Error('email_template_reference_missing');
       }
-      const status = new URL('/me', origin);
-      status.searchParams.set('t', await token(payload.status_token_id));
       const copy = emailTemplates.partner_application_received(language);
       return renderEmailDocument({
         from,
@@ -96,33 +95,37 @@ export function partnerApplicationRenderers(
         document: {
           subject: copy.subject,
           preheader: copy.preheader,
-          paragraphs: [copy.firstLine, copy.body],
-          links: [
-            { label: copy.action, url: programmeUrl },
-            { label: emailLayoutCopy(language).status, url: status.toString() },
-          ],
+          heading: copy.firstLine,
+          paragraphs: [copy.body],
+          links: [{ label: copy.action, url: programmeUrl }],
         },
       });
     },
   };
-  const statusUrl = async (
-    payload: Readonly<Record<string, unknown>>,
-    token: (id: string) => Promise<string>,
-  ) => {
+  // The queued payload still names the member's status token; only the
+  // rejection, which says the waitlist place is unchanged, links it (founder
+  // decision 2026-12-12).
+  const statusReference = (payload: Readonly<Record<string, unknown>>) => {
     if (
       typeof payload.status_token_id !== 'string' ||
       payload.status_token_id === ''
     ) {
       throw new Error('email_template_reference_missing');
     }
+    return payload.status_token_id;
+  };
+  const statusUrl = async (
+    payload: Readonly<Record<string, unknown>>,
+    token: (id: string) => Promise<string>,
+  ) => {
     const status = new URL('/me', origin);
-    status.searchParams.set('t', await token(payload.status_token_id));
+    status.searchParams.set('t', await token(statusReference(payload)));
     return status.toString();
   };
   const approved: TemplateRenderer = {
     kind: 'transactional',
-    async render({ email, payload, token, unsubscribePageUrl, language }) {
-      const status = await statusUrl(payload, token);
+    async render({ email, payload, unsubscribePageUrl, language }) {
+      statusReference(payload);
       const copy = emailTemplates.partner_approved(language);
       return renderEmailDocument({
         from,
@@ -132,11 +135,9 @@ export function partnerApplicationRenderers(
         document: {
           subject: copy.subject,
           preheader: copy.preheader,
-          paragraphs: [copy.firstLine, copy.body],
-          links: [
-            { label: copy.action, url: programmeUrl },
-            { label: emailLayoutCopy(language).status, url: status },
-          ],
+          heading: copy.firstLine,
+          paragraphs: [copy.body],
+          links: [{ label: copy.action, url: programmeUrl }],
         },
       });
     },
@@ -154,7 +155,8 @@ export function partnerApplicationRenderers(
         document: {
           subject: copy.subject,
           preheader: copy.preheader,
-          paragraphs: [copy.firstLine, copy.body],
+          heading: copy.firstLine,
+          paragraphs: [copy.body],
           links: [{ label: emailLayoutCopy(language).status, url: status }],
         },
       });
@@ -177,6 +179,7 @@ export function partnerApplicationRenderers(
         document: {
           subject: copy.subject,
           preheader: copy.preheader,
+          heading: copy.heading,
           paragraphs: [copy.body],
           links: [{ label: copy.action, url: target.toString() }],
         },
@@ -208,8 +211,8 @@ export function partnerApplicationRenderers(
         document: {
           subject: copy.subject,
           preheader: copy.preheader,
+          heading: copy.firstLine,
           paragraphs: [
-            copy.firstLine,
             copy.dashboard,
             copy.checklist,
             ...copy.steps,
@@ -229,8 +232,8 @@ export function partnerApplicationRenderers(
   // replacement request is the partner's own choice.
   const firstSignup: TemplateRenderer = {
     kind: 'transactional',
-    async render({ email, payload, token, unsubscribePageUrl, language }) {
-      const status = await statusUrl(payload, token);
+    async render({ email, payload, unsubscribePageUrl, language }) {
+      statusReference(payload);
       const copy = emailTemplates.partner_first_signup(language);
       return renderEmailDocument({
         from,
@@ -240,13 +243,13 @@ export function partnerApplicationRenderers(
         document: {
           subject: copy.subject,
           preheader: copy.preheader,
-          paragraphs: [copy.firstLine, copy.body, copy.dashboard],
+          heading: copy.firstLine,
+          paragraphs: [copy.body, copy.dashboard],
           links: [
             {
               label: copy.action,
               url: new URL(dashboardRecoveryPath, origin).toString(),
             },
-            { label: emailLayoutCopy(language).status, url: status },
           ],
         },
       });

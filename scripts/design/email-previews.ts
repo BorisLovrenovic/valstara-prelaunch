@@ -18,6 +18,7 @@ import type {
   TemplateRenderer,
 } from '../../src/server/email/service.ts';
 import { createTransactionalRenderers } from '../../src/server/email/transactional-templates.ts';
+import { rulesDrawDateFromFile } from '../../src/server/giveaway/current-rules-file.ts';
 import { createWeeklyTemplate } from '../../src/server/email/weekly-template.ts';
 
 export const previewRulesVersion = 'VAL-GW-LAUNCH-20261126-r1';
@@ -26,13 +27,11 @@ const awardId = '11111111-1111-4111-8111-111111111111';
 const payloads: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   verification_test: { token_id: 'verify-id' },
   verification_reminder: { token_id: 'verify-id' },
-  welcome: { status_token_id: 'status-id' },
-  milestone_reached: { status_token_id: 'status-id', tier: 1 },
-  status_link: { token_id: 'status-id' },
-  giveaway_entry_receipt: {
+  welcome: {
     status_token_id: 'status-id',
     rules_version: previewRulesVersion,
   },
+  status_link: { token_id: 'status-id' },
   giveaway_winner: { token_id: 'status-id', award_id: awardId },
   dsr_export: { token_id: 'dsr-id' },
   dsr_delete: { token_id: 'dsr-id' },
@@ -63,10 +62,10 @@ export function emailPreviewRenderers(
       data: {
         async referralStatus() {
           return {
-            accessWindow: 'wave-1',
-            confirmedReferrals: 4,
-            giveawayEntries: 6,
-            ownRank: 4,
+            accessWindow: 'wave-2',
+            confirmedReferrals: 0,
+            giveawayEntries: 1,
+            ownRank: null,
             referralLink: new URL('/?ref=ABCDEF234567', origin).toString(),
             subscriberStatus: 'verified',
             verificationOrderWindow: 'wave-2',
@@ -76,9 +75,10 @@ export function emailPreviewRenderers(
         async memberReferral() {
           return false;
         },
-        async receiptEntries() {
-          return 6;
+        async entriesUnderRules() {
+          return 1;
         },
+        drawDate: (version) => rulesDrawDateFromFile(version),
         async winnerDetails() {
           return {
             deadline: new Date('2027-09-15T09:00:00.000Z'),

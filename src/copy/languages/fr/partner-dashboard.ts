@@ -138,10 +138,9 @@ export const partnerDashboardCopy = {
     subject: 'Votre partenariat Valstara est actif',
     preheader:
       'Votre tableau de bord, votre lien, votre code et votre kit de partage.',
-    firstLine:
-      'Votre partenariat Valstara est actif. Votre lien et votre code vous attribuent désormais les nouvelles inscriptions.',
+    firstLine: 'Votre partenariat est actif',
     dashboard:
-      'Votre tableau de bord privé affiche vos inscriptions confirmées, votre kit de partage et vos paramètres. Ce lien est valable 30 jours, et vous pouvez à tout moment en demander un nouveau depuis le tableau de bord.',
+      'Votre lien et votre code partenaire vous attribuent désormais les nouvelles inscriptions. Votre tableau de bord privé affiche vos inscriptions confirmées, votre kit de partage et vos paramètres. Le lien vers le tableau de bord est valable 30 jours, et vous pouvez à tout moment en demander un nouveau depuis le tableau de bord.',
     checklist: 'Trois étapes pour commencer\u00a0:',
     steps: [
       '1. Récupérez votre code\u00a0: il figure ci-dessous et sur votre tableau de bord.',
@@ -158,7 +157,8 @@ export const partnerDashboardCopy = {
   mail: {
     subject: 'Votre nouveau lien vers le tableau de bord partenaire Valstara',
     preheader: 'Ouvrez votre tableau de bord partenaire privé.',
-    body: 'Ce lien privé est valable 30 jours. Il remplace votre ancien lien vers le tableau de bord.',
+    heading: 'Votre lien vers le tableau de bord partenaire',
+    body: "Voici le nouveau lien privé vers votre tableau de bord partenaire. Il est valable 30 jours et remplace votre ancien lien. Si vous ne l'avez pas demandé, vous pouvez ignorer cet e-mail.",
     action: 'Ouvrir votre tableau de bord partenaire',
   },
 } as const;

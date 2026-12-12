@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { localPageHref, type PageLanguage } from '../languages/routes.ts';
 
+import { emailLogoPaths, emailLogoSize } from './email-logo.ts';
 import { emailLayoutCopy } from './template-copy.ts';
 
 import type { Message } from './service.ts';
@@ -23,11 +24,31 @@ export interface EmailTextLink extends EmailLink {
   readonly lead?: string;
 }
 
+/**
+ * One value the reader keeps, set apart in a tinted panel: the member's own
+ * referral link in the welcome email (founder decision 2026-12-12).
+ */
+export interface EmailCallout {
+  readonly label: string;
+  readonly value: string;
+  /**
+   * A paragraph placed directly before the panel, in both parts: the referral
+   * reminder before the member's own link (E11.8-04).
+   */
+  readonly lead?: string;
+}
+
 export interface EmailDocument {
   readonly subject: string;
   /** Inbox preview text; hidden in the body and absent from the plain text. */
   readonly preheader: string;
+  /**
+   * The message's heading, its first line in both parts (founder decision
+   * 2026-12-12). Absent, the first paragraph opens the message.
+   */
+  readonly heading?: string;
   readonly paragraphs: readonly string[];
+  readonly callout?: EmailCallout;
   readonly facts?: readonly string[];
   /**
    * A closing section after the facts, with its own text links: the founder
@@ -37,6 +58,8 @@ export interface EmailDocument {
     readonly paragraphs: readonly string[];
     readonly links: readonly EmailLink[];
   };
+  /** Paragraphs after the callout, the facts and the note, before the button. */
+  readonly closing?: readonly string[];
   /** The first link is the message's main action and renders as its button. */
   readonly links: readonly [EmailLink, ...EmailTextLink[]];
 }
@@ -48,7 +71,9 @@ interface EmailPalette {
   readonly muted: string;
   readonly line: string;
   readonly coral: string;
+  readonly coralTint: string;
   readonly midnight: string;
+  readonly midnightDeep: string;
 }
 
 /**
@@ -64,11 +89,14 @@ export interface EmailTheme {
   /** Outlook on Windows cannot load web fonts and falls back to a serif. */
   readonly msoFontSans: string;
   readonly msoFontMono: string;
+  readonly weightMedium: string;
   readonly weightSemibold: string;
+  readonly weightBold: string;
   readonly trackingNormal: string;
+  readonly trackingTight: string;
   readonly px: {
-    readonly wordmark: number;
-    readonly wordmarkLeading: number;
+    readonly heading: number;
+    readonly headingLeading: number;
     readonly body: number;
     readonly bodyLeading: number;
     readonly small: number;
@@ -79,6 +107,7 @@ export interface EmailTheme {
     readonly space2: number;
     readonly space3: number;
     readonly space4: number;
+    readonly space5: number;
     readonly radiusCard: number;
     readonly radiusControl: number;
     readonly tapMin: number;
@@ -220,7 +249,9 @@ export function emailThemeFromCss(source: string): EmailTheme {
       muted: value('--ink-600', scheme),
       line: value('--line', scheme),
       coral: value('--coral', scheme),
+      coralTint: value('--coral-tint', scheme),
       midnight: value('--midnight', scheme),
+      midnightDeep: value('--midnight-deep', scheme),
     };
   }
 
@@ -233,11 +264,14 @@ export function emailThemeFromCss(source: string): EmailTheme {
     fontMono,
     msoFontSans,
     msoFontMono,
+    weightMedium: value('--weight-medium', light),
     weightSemibold: value('--weight-semibold', light),
+    weightBold: value('--weight-bold', light),
     trackingNormal: value('--tracking-normal', light),
+    trackingTight: value('--tracking-tight', light),
     px: {
-      wordmark: px('--step-3'),
-      wordmarkLeading: px('--leading-3'),
+      heading: px('--step-5'),
+      headingLeading: px('--leading-5'),
       body: px('--step-2'),
       bodyLeading: px('--leading-2'),
       small: px('--step-1'),
@@ -248,6 +282,7 @@ export function emailThemeFromCss(source: string): EmailTheme {
       space2: px('--space-2'),
       space3: px('--space-3'),
       space4: px('--space-4'),
+      space5: px('--space-5'),
       radiusCard: px('--radius-card'),
       radiusControl: px('--radius-control'),
       tapMin: px('--tap-min'),
@@ -275,11 +310,21 @@ function style(rules: Readonly<Record<string, string | number>>): string {
 
 function head(subject: string, theme: EmailTheme): string {
   const { light, dark, px } = theme;
+  // The header is the card's own white with a hairline under it (founder
+  // decision 2026-12-13). A client that honours the dark block darkens it
+  // with the card and swaps the ink wordmark for the light one; the page's
+  // dark ground draws the hairline, as mail clients drop translucent lines.
   const darkRules = [
     `.v-page{background-color:${dark.paper} !important}`,
     `.v-card{background-color:${dark.surface} !important;border-color:${dark.surface} !important}`,
+    `.v-header{background-color:${dark.surface} !important;border-bottom-color:${dark.paper} !important}`,
+    `.v-logo-light{display:none !important}`,
+    `.v-logo-dark{display:block !important;max-height:none !important;overflow:visible !important}`,
     `.v-text,.v-text a{color:${dark.ink} !important}`,
-    `.v-muted,.v-muted a{color:${dark.muted} !important}`,
+    `.v-muted,.v-muted a,.v-body{color:${dark.muted} !important}`,
+    // Mail clients drop translucent colours, so the dark panel is the site's
+    // dark well, solid midnight-deep, in place of the translucent coral tint.
+    `.v-callout{background-color:${dark.midnightDeep} !important}`,
     `.v-button{background-color:${dark.coral} !important}`,
     `.v-button a{color:${dark.midnight} !important}`,
   ].join('');
@@ -298,7 +343,7 @@ function head(subject: string, theme: EmailTheme): string {
     '<meta name="supported-color-schemes" content="light dark">',
     `<title>${escapeHtml(subject)}</title>`,
     `<style>body{margin:0;padding:0}p{margin:0 0 ${px.space2}px}a{color:${light.ink};text-decoration:underline}.v-muted a{color:${light.muted}}${tapLinks}@media (prefers-color-scheme: dark){${darkRules}}</style>`,
-    `<!--[if mso]><style>body,table,td,div,p,a,li{font-family:${theme.msoFontSans} !important}.v-facts,.v-facts li{font-family:${theme.msoFontMono} !important}</style><![endif]-->`,
+    `<!--[if mso]><style>body,table,td,div,p,a,li,h1{font-family:${theme.msoFontSans} !important}.v-facts,.v-facts li,.v-mono{font-family:${theme.msoFontMono} !important}</style><![endif]-->`,
     '</head>',
   ].join('');
 }
@@ -318,11 +363,14 @@ function button(link: EmailLink, theme: EmailTheme): string {
     'font-family': theme.fontSans,
     'font-size': px.body,
     'line-height': px.bodyLeading,
-    'font-weight': theme.weightSemibold,
+    // Medium, not the site button's semibold: at email sizes and in the
+    // clients' fallback faces the heavier weight reads as shouting (founder
+    // decision 2026-12-13).
+    'font-weight': theme.weightMedium,
     color: light.midnight,
     'text-decoration': 'none',
   });
-  return `<tr><td style="${style({ padding: `${px.space1}px 0 ${px.space3}px` })}"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="v-button" align="center" valign="middle" height="${px.tapMin}" bgcolor="${light.coral}" style="${cell}"><a href="${escapeHtml(link.url)}" style="${anchor}">${escapeHtml(link.label)}</a></td></tr></table></td></tr>`;
+  return `<tr><td style="${style({ padding: `${px.space1}px 0 ${px.space2}px` })}"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="v-button" align="center" valign="middle" height="${px.tapMin}" bgcolor="${light.coral}" style="${cell}"><a href="${escapeHtml(link.url)}" style="${anchor}">${escapeHtml(link.label)}</a></td></tr></table></td></tr>`;
 }
 
 function body(
@@ -333,37 +381,105 @@ function body(
 ): string {
   const { light, px } = theme;
   const [action, ...secondary] = document.links;
-  const prose = style({
+  // The lockups are first-party files, the same for every recipient, so
+  // loading them tells us nothing about who opened which message.
+  const logoUrl = (scheme: keyof typeof emailLogoPaths) =>
+    new URL(emailLogoPaths[scheme], unsubscribePageUrl).toString();
+  const sans = (size: number, leading: number) => ({
     'font-family': theme.fontSans,
-    'font-size': px.body,
-    'line-height': px.bodyLeading,
+    'font-size': size,
+    'line-height': leading,
+  });
+  const prose = style({
+    ...sans(px.body, px.bodyLeading),
     color: light.ink,
   });
-  const paragraphs = `<tr><td class="v-text" style="${prose}">${document.paragraphs
-    .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
-    .join('')}</td></tr>`;
+  // Paragraphs take the site's line colour under an ink heading, as the
+  // task cards set their 16/24 ink-600 line under the H1.
+  const bodyText = style({
+    ...sans(px.body, px.bodyLeading),
+    color: light.muted,
+  });
+  const paragraphRows = (list: readonly string[] | undefined) =>
+    list === undefined || list.length === 0
+      ? ''
+      : `<tr><td class="v-body" style="${bodyText}">${list
+          .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
+          .join('')}</td></tr>`;
+  const heading =
+    document.heading === undefined
+      ? ''
+      : `<tr><td style="${style({ padding: `0 0 ${px.space2}px` })}"><h1 class="v-text" style="${style(
+          {
+            margin: 0,
+            ...sans(px.heading, px.headingLeading),
+            'font-weight': theme.weightBold,
+            'letter-spacing': theme.trackingTight,
+            color: light.ink,
+          },
+        )}">${escapeHtml(document.heading)}</h1></td></tr>`;
+  const callout =
+    document.callout === undefined
+      ? ''
+      : `${paragraphRows(
+          document.callout.lead === undefined
+            ? undefined
+            : [document.callout.lead],
+        )}<tr><td style="${style({ padding: `0 0 ${px.space3}px` })}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="v-callout" bgcolor="${light.coralTint}" style="${style(
+          {
+            padding: `${px.space2}px`,
+            'background-color': light.coralTint,
+            'border-radius': px.radiusControl,
+          },
+        )}"><div class="v-muted" style="${style({
+          padding: `0 0 ${px.space1}px`,
+          ...sans(px.label, px.labelLeading),
+          'font-weight': theme.weightSemibold,
+          color: light.muted,
+        })}">${escapeHtml(document.callout.label)}</div><div class="v-text v-mono" style="${style(
+          {
+            'font-family': theme.fontMono,
+            'font-size': px.small,
+            'line-height': px.smallLeading,
+            // A link or code breaks only where it cannot otherwise fit, so the
+            // card never widens past a narrow screen (E11.7-15 finding E2).
+            'overflow-wrap': 'anywhere',
+            'word-break': 'break-word',
+            color: light.ink,
+          },
+        )}">${escapeHtml(document.callout.value)}</div></td></tr></table></td></tr>`;
+  // The facts share the callout's tinted panel, one line each in the mono
+  // face with tabular figures: a partner's code and link, the leaderboard.
   const facts =
     document.facts === undefined || document.facts.length === 0
       ? ''
-      : `<tr><td class="v-text" style="${style({
-          padding: `0 0 ${px.space3}px`,
-          'font-family': theme.fontMono,
-          'font-size': px.small,
-          'line-height': px.smallLeading,
-          'font-variant-numeric': 'tabular-nums',
-          // A fact may hold an unbroken link or code ("Link:
-          // https://valstara.com/r/{CODE}", E11.7-15 finding E2). It breaks
-          // only where it cannot otherwise fit, so the card never widens past
-          // a narrow screen; every other fact still wraps between words.
-          'overflow-wrap': 'anywhere',
-          'word-break': 'break-word',
-          color: light.ink,
-        })}"><ul class="v-facts" style="${style({
+      : `<tr><td style="${style({ padding: `0 0 ${px.space3}px` })}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="v-callout v-text" bgcolor="${light.coralTint}" style="${style(
+          {
+            padding: `${px.space2}px`,
+            'background-color': light.coralTint,
+            'border-radius': px.radiusControl,
+            'font-family': theme.fontMono,
+            'font-size': px.small,
+            'line-height': px.smallLeading,
+            'font-variant-numeric': 'tabular-nums',
+            // A fact may hold an unbroken link or code ("Link:
+            // https://valstara.com/r/{CODE}", E11.7-15 finding E2). It breaks
+            // only where it cannot otherwise fit, so the card never widens past
+            // a narrow screen; every other fact still wraps between words.
+            'overflow-wrap': 'anywhere',
+            'word-break': 'break-word',
+            color: light.ink,
+          },
+        )}"><ul class="v-facts" style="${style({
           margin: 0,
-          padding: `0 0 0 ${px.space3}px`,
+          padding: 0,
+          'list-style': 'none',
         })}">${document.facts
-          .map((fact) => `<li>${escapeHtml(fact)}</li>`)
-          .join('')}</ul></td></tr>`;
+          .map(
+            (fact, index) =>
+              `<li style="${style({ padding: `${index === 0 ? 0 : px.space1}px 0 0` })}">${escapeHtml(fact)}</li>`,
+          )
+          .join('')}</ul></td></tr></table></td></tr>`;
   const textLinks = (list: readonly EmailTextLink[]) =>
     list
       .map(
@@ -375,15 +491,11 @@ function body(
   const note =
     document.note === undefined
       ? ''
-      : `<tr><td class="v-text" style="${prose}">${document.note.paragraphs
-          .map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`)
-          .join('')}</td></tr>${textLinks(document.note.links)}`;
+      : `${paragraphRows(document.note.paragraphs)}${textLinks(document.note.links)}`;
   const footerLine = style({ padding: `0 0 ${px.space1}px` });
   const footer = `<tr><td class="v-muted" style="${style({
-    padding: `${px.space3}px ${px.space3}px 0`,
-    'font-family': theme.fontSans,
-    'font-size': px.label,
-    'line-height': px.labelLeading,
+    padding: `${px.space3}px ${px.space4}px 0`,
+    ...sans(px.label, px.labelLeading),
     color: light.muted,
   })}"><div style="${footerLine}">${escapeHtml(emailCopy.footer.legalLine)}</div><div style="${footerLine}">${escapeHtml(emailCopy.footer.supportEmail)}</div><div class="v-link-small"><a href="${escapeHtml(unsubscribePageUrl)}">${escapeHtml(emailCopy.unsubscribe)}</a></div></td></tr>`;
   const preheader = `<div style="${style({
@@ -395,34 +507,56 @@ function body(
     'line-height': 1,
     opacity: '0',
   })}">${escapeHtml(document.preheader)}${'&zwnj;&nbsp;'.repeat(40)}</div>`;
+  // Without images, the alt text stands in for the lockup in the wordmark's
+  // own face and colour. The dark lockup is hidden unless the dark block
+  // shows it, and carries no alt text, so a reader hears the name once.
+  const image = (scheme: keyof typeof emailLogoPaths, hidden: boolean) =>
+    `<img class="v-logo-${scheme}" src="${escapeHtml(logoUrl(scheme))}" width="${emailLogoSize.width}" height="${emailLogoSize.height}" alt="${hidden ? '' : escapeHtml(emailCopy.logoAlt)}" style="${style(
+      {
+        display: hidden ? 'none' : 'block',
+        ...(hidden
+          ? { 'max-height': 0, overflow: 'hidden', 'mso-hide': 'all' }
+          : {}),
+        'border-style': 'none',
+        outline: 'none',
+        'text-decoration': 'none',
+        ...sans(px.heading, px.headingLeading),
+        'font-weight': theme.weightSemibold,
+        color: light.ink,
+      },
+    )}">`;
+  const logo = `${image('light', false)}${image('dark', true)}`;
   return [
     `<body class="v-page" style="${style({ margin: 0, padding: 0, 'background-color': light.paper })}">`,
     preheader,
     `<table role="presentation" class="v-page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${light.paper}" style="${style({ width: '100%', 'background-color': light.paper })}">`,
     `<tr><td align="center" style="${style({ padding: `${px.space4}px ${px.space2}px` })}">`,
     `<table role="presentation" width="${EMAIL_WIDTH_PX}" cellpadding="0" cellspacing="0" border="0" style="${style({ width: '100%', 'max-width': EMAIL_WIDTH_PX })}">`,
-    `<tr><td class="v-text" style="${style({
-      padding: `0 0 ${px.space3}px`,
-      'font-family': theme.fontSans,
-      'font-size': px.wordmark,
-      'line-height': px.wordmarkLeading,
-      'font-weight': theme.weightSemibold,
-      'letter-spacing': theme.trackingNormal,
-      color: light.ink,
-    })}">${escapeHtml(emailCopy.wordmark)}</td></tr>`,
     `<tr><td class="v-card" bgcolor="${light.surface}" style="${style({
-      padding: `${px.space4}px ${px.space3}px`,
+      padding: 0,
       'background-color': light.surface,
       border: `thin solid ${light.line}`,
       'border-radius': px.radiusCard,
+      overflow: 'hidden',
     })}">`,
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">',
-    paragraphs,
+    `<tr><td class="v-header" bgcolor="${light.surface}" style="${style({
+      padding: `${px.space3}px ${px.space4}px`,
+      'background-color': light.surface,
+      'border-bottom': `thin solid ${light.line}`,
+      'border-radius': `${px.radiusCard}px ${px.radiusCard}px 0 0`,
+    })}">${logo}</td></tr>`,
+    `<tr><td style="${style({ padding: `${px.space5}px ${px.space4}px ${px.space4}px` })}">`,
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">',
+    heading,
+    paragraphRows(document.paragraphs),
+    callout,
     facts,
     note,
+    paragraphRows(document.closing),
     button(action, theme),
     links,
-    '</table></td></tr>',
+    '</table></td></tr></table></td></tr>',
     footer,
     '</table></td></tr></table></body>',
   ].join('');
@@ -462,11 +596,20 @@ export function renderEmailDocument(input: {
   }
   const theme = input.theme ?? emailTheme();
   const [action, ...secondary] = document.links;
+  const { callout } = document;
   const lines = [
+    ...(document.heading === undefined ? [] : [document.heading]),
     ...document.paragraphs,
+    ...(callout === undefined
+      ? []
+      : [
+          ...(callout.lead === undefined ? [] : [callout.lead]),
+          `${callout.label}: ${callout.value}`,
+        ]),
     ...(document.facts ?? []),
     ...(document.note?.paragraphs ?? []),
     ...(document.note?.links ?? []).map(({ label, url }) => `${label}: ${url}`),
+    ...(document.closing ?? []),
     `${action.label}: ${action.url}`,
     ...secondary.flatMap(({ label, url, lead }) => [
       ...(lead === undefined ? [] : [lead]),

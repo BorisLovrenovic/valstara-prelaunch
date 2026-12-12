@@ -753,6 +753,9 @@ A walking skeleton that skips the site's own standing rules proves nothing about
 **Tests:** Scanner/prefetch GET inertness · transactional atomicity under induced failure · full cheap/held reward matrix · referral flag-off existing-edge regression and bounded stranded-row reconciliation · invalid/expired equivalence with recovery control · replay rendering.
 **Docs:** `docs/features/double-opt-in.md` · `docs/modules/referral.md` · `docs/architecture/adr/012-reward-gating.md`
 
+**Founder amendment (2026-12-13): one click confirms.** Opening the email's link confirms the address, with no second button. `GET /verify?token=` still changes nothing, so scanners and prefetchers stay inert: the confirmation page's inline script submits its own `POST /verify` form once, after the page's `load` event and only while the page is visible to a person (`document.visibilityState`). Without JavaScript the page still shows the confirm button. Browser tests that need the unconfirmed page hold that one POST (`test/helpers/auto-confirm.mjs`); the scanner/prefetch GET-inertness test is unchanged.
+
+
 ### E3-08 — The reminder ladder and unverified expiry
 **Model:** Tier A — High · **Priority:** High · **Flag:** — · **Area:** backend
 
@@ -1159,6 +1162,9 @@ A walking skeleton that skips the site's own standing rules proves nothing about
 **Tests:** Tamper/expiry equivalence · a cross-subject access attempt · the no-cookie assertion.
 **Docs:** `docs/features/member-status.md` · `docs/modules/verification.md`
 
+**Founder amendment (2026-12-13): signing in without a link.** `/me` opened without a token is a sign-in form: one email field, Turnstile first and the existing recovery rate limits (the IP window is consumed before any lookup, then one send per subscriber per window). The email is normalised before the lookup. Every outcome, a rate limit included, renders the same neutral reply, and only a confirmed member who has not left the waitlist is emailed a `status_link`, so the page never says whether an address is on the list. The signup form links to it ("Already on the waitlist? Sign in"). A repeat signup by a confirmed member returns the unchanged signup response and also queues a status link, best-effort, under the same per-subscriber limit. No cookie and no session are created.
+
+
 ### E6-05 — The member dashboard
 **Model:** Tier A — Medium · **Priority:** Medium · **Flag:** `member.dashboard` · **Area:** frontend
 
@@ -1521,6 +1527,9 @@ A walking skeleton that skips the site's own standing rules proves nothing about
 
 **Template-only scope (founder-authorised 2026-09-28):** E8-03 owns the seven renderers and tests them with fixture payloads. E8-03a owns the missing welcome, milestone and giveaway entry-receipt queue producers and their live event wiring.
 
+**Founder amendment (2026-12-12 and 2026-12-13): five transactional templates.** The milestone reached mail and the giveaway entry receipt are deleted: their renderers, copy, translations and producers are removed, and a member's entries show on `/me`. The welcome is short and carries no stats: the confirmation, the early-access line while the member is short of it, how referrals and coupons work (with the first-order condition), the referral link, the member's giveaway entries and the draw date when an entry accrued at confirmation, the status link and the rules link. Every message opens with a plain heading that is its first line, says why it arrived and, where it holds a link, how long the link works and what to do if the reader did not ask for it. The required-element and parity suites cover the five templates and the two data-rights mails.
+
+
 ### E8-03a — Transactional queue producers
 **Model:** Tier B — Medium · **Priority:** Highest · **Flag:** `giveaway.open` (receipt only) · **Area:** backend
 
@@ -1535,6 +1544,8 @@ A walking skeleton that skips the site's own standing rules proves nothing about
 
 **Tests:** Concurrent duplicate-event test for each producer · triggering event commits on queue failure · one receipt per rules version and none for later entries · receipt flag-off path · E6-05 welcome parity end to end.
 **Docs:** `docs/modules/email.md` · `docs/features/email-campaign.md` · `docs/data/model.md` (the three business-key formats).
+
+**Founder amendment (2026-12-12): no receipt producer.** E8-03a queues only the welcome. The first entry under a rules revision queues nothing. When that entry accrues inside the verification transaction, the welcome's payload records the rules version, so the welcome can state the entries and the draw date.
 
 ### E8-04 — Rendering QA and seed tests
 **Model:** Opus 5.5 — High · **Priority:** High · **Flag:** — · **Area:** frontend
@@ -3251,6 +3262,8 @@ Read and analyse them before starting (final-design rule 1). The canvas is the d
 **Named test rewrite (founder-authorised 2026-11-12):** `test/task-pages-redesign.test.mjs`, "task pages, 404 and 500 render every state on the task card, with honest statuses, layout checks and axe": in the `/dsr` request loop, `action="/api/dsr/${operation}"` becomes the `/dsr` action carrying `operation=${operation}` (decision 1). The email field, compact Turnstile, single primary button, privacy link and confirm-state assertions stay.
 **Named test rewrite (founder-authorised 2026-11-12):** `test/e11-05-route-shapes.test.mjs`, "E11-05 generates the registered API inventory and rejects personal fields in public response shapes": the expected list of `.astro` pages that handle POST gains `'dsr.astro'` (decision 1), in sorted order. The personal-value and taint checks on rendered expressions stay as they are, and `dsr.astro` must pass them. The only exception stays `dsrCopy.email`, the field label.
 **Docs:** the canvas (`https://claude.ai/artifact/VsdApoe6yfcRRQCpCRmQcD#page-dcb81aee8d83`: task pages, award page, 404 and 500, component library) · E11.5-10 · `docs/features/legal-and-dsr.md` · `docs/features/giveaway.md` · E11-05
+
+**Founder amendment (2026-12-12 and 2026-12-13): the lockup header.** The header shows the Valstara lockup, the coral mark beside the wordmark, as one first-party PNG served from the site's own origin (`/images/brand/email-lockup-on-light.png`, rendered at three times its displayed size by `scripts/design/email-logo.ts` from the committed brand file). That lockup is the one image a template may hold. It is the same file for every recipient and carries no tracking parameter; remote resources, tracking pixels and rewritten links stay forbidden. The header is white (`surface`) with a `line` hairline below it. A client that honours the dark block shows the dark header and swaps in `email-lockup-on-dark.png`. The alt text "Valstara" stands in when images are blocked. The button label uses the medium weight (`--weight-medium`), not bold, and the footer's unsubscribe link reads "Unsubscribe".
 
 ### E11.5-12 — Design QA, the re-audits and founder sign-off
 **Model:** Opus 5.5 — Medium · **Priority:** Highest · **Flag:** — · **Area:** frontend

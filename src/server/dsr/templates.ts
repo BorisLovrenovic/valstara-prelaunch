@@ -1,3 +1,4 @@
+import { emailCopy } from '../../copy/email.ts';
 import { emailTemplates } from '../email/template-copy.ts';
 import { renderEmailDocument } from '../email/template-layout.ts';
 import type { TemplateRenderer } from '../email/service.ts';
@@ -18,14 +19,16 @@ export function dsrRenderers(
           url.searchParams.set('operation', operation);
           url.searchParams.set('t', await input.token(input.payload.token_id));
           return renderEmailDocument({
-            from: `hello@${sendingDomain}`,
+            // Named like every other message, so the inbox shows "Valstara".
+            from: `${emailCopy.senderName} <hello@${sendingDomain}>`,
             to: input.email,
             unsubscribePageUrl: input.unsubscribePageUrl,
             language: input.language,
             document: {
               subject: copy.subject,
               preheader: copy.preheader,
-              paragraphs: [copy.body],
+              heading: copy.heading,
+              paragraphs: [copy.line, copy.body],
               links: [{ label: copy.button, url: url.toString() }],
             },
           });

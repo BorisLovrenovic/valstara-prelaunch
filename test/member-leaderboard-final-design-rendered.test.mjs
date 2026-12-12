@@ -1020,6 +1020,61 @@ test('the marketing switch is still the Turnstile form on the existing route, an
   assert.equal((mainHtml.match(/<div class="cf-turnstile"/gu) ?? []).length, 2);
 });
 
+// Founder decision 2026-12-13: "Already on the waitlist? Sign in" opens /me
+// without a link, which takes an email address and emails a status link to a
+// confirmed member. Every address gets the same page back.
+test('opened without a link, /me is the sign-in form, and only a confirmed member gets a status link', async () => {
+  const signInHtml = await (await globalThis.fetch(`${localOrigin}/me`)).text();
+  assert.match(signInHtml, /data-member-state="sign-in"/u);
+  assert.ok(signInHtml.includes(memberStatusCopy.signIn.heading));
+  const input = signInHtml.match(/<input\b[^>]*name="email"[^>]*>/u)?.[0];
+  assert.ok(input, 'an email field');
+  assert.match(input, /type="email"/u);
+  assert.match(input, /autocomplete="email"/u);
+  assert.match(input, /\brequired\b/u);
+  assert.equal(
+    (signInHtml.match(/<div class="cf-turnstile"/gu) ?? []).length,
+    1,
+  );
+  // Earlier recovery posts share the network window; start this one clean.
+  await fixture.database.query(
+    "DELETE FROM rate_limit_bucket WHERE key LIKE 'status-link-recovery:%'",
+  );
+  const statusLinks = async () =>
+    (
+      await fixture.database.query(
+        "SELECT subscriber_id FROM email_send WHERE template = 'status_link' ORDER BY created_at",
+      )
+    ).rows.map((row) => row.subscriber_id);
+  const before = await statusLinks();
+  const signIn = async (email) => {
+    const response = await globalThis.fetch(`${localOrigin}/me`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        Origin: localOrigin,
+      },
+      body: new globalThis.URLSearchParams({
+        email,
+        turnstile_token: 'member-final-turnstile-token',
+      }),
+    });
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes(memberStatusCopy.signIn.sent), email);
+    assert.doesNotMatch(html, /name="email"/u, email);
+    return html.replace(/<input[^>]*name="language"[^>]*>/gu, '');
+  };
+  const member = await signIn('Member-Final-Main@example.test');
+  const stranger = await signIn('nobody-on-the-list@example.test');
+  const left = await signIn('member-final-left@example.test');
+  assert.equal(stranger, member);
+  assert.equal(left, member);
+  assert.deepEqual((await statusLinks()).slice(before.length), [
+    fixture.ids.main,
+  ]);
+});
+
 test('the switch posts the same fields, reloads with #marketing-saved on success and shows the saved notice, and an error puts it back', async () => {
   let release;
   const held = new Promise((resolve) => {

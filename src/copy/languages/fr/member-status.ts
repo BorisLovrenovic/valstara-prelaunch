@@ -121,6 +121,13 @@ export const memberStatusCopy = {
     description: "Consultez votre statut sur la liste d'attente Valstara.",
     title: "Votre statut sur la liste d'attente",
   },
+  signIn: {
+    heading: 'Accéder à votre page de statut',
+    body: "Saisissez l'adresse e-mail avec laquelle vous vous êtes inscrit, et nous vous enverrons par e-mail un lien vers votre page de statut.",
+    emailLabel: 'Adresse e-mail',
+    submit: 'Recevoir un lien par e-mail',
+    sent: "Si cette adresse e-mail est confirmée sur la liste d'attente, un lien vers votre page de statut est en route.",
+  },
   recovery: {
     body: 'Demandez un nouveau lien privé par e-mail.',
     challengeFailed: "Le contrôle de sécurité n'a pas abouti. Réessayez.",

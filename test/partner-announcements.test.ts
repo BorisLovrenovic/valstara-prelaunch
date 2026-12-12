@@ -51,6 +51,7 @@ import {
   type Message,
   type QueueEmailInput,
 } from '../src/server/email/service.ts';
+import { emailLogoPaths } from '../src/server/email/email-logo.ts';
 import { createUnsubscribeService } from '../src/server/email/unsubscribe.ts';
 import {
   campaignFlagRegistry,
@@ -1462,8 +1463,14 @@ test('the rendered announcement carries the subject, the prose and its links in 
   for (const part of [message.text, html]) {
     assert.equal(part.includes('Maya Renderson'), false);
     assert.equal(part.includes(partner.email), false);
-    assert.doesNotMatch(part, /<img\b/u);
   }
+  // The one image is the first-party header lockup (founder decisions
+  // 2026-12-12 and 2026-12-13): no remote or per-recipient image.
+  assert.deepEqual(
+    [...html.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/gu)].map((match) => match[1]),
+    Object.values(emailLogoPaths).map((path) => `${origin}${path}`),
+  );
+  assert.doesNotMatch(message.text, /<img\b/u);
 
   // Without links of its own, the dashboard request is the button.
   const plain = await announcement({ body: 'A short programme update.' });

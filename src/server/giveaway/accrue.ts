@@ -4,10 +4,6 @@ import { getGiveawayEntryPeriodStart } from '../config.ts';
 import { createGiveawayEntryRepository } from '../db/giveaway-entry.ts';
 import type { DatabaseConnection, DatabasePool } from '../db/pool.ts';
 import { withTransaction } from '../db/transaction.ts';
-import {
-  createTransactionalEmailProducers,
-  type TransactionalEmailProducers,
-} from '../email/producers.ts';
 import type { FlagService } from '../flags/types.ts';
 
 import {
@@ -37,6 +33,17 @@ export interface CurrentGiveawayRules {
  */
 export const giveawayEntryPeriodEnd = new Date('2027-09-01T00:00:00.000Z');
 
+/**
+ * Called once when a member's first entry under a rules version is recorded,
+ * inside the accruing transaction. Confirmation uses it to state that entry
+ * in the welcome email; no entry receipt is sent (founder decision
+ * 2026-12-13).
+ */
+export type FirstRulesEntry = (
+  subscriberId: string,
+  rulesVersion: string,
+) => Promise<void>;
+
 export interface GiveawayAccrualService {
   accrue(
     subscriberId: string,
@@ -53,13 +60,10 @@ export function createGiveawayAccrualService(
   flags: Pick<FlagService, 'isEnabled'>,
   currentRules: () => CurrentGiveawayRules,
   periodStart: Date | null = getGiveawayEntryPeriodStart(),
-  clock: () => Date = () => new Date(),
-  receiptEmail?: TransactionalEmailProducers['receipt'],
+  firstRulesEntry?: FirstRulesEntry,
   onEntry?: (method: 'base' | 'referral') => void,
   settings: WaitlistAgeSettings = waitlistAgeSettings,
 ): GiveawayAccrualService {
-  const receipt =
-    receiptEmail ?? createTransactionalEmailProducers(database, clock).receipt;
   return {
     async accrue(subscriberId, method, sourceEdgeId) {
       const inserted = await withTransaction(database, (connection) =>
@@ -68,7 +72,7 @@ export function createGiveawayAccrualService(
           flags,
           currentRules,
           periodStart,
-          receipt,
+          firstRulesEntry,
           settings,
         ).accrue(subscriberId, method, sourceEdgeId),
       );
@@ -88,7 +92,7 @@ export function createGiveawayAccrualService(
           flags,
           currentRules,
           periodStart,
-          receipt,
+          firstRulesEntry,
           settings,
         ).accrueForVerification(referredId),
       );
@@ -110,11 +114,7 @@ export function createGiveawayAccrualServiceInTransaction(
   flags: Pick<FlagService, 'isEnabled'>,
   currentRules: () => CurrentGiveawayRules,
   periodStart: Date | null = getGiveawayEntryPeriodStart(),
-  receipt?: (
-    connection: DatabaseConnection,
-    subscriberId: string,
-    rulesVersion: string,
-  ) => Promise<boolean>,
+  firstRulesEntry?: FirstRulesEntry,
   settings: WaitlistAgeSettings = waitlistAgeSettings,
 ): GiveawayAccrualService {
   const repository = createGiveawayEntryRepository(database);
@@ -191,9 +191,9 @@ export function createGiveawayAccrualServiceInTransaction(
     if (
       inserted === 1 &&
       !alreadyEnteredUnderVersion &&
-      receipt !== undefined
+      firstRulesEntry !== undefined
     ) {
-      await receipt(database, subscriberId, rules.rulesVersion);
+      await firstRulesEntry(subscriberId, rules.rulesVersion);
     }
     return inserted === 1;
   }

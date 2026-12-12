@@ -8,19 +8,23 @@ export const dsrCopy = {
     heading: 'Ladda ner dina uppgifter',
     body: 'Bekräfta för att ladda ner de uppgifter vi har om din registrering på väntelistan.',
     button: 'Ladda ner mina uppgifter',
-    subject: 'Din länk för att ladda ner dina uppgifter',
+    subject: 'Din länk för att ladda ner dina data från Valstara',
     preheader: 'Bekräfta din begäran om att ladda ner dina uppgifter.',
+    emailHeading: 'Ladda ner dina data',
+    emailLine: 'Du bad om en kopia av de uppgifter Valstara har om dig.',
   },
   delete: {
     heading: 'Radera dina uppgifter',
     body: 'Bekräfta för att stoppa behandlingen av din registrering på väntelistan och begära radering. Integritetspolicyn förklarar vilka uppgifter om vinsttilldelning, säkerhetskopior och leveransloggar vi sparar.',
     button: 'Begär radering',
-    subject: 'Bekräfta din begäran om radering',
+    subject: 'Bekräfta din begäran om radering hos Valstara',
     preheader:
       'Bekräfta din begäran om att radera din registrering på väntelistan.',
+    emailHeading: 'Bekräfta din begäran om radering',
+    emailLine: 'Du bad oss radera din post på Valstaras väntelista.',
   },
   emailBody:
-    'Använd den här länken för att bekräfta din begäran. Den gäller i 24 timmar. Om du inte har gjort den här begäran behöver du inte göra något.',
+    'Använd knappen nedan för att fortsätta. Länken gäller i 24 timmar. Om du inte bad om det här kan du strunta i mejlet, så ändras ingenting.',
   accepted:
     'Om den här adressen är registrerad på väntelistan mejlar vi en bekräftelselänk.',
   pending:

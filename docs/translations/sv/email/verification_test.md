@@ -1,14 +1,15 @@
 # Swedish email: verification_test
 
-- Source: `src/copy/email.ts` (English blob `f916b18b85915eb405dcdec23a37c0e96cc59d2f`)
+- Source: `src/copy/email.ts` (English blob `f5c2a0130d13bc64d09c8b1eec765adddaae3c2e`)
 - Language: Swedish (`sv`)
 
 The `verification_test` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Swedish, as in `copy/email.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
 
 | Part | Key | English | Swedish |
 |---|---|---|---|
-| Subject | `emailCopy.verify.subject` | Verify your Valstara email address | Bekräfta din e-postadress för Valstara |
-| Preheader | `emailCopy.verify.preheader` | Confirm your email address to join the waitlist. | Gå med i väntelistan genom att bekräfta din e-postadress. |
-| Body | `emailCopy.verify.firstLine` | Verify your Valstara email address. | Bekräfta din e-postadress för Valstara. |
-| Body | `emailCopy.verify.body` | Use the link below to confirm your place on the waitlist. | Använd länken nedan för att bekräfta din plats på väntelistan. |
-| Body | `emailCopy.verify.action` | Verify email address | Bekräfta din e-postadress |
+| Subject | `emailCopy.verify.subject` | Confirm your email for the Valstara waitlist | Bekräfta din e-postadress för Valstaras väntelista |
+| Preheader | `emailCopy.verify.preheader` | Confirm your email address to save your place on the waitlist. | Bekräfta din e-postadress för att spara din plats på väntelistan. |
+| Body | `emailCopy.verify.firstLine` | Confirm your email address | Bekräfta din e-postadress |
+| Body | `emailCopy.verify.body` | You asked to join the Valstara waitlist with this email address. Confirm it to save your place. | Du bad om att gå med i Valstaras väntelista med den här e-postadressen. Bekräfta den för att spara din plats. |
+| Body | `emailCopy.verify.ignore` | The link works for 7 days. If you didn’t sign up, you can ignore this email. | Länken gäller i 7 dagar. Om du inte har anmält dig kan du strunta i det här mejlet. |
+| Body | `emailCopy.verify.action` | Confirm email address | Bekräfta e-postadressen |

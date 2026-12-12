@@ -43,6 +43,8 @@ export const signupFormCopy = {
   connection:
     'Nie udało się połączyć z listą oczekujących. Sprawdź połączenie z internetem i spróbuj ponownie.',
   emailRequired: 'Wpisz swój adres e-mail.',
+  signInLead: 'Już jesteś na liście?',
+  signInLink: 'Zaloguj się',
   referralToggle: 'Masz kod polecający?',
   referralLabel: 'Kod polecający',
   marketing: marketingOptInCopy,

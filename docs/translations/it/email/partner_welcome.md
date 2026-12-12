@@ -1,6 +1,6 @@
 # Italian email: partner_welcome
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `fb17a38f2500178c2141196d9049c0c3a1f91074`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `4aa925435f829b5737c15d48f9f55d3a58b73fa9`)
 - Language: Italian (`it`)
 
 The `partner_welcome` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Italian, as in `copy/partner-dashboard.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
@@ -9,8 +9,8 @@ The `partner_welcome` email (`src/server/email/template-copy.ts`), as its subjec
 |---|---|---|---|
 | Subject | `partnerDashboardCopy.welcome.subject` | Your Valstara partnership is active | La tua partnership con Valstara è attiva |
 | Preheader | `partnerDashboardCopy.welcome.preheader` | Your dashboard, link, code and asset kit. | Il tuo pannello, il link, il codice e il kit di materiali. |
-| Body | `partnerDashboardCopy.welcome.firstLine` | Your Valstara partnership is active, and your link and code now credit new signups. | La tua partnership con Valstara è attiva, e ora il tuo link e il tuo codice ti accreditano le nuove iscrizioni. |
-| Body | `partnerDashboardCopy.welcome.dashboard` | Your private dashboard shows your confirmed signups, your asset kit and your settings. This link is valid for 30 days, and you can request a new one from the dashboard at any time. | Il tuo pannello privato mostra le iscrizioni confermate, il kit di materiali e le impostazioni. Questo link vale 30 giorni, e puoi chiederne uno nuovo dal pannello in qualsiasi momento. |
+| Body | `partnerDashboardCopy.welcome.firstLine` | Your partnership is active | La tua partnership è attiva |
+| Body | `partnerDashboardCopy.welcome.dashboard` | Your partner link and code now credit new signups. Your private dashboard shows your confirmed signups, your asset kit and your settings. The dashboard link works for 30 days, and you can request a new one from the dashboard at any time. | Ora il tuo link e il tuo codice partner ti accreditano le nuove iscrizioni. Il tuo pannello privato mostra le iscrizioni confermate, il kit di materiali e le impostazioni. Il link al pannello vale 30 giorni, e puoi chiederne uno nuovo dal pannello in qualsiasi momento. |
 | Body | `partnerDashboardCopy.welcome.checklist` | Three steps to get started: | Tre passi per iniziare: |
 | Body | `partnerDashboardCopy.welcome.steps[0]` | 1. Get your code: it is below and on your dashboard. | 1. Prendi il tuo codice: lo trovi qui sotto e nel tuo pannello. |
 | Body | `partnerDashboardCopy.welcome.steps[1]` | 2. Share it once: post a message from your asset kit, or print your flyer. | 2. Condividilo una volta: pubblica un messaggio dal kit di materiali o stampa il tuo volantino. |

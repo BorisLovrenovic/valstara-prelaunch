@@ -257,7 +257,7 @@ test('notifications are one row per winner under real concurrency; only winner c
     assert.equal(winnerDetails.rulesVersion, rulesVersion);
     assert.ok(winnerDetails.deadline > timestamp);
     assert.equal(
-      await templateData.receiptEntries(
+      await templateData.entriesUnderRules(
         queuedNotice.payload.token_id,
         rulesVersion,
       ),

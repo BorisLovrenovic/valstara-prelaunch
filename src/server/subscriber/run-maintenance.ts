@@ -176,7 +176,6 @@ const scheduler = createReferralAttributionMaintenanceScheduler(
       createFlagService(database),
       currentRulesFromFiles,
       undefined,
-      clock,
       (method) => {
         void analytics.track('giveaway_entered', { method }).catch(() => {});
       },

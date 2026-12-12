@@ -8,7 +8,9 @@ import Button from '../components/button.astro';
 import Card from '../components/card.astro';
 import Checkbox from '../components/checkbox.astro';
 import Container from '../components/container.astro';
+import Field from '../components/field.astro';
 import Icon from '../components/icon.astro';
+import Input from '../components/input.astro';
 import TextLink from '../components/text-link.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getConfig } from '../server/config.ts';
@@ -83,10 +85,15 @@ let giveawayView: GiveawayMemberEntryView = {
 };
 let leftWaitlist = false;
 const token = Astro.url.searchParams.get('t') ?? '';
+// Opened without a link, the page is the sign-in form: an email address in,
+// a status link out by email (founder decision 2026-12-13). With an expired
+// link it renews that link, as before.
+const signIn = token === '';
 
 if (Astro.request.method === 'POST') {
   const formData = await Astro.request.formData().catch(() => new FormData());
   const submittedChallenge = formData.get('turnstile_token');
+  const submittedEmail = formData.get('email');
   const recovery = await createStatusLinkRecoveryBoundary({
     verifyTurnstile: verifyTurnstileToken,
     async recover(challengeTimedOut) {
@@ -98,13 +105,18 @@ if (Astro.request.method === 'POST') {
           Astro.clientAddress,
           config.ipPrefixPepper,
         );
-        return await createStatusLinkService(database, {
-          flags,
-        }).requestReplacement({
-          challengeTimedOut,
-          ipPrefixHash: prefixHash ?? '',
-          token,
-        });
+        const statusLinks = createStatusLinkService(database, { flags });
+        return signIn
+          ? await statusLinks.requestByEmail({
+              challengeTimedOut,
+              ipPrefixHash: prefixHash ?? '',
+              email: typeof submittedEmail === 'string' ? submittedEmail : '',
+            })
+          : await statusLinks.requestReplacement({
+              challengeTimedOut,
+              ipPrefixHash: prefixHash ?? '',
+              token,
+            });
       } finally {
         await database.close();
       }
@@ -964,23 +976,35 @@ const meterSegments =
           <div class="member-task">
             <Card
               class="member-boundary member-task__card"
-              data-member-state="recovery"
+              data-member-state={signIn ? 'sign-in' : 'recovery'}
               aria-labelledby="member-title"
             >
               <div class="member-task__head">
                 <span class="member-tile member-tile--task member-tile--neutral">
-                  <Icon name="refresh" />
+                  <Icon name={signIn ? 'mail' : 'refresh'} />
                 </span>
-                <h1 id="member-title">{memberStatusCopy.recovery.heading}</h1>
+                <h1 id="member-title">
+                  {signIn
+                    ? memberStatusCopy.signIn.heading
+                    : memberStatusCopy.recovery.heading}
+                </h1>
               </div>
-              <p class="member-task__line">{memberStatusCopy.recovery.body}</p>
+              <p class="member-task__line">
+                {signIn
+                  ? memberStatusCopy.signIn.body
+                  : memberStatusCopy.recovery.body}
+              </p>
               {replacementRequested ? (
                 <div
                   class="member-notice member-notice--success member-task__notice"
                   role="status"
                 >
                   <Icon name="check-circle" size="base" />
-                  <p>{memberStatusCopy.recovery.sent}</p>
+                  <p>
+                    {signIn
+                      ? memberStatusCopy.signIn.sent
+                      : memberStatusCopy.recovery.sent}
+                  </p>
                 </div>
               ) : null}
               {challengeFailed ? (
@@ -1001,9 +1025,27 @@ const meterSegments =
                       <p>{memberStatusCopy.recovery.javaScriptRequired}</p>
                     </div>
                   </noscript>
+                  {signIn ? (
+                    <div class="member-recovery__field">
+                      <Field
+                        controlId="member-sign-in-email"
+                        label={memberStatusCopy.signIn.emailLabel}
+                      >
+                        <Input
+                          id="member-sign-in-email"
+                          name="email"
+                          type="email"
+                          autocomplete="email"
+                          required
+                        />
+                      </Field>
+                    </div>
+                  ) : null}
                   <div class="member-task__actions">
                     <Button type="submit">
-                      {memberStatusCopy.recovery.submit}
+                      {signIn
+                        ? memberStatusCopy.signIn.submit
+                        : memberStatusCopy.recovery.submit}
                     </Button>
                   </div>
                   <div
@@ -1553,6 +1595,10 @@ const meterSegments =
   }
 
   .member-recovery > .cf-turnstile {
+    margin-block-start: var(--space-3);
+  }
+
+  .member-recovery__field {
     margin-block-start: var(--space-3);
   }
 

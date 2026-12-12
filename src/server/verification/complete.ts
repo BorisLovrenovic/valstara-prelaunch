@@ -165,18 +165,25 @@ export async function completeVerificationInTransaction(
   await dependencies.afterStep?.('referral-code');
   const referrerTier = await referral.confirm(subscriberId, clock());
   await dependencies.afterStep?.('referral-confirmed');
+  // The member's own first entry, made now, is a line in their welcome email
+  // (founder decision 2026-12-12). No entry receipt is sent to them or to
+  // their referrer (founder decision 2026-12-13).
+  let welcomeRulesVersion: string | undefined;
   if (fresh && dependencies.giveaway !== undefined) {
     giveawayMethods = await createGiveawayAccrualServiceInTransaction(
       connection,
       dependencies.giveaway.flags,
       dependencies.giveaway.currentRules,
       undefined,
-      producers.receipt,
+      async (enteredSubscriberId, rulesVersion) => {
+        if (enteredSubscriberId === subscriberId)
+          welcomeRulesVersion = rulesVersion;
+      },
       dependencies.giveaway.settings,
     ).accrueForVerification(subscriberId);
   }
   if (fresh) {
-    await producers.welcome(connection, subscriberId);
+    await producers.welcome(connection, subscriberId, welcomeRulesVersion);
   }
   return { verified: verifiedEvent, referrerTier, giveawayMethods };
 }

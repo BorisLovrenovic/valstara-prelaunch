@@ -37,6 +37,7 @@ import {
   containerOwnerArguments,
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
+import { holdAutoConfirm } from './helpers/auto-confirm.mjs';
 
 const executeFile = promisify(execFile);
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -525,6 +526,10 @@ async function crawl(
         body: globalThis.Buffer.from(await response.arrayBuffer()),
       });
     });
+    // The emailed link's confirmation card sends its form once shown
+    // (founder decision 2026-12-13); the inventory checks the card itself.
+    if (pathname === '/verify' && pageUrl.searchParams.has('token'))
+      await holdAutoConfirm(page);
     const response = await page.goto(pageUrl.toString(), {
       waitUntil: expectedForms > 0 ? 'load' : 'networkidle',
     });

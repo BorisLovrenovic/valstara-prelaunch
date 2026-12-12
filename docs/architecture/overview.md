@@ -180,7 +180,7 @@ The rules are in `docs/legal/compliance.md#4`; the one rules page lives at `/giv
 ```mermaid
 flowchart LR
   subgraph Transactional
-    T[Verification · reminder · welcome · milestone · status link · entry receipt]
+    T[Verification · reminder · welcome · status link · winner]
     T --> RS[Resend — send.valstara.com]
   end
   subgraph Broadcast

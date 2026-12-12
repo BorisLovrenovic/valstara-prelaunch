@@ -12,8 +12,6 @@ import { createCampaignFlagRepository } from '../../src/server/db/campaign-flags
 import type { QueuedEmailRow } from '../../src/server/db/email.ts';
 import { createPartnerWelcomeRepository } from '../../src/server/db/partner-welcome.ts';
 import type { DatabasePool } from '../../src/server/db/pool.ts';
-import { withTransaction } from '../../src/server/db/transaction.ts';
-import { createTransactionalEmailProducers } from '../../src/server/email/producers.ts';
 import { createEmailQueue } from '../../src/server/email/queue.ts';
 import {
   prepareDispatchMessage,
@@ -41,13 +39,13 @@ import { createVerificationService } from '../../src/server/verification/service
 import { deriveEmailToken } from '../../src/server/verification/token-derivation.ts';
 
 /**
- * The templates E11.7 added or changed: the programme's nine, and the two
- * member emails E11.7-04 and E11.7-08 changed (the ladder, the held
- * condition and the partner-referred perk line).
+ * The templates E11.7 added or changed: the programme's nine, and the
+ * member welcome E11.7-08 changed (the partner-referred perk line). The
+ * milestone email E11.7-04 changed was deleted by founder decision
+ * 2026-12-12.
  */
 export const auditedTemplates = Object.freeze([
   'welcome',
-  'milestone_reached',
   'partner_application_confirm',
   'partner_application_received',
   'partner_approved',
@@ -155,19 +153,6 @@ export async function queueRemainingTemplates(
   await partnerIntakeJob(database, clock, async () =>
     assert.fail('partner intake failed'),
   ).run();
-  // The milestone email: its renderer is registered and changed by E11.7-04,
-  // although no code has queued it since E11.7-03 retired the tiers.
-  const member = await one<{ id: string }>(
-    database,
-    'SELECT id FROM subscriber WHERE confirmed_referrals = 21',
-  );
-  await withTransaction(database, (connection) =>
-    createTransactionalEmailProducers(database, clock).milestone(
-      connection,
-      member.id,
-      1,
-    ),
-  );
   // The digest, as its job queues it (business key, period and status-token
   // reference), for the active creator, rendered for the current period.
   const creator = await one<{ subscriber_id: string; email: string }>(

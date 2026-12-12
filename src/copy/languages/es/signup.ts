@@ -34,6 +34,8 @@ export const signupFormCopy = {
   connection:
     'No hemos podido conectar con la lista de espera. Comprueba tu conexión e inténtalo de nuevo.',
   emailRequired: 'Introduce tu dirección de email.',
+  signInLead: '¿Ya estás en la lista de espera?',
+  signInLink: 'Entrar',
   referralToggle: '¿Tienes un código de invitación?',
   referralLabel: 'Código de invitación',
   marketing: marketingOptInCopy,

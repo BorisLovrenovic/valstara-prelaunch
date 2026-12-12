@@ -1,14 +1,15 @@
 # Spanish email: giveaway_winner
 
-- Source: `src/copy/email.ts` (English blob `f916b18b85915eb405dcdec23a37c0e96cc59d2f`)
+- Source: `src/copy/email.ts` (English blob `f5c2a0130d13bc64d09c8b1eec765adddaae3c2e`)
 - Language: Spanish (`es`)
 
 The `giveaway_winner` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Spanish, as in `copy/email.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
 
 | Part | Key | English | Spanish |
 |---|---|---|---|
-| Subject | `emailCopy.winner.subject` | Response needed for your provisional giveaway award | Necesitamos tu respuesta sobre tu premio provisional del sorteo |
-| Preheader | `emailCopy.winner.preheader` | Complete the winner checks before the response deadline. | Completa las comprobaciones de la persona ganadora antes de que termine el plazo para responder. |
-| Body | `emailCopy.winner.firstLine` | You are a provisional Valstara giveaway winner. | Has ganado de forma provisional en el sorteo de Valstara. |
-| Body | `emailCopy.winner.deadline` | `` (date: Date) => `Respond by ${date.toISOString()} to complete the winner checks in Section 9 of the giveaway rules.` `` | `` (date: Date) => `Tienes hasta ${date.toISOString()} para responder y completar las comprobaciones de la persona ganadora que recoge la sección 9 de las bases del sorteo.` `` |
-| Body | `emailCopy.winner.action` | Respond to your provisional award | Responder sobre mi premio provisional |
+| Subject | `emailCopy.winner.subject` | You were drawn in the Valstara giveaway | Tu participación ha salido en el sorteo de Valstara |
+| Preheader | `emailCopy.winner.preheader` | Confirm your eligibility before the deadline to receive your prize. | Confirma que cumples los requisitos antes de que termine el plazo para recibir tu premio. |
+| Body | `emailCopy.winner.firstLine` | You were drawn in the giveaway | Tu participación ha salido en el sorteo |
+| Body | `emailCopy.winner.body` | Your entry was drawn in the Valstara giveaway. Before we can award your prize, we need you to confirm you are 18 or older and tell us your country of residence. | Tu participación ha salido en el sorteo de Valstara. Antes de entregarte el premio, necesitamos que confirmes que tienes 18 años o más y nos digas tu país de residencia. |
+| Body | `emailCopy.winner.deadline` | `` (date: Date) => `Please respond by ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. If we don’t hear from you by then, the prize goes to the next entry drawn.` `` | `` (date: Date) => `Responde antes del ${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, a las ${date.toISOString().slice(11, 16)} UTC. Si no sabemos nada de ti para entonces, el premio pasa a la siguiente participación sorteada.` `` |
+| Body | `emailCopy.winner.action` | Confirm your eligibility | Confirmar que cumplo los requisitos |

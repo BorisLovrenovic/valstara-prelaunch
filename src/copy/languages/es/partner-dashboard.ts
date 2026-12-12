@@ -136,10 +136,9 @@ export const partnerDashboardCopy = {
   welcome: {
     subject: 'Tu colaboración como partner de Valstara está activa',
     preheader: 'Tu panel, tu enlace, tu código y tu kit de materiales.',
-    firstLine:
-      'Tu colaboración como partner de Valstara está activa, y tu enlace y tu código ya cuentan los nuevos registros a tu favor.',
+    firstLine: 'Tu colaboración como partner está activa',
     dashboard:
-      'Tu panel privado muestra tus registros confirmados, tu kit de materiales y tus ajustes. Este enlace es válido durante 30 días, y puedes pedir uno nuevo desde el panel cuando quieras.',
+      'Tu enlace y tu código de partner ya cuentan los nuevos registros a tu favor. Tu panel privado muestra tus registros confirmados, tu kit de materiales y tus ajustes. El enlace al panel funciona durante 30 días, y puedes pedir uno nuevo desde el panel cuando quieras.',
     checklist: 'Tres pasos para empezar:',
     steps: [
       '1. Consigue tu código: lo tienes abajo y en tu panel.',
@@ -155,7 +154,8 @@ export const partnerDashboardCopy = {
   mail: {
     subject: 'Tu nuevo enlace al panel de partner de Valstara',
     preheader: 'Abre tu panel de partner privado.',
-    body: 'Este enlace privado es válido durante 30 días. Sustituye el enlace al panel que tenías antes.',
+    heading: 'Tu enlace al panel de partner',
+    body: 'Aquí tienes el nuevo enlace privado a tu panel de partner. Funciona durante 30 días y sustituye a tu enlace anterior. Si no lo has pedido tú, puedes ignorar este email.',
     action: 'Abrir mi panel de partner',
   },
 } as const;
