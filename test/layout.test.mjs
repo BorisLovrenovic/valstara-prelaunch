@@ -294,3 +294,25 @@ test('every language fits its header Join label inside the fixed-width button', 
     /\.site-header :global\(\.site-header__join--long\) \{[^}]*white-space: normal;/u,
   );
 });
+
+test('below 64rem the language button sits in the bar with its code, and the menu panel lists no languages', async () => {
+  // Founder, 2026-12-12 (option A): the language button shows the flag and
+  // the language code on phones; the hamburger panel no longer lists them.
+  const source = await layoutSource();
+  const mobilePanel = source.slice(
+    source.indexOf('id="site-mobile-menu"'),
+    source.indexOf('class="site-language-menu"'),
+  );
+  assert.ok(mobilePanel.length > 0);
+  assert.doesNotMatch(mobilePanel, /languageLinks|hreflang/u);
+  assert.match(
+    source,
+    /<span class="site-language-toggle__code" aria-hidden="true">\s*\{currentLanguage\.code\}\s*<\/span>/u,
+  );
+  // The menu is no longer hidden below 64rem, and the code hides from 64rem.
+  assert.doesNotMatch(source, /\.site-language-menu \{\s*display: none;/u);
+  assert.match(
+    source,
+    /@media \(min-width: 64rem\) \{\s*\.site-language-toggle__code \{\s*display: none;/u,
+  );
+});
