@@ -4,8 +4,6 @@ portTarget: /privacy
 
 # Privacy notice
 
-**Draft notice.** This is temporary text approved for publication by the founder. Final reviewed privacy wording has not been supplied.
-
 3NITY DIGITAL LIMITED, a company registered in Hong Kong, controls the personal data used for the Valstara pre-launch waitlist and giveaway. You can contact us at support@valstara.com.
 
 ## What we use and why
@@ -37,7 +35,25 @@ We collect no country or other location at signup. We request a provisional winn
 
 We temporarily keep the details you submit to request a partner application or a replacement dashboard link so we can process your request or retry it if processing is interrupted. We use these details to take steps you request before a partner contract or to provide access under your existing contract. We delete the temporary request when processing finishes, and within 24 hours of receipt.
 
-Our email providers process message data to deliver mail. Cloudflare processes connection information for site security and the verification challenge. The waitlist database is separate from the storefront database. This draft will be replaced with reviewed details of recipients, transfers and your rights.
+To join the waitlist you only need to give us an email address. Everything else on this page is optional or is collected only for the giveaway award or a partner application.
+
+## Who receives your data
+
+We do not sell your data or share it for advertising. These providers process it on our behalf, under data processing agreements, only to run the waitlist:
+
+| Provider                      | What it does for us                                                                             | Where it processes data                                      |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Contabo GmbH                  | Hosts our server and the waitlist database                                                      | {{SERVER_LOCATION}}                                          |
+| Cloudflare, Inc.              | Delivers and protects the site, runs the Turnstile form check, and stores our encrypted backups | Its global network; backups are stored in the European Union |
+| Resend (Plus Five Five, Inc.) | Sends confirmation, status and other account emails                                             | United States                                                |
+| Brevo (Sendinblue SAS)        | Sends the weekly updates and marketing emails you opt in to, and partner programme emails       | European Union                                               |
+| SignFree SRL                  | Sends partner contracts for signature, for approved partner applicants only                     | Mainly the European Economic Area                            |
+
+The waitlist database is separate from the storefront database.
+
+## International transfers
+
+We are based in Hong Kong, outside the European Union and the United Kingdom. Cloudflare and Resend process data in the United States. Both say they are certified under the EU-U.S. Data Privacy Framework and its UK extension, and both data processing agreements also include the European Commission's standard contractual clauses. Where any other provider moves data outside the European Economic Area, it relies on standard contractual clauses or an adequacy decision. You can ask for a copy of these safeguards at support@valstara.com.
 
 ## Cookie and storage inventory
 
@@ -66,4 +82,17 @@ Erasure also removes the suppression record for your address. If you sign up aga
 
 Erasure preserves anonymised referral counts. If the partner who referred you is erased after you earn your welcome discount and wave-1 place, we keep those benefits in a record for you. It contains no partner identifier, code or link to the original referral record. Before the draw snapshot is committed, your entries are voided and excluded. After commitment, we record the erasure separately so the original draw can still be checked. If you are a provisional winner, the prize moves to the next available reserve. A confirmed or delivered award is not reassigned.
 
-You can [request a copy of your data](/dsr?operation=export) or [request erasure](/dsr?operation=delete). We email a confirmation link to prove control of your address. For a question about your data, write to support@valstara.com.
+## Your rights
+
+You can:
+
+- [get a copy of your data](/dsr?operation=export), in a machine-readable format you can take to another service;
+- ask us to correct data that is wrong or incomplete;
+- [ask us to erase your data](/dsr?operation=delete);
+- ask us to restrict how we use your data, for example while we check a correction;
+- object to any use based on our legitimate interest, and to marketing at any time;
+- withdraw any consent at any time. This does not affect what we did with your consent before you withdrew it.
+
+For a copy or erasure, use the links above; we email a confirmation link to prove control of your address. For anything else, write to support@valstara.com. We answer within one month. A person reviews suspected abuse; no automated system disqualifies you.
+
+If you think we have mishandled your data, please tell us first so we can put it right. You also have the right to complain to a data-protection authority: in the European Union or European Economic Area, the authority where you live, work or think the problem happened; in the United Kingdom, the Information Commissioner's Office.
