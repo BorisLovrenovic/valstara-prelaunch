@@ -27,7 +27,7 @@ presentation (`src/server/referral/ladder-presentation.ts`, copy in
   become usable once one of your referred friends places their first order,
   and last 5 years after launch." Each coupon row on `/me` also carries
   "Usable once one of your referred friends places their first order."
-- **Early access** (D-088 and D-089): the page gives the member's reason for wave 1 or the number of confirmed referrals still needed. It also says “Early access opens after the giveaway awards are resolved and we verify the handover to the store.” The qualification follows the recompute's own rule.
+- **Early access** (D-088 and D-089): the page gives the member's reason for wave 1 or the number of confirmed referrals still needed. It also says “Early access opens on 12 September 2027.” (founder, 2026-12-12; previously the conditional sentence of D-088 and D-089) The qualification follows the recompute's own rule.
 - The figures come from `couponLadder`, `waveOneReferralThreshold` and the wave-1 band of `accessWindowBands`. The coupons shown are computed from the confirmed
   count, which is what the recompute stores inside the same transaction.
   No scarcity wording is shown.

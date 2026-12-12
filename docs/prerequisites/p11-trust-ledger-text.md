@@ -6,6 +6,8 @@
 - Part 2 is the founder sections of the first entry, `src/content/trust-ledger/2026-12`. The waitlist figures come from `trust-ledger draft --month 2026-12` and are not written here.
 - Part 3 is the line beside `/guarantee`'s content, never inside `src/content/guarantee.md`.
 
+**Amended 2026-12-12 (founder):** Part 2's Launch status reads "Early access opens on 12 September 2027.", following the founder's fixed dates (early access 12 September 2027, public launch 12 December 2027). It replaced the conditional sentence of D-088 and D-089.
+
 **Before the entry is published, the founder checks three things, because a published entry never changes:**
 
 1. **The go-live date.** The policy dates read 1 December 2026, the planned go-live. If the site goes live on another day, they change to that day.
@@ -120,7 +122,7 @@ None. This is our first entry.
 
 ### Launch status
 
-Early access opens after the giveaway awards are resolved and we verify the handover to the store.
+Early access opens on 12 September 2027.
 
 ### What went wrong
 
