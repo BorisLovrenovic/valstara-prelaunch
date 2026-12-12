@@ -4,12 +4,12 @@ export const legalPageCopy = {
   terms: {
     title: 'Nutzungsbedingungen der Warteliste',
     description:
-      'Entwurf der Nutzungsbedingungen für die Warteliste von Valstara vor dem Start.',
+      'Nutzungsbedingungen für die Warteliste von Valstara vor dem Start.',
   },
   privacy: {
     title: 'Datenschutzerklärung',
     description:
-      'Entwurf der Datenschutzerklärung für die Warteliste von Valstara vor dem Start.',
+      'Datenschutzerklärung für die Warteliste von Valstara vor dem Start.',
   },
   storage: {
     title: 'Übersicht über Cookies und Speicher im Browser',

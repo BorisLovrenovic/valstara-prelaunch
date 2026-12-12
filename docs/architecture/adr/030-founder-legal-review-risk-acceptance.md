@@ -21,3 +21,5 @@ This resolves the E11-05 legal finding by **founder risk acceptance**, labelled 
 ## Consequences
 
 The technical privacy controls, rendered-page and source-code gates, and E12-05 production check remain required. The E11-08 privacy row records a waiver rather than a clean legal review. This decision does not complete P5: Brevo's paid plan is not yet purchased, so the campaign-open gate remains closed.
+
+**Founder decision, 2026-12-12: published as final, still not reviewed.** The founder removed the draft notices from `/privacy` and `/terms` and added the privacy notice's recipients, transfers, rights and complaint sections (ADR-029). This waiver covers the published wording as amended; the pages are no longer labelled drafts, but no lawyer has reviewed them. The review remains P12, applied by E11.8-07 after E12-07.

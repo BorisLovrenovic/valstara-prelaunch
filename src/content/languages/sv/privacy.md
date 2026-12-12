@@ -4,8 +4,6 @@ portTarget: /privacy
 
 # Integritetspolicy
 
-**Utkast.** Det här är en tillfällig text som grundaren har godkänt för publicering. Någon slutlig, granskad text för integritetspolicyn har inte lämnats.
-
 3NITY DIGITAL LIMITED, ett företag registrerat i Hongkong, är personuppgiftsansvarig för de personuppgifter som används för Valstaras väntelista före lanseringen och utlottningen. Du kan kontakta oss på support@valstara.com.
 
 ## Vilka uppgifter vi använder och varför
@@ -37,7 +35,25 @@ Vi samlar inte in land eller någon annan platsuppgift vid anmälan. Vi ber en p
 
 Vi sparar tillfälligt de uppgifter du skickar in när du ansöker till partnerprogrammet eller ber om en ny länk till panelen, så att vi kan behandla din begäran eller försöka igen om behandlingen avbryts. Vi använder uppgifterna för att vidta åtgärder som du begär innan ett partneravtal ingås, eller för att ge dig åtkomst enligt ditt befintliga avtal. Vi raderar den tillfälliga begäran när behandlingen är klar, och inom 24 timmar från att vi tog emot den.
 
-Våra e-postleverantörer behandlar uppgifter i meddelandena för att leverera dem. Cloudflare behandlar uppgifter om anslutningen för webbplatsens säkerhet och säkerhetskontrollen. Databasen för väntelistan är skild från butikens databas. Det här utkastet kommer att ersättas med granskade uppgifter om mottagare, överföringar och dina rättigheter.
+För att gå med i väntelistan behöver du bara ge oss en e-postadress. Allt annat på den här sidan är valfritt eller samlas bara in vid tilldelning av ett pris i utlottningen eller vid en partneransökan.
+
+## Vem som tar emot dina uppgifter
+
+Vi säljer inte dina uppgifter och delar dem inte för reklam. De här leverantörerna behandlar dem för vår räkning, enligt personuppgiftsbiträdesavtal, och bara för att driva väntelistan:
+
+| Leverantör                    | Vad den gör åt oss                                                                                                   | Var den behandlar uppgifter                                         |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Contabo GmbH                  | Driver vår server och väntelistans databas                                                                           | Europeiska unionen                                                  |
+| Cloudflare, Inc.              | Levererar och skyddar webbplatsen, kör Turnstile-kontrollen av formulär och lagrar våra krypterade säkerhetskopior   | Sitt globala nätverk; säkerhetskopiorna lagras i Europeiska unionen |
+| Resend (Plus Five Five, Inc.) | Skickar bekräftelse-, status- och andra mejl om din plats                                                            | USA                                                                 |
+| Brevo (Sendinblue SAS)        | Skickar de veckovisa uppdateringarna och de marknadsföringsmejl du har samtyckt till, samt mejl om partnerprogrammet | Europeiska unionen                                                  |
+| SignFree SRL                  | Skickar partneravtal för underskrift, bara till godkända partnersökande                                              | Främst Europeiska ekonomiska samarbetsområdet                       |
+
+Väntelistans databas är skild från butikens databas.
+
+## Överföringar till andra länder
+
+Vi har vårt säte i Hongkong, utanför Europeiska unionen och Storbritannien. Cloudflare och Resend behandlar uppgifter i USA. Båda uppger att de är certifierade enligt ramen för dataskydd mellan EU och USA (Data Privacy Framework) och dess utvidgning till Storbritannien, och båda personuppgiftsbiträdesavtalen innehåller också Europeiska kommissionens standardavtalsklausuler. När någon annan leverantör för över uppgifter utanför Europeiska ekonomiska samarbetsområdet använder den standardavtalsklausuler eller ett beslut om adekvat skyddsnivå. Du kan be om en kopia av dessa skyddsåtgärder via support@valstara.com.
 
 ## Förteckning över cookies och lagring i webbläsaren
 
@@ -66,4 +82,17 @@ Raderingen tar också bort spärrposten för din adress. Om du anmäler dig igen
 
 Vid radering behålls anonymiserade antal värvningar. Om den partner som värvade dig raderas efter att du har fått din välkomstrabatt och din plats i våg 1, sparar vi de förmånerna i en post för dig. Posten innehåller ingen partneridentifierare, ingen kod och ingen koppling till den ursprungliga värvningsposten. Innan ögonblicksbilden för dragningen har låsts ogiltigförklaras och utesluts dina lotter. Efter att den har låsts registrerar vi raderingen separat, så att den ursprungliga dragningen fortfarande kan kontrolleras. Om du är preliminär vinnare går vinsten till nästa tillgängliga reserv. En bekräftad eller levererad vinst tilldelas inte någon annan.
 
-Du kan [begära en kopia av dina uppgifter](/dsr?operation=export) eller [begära radering](/dsr?operation=delete). Vi mejlar dig en bekräftelselänk så att du kan visa att du har tillgång till din adress. Har du frågor om dina uppgifter, skriv till support@valstara.com.
+## Dina rättigheter
+
+Du kan:
+
+- [få en kopia av dina uppgifter](/dsr?operation=export), i ett maskinläsbart format som du kan ta med till en annan tjänst;
+- be oss rätta uppgifter som är felaktiga eller ofullständiga;
+- [be oss radera dina uppgifter](/dsr?operation=delete);
+- be oss begränsa hur vi använder dina uppgifter, till exempel medan vi kontrollerar en rättelse;
+- invända mot all användning som bygger på vårt berättigade intresse, och mot marknadsföring när som helst;
+- återkalla ett samtycke när som helst. Det påverkar inte det vi gjorde med ditt samtycke innan du återkallade det.
+
+För en kopia eller radering använder du länkarna ovan; vi mejlar dig en bekräftelselänk så att du kan visa att du har tillgång till din adress. För allt annat, skriv till support@valstara.com. Vi svarar inom en månad. En människa granskar misstänkt missbruk; inget automatiskt system diskvalificerar dig.
+
+Om du tycker att vi har hanterat dina uppgifter fel, säg det gärna till oss först så att vi kan rätta till det. Du har också rätt att klaga hos en dataskyddsmyndighet: i Europeiska unionen eller Europeiska ekonomiska samarbetsområdet hos myndigheten där du bor, arbetar eller där du anser att problemet uppstod; i Storbritannien hos Information Commissioner's Office.

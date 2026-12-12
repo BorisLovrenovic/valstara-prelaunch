@@ -457,7 +457,7 @@ test('the privacy notice publishes the theme and Turnstile storage entries', asy
   assert.match(entries[1][2], /secure a form/iu);
 });
 
-test('the draft policy states the separate marketing choice and winner-only location collection', async () => {
+test('the policy states the separate marketing choice and winner-only location collection', async () => {
   const policy = await read('src/content/privacy.md');
   assert.match(
     policy,
@@ -476,7 +476,7 @@ test('the draft policy states the separate marketing choice and winner-only loca
 });
 
 test(
-  'legal pages use founder-authorised draft content at permanent URLs',
+  'legal pages use founder-approved final content at permanent URLs',
   { timeout: 150_000 },
   async () => {
     await ensureAppBuild();
@@ -517,8 +517,31 @@ test(
         const content = await read(`src/content/${slug}.md`);
         const html = await servedPageText(app.port, `/${slug}`);
         assert.match(content, new RegExp(`^portTarget: /${slug}$`, 'mu'));
-        assert.match(content, /\*\*Draft notice\.\*\*/u);
-        assert.match(html, /Draft notice\./u);
+        // Founder decision 2026-12-12: the pages are published as final
+        // wording, so neither carries a draft notice or calls itself a draft.
+        assert.doesNotMatch(content, /draft/iu);
+        assert.doesNotMatch(html, /Draft notice|draft (?:terms|privacy)/iu);
+        if (slug === 'privacy') {
+          // GDPR Article 13: recipients, transfers, the rights and the right
+          // to complain, served on the page itself.
+          for (const heading of [
+            'Who receives your data',
+            'International transfers',
+            'Your rights',
+          ])
+            assert.match(html, new RegExp(`<h2[^>]*>${heading}</h2>`, 'u'));
+          for (const statement of [
+            /standard contractual clauses/u,
+            /Data Privacy Framework/u,
+            /restrict how we use your data/u,
+            /object to any use based on our legitimate interest/u,
+            /machine-readable format/u,
+            /withdraw any consent at any time/u,
+            /complain to a data-protection authority/u,
+            /Information Commissioner(?:'|&#39;|&#x27;|’)s Office/u,
+          ])
+            assert.match(html, statement);
+        }
         assert.match(html, /<h1[^>]*>/u);
         const dataBlocks = [
           ...html.matchAll(

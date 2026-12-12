@@ -4,8 +4,6 @@ portTarget: /privacy
 
 # Datenschutzerklärung
 
-**Hinweis zum Entwurf.** Dies ist ein vorläufiger Text, den der Gründer zur Veröffentlichung freigegeben hat. Eine endgültige, geprüfte Fassung der Datenschutzerklärung liegt noch nicht vor.
-
 Die 3NITY DIGITAL LIMITED, ein in Hongkong eingetragenes Unternehmen, ist Verantwortliche für die personenbezogenen Daten, die für die Warteliste von Valstara vor dem Start und für das Gewinnspiel verwendet werden. Du erreichst uns unter support@valstara.com.
 
 ## Welche Daten wir verwenden und warum
@@ -37,7 +35,25 @@ Bei der Anmeldung erheben wir kein Land und keinen anderen Ort. Das Land des Woh
 
 Die Angaben, die du sendest, um eine Partnerbewerbung oder einen neuen Link zum Dashboard anzufordern, bewahren wir vorübergehend auf, damit wir deine Anfrage bearbeiten oder erneut versuchen können, wenn die Bearbeitung unterbrochen wird. Wir verwenden diese Angaben, um Schritte auf deine Anfrage hin vor einem Partnervertrag durchzuführen oder um dir Zugang im Rahmen deines bestehenden Vertrags zu geben. Wir löschen die vorübergehende Anfrage, wenn die Bearbeitung abgeschlossen ist, und innerhalb von 24 Stunden nach Eingang.
 
-Unsere E-Mail-Anbieter verarbeiten Nachrichtendaten, um E-Mails zuzustellen. Cloudflare verarbeitet Verbindungsdaten für die Sicherheit der Website und die Bestätigungsabfrage. Die Datenbank der Warteliste ist von der Datenbank des Shops getrennt. Dieser Entwurf wird durch geprüfte Angaben zu Empfängern, Übermittlungen und deinen Rechten ersetzt.
+Um dich in die Warteliste einzutragen, brauchst du uns nur eine E-Mail-Adresse zu geben. Alles andere auf dieser Seite ist freiwillig oder wird nur für die Gewinnvergabe im Gewinnspiel oder eine Partnerbewerbung erhoben.
+
+## Wer deine Daten erhält
+
+Wir verkaufen deine Daten nicht und geben sie nicht für Werbung weiter. Diese Anbieter verarbeiten sie in unserem Auftrag, auf Grundlage von Verträgen zur Auftragsverarbeitung, und nur, um die Warteliste zu betreiben:
+
+| Anbieter                      | Was er für uns tut                                                                                                            | Wo er Daten verarbeitet                                                |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Contabo GmbH                  | Betreibt unseren Server und die Datenbank der Warteliste                                                                      | Europäische Union                                                      |
+| Cloudflare, Inc.              | Liefert und schützt die Website, führt die Turnstile-Prüfung der Formulare durch und speichert unsere verschlüsselten Backups | Sein weltweites Netzwerk; die Backups liegen in der Europäischen Union |
+| Resend (Plus Five Five, Inc.) | Verschickt Bestätigungs-, Status- und andere E-Mails zu deinem Platz                                                          | Vereinigte Staaten                                                     |
+| Brevo (Sendinblue SAS)        | Verschickt die wöchentlichen Updates und die Werbe-E-Mails, in die du eingewilligt hast, sowie E-Mails zum Partnerprogramm    | Europäische Union                                                      |
+| SignFree SRL                  | Verschickt Partnerverträge zur Unterschrift, nur an angenommene Bewerber für das Partnerprogramm                              | Überwiegend im Europäischen Wirtschaftsraum                            |
+
+Die Datenbank der Warteliste ist von der Datenbank des Shops getrennt.
+
+## Übermittlungen in andere Länder
+
+Wir haben unseren Sitz in Hongkong, außerhalb der Europäischen Union und des Vereinigten Königreichs. Cloudflare und Resend verarbeiten Daten in den Vereinigten Staaten. Beide geben an, nach dem EU-US-Datenschutzrahmen (Data Privacy Framework) und seiner Erweiterung für das Vereinigte Königreich zertifiziert zu sein, und beide Verträge zur Auftragsverarbeitung enthalten zusätzlich die Standardvertragsklauseln der Europäischen Kommission. Wenn ein anderer Anbieter Daten außerhalb des Europäischen Wirtschaftsraums verarbeitet, stützt er sich auf Standardvertragsklauseln oder einen Angemessenheitsbeschluss. Eine Kopie dieser Garantien kannst du unter support@valstara.com anfordern.
 
 ## Übersicht über Cookies und Speicher im Browser
 
@@ -66,4 +82,17 @@ Die Löschung entfernt auch den Sperreintrag für deine Adresse. Wenn du dich er
 
 Bei der Löschung bleiben anonymisierte Empfehlungszahlen erhalten. Wenn der Partner, der dich geworben hat, gelöscht wird, nachdem du deinen Willkommensrabatt und deinen Platz in Welle 1 erhalten hast, bewahren wir diese Vorteile für dich in einem Datensatz auf. Er enthält keine Partnerkennung, keinen Code und keine Verbindung zum ursprünglichen Empfehlungsdatensatz. Bevor der Stand für die Auslosung festgeschrieben ist, werden deine Lose ungültig und ausgeschlossen. Danach halten wir die Löschung gesondert fest, damit die ursprüngliche Auslosung weiterhin überprüft werden kann. Wenn du ein vorläufiger Gewinner bist, geht der Gewinn an den nächsten verfügbaren Nachrücker. Ein bestätigter oder gelieferter Gewinn wird nicht neu vergeben.
 
-Du kannst [eine Kopie deiner Daten anfordern](/dsr?operation=export) oder [die Löschung beantragen](/dsr?operation=delete). Wir schicken dir einen Bestätigungslink per E-Mail, um zu prüfen, dass dir die Adresse gehört. Bei Fragen zu deinen Daten schreib an support@valstara.com.
+## Deine Rechte
+
+Du kannst:
+
+- [eine Kopie deiner Daten erhalten](/dsr?operation=export), in einem maschinenlesbaren Format, das du zu einem anderen Dienst mitnehmen kannst;
+- verlangen, dass wir falsche oder unvollständige Daten berichtigen;
+- [verlangen, dass wir deine Daten löschen](/dsr?operation=delete);
+- verlangen, dass wir die Verwendung deiner Daten einschränken, zum Beispiel während wir eine Berichtigung prüfen;
+- jeder Verwendung widersprechen, die auf unserem berechtigten Interesse beruht, und der Werbung jederzeit;
+- jede Einwilligung jederzeit widerrufen. Das berührt nicht, was wir mit deiner Einwilligung vor dem Widerruf getan haben.
+
+Für eine Kopie oder die Löschung nutze die Links oben; wir schicken dir einen Bestätigungslink per E-Mail, um zu prüfen, dass dir die Adresse gehört. Für alles andere schreib an support@valstara.com. Wir antworten innerhalb eines Monats. Einen Verdacht auf Missbrauch prüft ein Mensch; kein automatisches System schließt dich aus.
+
+Wenn du meinst, dass wir mit deinen Daten falsch umgegangen sind, sag es uns bitte zuerst, damit wir es in Ordnung bringen können. Du hast außerdem das Recht, dich bei einer Datenschutzbehörde zu beschweren: in der Europäischen Union oder im Europäischen Wirtschaftsraum bei der Behörde dort, wo du wohnst, arbeitest oder wo das Problem deiner Meinung nach entstanden ist; im Vereinigten Königreich beim Information Commissioner's Office.

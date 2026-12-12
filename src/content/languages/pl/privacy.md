@@ -4,8 +4,6 @@ portTarget: /privacy
 
 # Polityka prywatności
 
-**Projekt.** To tymczasowy tekst, który założyciel zatwierdził do publikacji. Ostatecznej, sprawdzonej treści polityki prywatności jeszcze nie dostarczono.
-
 3NITY DIGITAL LIMITED, spółka zarejestrowana w Hongkongu, jest administratorem danych osobowych wykorzystywanych na potrzeby listy oczekujących Valstara przed startem i losowania nagród. Możesz się z nami skontaktować pod adresem support@valstara.com.
 
 ## Jakie dane wykorzystujemy i dlaczego
@@ -37,7 +35,25 @@ Przy zapisie nie zbieramy kraju ani innych danych o lokalizacji. O kraj zamieszk
 
 Dane, które przesyłasz w prośbie o zgłoszenie partnerskie albo o nowy link do panelu, przechowujemy tymczasowo, aby przetworzyć twoją prośbę albo ponowić próbę, jeśli przetwarzanie zostanie przerwane. Wykorzystujemy te dane, aby na twoje żądanie podjąć działania przed zawarciem umowy partnerskiej albo aby zapewnić ci dostęp w ramach twojej obecnej umowy. Tymczasową prośbę usuwamy po zakończeniu przetwarzania, a zawsze w ciągu 24 godzin od jej otrzymania.
 
-Nasi dostawcy usług e-mail przetwarzają dane wiadomości, aby je doręczyć. Cloudflare przetwarza informacje o połączeniu na potrzeby ochrony strony i weryfikacji bezpieczeństwa. Baza danych listy oczekujących jest oddzielona od bazy danych sklepu. Ten projekt zastąpimy sprawdzonymi informacjami o odbiorcach danych, przekazywaniu danych i twoich prawach.
+Aby dołączyć do listy oczekujących, wystarczy, że podasz nam adres e-mail. Wszystko inne na tej stronie jest opcjonalne albo zbieramy to tylko przy przyznawaniu nagrody w losowaniu lub przy zgłoszeniu partnerskim.
+
+## Kto otrzymuje twoje dane
+
+Nie sprzedajemy twoich danych i nie udostępniamy ich na potrzeby reklam. Ci dostawcy przetwarzają je w naszym imieniu, na podstawie umów powierzenia przetwarzania danych, wyłącznie po to, aby prowadzić listę oczekujących:
+
+| Dostawca                      | Co dla nas robi                                                                                                    | Gdzie przetwarza dane                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| Contabo GmbH                  | Utrzymuje nasz serwer i bazę danych listy oczekujących                                                             | Unia Europejska                                                          |
+| Cloudflare, Inc.              | Dostarcza i chroni stronę, prowadzi kontrolę formularzy Turnstile i przechowuje nasze zaszyfrowane kopie zapasowe  | Swoja globalna sieć; kopie zapasowe są przechowywane w Unii Europejskiej |
+| Resend (Plus Five Five, Inc.) | Wysyła e-maile z potwierdzeniem, statusem i inne e-maile dotyczące twojego miejsca                                 | Stany Zjednoczone                                                        |
+| Brevo (Sendinblue SAS)        | Wysyła cotygodniowe aktualności i e-maile marketingowe, na które się zgodzisz, oraz e-maile programu partnerskiego | Unia Europejska                                                          |
+| SignFree SRL                  | Wysyła umowy partnerskie do podpisu, tylko przyjętym kandydatom do programu partnerskiego                          | Głównie Europejski Obszar Gospodarczy                                    |
+
+Baza danych listy oczekujących jest oddzielona od bazy danych sklepu.
+
+## Przekazywanie danych za granicę
+
+Mamy siedzibę w Hongkongu, poza Unią Europejską i Wielką Brytanią. Cloudflare i Resend przetwarzają dane w Stanach Zjednoczonych. Obie firmy podają, że mają certyfikat w ramach Ramowego porozumienia UE-USA w zakresie ochrony danych (Data Privacy Framework) i jego rozszerzenia dla Wielkiej Brytanii, a obie umowy powierzenia przetwarzania danych zawierają też standardowe klauzule umowne Komisji Europejskiej. Jeśli inny dostawca przekazuje dane poza Europejski Obszar Gospodarczy, opiera się na standardowych klauzulach umownych albo na decyzji stwierdzającej odpowiedni stopień ochrony. Kopię tych zabezpieczeń możesz otrzymać, pisząc na support@valstara.com.
 
 ## Wykaz plików cookie i danych w przeglądarce
 
@@ -66,4 +82,17 @@ Usunięcie danych usuwa też zapis blokady wysyłki dla twojego adresu. Jeśli z
 
 Po usunięciu danych liczby poleceń zostają zachowane w formie zanonimizowanej. Jeśli partner, który cię polecił, zostanie usunięty po zdobyciu przez ciebie rabatu powitalnego i miejsca w 1. fali, zachowujemy dla ciebie te korzyści w osobnym zapisie. Nie zawiera on identyfikatora partnera, kodu ani powiązania z pierwotnym zapisem polecenia. Zanim zatwierdzimy kopię losów do losowania, twoje losy są unieważniane i wykluczane. Po jej zatwierdzeniu zapisujemy usunięcie osobno, aby nadal można było sprawdzić pierwotne losowanie. Jeśli jesteś wstępnie wylosowanym zwycięzcą, nagroda przechodzi na następną dostępną osobę z listy rezerwowej. Potwierdzonej lub dostarczonej nagrody nie przyznajemy ponownie innej osobie.
 
-Możesz [poprosić o kopię swoich danych](/dsr?operation=export) albo [zażądać usunięcia danych](/dsr?operation=delete). Wyślemy ci e-mailem link potwierdzający, aby sprawdzić, że masz dostęp do swojego adresu. Z pytaniami o swoje dane napisz na support@valstara.com.
+## Twoje prawa
+
+Możesz:
+
+- [otrzymać kopię swoich danych](/dsr?operation=export) w formacie nadającym się do odczytu maszynowego, który możesz przenieść do innej usługi;
+- poprosić nas o sprostowanie danych, które są błędne lub niepełne;
+- [zażądać usunięcia swoich danych](/dsr?operation=delete);
+- zażądać ograniczenia tego, jak korzystamy z twoich danych, na przykład gdy sprawdzamy sprostowanie;
+- sprzeciwić się każdemu wykorzystaniu opartemu na naszym prawnie uzasadnionym interesie, a marketingowi w dowolnym momencie;
+- w dowolnym momencie wycofać każdą zgodę. Nie wpływa to na to, co zrobiliśmy na podstawie twojej zgody przed jej wycofaniem.
+
+Aby otrzymać kopię lub usunąć dane, skorzystaj z linków powyżej; wyślemy ci e-mailem link potwierdzający, aby sprawdzić, że masz dostęp do swojego adresu. W innych sprawach napisz na support@valstara.com. Odpowiadamy w ciągu jednego miesiąca. Podejrzenie nadużycia sprawdza człowiek; żaden automatyczny system cię nie wyklucza.
+
+Jeśli uważasz, że niewłaściwie obeszliśmy się z twoimi danymi, najpierw daj nam znać, abyśmy mogli to naprawić. Masz też prawo wnieść skargę do organu ochrony danych: w Unii Europejskiej lub Europejskim Obszarze Gospodarczym do organu w kraju, w którym mieszkasz, pracujesz lub w którym twoim zdaniem doszło do problemu; w Wielkiej Brytanii do Information Commissioner's Office.

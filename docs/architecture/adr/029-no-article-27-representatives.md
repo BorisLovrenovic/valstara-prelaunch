@@ -15,6 +15,8 @@ Valstara will not appoint an EU or UK Article 27 representative for this pre-lau
 
 The founder authorised temporary draft wording for these two pages while reviewed wording is unavailable. Each page identifies itself as a draft. This authorisation does not turn draft wording into reviewed legal copy.
 
+**Founder decision, 2026-12-12: the draft labels come off.** The founder published `/privacy` and `/terms` as final wording, still without a lawyer's review. Both pages, their page descriptions and their six translations no longer carry the draft notice or call themselves drafts. The privacy notice gains the Article 13 items it lacked: who receives the data (Contabo, Cloudflare, Resend, Brevo, SignFree) and where, the international transfers and their safeguards, the full list of rights and the right to complain to a data-protection authority. Removing the label does not turn the wording into reviewed legal copy; ADR-030's waiver still applies, and the lawyer's review remains P12 and E11.8-07.
+
 ## Consequences
 
 The privacy notice cannot name a representative. The prior representative claim on `/legit` is removed. The plan, legal feature specification, compliance document, prerequisites and launch checklists must reflect this decision.

@@ -3,13 +3,11 @@
 export const legalPageCopy = {
   terms: {
     title: 'Villkor för väntelistan',
-    description:
-      'Utkast till villkor för Valstaras väntelista före lanseringen.',
+    description: 'Villkor för Valstaras väntelista före lanseringen.',
   },
   privacy: {
     title: 'Integritetspolicy',
-    description:
-      'Utkast till integritetspolicy för Valstaras väntelista före lanseringen.',
+    description: 'Integritetspolicy för Valstaras väntelista före lanseringen.',
   },
   storage: {
     title: 'Förteckning över cookies och lagring i webbläsaren',

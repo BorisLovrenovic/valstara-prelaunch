@@ -4,8 +4,6 @@ portTarget: /privacy
 
 # Politique de confidentialité
 
-**Version provisoire.** Ce texte est provisoire et le fondateur a approuvé sa publication. La version définitive, relue, de la politique de confidentialité n'a pas encore été fournie.
-
 3NITY DIGITAL LIMITED, société immatriculée à Hong Kong, est responsable du traitement des données personnelles utilisées pour la liste d'attente de Valstara avant le lancement et pour le jeu-concours. Vous pouvez nous écrire à support@valstara.com.
 
 ## Les données que nous utilisons et pourquoi
@@ -37,7 +35,25 @@ Nous ne collectons ni pays ni autre lieu à l'inscription. Nous demandons le pay
 
 Nous conservons temporairement les données que vous envoyez pour demander une candidature partenaire ou un nouveau lien vers le tableau de bord, afin de traiter votre demande ou de la relancer si le traitement est interrompu. Nous utilisons ces données pour prendre, à votre demande, des mesures avant un contrat de partenariat, ou pour vous donner accès dans le cadre de votre contrat existant. Nous supprimons la demande temporaire à la fin du traitement, et dans les 24 heures suivant sa réception.
 
-Nos prestataires d'e-mail traitent les données des messages pour les remettre. Cloudflare traite les informations de connexion pour la sécurité du site et le test de vérification. La base de données de la liste d'attente est séparée de celle de la boutique. Ce texte provisoire sera remplacé par des informations relues sur les destinataires, les transferts et vos droits.
+Pour rejoindre la liste d'attente, il vous suffit de nous donner une adresse e-mail. Tout le reste sur cette page est facultatif ou n'est collecté que pour l'attribution d'un lot du jeu-concours ou pour une candidature partenaire.
+
+## Qui reçoit vos données
+
+Nous ne vendons pas vos données et ne les partageons pas à des fins publicitaires. Ces prestataires les traitent pour notre compte, dans le cadre d'accords de traitement des données, uniquement pour faire fonctionner la liste d'attente :
+
+| Prestataire                   | Ce qu'il fait pour nous                                                                                                            | Où il traite les données                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Contabo GmbH                  | Héberge notre serveur et la base de données de la liste d'attente                                                                  | Union européenne                                                           |
+| Cloudflare, Inc.              | Diffuse et protège le site, effectue la vérification Turnstile des formulaires et stocke nos sauvegardes chiffrées                 | Son réseau mondial ; les sauvegardes sont stockées dans l'Union européenne |
+| Resend (Plus Five Five, Inc.) | Envoie les e-mails de confirmation, de suivi et les autres e-mails liés à votre place                                              | États-Unis                                                                 |
+| Brevo (Sendinblue SAS)        | Envoie les nouvelles hebdomadaires et les e-mails marketing que vous avez acceptés, ainsi que les e-mails du programme partenaires | Union européenne                                                           |
+| SignFree SRL                  | Envoie les contrats de partenariat à signer, uniquement aux candidats partenaires acceptés                                         | Principalement dans l'Espace économique européen                           |
+
+La base de données de la liste d'attente est séparée de celle de la boutique.
+
+## Transferts internationaux
+
+Nous sommes établis à Hong Kong, en dehors de l'Union européenne et du Royaume-Uni. Cloudflare et Resend traitent des données aux États-Unis. Tous deux déclarent être certifiés au titre du cadre de protection des données UE-États-Unis (Data Privacy Framework) et de son extension au Royaume-Uni, et leurs deux accords de traitement des données incluent aussi les clauses contractuelles types de la Commission européenne. Lorsqu'un autre prestataire transfère des données hors de l'Espace économique européen, il s'appuie sur des clauses contractuelles types ou sur une décision d'adéquation. Vous pouvez demander une copie de ces garanties à support@valstara.com.
 
 ## Inventaire des cookies et du stockage
 
@@ -66,4 +82,17 @@ L'effacement supprime aussi l'inscription de votre adresse sur la liste d'exclus
 
 L'effacement conserve, sous forme anonyme, les nombres de parrainages. Si le partenaire qui vous a parrainé est effacé après que vous avez obtenu votre réduction de bienvenue et votre place dans la vague 1, nous conservons ces avantages pour vous dans un enregistrement. Celui-ci ne contient ni identifiant de partenaire, ni code, ni rattachement à l'enregistrement de parrainage d'origine. Avant que la copie des participations retenue pour le tirage au sort soit figée, vos participations sont annulées et exclues. Une fois cette copie figée, nous enregistrons l'effacement à part, pour que le tirage au sort d'origine puisse toujours être vérifié. Si vous êtes un gagnant provisoire, le lot passe au suppléant suivant disponible. Un lot confirmé ou remis n'est pas réattribué.
 
-Vous pouvez [demander une copie de vos données](/dsr?operation=export) ou [demander l'effacement](/dsr?operation=delete). Nous vous envoyons un lien de confirmation par e-mail pour vérifier que l'adresse est bien la vôtre. Pour toute question sur vos données, écrivez à support@valstara.com.
+## Vos droits
+
+Vous pouvez :
+
+- [obtenir une copie de vos données](/dsr?operation=export), dans un format lisible par machine que vous pouvez transmettre à un autre service ;
+- nous demander de corriger des données inexactes ou incomplètes ;
+- [nous demander d'effacer vos données](/dsr?operation=delete) ;
+- nous demander de limiter l'utilisation de vos données, par exemple pendant que nous vérifions une correction ;
+- vous opposer à toute utilisation fondée sur notre intérêt légitime, et au marketing à tout moment ;
+- retirer votre consentement à tout moment. Cela ne remet pas en cause ce que nous avons fait avec votre consentement avant son retrait.
+
+Pour une copie ou un effacement, utilisez les liens ci-dessus ; nous vous envoyons un lien de confirmation par e-mail pour vérifier que l'adresse est bien la vôtre. Pour toute autre demande, écrivez à support@valstara.com. Nous répondons dans un délai d'un mois. Une personne examine tout soupçon d'abus ; aucun système automatique ne vous disqualifie.
+
+Si vous pensez que nous avons mal traité vos données, dites-le-nous d'abord pour que nous puissions corriger la situation. Vous avez aussi le droit d'introduire une réclamation auprès d'une autorité de protection des données : dans l'Union européenne ou l'Espace économique européen, l'autorité du pays où vous vivez, où vous travaillez ou où vous pensez que le problème s'est produit ; au Royaume-Uni, l'Information Commissioner's Office.

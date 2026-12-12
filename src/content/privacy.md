@@ -43,7 +43,7 @@ We do not sell your data or share it for advertising. These providers process it
 
 | Provider                      | What it does for us                                                                             | Where it processes data                                      |
 | ----------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Contabo GmbH                  | Hosts our server and the waitlist database                                                      | {{SERVER_LOCATION}}                                          |
+| Contabo GmbH                  | Hosts our server and the waitlist database                                                      | European Union                                               |
 | Cloudflare, Inc.              | Delivers and protects the site, runs the Turnstile form check, and stores our encrypted backups | Its global network; backups are stored in the European Union |
 | Resend (Plus Five Five, Inc.) | Sends confirmation, status and other account emails                                             | United States                                                |
 | Brevo (Sendinblue SAS)        | Sends the weekly updates and marketing emails you opt in to, and partner programme emails       | European Union                                               |
