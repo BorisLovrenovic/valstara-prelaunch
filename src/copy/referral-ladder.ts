@@ -10,8 +10,7 @@ const list = (values: readonly (number | string)[]) =>
     ? values.join('')
     : `${values.slice(0, -1).join(', ')} and ${values.at(-1)}`;
 
-const earlyAccessOpens =
-  'Early access opens after the giveaway awards are resolved and we verify the handover to the store.';
+const earlyAccessOpens = 'Early access opens on 12 September 2027.';
 
 export const referralLadderCopy = {
   separator: ' · ',
@@ -33,7 +32,10 @@ export const referralLadderCopy = {
   heldState: 'Held',
   nextAt: (target: number) => `At ${target} confirmed referrals`,
   earlyAccessPill: 'Early access',
-  afterHandover: 'After handover',
+  // The compact early-access value on the member page's fact tile and in
+  // emails: the configured early-access date with a short month, so each word
+  // fits the tile at 360px (founder dates, 2026-12-12).
+  afterHandover: '12 Sept 2027',
   earlyAccessOpens,
   partnerWelcome: {
     named: 'You joined through ',

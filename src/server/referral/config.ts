@@ -29,9 +29,16 @@ export const couponLadder: CouponLadder = Object.freeze({
   stepReferrals: 3,
   stepPercent: 5,
   maximumPercent: 30,
-  publicLaunchDate: '2027-10-01',
+  publicLaunchDate: '2027-12-12',
   expiryYears: 5,
 });
+
+/**
+ * The configured early-access date, `YYYY-MM-DD` in UTC (founder, 2026-12-12:
+ * early access opens on 12 September 2027 for every member who holds it, three
+ * months before the public launch on 12 December 2027).
+ */
+export const earlyAccessDate = '2027-09-12';
 
 /** One coupon the count earns: its number on the ladder and its percent. */
 export interface LadderCoupon {

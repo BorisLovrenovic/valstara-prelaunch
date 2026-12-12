@@ -1,6 +1,6 @@
 # French copy: src/copy/referral-ladder.ts
 
-- Source: `src/copy/referral-ladder.ts` (English blob `50e46e6a6757f71eac0b453a7797730dbed0ec1a`)
+- Source: `src/copy/referral-ladder.ts` (English blob `28aa0817bae864aa6f9c6b891ecb82825e72721f`)
 - Language: French (`fr`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are French. A key marked "from" reuses another key's value, as the English source does.
@@ -19,8 +19,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `referralLadderCopy.heldState` | Held | En attente |
 | `referralLadderCopy.nextAt` | `` (target: number) => `At ${target} confirmed referrals` `` | `` (target: number) => `À ${target} parrainages confirmés` `` |
 | `referralLadderCopy.earlyAccessPill` | Early access | Accès anticipé |
-| `referralLadderCopy.afterHandover` | After handover | Après le transfert à la boutique |
-| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens after the giveaway awards are resolved and we verify the handover to the store. | L'accès anticipé ouvre une fois la procédure d'attribution des lots du jeu-concours terminée et le transfert vers la boutique vérifié. |
+| `referralLadderCopy.afterHandover` | 12 Sept 2027 | 12 sept. 2027 |
+| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens on 12 September 2027. | L'accès anticipé ouvre le 12 septembre 2027. |
 | `referralLadderCopy.partnerWelcome.named` | You joined through&#32; | Vous avez rejoint Valstara via&#32; |
 | `referralLadderCopy.partnerWelcome.namedBenefits` | `` (percent: number) => `: early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `\u00a0: accès anticipé et ${percent}\u00a0% de réduction sur votre première commande. ${earlyAccessOpens}` `` |
 | `referralLadderCopy.partnerWelcome.retained` | `` (percent: number) => `Your partner referral gives you early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `Le parrainage d'un partenaire vous donne l'accès anticipé et ${percent}\u00a0% de réduction sur votre première commande. ${earlyAccessOpens}` `` |
@@ -52,5 +52,5 @@ const list = (values: readonly (number | string)[]) =>
     : `${values.slice(0, -1).join(', ')} et ${values.at(-1)}`;
 
 const earlyAccessOpens =
-  "L'accès anticipé ouvre une fois la procédure d'attribution des lots du jeu-concours terminée et le transfert vers la boutique vérifié.";
+  "L'accès anticipé ouvre le 12 septembre 2027.";
 ```

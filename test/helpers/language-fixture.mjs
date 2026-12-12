@@ -141,7 +141,9 @@ export async function writeLanguageFixture(root) {
         );
       }
       if (relative === 'about.md')
-        content = content.replace('1 October 2027', '1. Oktober 2027');
+        content = content
+          .replace('12 September 2027', '12. September 2027')
+          .replace('12 December 2027', '12. Dezember 2027');
       if (relative === 'guarantee.md')
         content = content.replaceAll('24 hours', '24 Stunden');
       if (relative.startsWith('giveaway-rules/')) {

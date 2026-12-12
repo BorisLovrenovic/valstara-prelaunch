@@ -67,7 +67,7 @@ export const partnerDashboardCopy = {
       'La commissione è a un solo livello e vale per i clienti che inviti direttamente.',
     lock: "La percentuale riservata ai primi partner resta bloccata per te per quell'anno.",
     timing:
-      "La commissione parte con gli ordini idonei dell'accesso anticipato, dopo che si è conclusa l'assegnazione dei premi del giveaway e abbiamo verificato il passaggio al negozio.",
+      "La commissione parte con gli ordini idonei dell'accesso anticipato, dal 12 settembre 2027.",
     date: 'Contratto firmato il',
     version: 'Versione del contratto',
   },

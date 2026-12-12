@@ -17,8 +17,7 @@ const list = (values: readonly (number | string)[]) =>
     ? values.join('')
     : `${values.slice(0, -1).join(', ')} i ${values.at(-1)}`;
 
-const earlyAccessOpens =
-  'Wcześniejszy dostęp otworzymy, gdy rozstrzygniemy przyznanie nagród z losowania i sprawdzimy przekazanie do sklepu.';
+const earlyAccessOpens = 'Wcześniejszy dostęp otworzymy 12 września 2027.';
 
 export const referralLadderCopy = {
   separator: ' · ',
@@ -37,7 +36,7 @@ export const referralLadderCopy = {
   heldState: 'Oczekuje',
   nextAt: (target: number) => `Przy ${target} potwierdzonych poleceniach`,
   earlyAccessPill: 'Wcześniejszy dostęp',
-  afterHandover: 'Po przekazaniu do sklepu',
+  afterHandover: '12 wrz 2027',
   earlyAccessOpens: earlyAccessOpens,
   partnerWelcome: {
     named: 'Jesteś na liście z polecenia partnera ',

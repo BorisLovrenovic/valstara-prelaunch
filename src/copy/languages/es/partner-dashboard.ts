@@ -67,7 +67,7 @@ export const partnerDashboardCopy = {
       'La comisión es de un solo nivel y se aplica a los clientes que invitas directamente.',
     lock: 'Tu comisión reservada a los primeros partners queda fijada durante ese año.',
     timing:
-      'La comisión empieza con los pedidos válidos del acceso anticipado, cuando la adjudicación de los premios del sorteo haya concluido y hayamos verificado el paso a la tienda.',
+      'La comisión empieza con los pedidos válidos del acceso anticipado, a partir del 12 de septiembre de 2027.',
     date: 'Contrato firmado el',
     version: 'Versión del contrato',
   },

@@ -36,6 +36,6 @@ Dane rejestrowe spółki, sposoby kontaktu i to, jak samodzielnie nas sprawdzić
 
 ## Kiedy otwieramy sklep
 
-Sklep nie jest jeszcze otwarty. Wcześniejszy dostęp ruszy, gdy zakończymy przyznawanie nagród z losowania i sprawdzimy, czy przekazanie do sklepu przebiegło poprawnie. Oficjalny start nastąpi 1 października 2027. Dołącz do listy oczekujących, a wyślemy ci e-mail, gdy otworzymy sklep.
+Sklep nie jest jeszcze otwarty. Wcześniejszy dostęp ruszy 12 września 2027. Oficjalny start nastąpi 12 grudnia 2027. Dołącz do listy oczekujących, a wyślemy ci e-mail, gdy otworzymy sklep.
 
 Premium za mniej.

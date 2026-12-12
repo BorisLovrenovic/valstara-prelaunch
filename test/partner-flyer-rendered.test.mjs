@@ -415,7 +415,7 @@ test('the flyer shows the QR code, code, link and welcome perk; invalid, paused 
   // A creator's guaranteed floor: at least 10%.
   assert.ok(
     text.includes(
-      'Join with this code and confirm your email to get early access and at least 10% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      'Join with this code and confirm your email to get early access and at least 10% off your first order. Early access opens on 12 September 2027.',
     ),
   );
   const svg = /<svg\b[\s\S]*?<\/svg>/u.exec(flyer)?.[0];
@@ -468,7 +468,7 @@ test('the flyer prints the guaranteed floor of the welcome discount, never the c
   assert.ok(ladderFlyer.includes('at least 10% off your first order'));
   assert.ok(
     ladderFlyer.includes(
-      'Join with this code and confirm your email to get early access and at least 10% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      'Join with this code and confirm your email to get early access and at least 10% off your first order. Early access opens on 12 September 2027.',
     ),
   );
   assert.doesNotMatch(ladderFlyer, /15%|20%|\b22\b/u);
@@ -482,7 +482,7 @@ test('the flyer prints the guaranteed floor of the welcome discount, never the c
   assert.ok(ambassadorFlyer.includes('at least 15% off your first order'));
   assert.ok(
     ambassadorFlyer.includes(
-      'Join with this code and confirm your email to get early access and at least 15% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+      'Join with this code and confirm your email to get early access and at least 15% off your first order. Early access opens on 12 September 2027.',
     ),
   );
 });

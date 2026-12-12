@@ -67,7 +67,7 @@ export const partnerDashboardCopy = {
       'Die Provision gilt auf einer Ebene, für Kunden, die du direkt wirbst.',
     lock: 'Dein Gründungssatz ist für dieses eine Jahr fest.',
     timing:
-      'Die Provision beginnt mit berechtigten Bestellungen im Vorabzugang, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und die Übergabe an den Shop geprüft ist.',
+      'Die Provision beginnt mit berechtigten Bestellungen im Vorabzugang ab dem 12. September 2027.',
     date: 'Vertrag unterschrieben',
     version: 'Vertragsversion',
   },

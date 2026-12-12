@@ -1,6 +1,6 @@
 # Swedish copy: src/copy/referral-ladder.ts
 
-- Source: `src/copy/referral-ladder.ts` (English blob `50e46e6a6757f71eac0b453a7797730dbed0ec1a`)
+- Source: `src/copy/referral-ladder.ts` (English blob `28aa0817bae864aa6f9c6b891ecb82825e72721f`)
 - Language: Swedish (`sv`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
@@ -19,8 +19,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `referralLadderCopy.heldState` | Held | Väntar |
 | `referralLadderCopy.nextAt` | `` (target: number) => `At ${target} confirmed referrals` `` | `` (target: number) => `Vid ${target} bekräftade värvningar` `` |
 | `referralLadderCopy.earlyAccessPill` | Early access | Tidig tillgång |
-| `referralLadderCopy.afterHandover` | After handover | Efter överlämningen |
-| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens after the giveaway awards are resolved and we verify the handover to the store. | Tidig tillgång öppnar när vinsterna i utlottningen är avgjorda och vi har kontrollerat överlämningen till butiken. |
+| `referralLadderCopy.afterHandover` | 12 Sept 2027 | 12 sep. 2027 |
+| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens on 12 September 2027. | Tidig tillgång öppnar den 12 september 2027. |
 | `referralLadderCopy.partnerWelcome.named` | You joined through&#32; | Du gick med via&#32; |
 | `referralLadderCopy.partnerWelcome.namedBenefits` | `` (percent: number) => `: early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `: tidig tillgång och ${percent}\u00a0% rabatt på din första beställning. ${earlyAccessOpens}` `` |
 | `referralLadderCopy.partnerWelcome.retained` | `` (percent: number) => `Your partner referral gives you early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `Eftersom en partner värvade dig får du tidig tillgång och ${percent}\u00a0% rabatt på din första beställning. ${earlyAccessOpens}` `` |
@@ -52,5 +52,5 @@ const list = (values: readonly (number | string)[]) =>
     : `${values.slice(0, -1).join(', ')} och ${values.at(-1)}`;
 
 const earlyAccessOpens =
-  'Tidig tillgång öppnar när vinsterna i utlottningen är avgjorda och vi har kontrollerat överlämningen till butiken.';
+  'Tidig tillgång öppnar den 12 september 2027.';
 ```

@@ -265,7 +265,7 @@ test('the status page makes expiry and tampering identical, sets no cookie, and 
     }
     assert.match(
       authenticatedBody,
-      /You have early access for reaching 3 confirmed referrals\.\s+Early access opens after the giveaway awards are resolved and we verify the handover to the store\./u,
+      /You have early access for reaching 3 confirmed referrals\.\s+Early access opens on 12 September 2027\./u,
     );
     assert.doesNotMatch(
       authenticatedBody,

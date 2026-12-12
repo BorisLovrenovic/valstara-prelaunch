@@ -1,6 +1,6 @@
 # Polish copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `666c74dd95aed9beadbbeae7046896e576834063`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `fb17a38f2500178c2141196d9049c0c3a1f91074`)
 - Language: Polish (`pl`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Polish. A key marked "from" reuses another key's value, as the English source does.
@@ -50,7 +50,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.terms.commission` | You earn 10% of order value on all products from customers you refer during the pre-launch campaign. The rate applies to their orders from early access until one year after public launch. | Dostajesz 10% wartości zamówień na wszystkie produkty od klientów, których polecasz w czasie kampanii przed startem. Ta stawka obejmuje ich zamówienia od wcześniejszego dostępu do roku po oficjalnym starcie. |
 | `partnerDashboardCopy.terms.level` | Commission is one level and applies to customers you refer directly. | Prowizja jest jednopoziomowa i dotyczy klientów, których polecasz bezpośrednio. |
 | `partnerDashboardCopy.terms.lock` | Your founding rate is locked for that one year. | Twoja stawka pierwszych partnerów jest stała przez ten jeden rok. |
-| `partnerDashboardCopy.terms.timing` | Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified. | Prowizja zaczyna się od kwalifikujących się zamówień z wcześniejszego dostępu, po zakończeniu przyznawania nagród z losowania i po sprawdzeniu przekazania do sklepu. |
+| `partnerDashboardCopy.terms.timing` | Commission starts with eligible early-access orders from 12 September 2027. | Prowizja zaczyna się od kwalifikujących się zamówień z wcześniejszego dostępu, od 12 września 2027. |
 | `partnerDashboardCopy.terms.date` | Contract signed | Data podpisania umowy |
 | `partnerDashboardCopy.terms.version` | Contract version | Wersja umowy |
 | `partnerDashboardCopy.settings.heading` | Settings | Ustawienia |

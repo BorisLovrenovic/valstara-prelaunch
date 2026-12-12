@@ -841,7 +841,7 @@ test('/me renders only the bearer’s data, every fact from the shared status co
       // line is followed by its timing, which is decision 3's sentence.
       assert.equal(
         view.earlyAccess.timing,
-        'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
+        'Early access opens on 12 September 2027.',
       );
       assert.equal(
         (await page.locator('[data-early-access]').textContent()).trim(),

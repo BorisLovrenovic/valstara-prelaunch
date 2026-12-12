@@ -488,7 +488,7 @@ test('the member page and the leaderboard render every state from their sources,
     );
     assert.match(
       earlyAccessText,
-      /1 more confirmed referral to get early access\.\s+Early access opens after the giveaway awards are resolved and we verify the handover to the store\./u,
+      /1 more confirmed referral to get early access\.\s+Early access opens on 12 September 2027\./u,
     );
     // E11.5-11r named rewrite (founder-authorised 2026-11-11, decision 2):
     // the link is /verify's wrapping box, a paragraph, so it is read from its

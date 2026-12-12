@@ -1,6 +1,6 @@
 # Italian content: src/content/about.md
 
-- Source: `src/content/about.md` (English blob `9a01854efa90b5101406fe658e635e6c765debe3`)
+- Source: `src/content/about.md` (English blob `bc71ac906b1eba8fd842bc0afa5db681bf4718c8`)
 - Language: Italian (`it`)
 
 The Italian document is everything inside the fence below, frontmatter included.
@@ -44,7 +44,7 @@ I dati di registrazione della società, come contattarci e come verificarci in a
 
 ## Quando apriamo
 
-Il negozio non è ancora aperto. L'accesso anticipato apre quando l'assegnazione dei premi del giveaway è conclusa e abbiamo verificato il passaggio al negozio. Il lancio ufficiale è il 1º ottobre 2027. Iscriviti alla lista d'attesa e ti scriveremo quando il negozio apre.
+Il negozio non è ancora aperto. L'accesso anticipato apre il 12 settembre 2027. Il lancio ufficiale è il 12 dicembre 2027. Iscriviti alla lista d'attesa e ti scriveremo quando il negozio apre.
 
 Premium per meno.
 ````

@@ -18,8 +18,7 @@ const toPercent = (percent: number) =>
 const ofPercent = (percent: number) =>
   `${elided(percent) ? "dell'" : 'del '}${percent}%`;
 
-const earlyAccessOpens =
-  "L'accesso anticipato apre quando l'assegnazione dei premi del giveaway è conclusa e abbiamo verificato il passaggio al negozio.";
+const earlyAccessOpens = "L'accesso anticipato apre il 12 settembre 2027.";
 
 export const referralLadderCopy = {
   separator: ' · ',
@@ -38,7 +37,7 @@ export const referralLadderCopy = {
   heldState: 'In attesa',
   nextAt: (target: number) => `Con ${target} inviti confermati`,
   earlyAccessPill: 'Accesso anticipato',
-  afterHandover: 'Dopo il passaggio al negozio',
+  afterHandover: '12 set 2027',
   earlyAccessOpens,
   partnerWelcome: {
     named: 'Sei qui grazie a ',

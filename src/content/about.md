@@ -36,6 +36,6 @@ The company's registration details, how to reach us, and how to check us for you
 
 ## When we open
 
-The store is not open yet. Early access opens after the giveaway awards are resolved and we verify the handover to the store. The public launch is on 1 October 2027. Join the waitlist and we will email you when the store opens.
+The store is not open yet. Early access opens on 12 September 2027. The public launch is on 12 December 2027. Join the waitlist and we will email you when the store opens.
 
 Premium for less.

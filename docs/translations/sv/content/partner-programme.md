@@ -1,6 +1,6 @@
 # Swedish content: src/content/partner-programme.json
 
-- Source: `src/content/partner-programme.json` (English blob `e4e8f2a17bd346e1eb4cd1c7deb9940899b27a4e`)
+- Source: `src/content/partner-programme.json` (English blob `3ef72b732916bca144b954895618efc1c6b05c86`)
 - Language: Swedish (`sv`)
 
 The Swedish file is the whole JSON document inside the fence below. Keys, order, codes, paths and names are unchanged; only visitor-facing text is Swedish. `_comment` values are developer notes and stay in English.
@@ -26,7 +26,7 @@ The Swedish file is the whole JSON document inside the fence below. Keys, order,
         "Beställningarna räknas från den tidiga tillgången fram till ett år efter den officiella lanseringen. Efter det räknas en kund inte längre till dig enligt de här villkoren.",
         "Bara en nivå: du får ingen provision för att rekrytera andra partner.",
         "De här villkoren gäller bara partner som godkänns under kampanjen före lanseringen. Satsen för tidiga partner gäller under det året, och den är inte låst på livstid. Kunder som du värvar efter den officiella lanseringen omfattas av satserna efter lanseringen, som avtalas separat.",
-        "Provisionen börjar med kvalificerade beställningar under den tidiga tillgången, efter att vinsterna i utlottningen har avgjorts och överlämningen till butiken har verifierats. Provisionen beräknas och betalas ut av Valstaras butik efter lanseringen, aldrig på den här webbplatsen."
+        "Provisionen börjar med kvalificerade beställningar under den tidiga tillgången, från och med den 12 september 2027. Provisionen beräknas och betalas ut av Valstaras butik efter lanseringen, aldrig på den här webbplatsen."
       ]
     },
     {

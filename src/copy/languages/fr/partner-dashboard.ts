@@ -67,7 +67,7 @@ export const partnerDashboardCopy = {
       "La commission porte sur un seul niveau et s'applique aux clients que vous parrainez directement.",
     lock: "Votre taux fondateur reste fixe pendant cette période d'un an.",
     timing:
-      "La commission commence avec les commandes éligibles de l'accès anticipé, une fois la procédure d'attribution des lots du jeu-concours terminée et le transfert vers la boutique vérifié.",
+      "La commission commence avec les commandes éligibles de l'accès anticipé, à partir du 12 septembre 2027.",
     date: 'Contrat signé le',
     version: 'Version du contrat',
   },

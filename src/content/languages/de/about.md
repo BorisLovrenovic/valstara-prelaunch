@@ -36,6 +36,6 @@ Die Registerdaten des Unternehmens, wie du uns erreichst und wie du uns selbst �
 
 ## Wann wir öffnen
 
-Der Shop ist noch nicht geöffnet. Der Vorabzugang beginnt, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und wir die Übergabe an den Shop geprüft haben. Der offizielle Start ist am 1. Oktober 2027. Trag dich in die Warteliste ein, und wir schreiben dir, wenn der Shop öffnet.
+Der Shop ist noch nicht geöffnet. Der Vorabzugang beginnt am 12. September 2027. Der offizielle Start ist am 12. Dezember 2027. Trag dich in die Warteliste ein, und wir schreiben dir, wenn der Shop öffnet.
 
 Premium für weniger.

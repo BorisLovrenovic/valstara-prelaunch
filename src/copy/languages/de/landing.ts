@@ -221,8 +221,8 @@ export const landingCopy = {
         'Wir kaufen bei geprüften Lieferanten oder beziehen Produkte direkt. Wir haben nicht immer den niedrigsten Preis im Internet, aber jede Bestellung ist durch unsere Dreifach-Garantie abgesichert: Wir beheben es, ersetzen es oder erstatten dir dein Geld.',
       company: (legalLine: string) =>
         `Ja. ${legalLine} Die Registrierungsdaten des Unternehmens und wie du uns selbst überprüfen kannst, findest du unter valstara.com/legit.`,
-      launch: (dates: { publicLaunch: string }) =>
-        `Der Vorabzugang startet, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und wir die Übergabe an den Shop geprüft haben. Der offizielle Start ist am ${dates.publicLaunch}. Trag dich in die Warteliste ein, dann schreiben wir dir, sobald der Shop öffnet.`,
+      launch: (dates: { earlyAccess: string; publicLaunch: string }) =>
+        `Der Vorabzugang startet am ${dates.earlyAccess}. Der offizielle Start ist am ${dates.publicLaunch}. Trag dich in die Warteliste ein, dann schreiben wir dir, sobald der Shop öffnet.`,
       earlyAccess: (members: number) =>
         `Die ersten ${members.toLocaleString('de-DE')} Mitglieder, die sich eintragen und ihre E-Mail-Adresse bestätigen.`,
       earlyAccessReferrals: (threshold: number) =>

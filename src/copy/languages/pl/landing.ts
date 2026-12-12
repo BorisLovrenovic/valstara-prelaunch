@@ -229,8 +229,8 @@ export const landingCopy = {
         'Kupujemy od zweryfikowanych dostawców albo pozyskujemy produkty bezpośrednio. Nie zawsze będziemy mieć najniższą cenę w internecie, ale nasza Potrójna gwarancja obejmuje każde zamówienie: rozwiążemy problem, wymienimy produkt albo zwrócimy ci pieniądze.',
       company: (legalLine: string) =>
         `Tak. ${legalLine} Dane rejestrowe spółki i opis, jak samodzielnie nas sprawdzić, znajdziesz na valstara.com/legit.`,
-      launch: (dates: { publicLaunch: string }) =>
-        `Wcześniejszy dostęp ruszy, gdy zakończymy przyznawanie nagród z losowania i sprawdzimy przekazanie do sklepu. Oficjalny start nastąpi ${dates.publicLaunch}. Dołącz do listy oczekujących, a napiszemy do ciebie, gdy otworzymy sklep.`,
+      launch: (dates: { earlyAccess: string; publicLaunch: string }) =>
+        `Wcześniejszy dostęp ruszy ${dates.earlyAccess}. Oficjalny start nastąpi ${dates.publicLaunch}. Dołącz do listy oczekujących, a napiszemy do ciebie, gdy otworzymy sklep.`,
       earlyAccess: (members: number) =>
         `Pierwszych ${members.toLocaleString('pl-PL')} osób, które dołączą i potwierdzą adres e-mail.`,
       earlyAccessReferrals: (threshold: number) =>

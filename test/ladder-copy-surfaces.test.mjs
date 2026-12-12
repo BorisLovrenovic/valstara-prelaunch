@@ -311,11 +311,7 @@ test('the landing, verification and member pages state the ladder, each coupon w
         'You have early access for reaching 3 confirmed referrals.',
       ),
     );
-    assert.ok(
-      member.includes(
-        'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
-      ),
-    );
+    assert.ok(member.includes('Early access opens on 12 September 2027.'));
     // Each coupon row carries the condition itself.
     const rows = [
       ...memberHtml.matchAll(

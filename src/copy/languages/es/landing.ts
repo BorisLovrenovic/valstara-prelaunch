@@ -223,8 +223,8 @@ export const landingCopy = {
         'Compramos a proveedores verificados o adquirimos los productos directamente. No siempre tendremos el precio más bajo de internet, pero todos los pedidos están cubiertos por nuestra Triple garantía: lo resolvemos, lo sustituimos o te devolvemos el dinero.',
       company: (legalLine: string) =>
         `Sí. ${legalLine} Los datos de registro de la empresa, y cómo comprobarlos por tu cuenta, están en valstara.com/legit.`,
-      launch: (dates: { publicLaunch: string }) =>
-        `El acceso anticipado se abre cuando concluya la adjudicación de los premios del sorteo y hayamos comprobado el paso a la tienda. El lanzamiento oficial es el ${dates.publicLaunch}. Únete a la lista de espera y te escribiremos cuando abra la tienda.`,
+      launch: (dates: { earlyAccess: string; publicLaunch: string }) =>
+        `El acceso anticipado se abre el ${dates.earlyAccess}. El lanzamiento oficial es el ${dates.publicLaunch}. Únete a la lista de espera y te escribiremos cuando abra la tienda.`,
       earlyAccess: (members: number) =>
         `Los primeros ${members.toLocaleString('es-ES')} miembros que se unan y confirmen su email.`,
       earlyAccessReferrals: (threshold: number) =>

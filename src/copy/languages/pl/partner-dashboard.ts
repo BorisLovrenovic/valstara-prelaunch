@@ -66,7 +66,7 @@ export const partnerDashboardCopy = {
       'Prowizja jest jednopoziomowa i dotyczy klientów, których polecasz bezpośrednio.',
     lock: 'Twoja stawka pierwszych partnerów jest stała przez ten jeden rok.',
     timing:
-      'Prowizja zaczyna się od kwalifikujących się zamówień z wcześniejszego dostępu, po zakończeniu przyznawania nagród z losowania i po sprawdzeniu przekazania do sklepu.',
+      'Prowizja zaczyna się od kwalifikujących się zamówień z wcześniejszego dostępu, od 12 września 2027.',
     date: 'Data podpisania umowy',
     version: 'Wersja umowy',
   },

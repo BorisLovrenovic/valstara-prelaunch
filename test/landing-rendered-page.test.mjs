@@ -245,9 +245,7 @@ test(
     );
     assert.match(giveawayCard(baseline.body), /Draw on 1 September 2027/u);
     assert.ok(
-      baseline.body.includes(
-        'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
-      ),
+      baseline.body.includes('Early access opens on 12 September 2027.'),
     );
     assert.doesNotMatch(baseline.body, /move up an access wave|15% off/u);
 
@@ -370,9 +368,7 @@ test(
       // The coupon question carries the ladder's own figures.
       assert.match(changed.body, /4 confirmed referrals earn Coupon 1/u);
       assert.ok(
-        changed.body.includes(
-          'Early access opens after the giveaway awards are resolved and we verify the handover to the store.',
-        ),
+        changed.body.includes('Early access opens on 12 September 2027.'),
       );
       assert.doesNotMatch(
         rewardRow(changed.body, 'referral'),

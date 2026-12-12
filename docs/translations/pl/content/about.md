@@ -1,6 +1,6 @@
 # Polish content: src/content/about.md
 
-- Source: `src/content/about.md` (English blob `9a01854efa90b5101406fe658e635e6c765debe3`)
+- Source: `src/content/about.md` (English blob `bc71ac906b1eba8fd842bc0afa5db681bf4718c8`)
 - Language: Polish (`pl`)
 
 The Polish document is everything inside the fence below, frontmatter included.
@@ -44,7 +44,7 @@ Dane rejestrowe spółki, sposoby kontaktu i to, jak samodzielnie nas sprawdzić
 
 ## Kiedy otwieramy sklep
 
-Sklep nie jest jeszcze otwarty. Wcześniejszy dostęp ruszy, gdy zakończymy przyznawanie nagród z losowania i sprawdzimy, czy przekazanie do sklepu przebiegło poprawnie. Oficjalny start nastąpi 1 października 2027. Dołącz do listy oczekujących, a wyślemy ci e-mail, gdy otworzymy sklep.
+Sklep nie jest jeszcze otwarty. Wcześniejszy dostęp ruszy 12 września 2027. Oficjalny start nastąpi 12 grudnia 2027. Dołącz do listy oczekujących, a wyślemy ci e-mail, gdy otworzymy sklep.
 
 Premium za mniej.
 ````

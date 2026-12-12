@@ -8,8 +8,7 @@ const list = (values: readonly (number | string)[]) =>
     ? values.join('')
     : `${values.slice(0, -1).join(', ')} et ${values.at(-1)}`;
 
-const earlyAccessOpens =
-  "L'accès anticipé ouvre une fois la procédure d'attribution des lots du jeu-concours terminée et le transfert vers la boutique vérifié.";
+const earlyAccessOpens = "L'accès anticipé ouvre le 12 septembre 2027.";
 
 export const referralLadderCopy = {
   separator: ' · ',
@@ -29,7 +28,7 @@ export const referralLadderCopy = {
   heldState: 'En attente',
   nextAt: (target: number) => `À ${target} parrainages confirmés`,
   earlyAccessPill: 'Accès anticipé',
-  afterHandover: 'Après le transfert à la boutique',
+  afterHandover: '12 sept. 2027',
   earlyAccessOpens: earlyAccessOpens,
   partnerWelcome: {
     named: 'Vous avez rejoint Valstara via ',

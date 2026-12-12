@@ -65,7 +65,7 @@ export const partnerDashboardCopy = {
       'Commission is one level and applies to customers you refer directly.',
     lock: 'Your founding rate is locked for that one year.',
     timing:
-      'Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified.',
+      'Commission starts with eligible early-access orders from 12 September 2027.',
     date: 'Contract signed',
     version: 'Contract version',
   },

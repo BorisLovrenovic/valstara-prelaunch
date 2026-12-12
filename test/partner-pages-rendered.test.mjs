@@ -216,7 +216,7 @@ test('/partners states the founder’s terms and positioning line, with an apply
     'One level only',
     "covered by Valstara's guarantee",
     'there is no lifetime lock',
-    'Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified.',
+    'Commission starts with eligible early-access orders from 12 September 2027.',
     "more than triple GameSeal's commission rate on subscriptions",
     'double the rate of G2A and Eneba',
   ])
@@ -578,7 +578,7 @@ test('dashboard recovery is Turnstile-first and returns the same rendered acknow
   assert.match(visibleText(html), /https:\/\/valstara\.com\/r\/DASHBOARD2345/u);
   assert.match(
     visibleText(html),
-    /Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified\./u,
+    /Commission starts with eligible early-access orders from 12 September 2027\./u,
   );
   assert.match(visibleText(html), /fixture-v1/u);
   assert.match(

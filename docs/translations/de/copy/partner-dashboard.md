@@ -1,6 +1,6 @@
 # German copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `666c74dd95aed9beadbbeae7046896e576834063`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `fb17a38f2500178c2141196d9049c0c3a1f91074`)
 - Language: German (`de`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are German. A key marked "from" reuses another key's value, as the English source does.
@@ -50,7 +50,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.terms.commission` | You earn 10% of order value on all products from customers you refer during the pre-launch campaign. The rate applies to their orders from early access until one year after public launch. | Du erhältst 10&nbsp;% des Bestellwerts auf alle Produkte von Kunden, die du während der Pre-Launch-Kampagne wirbst. Der Satz gilt für ihre Bestellungen ab dem Vorabzugang bis ein Jahr nach dem offiziellen Start. |
 | `partnerDashboardCopy.terms.level` | Commission is one level and applies to customers you refer directly. | Die Provision gilt auf einer Ebene, für Kunden, die du direkt wirbst. |
 | `partnerDashboardCopy.terms.lock` | Your founding rate is locked for that one year. | Dein Gründungssatz ist für dieses eine Jahr fest. |
-| `partnerDashboardCopy.terms.timing` | Commission starts with eligible early-access orders after the giveaway awards are resolved and the store handover is verified. | Die Provision beginnt mit berechtigten Bestellungen im Vorabzugang, sobald die Gewinnvergabe des Gewinnspiels abgeschlossen ist und die Übergabe an den Shop geprüft ist. |
+| `partnerDashboardCopy.terms.timing` | Commission starts with eligible early-access orders from 12 September 2027. | Die Provision beginnt mit berechtigten Bestellungen im Vorabzugang ab dem 12. September 2027. |
 | `partnerDashboardCopy.terms.date` | Contract signed | Vertrag unterschrieben |
 | `partnerDashboardCopy.terms.version` | Contract version | Vertragsversion |
 | `partnerDashboardCopy.settings.heading` | Settings | Einstellungen |

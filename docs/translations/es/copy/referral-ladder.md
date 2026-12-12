@@ -1,6 +1,6 @@
 # Spanish copy: src/copy/referral-ladder.ts
 
-- Source: `src/copy/referral-ladder.ts` (English blob `50e46e6a6757f71eac0b453a7797730dbed0ec1a`)
+- Source: `src/copy/referral-ladder.ts` (English blob `28aa0817bae864aa6f9c6b891ecb82825e72721f`)
 - Language: Spanish (`es`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does.
@@ -19,8 +19,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `referralLadderCopy.heldState` | Held | En espera |
 | `referralLadderCopy.nextAt` | `` (target: number) => `At ${target} confirmed referrals` `` | `` (target: number) => `Con ${target} invitaciones confirmadas` `` |
 | `referralLadderCopy.earlyAccessPill` | Early access | Acceso anticipado |
-| `referralLadderCopy.afterHandover` | After handover | Tras el paso a la tienda |
-| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens after the giveaway awards are resolved and we verify the handover to the store. | El acceso anticipado se abre cuando haya concluido la adjudicación de los premios del sorteo y hayamos comprobado el paso a la tienda. |
+| `referralLadderCopy.afterHandover` | 12 Sept 2027 | 12 sept 2027 |
+| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens on 12 September 2027. | El acceso anticipado se abre el 12 de septiembre de 2027. |
 | `referralLadderCopy.partnerWelcome.named` | You joined through&#32; | Te has unido gracias a&#32; |
 | `referralLadderCopy.partnerWelcome.namedBenefits` | `` (percent: number) => `: early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `: acceso anticipado y un ${percent}\u00a0% de descuento en tu primer pedido. ${earlyAccessOpens}` `` |
 | `referralLadderCopy.partnerWelcome.retained` | `` (percent: number) => `Your partner referral gives you early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `Gracias a la invitación de un partner, tienes acceso anticipado y un ${percent}\u00a0% de descuento en tu primer pedido. ${earlyAccessOpens}` `` |
@@ -54,5 +54,5 @@ const list = (values: readonly (number | string)[]) =>
     : `${values.slice(0, -1).join(', ')} y ${values.at(-1)}`;
 
 const earlyAccessOpens =
-  'El acceso anticipado se abre cuando haya concluido la adjudicación de los premios del sorteo y hayamos comprobado el paso a la tienda.';
+  'El acceso anticipado se abre el 12 de septiembre de 2027.';
 ```

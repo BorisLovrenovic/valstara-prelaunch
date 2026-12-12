@@ -27,7 +27,7 @@ const clock = () => new Date('2090-11-23T10:00:00Z');
 const referralSecret = 'typed-referral-test-secret';
 const actor = 'founder:typed-referral-test';
 const expectedLine =
-  'You joined through MAYA: early access and 15% off your first order. Early access opens after the giveaway awards are resolved and we verify the handover to the store.';
+  'You joined through MAYA: early access and 15% off your first order. Early access opens on 12 September 2027.';
 
 test('signup resolves signed and typed codes, preserves a single immutable edge, and confirms only the fixed partner perks', async (t) => {
   const fixture = await createPartnerFixture('typed-referral-signup');

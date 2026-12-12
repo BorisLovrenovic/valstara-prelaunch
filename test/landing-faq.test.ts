@@ -32,7 +32,7 @@ const ten = [
 const coupons = 'How do the coupons work?';
 const giveaway = 'How does the giveaway work?';
 const launchAnswer =
-  "Early access opens after the giveaway awards are resolved and we verify the handover to the store. The public launch is on 1 October 2027. Join the waitlist and we'll email you when the store opens.";
+  "Early access opens on 12 September 2027. The public launch is on 12 December 2027. Join the waitlist and we'll email you when the store opens.";
 // The current rules revision's figures, read from its own frontmatter (the
 // catalog that currentRules() reads loads through Astro's content layer,
 // which a plain test cannot import; the rendered suite reads it served).

@@ -218,8 +218,8 @@ export const landingCopy = {
         'Vi köper från verifierade leverantörer eller skaffar produkterna direkt. Vi kommer inte alltid att ha det lägsta priset på internet, men varje beställning omfattas av vår Trippelgaranti: vi löser problemet, ersätter produkten eller betalar tillbaka pengarna.',
       company: (legalLine: string) =>
         `Ja. ${legalLine} Företagets registreringsuppgifter, och hur du själv kan kontrollera oss, finns på valstara.com/legit.`,
-      launch: (dates: { publicLaunch: string }) =>
-        `Den tidiga tillgången öppnar när vinsterna i utlottningen är avgjorda och vi har kontrollerat överlämningen till butiken. Den officiella lanseringen sker den ${dates.publicLaunch}. Gå med i väntelistan så mejlar vi dig när butiken öppnar.`,
+      launch: (dates: { earlyAccess: string; publicLaunch: string }) =>
+        `Den tidiga tillgången öppnar den ${dates.earlyAccess}. Den officiella lanseringen sker den ${dates.publicLaunch}. Gå med i väntelistan så mejlar vi dig när butiken öppnar.`,
       earlyAccess: (members: number) =>
         `De första ${members.toLocaleString('sv-SE')} medlemmarna som går med och bekräftar sin e-postadress.`,
       earlyAccessReferrals: (threshold: number) =>

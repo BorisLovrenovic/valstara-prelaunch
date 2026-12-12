@@ -1,6 +1,6 @@
 # Italian copy: src/copy/referral-ladder.ts
 
-- Source: `src/copy/referral-ladder.ts` (English blob `50e46e6a6757f71eac0b453a7797730dbed0ec1a`)
+- Source: `src/copy/referral-ladder.ts` (English blob `28aa0817bae864aa6f9c6b891ecb82825e72721f`)
 - Language: Italian (`it`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Italian. A key marked "from" reuses another key's value, as the English source does.
@@ -19,8 +19,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `referralLadderCopy.heldState` | Held | In attesa |
 | `referralLadderCopy.nextAt` | `` (target: number) => `At ${target} confirmed referrals` `` | `` (target: number) => `Con ${target} inviti confermati` `` |
 | `referralLadderCopy.earlyAccessPill` | Early access | Accesso anticipato |
-| `referralLadderCopy.afterHandover` | After handover | Dopo il passaggio al negozio |
-| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens after the giveaway awards are resolved and we verify the handover to the store. | L'accesso anticipato apre quando l'assegnazione dei premi del giveaway è conclusa e abbiamo verificato il passaggio al negozio. |
+| `referralLadderCopy.afterHandover` | 12 Sept 2027 | 12 set 2027 |
+| `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens on 12 September 2027. | L'accesso anticipato apre il 12 settembre 2027. |
 | `referralLadderCopy.partnerWelcome.named` | You joined through&#32; | Sei qui grazie a&#32; |
 | `referralLadderCopy.partnerWelcome.namedBenefits` | `` (percent: number) => `: early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `: accesso anticipato e uno sconto ${ofPercent(percent)} sul tuo primo ordine. ${earlyAccessOpens}` `` |
 | `referralLadderCopy.partnerWelcome.retained` | `` (percent: number) => `Your partner referral gives you early access and ${percent}% off your first order. ${earlyAccessOpens}` `` | `` (percent: number) => `Grazie all'invito di un partner hai l'accesso anticipato e uno sconto ${ofPercent(percent)} sul tuo primo ordine. ${earlyAccessOpens}` `` |
@@ -64,5 +64,5 @@ const ofPercent = (percent: number) =>
   `${elided(percent) ? "dell'" : 'del '}${percent}%`;
 
 const earlyAccessOpens =
-  "L'accesso anticipato apre quando l'assegnazione dei premi del giveaway è conclusa e abbiamo verificato il passaggio al negozio.";
+  "L'accesso anticipato apre il 12 settembre 2027.";
 ```

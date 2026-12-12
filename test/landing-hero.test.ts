@@ -400,8 +400,11 @@ test('the form note, the early-access banner line and the launch line read the m
     landingEarlyAccessLine(false),
     'Early access for the first 1,000 members.',
   );
-  assert.equal(landingLaunchLine(), landingCopy.final.launch('1 October 2027'));
-  assert.match(landingLaunchLine(), /1 October 2027/u);
+  assert.equal(
+    landingLaunchLine(),
+    landingCopy.final.launch('12 December 2027'),
+  );
+  assert.match(landingLaunchLine(), /12 December 2027/u);
   // A moved launch date moves the line.
   assert.match(
     landingLaunchLine({

@@ -1,6 +1,6 @@
 # Italian content: src/content/partner-programme.json
 
-- Source: `src/content/partner-programme.json` (English blob `e4e8f2a17bd346e1eb4cd1c7deb9940899b27a4e`)
+- Source: `src/content/partner-programme.json` (English blob `3ef72b732916bca144b954895618efc1c6b05c86`)
 - Language: Italian (`it`)
 
 The Italian file is the whole JSON document inside the fence below. Keys, order, codes, paths and names are unchanged; only visitor-facing text is Italian. `_comment` values are developer notes and stay in English.
@@ -26,7 +26,7 @@ The Italian file is the whole JSON document inside the fence below. Keys, order,
         "Contano gli ordini dall'accesso anticipato fino a un anno dopo il lancio ufficiale. Dopo quella data, con queste condizioni un cliente non è più attribuito a te.",
         "Un solo livello: non ricevi commissioni per aver reclutato altri partner.",
         "Queste condizioni valgono solo per i partner accettati durante la campagna di prelancio. La percentuale riservata ai primi partner dura quell'anno, e non è bloccata a vita. I clienti che inviti dopo il lancio ufficiale rientrano nelle percentuali successive al lancio, che concordiamo a parte.",
-        "La commissione parte con gli ordini idonei dell'accesso anticipato, dopo che si è conclusa l'assegnazione dei premi del giveaway e abbiamo verificato il passaggio al negozio. Il negozio Valstara calcola e paga la commissione dopo il lancio, mai su questo sito."
+        "La commissione parte con gli ordini idonei dell'accesso anticipato, dal 12 settembre 2027. Il negozio Valstara calcola e paga la commissione dopo il lancio, mai su questo sito."
       ]
     },
     {
