@@ -6391,6 +6391,7 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 2. **The seed inboxes are checked by hand.** The founder registers the four seed mailboxes and reads every seed and template message in them. `SEED_TEST_CONFIG_PATH` stays unset in production, so the weekly automated seed test, its Brevo probe and the Outlook refresh-token rotation hook are not deployed; the first live seed run is the founder's manual check, recorded per provider.
 3. **A script sends every template to the seed mailboxes from the production host**, Resend-sent templates through Resend and broadcast-domain templates through Brevo, for the manual rendering check.
 4. **Apple Mail is checked on an iPhone**, not a Mac; most visitors arrive on phones.
+5. **`RESEND_DAILY_CAP=50000` in production, not 1,600.** Resend Pro has no daily limit, only 50,000 sends a month, and daily volume will swing with signups. The cap is only the quota projection's alert line, and the code needs a number above the free cap when `RESEND_TIER=paid`; 50,000 means a P2 only if one day's forecast would use the whole month. The 2026-10-18 figure of 1,600 (50,000 ÷ 30) is retired. A monthly-allowance alert would be new work and is not built.
 
 ---
 
