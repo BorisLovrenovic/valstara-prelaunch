@@ -266,6 +266,7 @@
   "test/s01-alignment.test.ts": 3.2,
   "test/scaffold.test.mjs": 0.1,
   "test/security-gates.test.mjs": 216.1,
+  "test/send-template-proofs.test.ts": 1.0,
   "test/seo-rendered.test.mjs": 6.3,
   "test/seo.test.ts": 60.5,
   "test/signup-admission.test.ts": 0.5,
