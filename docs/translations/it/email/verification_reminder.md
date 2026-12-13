@@ -1,14 +1,15 @@
 # Italian email: verification_reminder
 
-- Source: `src/copy/email.ts` (English blob `f916b18b85915eb405dcdec23a37c0e96cc59d2f`)
+- Source: `src/copy/email.ts` (English blob `f5c2a0130d13bc64d09c8b1eec765adddaae3c2e`)
 - Language: Italian (`it`)
 
 The `verification_reminder` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Italian, as in `copy/email.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
 
 | Part | Key | English | Italian |
 |---|---|---|---|
-| Subject | `emailCopy.reminder.subject` | Reminder: verify your Valstara email address | Promemoria: conferma il tuo indirizzo email per Valstara |
-| Preheader | `emailCopy.reminder.preheader` | Confirm your address if you still want to join the waitlist. | Conferma il tuo indirizzo se vuoi ancora entrare nella lista d'attesa. |
-| Body | `emailCopy.reminder.firstLine` | Your Valstara email address is still unverified. | Il tuo indirizzo email per Valstara non è ancora confermato. |
-| Body | `emailCopy.reminder.body` | Use the link below if you still want to join the waitlist. | Usa il link qui sotto se vuoi ancora entrare nella lista d'attesa. |
-| Body | `emailCopy.reminder.action` | Verify email address | Conferma l'indirizzo email |
+| Subject | `emailCopy.reminder.subject` | Your Valstara waitlist place isn’t confirmed yet | Il tuo posto nella lista d'attesa di Valstara non è ancora confermato |
+| Preheader | `emailCopy.reminder.preheader` | Confirm your email address to join the waitlist. | Conferma il tuo indirizzo email per entrare nella lista d'attesa. |
+| Body | `emailCopy.reminder.firstLine` | Your email address isn’t confirmed yet | Il tuo indirizzo email non è ancora confermato |
+| Body | `emailCopy.reminder.body` | You started joining the Valstara waitlist, but your email address isn’t confirmed. Your place only counts once you confirm it. | Hai iniziato a entrare nella lista d'attesa di Valstara, ma il tuo indirizzo email non è confermato. Il tuo posto conta solo dopo la conferma. |
+| Body | `emailCopy.reminder.ignore` | If you didn’t sign up, you can ignore this email. | Se non hai fatto tu la richiesta, puoi ignorare questa email. |
+| Body | `emailCopy.reminder.action` | Confirm email address | Conferma l'indirizzo email |

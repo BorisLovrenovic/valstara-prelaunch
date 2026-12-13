@@ -836,3 +836,48 @@ test('the default POST route verifies Turnstile and queues one mail without a di
     await admin.close();
   }
 });
+
+// Founder decision 2026-12-13: a confirmed member who joins again gets their
+// status link by email; the public reply is unchanged.
+test('a repeat signup by a confirmed member asks for their status link, and the reply stays the same', async () => {
+  const outcomes: SignupOutcome[] = [
+    { kind: 'created', subscriber: pendingSubscriber },
+    {
+      kind: 'existing',
+      subscriber: { created: false, id: 'pending-id', status: 'pending' },
+    },
+    {
+      kind: 'already_verified',
+      subscriber: { created: false, id: 'verified-id', status: 'verified' },
+    },
+  ];
+  for (const challenge of ['verified', 'unavailable'] as const) {
+    const sent: [string, boolean][] = [];
+    const bodies = [];
+    for (const outcome of outcomes) {
+      const response = await createSignupRoute(
+        deps({
+          verifyTurnstile: async () => challenge,
+          signup: async () => outcome,
+          async sendStatusLink(subscriberId, challengeTimedOut) {
+            sent.push([subscriberId, challengeTimedOut]);
+          },
+        }),
+      )(routeContext(makeRequest()));
+      assert.equal(response.status, 200);
+      bodies.push(await response.json());
+    }
+    assert.deepEqual(sent, [['verified-id', challenge === 'unavailable']]);
+    for (const body of bodies) assert.deepEqual(body, bodies[0]);
+  }
+  const failing = await createSignupRoute(
+    deps({
+      signup: async () => outcomes[2]!,
+      async sendStatusLink() {
+        throw new Error('injected_status_link_failure');
+      },
+    }),
+  )(routeContext(makeRequest()));
+  assert.equal(failing.status, 200);
+  assert.equal((await failing.json()).status, 'pending');
+});

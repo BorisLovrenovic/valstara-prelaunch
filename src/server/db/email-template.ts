@@ -27,7 +27,7 @@ export function createEmailTemplateRepository(database: DatabaseConnection) {
       });
       return row?.referred === true;
     },
-    async receiptEntries(
+    async entriesUnderRules(
       subscriberId: string,
       rulesVersion: string,
     ): Promise<number> {

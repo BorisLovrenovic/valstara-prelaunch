@@ -307,6 +307,7 @@ function measureHero(page) {
       leadStyle: style('.landing-hero__body'),
       form: pick('#join valstara-signup-form'),
       card: pick('#join valstara-signup-form form'),
+      signIn: pick('#join .signup-sign-in'),
       input: pick('#signup-email'),
       submit: pick('#join [data-submit]'),
       submitStyle: style('#join [data-submit]'),
@@ -426,7 +427,7 @@ test('the hero reads H1, lead, note, form, cards in one centred column, at every
       const where = `${width}px, ${colorScheme}`;
       const middle = centre(hero.container);
       assert.equal(hero.heroStyle.textAlign, 'center', where);
-      for (const key of ['h1', 'lead', 'note', 'card', 'frame'])
+      for (const key of ['h1', 'lead', 'note', 'card', 'signIn', 'frame'])
         near(centre(hero[key]), middle, `${key} centred, ${where}`);
       // The founder's rhythm (2026-12-04), larger from 48rem: 24px section
       // padding and the H1's own margin, then a step to each part.
@@ -441,10 +442,13 @@ test('the hero reads H1, lead, note, form, cards in one centred column, at every
       // S-02 (founder, 2026-12-08): the note is the form's label, 8px above.
       near(hero.card.top - hero.note.bottom, 8, `form, ${where}`);
       near(hero.input.top, hero.card.top, `the field opens the form, ${where}`);
+      // The sign-in line closes the form block, --space-2 under the form
+      // (founder decision 2026-12-13).
+      near(hero.signIn.top - hero.card.bottom, 16, `sign-in line, ${where}`);
       // S-02 (founder, 2026-12-08): the cards stand on the hero's ground,
-      // --space-8 under the form from 48rem and --space-5 below.
+      // --space-8 under the form block from 48rem and --space-5 below.
       near(
-        hero.frame.top - hero.card.bottom,
+        hero.frame.top - hero.signIn.bottom,
         width >= 768 ? 64 : 40,
         `frame, ${where}`,
       );

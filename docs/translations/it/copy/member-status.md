@@ -1,6 +1,6 @@
 # Italian copy: src/copy/member-status.ts
 
-- Source: `src/copy/member-status.ts` (English blob `7966acf2aad8996f50ea7a6dfc2348b4c21dd11f`)
+- Source: `src/copy/member-status.ts` (English blob `ac1878d86eab2ca597d1fbc3db0b67313a7c93a2`)
 - Language: Italian (`it`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Italian. A key marked "from" reuses another key's value, as the English source does.
@@ -81,6 +81,11 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.disabled.heading` | Member page unavailable | Pagina personale non disponibile |
 | `memberStatusCopy.meta.description` | View your Valstara waitlist status. | Vedi il tuo stato nella lista d'attesa di Valstara. |
 | `memberStatusCopy.meta.title` | Your waitlist status | Il tuo stato nella lista d'attesa |
+| `memberStatusCopy.signIn.heading` | Sign in to your status page | Accedi alla tua pagina di stato |
+| `memberStatusCopy.signIn.body` | Enter the email address you joined with, and we’ll email you a link to your status page. | Inserisci l'indirizzo email che hai usato per iscriverti, e ti mandiamo via email un link alla tua pagina di stato. |
+| `memberStatusCopy.signIn.emailLabel` | Email address | Indirizzo email |
+| `memberStatusCopy.signIn.submit` | Email me a link | Mandami un link |
+| `memberStatusCopy.signIn.sent` | If this email address is confirmed on the waitlist, a link to your status page is on its way. | Se questo indirizzo email è confermato nella lista d'attesa, un link alla tua pagina di stato è in arrivo. |
 | `memberStatusCopy.recovery.body` | Request a new private link by email. | Chiedi un nuovo link privato via email. |
 | `memberStatusCopy.recovery.challengeFailed` | That security check did not go through. Please try again. | Il controllo di sicurezza non è andato a buon fine. Riprova. |
 | `memberStatusCopy.recovery.heading` | Request a new status link | Chiedi un nuovo link personale |

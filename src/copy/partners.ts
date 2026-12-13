@@ -133,30 +133,30 @@ export const partnersCopy = {
     confirm: {
       subject: 'Confirm your Valstara partner application',
       preheader: 'Confirm your email address to send your application.',
-      firstLine: 'Confirm your Valstara partner application.',
-      body: 'Use the link below to confirm your email address. Your application counts once you do, and confirming also joins the Valstara waitlist. If you did not apply, ignore this email.',
+      firstLine: 'Confirm your partner application',
+      body: 'Confirm your email address to send your application to the Valstara partner programme. Confirming also adds you to the Valstara waitlist. The link works for 7 days. If you didn’t apply, you can ignore this email.',
       action: 'Confirm application',
     },
     received: {
       subject: 'Your Valstara partner application is received',
       preheader: 'The founder reviews every application by hand.',
-      firstLine: 'We have your partner application.',
-      body: 'The founder reviews every application by hand and replies by email. Nothing more is needed from you for now.',
-      action: 'Read about the partner programme',
+      firstLine: 'We have your partner application',
+      body: 'Thanks for applying to the Valstara partner programme. The founder reviews every application personally and will reply by email. You don’t need to do anything else for now.',
+      action: 'See the partner programme',
     },
     // E11.7-06: the founder's review outcome (brief §3.9).
     approved: {
       subject: 'Your Valstara partner application is approved',
       preheader: 'Your partner contract is the next step.',
-      firstLine: 'Your partner application is approved.',
-      body: 'Your contract will arrive by email from signfree.io shortly. Your code and link go live once your signed contract is recorded, and we will email you when they do.',
-      action: 'Read about the partner programme',
+      firstLine: 'Your partner application is approved',
+      body: 'Next, you’ll get your partner contract by email from signfree.io, the service we use for signatures. Once you sign it, your code and link go live, and we’ll email you when they do.',
+      action: 'See the partner programme',
     },
     rejected: {
       subject: 'Your Valstara partner application',
       preheader: 'Thank you for applying to the partner programme.',
-      firstLine: 'Thank you for applying to the Valstara partner programme.',
-      body: 'We are not able to offer you a partnership this time. Your waitlist place is unchanged, and you are welcome to apply again later.',
+      firstLine: 'Thank you for applying',
+      body: 'We can’t offer you a place in the Valstara partner programme this time. Your place on the waitlist is unchanged, and you’re welcome to apply again later.',
     },
     // E11.7-12: the auto-invite, a marketing message (ADR-027). The count
     // comes from configuration.
@@ -175,8 +175,8 @@ export const partnersCopy = {
     firstSignup: {
       subject: 'Your first confirmed partner signup',
       preheader: 'Someone you referred has confirmed their email address.',
-      firstLine: 'Your first confirmed partner signup is in.',
-      body: 'Someone who signed up through your partner link or code has confirmed their email address, so they now count in your confirmed signups.',
+      firstLine: 'Your first confirmed signup is in',
+      body: 'Someone who signed up with your partner link or code has confirmed their email address. They now count in your confirmed signups.',
       dashboard:
         'Your private dashboard shows your counts, at the link in your partner welcome email. If you no longer have that link, you can ask for a new one.',
       action: 'Ask for a new dashboard link',

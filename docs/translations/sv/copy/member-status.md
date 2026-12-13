@@ -1,6 +1,6 @@
 # Swedish copy: src/copy/member-status.ts
 
-- Source: `src/copy/member-status.ts` (English blob `7966acf2aad8996f50ea7a6dfc2348b4c21dd11f`)
+- Source: `src/copy/member-status.ts` (English blob `ac1878d86eab2ca597d1fbc3db0b67313a7c93a2`)
 - Language: Swedish (`sv`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
@@ -81,6 +81,11 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.disabled.heading` | Member page unavailable | Medlemssidan är inte tillgänglig |
 | `memberStatusCopy.meta.description` | View your Valstara waitlist status. | Se din status på Valstaras väntelista. |
 | `memberStatusCopy.meta.title` | Your waitlist status | Din status på väntelistan |
+| `memberStatusCopy.signIn.heading` | Sign in to your status page | Logga in på din statussida |
+| `memberStatusCopy.signIn.body` | Enter the email address you joined with, and we’ll email you a link to your status page. | Ange e-postadressen du använde när du gick med, så mejlar vi en länk till din statussida. |
+| `memberStatusCopy.signIn.emailLabel` | Email address | E-postadress |
+| `memberStatusCopy.signIn.submit` | Email me a link | Mejla mig en länk |
+| `memberStatusCopy.signIn.sent` | If this email address is confirmed on the waitlist, a link to your status page is on its way. | Om den här e-postadressen är bekräftad på väntelistan är en länk till din statussida på väg. |
 | `memberStatusCopy.recovery.body` | Request a new private link by email. | Be om en ny privat länk via e-post. |
 | `memberStatusCopy.recovery.challengeFailed` | That security check did not go through. Please try again. | Säkerhetskontrollen gick inte igenom. Försök igen. |
 | `memberStatusCopy.recovery.heading` | Request a new status link | Be om en ny statuslänk |

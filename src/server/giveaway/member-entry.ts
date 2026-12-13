@@ -5,10 +5,9 @@ import { createAuditService } from '../audit/service.ts';
 import { getGiveawayEntryPeriodStart } from '../config.ts';
 import { createFraudFlagRepository } from '../db/fraud-flag.ts';
 import { createGiveawayOptInRepository } from '../db/giveaway-opt-in.ts';
-import type { DatabaseConnection, DatabasePool } from '../db/pool.ts';
+import type { DatabasePool } from '../db/pool.ts';
 import { createRateLimitBucketRepository } from '../db/rate-limit-bucket.ts';
 import { withTransaction } from '../db/transaction.ts';
-import { createTransactionalEmailProducers } from '../email/producers.ts';
 import type { FlagService } from '../flags/types.ts';
 import { createVerificationService } from '../verification/service.ts';
 
@@ -78,11 +77,6 @@ export interface GiveawayMemberEntryDependencies {
   readonly periodStart?: Date | null;
   readonly clock?: () => Date;
   readonly settings?: WaitlistAgeSettings;
-  readonly receipt?: (
-    connection: DatabaseConnection,
-    subscriberId: string,
-    rulesVersion: string,
-  ) => Promise<boolean>;
   /**
    * Reports one committed entry after the transaction. A returned promise
    * holds that event's collector slot until it settles; `false` or a
@@ -116,9 +110,6 @@ export function createGiveawayMemberEntryService(
       ? getGiveawayEntryPeriodStart()
       : dependencies.periodStart;
   const settings = dependencies.settings ?? waitlistAgeSettings;
-  const receipt =
-    dependencies.receipt ??
-    createTransactionalEmailProducers(database, clock).receipt;
   const { flags } = dependencies;
 
   async function boxOffered(now: Date): Promise<boolean> {
@@ -238,7 +229,7 @@ export function createGiveawayMemberEntryService(
           },
           () => rules,
           periodStart,
-          receipt,
+          undefined,
           settings,
         );
         if (await accrual.accrue(subscriberId, 'base')) entered.base = 1;

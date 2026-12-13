@@ -6,6 +6,7 @@ import fc from 'fast-check';
 import { runMigrations } from '../src/server/db/migration.ts';
 import { createPool, type DatabasePool } from '../src/server/db/pool.ts';
 import { withTransaction } from '../src/server/db/transaction.ts';
+import { emailCopy } from '../src/copy/email.ts';
 import { createTransactionalEmailProducers } from '../src/server/email/producers.ts';
 import { prepareDispatchMessage } from '../src/server/email/service.ts';
 import { createTransactionalTemplateData } from '../src/server/email/transactional-template-data.ts';
@@ -143,33 +144,23 @@ async function confirmedEdge(database: DatabasePool, referrerId: string) {
   return edgeId;
 }
 
-test('each producer has one durable row under concurrent duplicate events and reference-only payloads', async () => {
+test('the welcome producer has one durable row under concurrent duplicate events and a reference-only payload', async () => {
   const f = await fixture();
   try {
     const id = await subscriber(f.owner);
     const producer = createTransactionalEmailProducers(f.app, clock);
-    const operations = [
-      (connection: Parameters<typeof producer.welcome>[0]) =>
-        producer.welcome(connection, id),
-      (connection: Parameters<typeof producer.milestone>[0]) =>
-        producer.milestone(connection, id, 1),
-      (connection: Parameters<typeof producer.receipt>[0]) =>
-        producer.receipt(connection, id, rules.rulesVersion),
-    ];
-    for (const operation of operations) {
-      const inserted = await Promise.all(
-        Array.from({ length: 6 }, () => withTransaction(f.app, operation)),
-      );
-      assert.equal(inserted.filter(Boolean).length, 1);
-    }
+    const inserted = await Promise.all(
+      Array.from({ length: 6 }, () =>
+        withTransaction(f.app, (connection) =>
+          producer.welcome(connection, id, rules.rulesVersion),
+        ),
+      ),
+    );
+    assert.equal(inserted.filter(Boolean).length, 1);
     const rows = await sendRows(f.owner, id);
     assert.deepEqual(
       rows.map((row) => row.business_key),
-      [
-        `giveaway-receipt:${id}:${rules.rulesVersion}`,
-        `milestone:${id}:1`,
-        `welcome:${id}`,
-      ],
+      [`welcome:${id}`],
     );
     assert.deepEqual(
       rows.map((row) => row.payload),
@@ -178,8 +169,6 @@ test('each producer has one durable row under concurrent duplicate events and re
           rules_version: rules.rulesVersion,
           status_token_id: rows[0]?.payload.status_token_id,
         },
-        { tier: 1, status_token_id: rows[1]?.payload.status_token_id },
-        { status_token_id: rows[2]?.payload.status_token_id },
       ],
     );
     for (const row of rows) {
@@ -198,7 +187,7 @@ test('each producer has one durable row under concurrent duplicate events and re
         WHERE subscriber_id = $1 AND purpose = 'status'`,
       values: [id],
     });
-    assert.equal(count?.count, '3');
+    assert.equal(count?.count, '1');
     await assert.rejects(
       f.owner.execute({
         text: `INSERT INTO email_send
@@ -272,14 +261,85 @@ test('verification queues welcome once and renders shared status with member das
     });
     const status = await createReferralService(f.app, { clock }).status(id);
     const view = presentReferralStatus(status);
-    for (const field of view.fields) {
-      // The early-access line says the access window in words.
-      if (field.key === 'accessWindow') continue;
+    // Founder decision 2026-12-12: the welcome states early access and the
+    // member's own link from the shared presentation, and no figures.
+    const { earlyAccess } = view;
+    assert.ok(
+      rendered.message.text.includes(
+        earlyAccess.inWaveOne
+          ? `${earlyAccess.line} ${earlyAccess.timing}`
+          : emailCopy.welcome.earlyAccessNotYet(earlyAccess.remaining),
+      ),
+    );
+    assert.ok(rendered.message.text.includes(view.referralLink));
+    for (const field of view.fields)
       assert.ok(
-        rendered.message.text.includes(`${field.label}: ${field.value}`),
+        !rendered.message.text.includes(`${field.label}:`),
+        `the welcome shows ${field.label}`,
       );
-    }
     assert.ok(rendered.message.text.includes('/me?t='));
+  } finally {
+    await f.close();
+  }
+});
+
+test('confirmation states the member’s first entry in the welcome and queues no receipt for them or their referrer (founder decisions 2026-12-12 and 2026-12-13)', async () => {
+  const f = await fixture();
+  try {
+    const flags = createFlagService(f.app, {
+      currentRules: async () => rules,
+      periodStart: now,
+    });
+    await flags.set('giveaway.open', true, 'e8-03a-test');
+    // Both join after the giveaway opened, so reconciliation enters neither.
+    const referrer = await subscriber(f.owner);
+    const referred = await subscriber(f.owner, 'pending');
+    await f.owner.execute({
+      text: `INSERT INTO referral_edge (id, referrer_id, referred_id, state, reward_state)
+        VALUES ($1, $2, $3, 'attributed', 'none')`,
+      values: [randomUUID(), referrer, referred],
+    });
+    const token = await verifyToken(f.owner, referred);
+    const complete = createVerificationCompletionService(f.app, {
+      clock,
+      giveaway: { flags, currentRules: () => rules },
+    });
+    assert.equal((await complete(token)).outcome, 'verified');
+    assert.equal((await complete(token)).outcome, 'already');
+    const memberRows = await sendRows(f.owner, referred);
+    assert.deepEqual(
+      memberRows.map((row) => row.business_key),
+      [`welcome:${referred}`],
+    );
+    assert.deepEqual(memberRows[0]?.payload, {
+      rules_version: rules.rulesVersion,
+      status_token_id: memberRows[0]?.payload.status_token_id,
+    });
+    // The referrer's first entry came from this referral, and still no
+    // email reports it: entries show on the status page.
+    assert.equal(
+      (
+        await f.owner.readOne<{ count: string }>({
+          text: `SELECT count(*)::text AS count FROM giveaway_entry
+            WHERE subscriber_id = $1`,
+          values: [referrer],
+        })
+      )?.count,
+      '1',
+    );
+    assert.deepEqual(await sendRows(f.owner, referrer), []);
+    // A later entry under the same version queues nothing for the member.
+    const laterEdge = await confirmedEdge(f.owner, referred);
+    assert.equal(
+      await createGiveawayAccrualService(
+        f.app,
+        { isEnabled: async (key: FlagKey) => key === 'giveaway.open' },
+        () => rules,
+        now,
+      ).accrue(referred, 'referral', laterEdge),
+      true,
+    );
+    assert.equal((await sendRows(f.owner, referred)).length, 1);
   } finally {
     await f.close();
   }
@@ -320,7 +380,7 @@ test('the live confirmation path queues no milestone email once the ladder repla
   }
 });
 
-test('first entry per rules version queues one receipt and the flag-off path queues none', async () => {
+test('entries queue no email, and the first entry per rules version reports once (flag-off: never)', async () => {
   const f = await fixture();
   try {
     const id = await subscriber(f.owner);
@@ -328,8 +388,17 @@ test('first entry per rules version queues one receipt and the flag-off path que
     const flags = {
       isEnabled: async (key: FlagKey) => key === 'giveaway.open' && enabled,
     };
+    const firstEntries: [string, string][] = [];
     const accrue = (current: typeof rules) =>
-      createGiveawayAccrualService(f.app, flags, () => current, now, clock);
+      createGiveawayAccrualService(
+        f.app,
+        flags,
+        () => current,
+        now,
+        async (subscriberId, rulesVersion) => {
+          firstEntries.push([subscriberId, rulesVersion]);
+        },
+      );
     assert.equal(await accrue(rules).accrue(id, 'base'), false);
     assert.equal((await sendRows(f.owner, id)).length, 0);
     enabled = true;
@@ -342,27 +411,25 @@ test('first entry per rules version queues one receipt and the flag-off path que
       await accrue(otherRules).accrue(id, 'referral', secondEdge),
       true,
     );
-    const rows = await sendRows(f.owner, id);
-    assert.deepEqual(
-      rows.map((row) => row.business_key),
-      [
-        `giveaway-receipt:${id}:${rules.rulesVersion}`,
-        `giveaway-receipt:${id}:${otherRules.rulesVersion}`,
-      ],
-    );
+    assert.deepEqual(firstEntries, [
+      [id, rules.rulesVersion],
+      [id, otherRules.rulesVersion],
+    ]);
+    assert.deepEqual(await sendRows(f.owner, id), []);
     enabled = false;
     const thirdEdge = await confirmedEdge(f.owner, id);
     assert.equal(
       await accrue(otherRules).accrue(id, 'referral', thirdEdge),
       false,
     );
-    assert.equal((await sendRows(f.owner, id)).length, 2);
+    assert.equal(firstEntries.length, 2);
+    assert.deepEqual(await sendRows(f.owner, id), []);
   } finally {
     await f.close();
   }
 });
 
-test('enabling giveaway.open reconciles the first entry and queues its receipt once', async () => {
+test('enabling giveaway.open reconciles the first entry once and queues no email', async () => {
   const f = await fixture();
   try {
     const id = await subscriber(f.owner);
@@ -370,16 +437,20 @@ test('enabling giveaway.open reconciles the first entry and queues its receipt o
       currentRules: async () => rules,
       periodStart: now,
     });
-    assert.equal((await sendRows(f.owner, id)).length, 0);
+    const entries = async () =>
+      (
+        await f.owner.readOne<{ count: string }>({
+          text: `SELECT count(*)::text AS count FROM giveaway_entry
+            WHERE subscriber_id = $1`,
+          values: [id],
+        })
+      )?.count;
+    assert.equal(await entries(), '0');
     await flags.set('giveaway.open', true, 'e8-03a-test');
-    assert.equal((await sendRows(f.owner, id)).length, 1);
+    assert.equal(await entries(), '1');
     await flags.set('giveaway.open', true, 'e8-03a-test');
-    const rows = await sendRows(f.owner, id);
-    assert.equal(rows.length, 1);
-    assert.equal(
-      rows[0]?.business_key,
-      `giveaway-receipt:${id}:${rules.rulesVersion}`,
-    );
+    assert.equal(await entries(), '1');
+    assert.deepEqual(await sendRows(f.owner, id), []);
   } finally {
     await f.close();
   }
@@ -425,8 +496,6 @@ test('queue failure rolls back the status token but commits verification, tier a
       flags,
       () => rules,
       now,
-      clock,
-      failing.receipt,
     );
     assert.equal(await accrual.accrue(referrerId, 'base'), true);
     assert.equal((await sendRows(f.owner, referrerId)).length, 0);
@@ -441,7 +510,6 @@ test('queue failure rolls back the status token but commits verification, tier a
       flags,
       () => rules,
       now,
-      clock,
     );
     assert.equal(
       await workingAccrual.accrue(referrerId, 'referral', laterEdge),

@@ -133,7 +133,6 @@ export function createFlagService(
           service,
           giveaway.currentRules ?? currentRulesFromFiles,
           periodStart,
-          undefined,
           giveaway.onGiveawayEntry,
         );
         let checked: number;

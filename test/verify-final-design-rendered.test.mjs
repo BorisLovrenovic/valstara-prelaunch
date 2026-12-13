@@ -31,6 +31,7 @@ import {
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
 import { connectBrowser } from './helpers/site-theme.mjs';
+import { holdAutoConfirm } from './helpers/auto-confirm.mjs';
 
 // E11.5-07 built /verify; E11.5-11q added its motion and states; E11.9-12
 // restyles every state to the redesign (design rules 2 to 5). Named rewrite:
@@ -346,6 +347,9 @@ async function openVerify({
       body: withoutScrollTimelines(await response.text()),
     });
   });
+  // The confirm state is the card itself, held before its form sends
+  // (founder decision 2026-12-13); a later route runs first.
+  if (state === 'confirm') await holdAutoConfirm(context);
   const page = await context.newPage();
   if (frozen) {
     const session = await context.newCDPSession(page);
@@ -2202,8 +2206,8 @@ test('the real save path stores the answers and the success page never shows ano
   );
   const page = await context.newPage();
   try {
+    // Founder decision 2026-12-13: opening the link confirms, with no click.
     await page.goto(`${origin}/verify?token=${encodeURIComponent(token)}`);
-    await page.locator('.verification-confirm button').click();
     await page.locator('.verification-success').waitFor();
     await page.locator('input[value="game_keys"]').check();
     await page.locator('input[value="rarely"]').check();

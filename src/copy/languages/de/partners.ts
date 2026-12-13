@@ -132,30 +132,29 @@ export const partnersCopy = {
       subject: 'Bestätige deine Bewerbung als Valstara-Partner',
       preheader:
         'Bestätige deine E-Mail-Adresse, um deine Bewerbung zu senden.',
-      firstLine: 'Bestätige deine Bewerbung als Valstara-Partner.',
-      body: 'Bestätige über den Link unten deine E-Mail-Adresse. Erst dann zählt deine Bewerbung, und mit der Bestätigung trägst du dich auch in die Warteliste von Valstara ein. Wenn du dich nicht beworben hast, ignoriere diese E-Mail.',
+      firstLine: 'Bestätige deine Bewerbung als Partner',
+      body: 'Bestätige deine E-Mail-Adresse, um deine Bewerbung für das Partnerprogramm von Valstara abzuschicken. Mit der Bestätigung kommst du auch auf die Warteliste von Valstara. Der Link ist 7 Tage gültig. Wenn du dich nicht beworben hast, kannst du diese E-Mail ignorieren.',
       action: 'Bewerbung bestätigen',
     },
     received: {
       subject: 'Deine Bewerbung als Valstara-Partner ist eingegangen',
       preheader: 'Der Gründer prüft jede Bewerbung persönlich.',
-      firstLine: 'Deine Bewerbung als Partner ist bei uns eingegangen.',
-      body: 'Der Gründer prüft jede Bewerbung persönlich und antwortet per E-Mail. Mehr musst du im Moment nicht tun.',
-      action: 'Mehr über das Partnerprogramm',
+      firstLine: 'Deine Bewerbung als Partner ist eingegangen',
+      body: 'Danke für deine Bewerbung für das Partnerprogramm von Valstara. Der Gründer prüft jede Bewerbung persönlich und antwortet dir per E-Mail. Im Moment musst du nichts weiter tun.',
+      action: 'Zum Partnerprogramm',
     },
     approved: {
       subject: 'Deine Bewerbung als Valstara-Partner ist angenommen',
       preheader: 'Als Nächstes folgt dein Partnervertrag.',
-      firstLine: 'Deine Bewerbung als Partner ist angenommen.',
-      body: 'Dein Vertrag kommt in Kürze per E-Mail von signfree.io. Dein Code und dein Link werden aktiv, sobald dein unterschriebener Vertrag erfasst ist, und wir schreiben dir, wenn es so weit ist.',
-      action: 'Mehr über das Partnerprogramm',
+      firstLine: 'Deine Bewerbung als Partner ist angenommen',
+      body: 'Als Nächstes bekommst du deinen Partnervertrag per E-Mail von signfree.io, dem Dienst, den wir für Unterschriften nutzen. Sobald du ihn unterschreibst, werden dein Code und dein Link aktiv, und wir schreiben dir, wenn es so weit ist.',
+      action: 'Zum Partnerprogramm',
     },
     rejected: {
       subject: 'Deine Bewerbung als Valstara-Partner',
       preheader: 'Danke für deine Bewerbung für das Partnerprogramm.',
-      firstLine:
-        'Danke für deine Bewerbung für das Partnerprogramm von Valstara.',
-      body: 'Wir können dir dieses Mal keine Partnerschaft anbieten. Dein Platz auf der Warteliste bleibt unverändert, und du kannst dich gern später noch einmal bewerben.',
+      firstLine: 'Danke für deine Bewerbung',
+      body: 'Wir können dir dieses Mal keinen Platz im Partnerprogramm von Valstara anbieten. Dein Platz auf der Warteliste bleibt unverändert, und du kannst dich gern später noch einmal bewerben.',
     },
     invite: {
       subject:
@@ -174,9 +173,8 @@ export const partnersCopy = {
       subject: 'Die erste von dir geworbene Anmeldung ist bestätigt',
       preheader:
         'Eine von dir eingeladene Person hat ihre E-Mail-Adresse bestätigt.',
-      firstLine:
-        'Die erste Anmeldung über deinen Partnerlink oder Code ist bestätigt.',
-      body: 'Jemand, der sich über deinen Partnerlink oder Code angemeldet hat, hat seine E-Mail-Adresse bestätigt und zählt jetzt zu deinen bestätigten Anmeldungen.',
+      firstLine: 'Deine erste bestätigte Anmeldung ist da',
+      body: 'Jemand, der sich mit deinem Partnerlink oder Code angemeldet hat, hat seine E-Mail-Adresse bestätigt. Die Person zählt jetzt zu deinen bestätigten Anmeldungen.',
       dashboard:
         'Dein privates Dashboard zeigt deine Zahlen. Du öffnest es über den Link in deiner Willkommens-E-Mail als Partner. Wenn du diesen Link nicht mehr hast, kannst du einen neuen anfordern.',
       action: 'Neuen Dashboard-Link anfordern',

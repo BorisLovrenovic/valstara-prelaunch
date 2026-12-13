@@ -135,10 +135,9 @@ export const partnerDashboardCopy = {
   welcome: {
     subject: 'La tua partnership con Valstara è attiva',
     preheader: 'Il tuo pannello, il link, il codice e il kit di materiali.',
-    firstLine:
-      'La tua partnership con Valstara è attiva, e ora il tuo link e il tuo codice ti accreditano le nuove iscrizioni.',
+    firstLine: 'La tua partnership è attiva',
     dashboard:
-      'Il tuo pannello privato mostra le iscrizioni confermate, il kit di materiali e le impostazioni. Questo link vale 30 giorni, e puoi chiederne uno nuovo dal pannello in qualsiasi momento.',
+      'Ora il tuo link e il tuo codice partner ti accreditano le nuove iscrizioni. Il tuo pannello privato mostra le iscrizioni confermate, il kit di materiali e le impostazioni. Il link al pannello vale 30 giorni, e puoi chiederne uno nuovo dal pannello in qualsiasi momento.',
     checklist: 'Tre passi per iniziare:',
     steps: [
       '1. Prendi il tuo codice: lo trovi qui sotto e nel tuo pannello.',
@@ -154,7 +153,8 @@ export const partnerDashboardCopy = {
   mail: {
     subject: 'Il tuo nuovo link al pannello partner Valstara',
     preheader: 'Apri il tuo pannello partner privato.',
-    body: 'Questo link privato vale 30 giorni. Sostituisce il link al pannello che avevi prima.',
+    heading: 'Il tuo link al pannello partner',
+    body: "Ecco il nuovo link privato al tuo pannello partner. Vale 30 giorni e sostituisce il link che avevi prima. Se non l'hai chiesto tu, puoi ignorare questa email.",
     action: 'Apri il tuo pannello partner',
   },
 } as const;

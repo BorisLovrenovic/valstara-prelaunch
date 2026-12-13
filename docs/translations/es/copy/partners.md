@@ -1,6 +1,6 @@
 # Spanish copy: src/copy/partners.ts
 
-- Source: `src/copy/partners.ts` (English blob `6f13088275145750fb07642016b53b61dac50905`)
+- Source: `src/copy/partners.ts` (English blob `ca4630015083dada97b73014c0a8965135487f2d`)
 - Language: Spanish (`es`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does.
@@ -94,23 +94,23 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnersCopy.apply.invalid.apply` | Apply again | Volver a solicitar |
 | `partnersCopy.email.confirm.subject` | Confirm your Valstara partner application | Confirma tu solicitud de partner de Valstara |
 | `partnersCopy.email.confirm.preheader` | Confirm your email address to send your application. | Confirma tu dirección de email para enviar tu solicitud. |
-| `partnersCopy.email.confirm.firstLine` | Confirm your Valstara partner application. | Confirma tu solicitud de partner de Valstara. |
-| `partnersCopy.email.confirm.body` | Use the link below to confirm your email address. Your application counts once you do, and confirming also joins the Valstara waitlist. If you did not apply, ignore this email. | Usa el enlace de abajo para confirmar tu dirección de email. Tu solicitud cuenta en cuanto lo hagas, y al confirmar también te unes a la lista de espera de Valstara. Si no has enviado ninguna solicitud, ignora este email. |
+| `partnersCopy.email.confirm.firstLine` | Confirm your partner application | Confirma tu solicitud de partner |
+| `partnersCopy.email.confirm.body` | Confirm your email address to send your application to the Valstara partner programme. Confirming also adds you to the Valstara waitlist. The link works for 7 days. If you didn’t apply, you can ignore this email. | Confirma tu dirección de email para enviar tu solicitud al programa de partners de Valstara. Al confirmar, también te unes a la lista de espera de Valstara. El enlace funciona durante 7 días. Si no has enviado tú la solicitud, puedes ignorar este email. |
 | `partnersCopy.email.confirm.action` | Confirm application | Confirmar mi solicitud |
 | `partnersCopy.email.received.subject` | Your Valstara partner application is received | Hemos recibido tu solicitud de partner de Valstara |
 | `partnersCopy.email.received.preheader` | The founder reviews every application by hand. | Quien fundó Valstara revisa a mano cada solicitud. |
-| `partnersCopy.email.received.firstLine` | We have your partner application. | Tenemos tu solicitud de partner. |
-| `partnersCopy.email.received.body` | The founder reviews every application by hand and replies by email. Nothing more is needed from you for now. | Quien fundó Valstara revisa a mano cada solicitud y responde por email. Por ahora no tienes que hacer nada más. |
-| `partnersCopy.email.received.action` | Read about the partner programme | Leer cómo funciona el programa de partners |
+| `partnersCopy.email.received.firstLine` | We have your partner application | Tenemos tu solicitud de partner |
+| `partnersCopy.email.received.body` | Thanks for applying to the Valstara partner programme. The founder reviews every application personally and will reply by email. You don’t need to do anything else for now. | Gracias por solicitar entrar en el programa de partners de Valstara. Quien fundó Valstara revisa a mano cada solicitud y te responderá por email. Por ahora no tienes que hacer nada más. |
+| `partnersCopy.email.received.action` | See the partner programme | Ver el programa de partners |
 | `partnersCopy.email.approved.subject` | Your Valstara partner application is approved | Tu solicitud de partner de Valstara está aprobada |
 | `partnersCopy.email.approved.preheader` | Your partner contract is the next step. | El siguiente paso es tu contrato de partner. |
-| `partnersCopy.email.approved.firstLine` | Your partner application is approved. | Tu solicitud de partner está aprobada. |
-| `partnersCopy.email.approved.body` | Your contract will arrive by email from signfree.io shortly. Your code and link go live once your signed contract is recorded, and we will email you when they do. | En breve recibirás tu contrato por email desde signfree.io. Tu código y tu enlace se activan cuando registremos tu contrato firmado, y te avisaremos por email cuando ocurra. |
-| `partnersCopy.email.approved.action` | Read about the partner programme | Leer cómo funciona el programa de partners |
+| `partnersCopy.email.approved.firstLine` | Your partner application is approved | Tu solicitud de partner está aprobada |
+| `partnersCopy.email.approved.body` | Next, you’ll get your partner contract by email from signfree.io, the service we use for signatures. Once you sign it, your code and link go live, and we’ll email you when they do. | El siguiente paso: recibirás tu contrato de partner por email desde signfree.io, el servicio que usamos para las firmas. Cuando lo firmes, tu código y tu enlace se activarán, y te escribiremos cuando ocurra. |
+| `partnersCopy.email.approved.action` | See the partner programme | Ver el programa de partners |
 | `partnersCopy.email.rejected.subject` | Your Valstara partner application | Tu solicitud de partner de Valstara |
 | `partnersCopy.email.rejected.preheader` | Thank you for applying to the partner programme. | Gracias por presentar tu solicitud al programa de partners. |
-| `partnersCopy.email.rejected.firstLine` | Thank you for applying to the Valstara partner programme. | Gracias por presentar tu solicitud al programa de partners de Valstara. |
-| `partnersCopy.email.rejected.body` | We are not able to offer you a partnership this time. Your waitlist place is unchanged, and you are welcome to apply again later. | Esta vez no podemos ofrecerte una colaboración. Tu plaza en la lista de espera no cambia, y puedes volver a presentar tu solicitud más adelante. |
+| `partnersCopy.email.rejected.firstLine` | Thank you for applying | Gracias por tu solicitud |
+| `partnersCopy.email.rejected.body` | We can’t offer you a place in the Valstara partner programme this time. Your place on the waitlist is unchanged, and you’re welcome to apply again later. | Esta vez no podemos ofrecerte una plaza en el programa de partners de Valstara. Tu plaza en la lista de espera no cambia, y puedes volver a solicitarlo más adelante. |
 | `partnersCopy.email.invite.subject` | An invitation to apply to the Valstara partner programme | Una invitación para solicitar entrar en el programa de partners de Valstara |
 | `partnersCopy.email.invite.preheader` | You can apply to promote Valstara with your own code. | Puedes solicitar promocionar Valstara con tu propio código. |
 | `partnersCopy.email.invite.firstLine` | `` (threshold: number) => `${threshold} people you referred have confirmed their place on the Valstara waitlist.` `` | `` (threshold: number) => `${threshold} personas a las que has invitado han confirmado su plaza en la lista de espera de Valstara.` `` |
@@ -120,8 +120,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnersCopy.email.invite.programme` | Read about the partner programme | Leer cómo funciona el programa de partners |
 | `partnersCopy.email.firstSignup.subject` | Your first confirmed partner signup | Tu primer registro confirmado como partner |
 | `partnersCopy.email.firstSignup.preheader` | Someone you referred has confirmed their email address. | Una persona a la que has invitado ha confirmado su dirección de email. |
-| `partnersCopy.email.firstSignup.firstLine` | Your first confirmed partner signup is in. | Ya tienes tu primer registro confirmado como partner. |
-| `partnersCopy.email.firstSignup.body` | Someone who signed up through your partner link or code has confirmed their email address, so they now count in your confirmed signups. | Una persona que se registró con tu enlace o tu código de partner ha confirmado su dirección de email, así que ya cuenta en tus registros confirmados. |
+| `partnersCopy.email.firstSignup.firstLine` | Your first confirmed signup is in | Ya tienes tu primer registro confirmado |
+| `partnersCopy.email.firstSignup.body` | Someone who signed up with your partner link or code has confirmed their email address. They now count in your confirmed signups. | Alguien que se registró con tu enlace o código de partner ha confirmado su dirección de email. Ya cuenta entre tus registros confirmados. |
 | `partnersCopy.email.firstSignup.dashboard` | Your private dashboard shows your counts, at the link in your partner welcome email. If you no longer have that link, you can ask for a new one. | Tu panel privado muestra tus cifras. Lo abres con el enlace de tu email de bienvenida como partner. Si ya no tienes ese enlace, puedes pedir uno nuevo. |
 | `partnersCopy.email.firstSignup.action` | Ask for a new dashboard link | Pedir un enlace nuevo a mi panel |
 | `partnersCopy.email.digest.subject` | `` (period: string) => `Your Valstara partner digest for ${period}` `` | `` (period: string) => `Tu resumen de partner de Valstara: ${period}` `` |

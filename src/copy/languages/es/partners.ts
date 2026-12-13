@@ -130,30 +130,29 @@ export const partnersCopy = {
     confirm: {
       subject: 'Confirma tu solicitud de partner de Valstara',
       preheader: 'Confirma tu dirección de email para enviar tu solicitud.',
-      firstLine: 'Confirma tu solicitud de partner de Valstara.',
-      body: 'Usa el enlace de abajo para confirmar tu dirección de email. Tu solicitud cuenta en cuanto lo hagas, y al confirmar también te unes a la lista de espera de Valstara. Si no has enviado ninguna solicitud, ignora este email.',
+      firstLine: 'Confirma tu solicitud de partner',
+      body: 'Confirma tu dirección de email para enviar tu solicitud al programa de partners de Valstara. Al confirmar, también te unes a la lista de espera de Valstara. El enlace funciona durante 7 días. Si no has enviado tú la solicitud, puedes ignorar este email.',
       action: 'Confirmar mi solicitud',
     },
     received: {
       subject: 'Hemos recibido tu solicitud de partner de Valstara',
       preheader: 'Quien fundó Valstara revisa a mano cada solicitud.',
-      firstLine: 'Tenemos tu solicitud de partner.',
-      body: 'Quien fundó Valstara revisa a mano cada solicitud y responde por email. Por ahora no tienes que hacer nada más.',
-      action: 'Leer cómo funciona el programa de partners',
+      firstLine: 'Tenemos tu solicitud de partner',
+      body: 'Gracias por solicitar entrar en el programa de partners de Valstara. Quien fundó Valstara revisa a mano cada solicitud y te responderá por email. Por ahora no tienes que hacer nada más.',
+      action: 'Ver el programa de partners',
     },
     approved: {
       subject: 'Tu solicitud de partner de Valstara está aprobada',
       preheader: 'El siguiente paso es tu contrato de partner.',
-      firstLine: 'Tu solicitud de partner está aprobada.',
-      body: 'En breve recibirás tu contrato por email desde signfree.io. Tu código y tu enlace se activan cuando registremos tu contrato firmado, y te avisaremos por email cuando ocurra.',
-      action: 'Leer cómo funciona el programa de partners',
+      firstLine: 'Tu solicitud de partner está aprobada',
+      body: 'El siguiente paso: recibirás tu contrato de partner por email desde signfree.io, el servicio que usamos para las firmas. Cuando lo firmes, tu código y tu enlace se activarán, y te escribiremos cuando ocurra.',
+      action: 'Ver el programa de partners',
     },
     rejected: {
       subject: 'Tu solicitud de partner de Valstara',
       preheader: 'Gracias por presentar tu solicitud al programa de partners.',
-      firstLine:
-        'Gracias por presentar tu solicitud al programa de partners de Valstara.',
-      body: 'Esta vez no podemos ofrecerte una colaboración. Tu plaza en la lista de espera no cambia, y puedes volver a presentar tu solicitud más adelante.',
+      firstLine: 'Gracias por tu solicitud',
+      body: 'Esta vez no podemos ofrecerte una plaza en el programa de partners de Valstara. Tu plaza en la lista de espera no cambia, y puedes volver a solicitarlo más adelante.',
     },
     invite: {
       subject:
@@ -171,8 +170,8 @@ export const partnersCopy = {
       subject: 'Tu primer registro confirmado como partner',
       preheader:
         'Una persona a la que has invitado ha confirmado su dirección de email.',
-      firstLine: 'Ya tienes tu primer registro confirmado como partner.',
-      body: 'Una persona que se registró con tu enlace o tu código de partner ha confirmado su dirección de email, así que ya cuenta en tus registros confirmados.',
+      firstLine: 'Ya tienes tu primer registro confirmado',
+      body: 'Alguien que se registró con tu enlace o código de partner ha confirmado su dirección de email. Ya cuenta entre tus registros confirmados.',
       dashboard:
         'Tu panel privado muestra tus cifras. Lo abres con el enlace de tu email de bienvenida como partner. Si ya no tienes ese enlace, puedes pedir uno nuevo.',
       action: 'Pedir un enlace nuevo a mi panel',

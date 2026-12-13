@@ -730,8 +730,8 @@ test('confirmation creates or links a member: new, existing pending, existing ve
     const [applied] = await partnerRows(fixture, created!.id);
     assert.equal(applied?.status, 'applied');
     assert.notEqual(applied?.applied_at, null);
+    // The entry queues no receipt (founder decision 2026-12-13).
     assert.deepEqual((await templates(fixture, created!.id)).sort(), [
-      'giveaway_entry_receipt',
       'partner_application_confirm',
       'partner_application_received',
       'welcome',
@@ -743,7 +743,7 @@ test('confirmation creates or links a member: new, existing pending, existing ve
     assert.equal(entry?.method, 'base');
     // A replay is the same success and repeats nothing.
     assert.deepEqual(await confirm(token, 'prefix-a'), { kind: 'confirmed' });
-    assert.equal((await templates(fixture, created!.id)).length, 4);
+    assert.equal((await templates(fixture, created!.id)).length, 3);
     const keys = await fixture.owner.list<{ business_key: string }>(
       {
         text: `SELECT business_key FROM email_send WHERE template LIKE 'partner_%'

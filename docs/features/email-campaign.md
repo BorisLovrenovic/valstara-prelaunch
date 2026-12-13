@@ -12,18 +12,20 @@ Every email goes in English, and no language is stored (founder decision 2026-12
 
 A retry after a definite refusal uses the current language and flag. If they change the bound envelope after an ambiguous provider outcome, the send is held for operator reconciliation under the existing email rules.
 
-## The seven transactional templates
-1. **Verification** — the only mail an unverified row may receive, besides its reminders
+## The five transactional templates
+1. **Verification** — the only mail an unverified row may receive, besides its reminders. Opening its link confirms the address (`docs/features/double-opt-in.md`)
 2. **Verification reminder** — the ladder at +1h, +24h, +72h
-3. **Welcome** — referral link, status link, trust-page link
-4. **Milestone reached** — tier confirmation, and **plainly states which reward is settled and which is held**. Since E11.7-03 none is queued; one already queued renders the member's current coupon ladder, early access and the coupons' held condition (E11.7-04). The welcome mail carries the same ladder section
-5. **Status link** — re-issued on request
-6. **Giveaway entry receipt** — entries, and a link to the immutable global rules version that governs them
-7. **Provisional winner notification** — status link, Section 9 response deadline and the governing rules-version link; E7-06 queues the record, E8-01 dispatches it and E8-03 renders it with a plain-text alternative from the copy layer
+3. **Welcome** — short, with no stats: the confirmation, the early-access line while the member is short of it, how referrals and coupons work (with the first-order condition), the referral link, the member's giveaway entries and the draw date when an entry accrued at confirmation, the status link and the rules link
+4. **Status link** — sent on request: from an expired link, from `/me`'s sign-in form, or when a confirmed member signs up again (`docs/features/member-status.md`)
+5. **Provisional winner notification** — status link, the response deadline as a readable UTC date and time, and the governing rules-version link; E7-06 queues the record, E8-01 dispatches it and E8-03 renders it with a plain-text alternative from the copy layer
 
-E8-03 supplies and registers all seven renderers. E8-03a queues welcome on first verification, milestone reached on each newly awarded tier, and one entry receipt per subscriber per rules revision on its first entry under that revision. Receipt queueing follows `giveaway.open`; welcome and milestone are transactional and have no flag. All three queue from the triggering transaction, with isolated queue failure so the event still commits. Later entries under the same revision appear on `/me` without a second receipt.
+Every message opens with a plain heading that is its first line, says why it arrived and, where it holds a link, how long the link works and what to do if the reader did not ask for it (founder decision 2026-12-12).
 
-**The shared layout (E11.5-11).** Every transactional template, the two data-rights mails and the weekly update render through one 600px table layout: the text wordmark, the message's paragraphs and facts, one coral button for its main action, the other links as text (each a 44px tap target, E11.5-12), and a footer with the legal line, `support@valstara.com` and the unsubscribe link. Each template has a hidden inbox preheader from the copy layer. It is light by default, with a `prefers-color-scheme: dark` block where the client supports one. Colours and fonts are read from `tokens.css` at render time and inlined, so the HTML contains no `var(`, and the token file is still the single source. There are no images, remote resources, tracking pixels or rewritten links. The plain-text part carries the same paragraphs, facts, links and footer. `docs/brand/page-design.md#the-email-layout-e115-11` has the engineering detail.
+**Deleted templates (founder decisions 2026-12-12 and 2026-12-13).** The milestone reached mail and the giveaway entry receipt no longer exist: no renderer, copy, translation or producer remains. A member's entries show on `/me`.
+
+E8-03 supplies and registers the renderers. E8-03a queues the welcome on the first verification, from the triggering transaction with an isolated queue failure, so the verification still commits. The welcome has no flag. No entry queues a mail. When an entry accrues inside the verification transaction, the welcome's payload records that rules version, so the welcome can state the entries and the draw date.
+
+**The shared layout (E11.5-11).** Every transactional template, the two data-rights mails and the weekly update render through one 600px table layout: a white header with the Valstara lockup (the coral mark beside the wordmark) and a hairline below it, the message's paragraphs and facts, one coral button for its main action, the other links as text (each a 44px tap target, E11.5-12), and a footer with the legal line, `support@valstara.com` and the unsubscribe link. Each template has a hidden inbox preheader from the copy layer. It is light by default, with a `prefers-color-scheme: dark` block where the client supports one. Colours and fonts are read from `tokens.css` at render time and inlined, so the HTML contains no `var(`, and the token file is still the single source. The lockup is the only image: one first-party PNG on the site's own origin, the same for every recipient, with "Valstara" as its alt text. There are no remote resources, tracking pixels or rewritten links. The plain-text part carries the same paragraphs, facts, links and footer. `docs/brand/page-design.md#the-email-layout-e115-11` has the engineering detail.
 
 Broadcasts (Brevo) are composed from a shared layout: the **weekly update** (including the top-10 block that is the leaderboard's fallback surface), and the **launch announcement**.
 

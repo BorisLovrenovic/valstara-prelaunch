@@ -102,6 +102,7 @@ cards, with no confirmation step and no plea.
 2. **View** — `/me?t=…` renders the bearer's own row, own rank and referral link, with a copy control.
 3. **Act** — re-answer the survey, switch marketing email on or off (ADR-027; switching off never affects the waitlist place or giveaway entries), or unsubscribe.
 4. **Refresh** — an expired link offers a Turnstile-protected, one-click re-send to the address it was issued for. E6-04 verifies the challenge server-side before recovery work and queues the `status_link` send request; E8-01/E8-03 own provider dispatch and the status-link template.
+5. **Sign in** (founder decision 2026-12-13) — `/me` opened without a link is a sign-in form, linked from the signup form ("Already on the waitlist? Sign in"). The member enters the address they joined with. The `POST` verifies Turnstile server-side first, consumes the recovery IP window before any lookup, normalises the email, and queues a `status_link` only for a confirmed member who has not left the waitlist, within the per-subscriber window. Every outcome, a rate limit included, renders the same neutral reply ("If this email address is confirmed on the waitlist, a link to your status page is on its way."), so the page never says whether an address is on the list. A repeat signup by a confirmed member returns the unchanged signup response and also queues a status link, best-effort, under the same per-subscriber limit. With `member.dashboard` off, `/me` shows its unavailable card and sends nothing.
 
 ## Redesign (E11.9-13, D-133)
 

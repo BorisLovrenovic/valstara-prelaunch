@@ -395,7 +395,6 @@ test('a successful entry credits referrals beyond the batch cap with the opt-in 
       flags,
       async () => boxRules,
       undefined,
-      () => laterTime,
     );
     await job.run(1_000);
     await job.run(1_000);

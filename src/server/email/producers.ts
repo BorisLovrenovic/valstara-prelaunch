@@ -6,19 +6,16 @@ import { createVerificationService } from '../verification/service.ts';
 import { createEmailQueue } from './queue.ts';
 
 export interface TransactionalEmailProducers {
+  /**
+   * With a rules version, the member's first giveaway entry was made with
+   * their confirmation, and the welcome email states it. No separate entry
+   * receipt is ever sent: entries show on the member's status page (founder
+   * decisions 2026-12-12 and 2026-12-13).
+   */
   welcome(
     connection: DatabaseConnection,
     subscriberId: string,
-  ): Promise<boolean>;
-  milestone(
-    connection: DatabaseConnection,
-    subscriberId: string,
-    tier: number,
-  ): Promise<boolean>;
-  receipt(
-    connection: DatabaseConnection,
-    subscriberId: string,
-    rulesVersion: string,
+    rulesVersion?: string,
   ): Promise<boolean>;
 }
 
@@ -57,23 +54,13 @@ export function createTransactionalEmailProducers(
     });
   }
   return {
-    welcome: (connection, subscriberId) =>
-      queue(connection, subscriberId, 'welcome', `welcome:${subscriberId}`),
-    milestone: (connection, subscriberId, tier) =>
+    welcome: (connection, subscriberId, rulesVersion) =>
       queue(
         connection,
         subscriberId,
-        'milestone_reached',
-        `milestone:${subscriberId}:${tier}`,
-        { tier },
-      ),
-    receipt: (connection, subscriberId, rulesVersion) =>
-      queue(
-        connection,
-        subscriberId,
-        'giveaway_entry_receipt',
-        `giveaway-receipt:${subscriberId}:${rulesVersion}`,
-        { rules_version: rulesVersion },
+        'welcome',
+        `welcome:${subscriberId}`,
+        rulesVersion === undefined ? {} : { rules_version: rulesVersion },
       ),
   };
 }

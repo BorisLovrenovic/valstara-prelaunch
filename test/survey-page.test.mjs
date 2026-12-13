@@ -59,7 +59,12 @@ test('the inline enhancement prevents navigation and reports the same-page respo
     HTMLButtonElement: Button,
     HTMLElement: Element,
     HTMLFormElement: Form,
-    document: { querySelector: () => form },
+    // Only the survey form is on this page: no confirm form, share host
+    // or resend form.
+    document: {
+      querySelector: (selector) =>
+        selector === '[data-survey-form]' ? form : null,
+    },
     fetch: async (input) => {
       fetchInput = input;
       return {

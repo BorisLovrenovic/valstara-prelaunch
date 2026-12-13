@@ -1,13 +1,14 @@
 # German email: status_link
 
-- Source: `src/copy/email.ts` (English blob `f916b18b85915eb405dcdec23a37c0e96cc59d2f`)
+- Source: `src/copy/email.ts` (English blob `f5c2a0130d13bc64d09c8b1eec765adddaae3c2e`)
 - Language: German (`de`)
 
 The `status_link` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same German, as in `copy/email.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
 
 | Part | Key | English | German |
 |---|---|---|---|
-| Subject | `emailCopy.statusLink.subject` | Your Valstara waitlist status link | Dein Statuslink für die Valstara-Warteliste |
-| Preheader | `emailCopy.statusLink.preheader` | Your private link to view your waitlist status. | Dein privater Link zu deinem Status auf der Warteliste. |
-| Body | `emailCopy.statusLink.firstLine` | Here is your private waitlist status link. | Hier ist dein privater Statuslink für die Warteliste. |
-| Body | `emailCopy.statusLink.body` | This link expires 30 days after it was issued. You can request another if it expires. | Dieser Link läuft 30 Tage nach seiner Ausstellung ab. Danach kannst du einen neuen anfordern. |
+| Subject | `emailCopy.statusLink.subject` | Your Valstara status link | Dein Statuslink von Valstara |
+| Preheader | `emailCopy.statusLink.preheader` | Open your waitlist status page. | Öffne deine Statusseite für die Warteliste. |
+| Body | `emailCopy.statusLink.firstLine` | Your status link | Dein Statuslink |
+| Body | `emailCopy.statusLink.body` | Here’s the link you asked for. It opens your status page, where you can see your referrals and rewards. | Hier ist der Link, den du angefordert hast. Er öffnet deine Statusseite, auf der du deine Empfehlungen und Belohnungen siehst. |
+| Body | `emailCopy.statusLink.ignore` | The link works for 30 days. If you didn’t ask for it, you can ignore this email. | Der Link ist 30 Tage gültig. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren. |

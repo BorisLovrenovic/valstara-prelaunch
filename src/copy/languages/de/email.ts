@@ -18,62 +18,64 @@ export const emailCopy = {
     broadcastHtml: (marker: string, url: string) =>
       `<p>Valstara-Rundmailtest ${marker}.</p><a href="${url}">Valstara</a>`,
   },
-  unsubscribe: 'Von E-Mails von Valstara abmelden',
-  status: 'Deinen Status auf der Warteliste ansehen',
-  referral: 'Dein Einladungslink',
-  trust: 'So funktioniert Valstara',
-  rules: 'Die Teilnahmebedingungen lesen, die für diese Lose gelten',
+  unsubscribe: 'Abmelden',
+  status: 'Deinen Status ansehen',
+  rules: 'Die Teilnahmebedingungen lesen',
+  logoAlt: 'Valstara',
   verify: {
-    subject: 'Bestätige deine E-Mail-Adresse für Valstara',
+    subject: 'Bestätige deine E-Mail-Adresse für die Valstara-Warteliste',
     preheader:
-      'Bestätige deine E-Mail-Adresse, um dich in die Warteliste einzutragen.',
-    firstLine: 'Bestätige deine E-Mail-Adresse für Valstara.',
-    body: 'Mit dem Link unten bestätigst du deinen Platz auf der Warteliste.',
+      'Bestätige deine E-Mail-Adresse, um deinen Platz auf der Warteliste zu sichern.',
+    firstLine: 'Bestätige deine E-Mail-Adresse',
+    body: 'Du möchtest mit dieser E-Mail-Adresse auf die Warteliste von Valstara. Bestätige sie, um deinen Platz zu sichern.',
+    ignore:
+      'Der Link ist 7 Tage gültig. Wenn du dich nicht angemeldet hast, kannst du diese E-Mail ignorieren.',
     action: 'E-Mail-Adresse bestätigen',
   },
   reminder: {
-    subject: 'Erinnerung: Bestätige deine E-Mail-Adresse für Valstara',
+    subject: 'Dein Platz auf der Valstara-Warteliste ist noch nicht bestätigt',
     preheader:
-      'Bestätige deine Adresse, wenn du dich noch in die Warteliste eintragen möchtest.',
-    firstLine: 'Deine E-Mail-Adresse für Valstara ist noch nicht bestätigt.',
-    body: 'Nutze den Link unten, wenn du dich noch in die Warteliste eintragen möchtest.',
+      'Bestätige deine E-Mail-Adresse, um auf die Warteliste zu kommen.',
+    firstLine: 'Deine E-Mail-Adresse ist noch nicht bestätigt',
+    body: 'Du hast angefangen, dich auf die Warteliste von Valstara einzutragen, aber deine E-Mail-Adresse ist noch nicht bestätigt. Dein Platz zählt erst, wenn du sie bestätigst.',
+    ignore:
+      'Wenn du dich nicht angemeldet hast, kannst du diese E-Mail ignorieren.',
     action: 'E-Mail-Adresse bestätigen',
   },
   welcome: {
-    subject: 'Willkommen auf der Valstara-Warteliste',
-    preheader:
-      'Dein Statuslink, dein Einladungslink und deine aktuellen Angaben.',
-    firstLine: 'Dein Platz auf der Valstara-Warteliste ist bestätigt.',
-    body: 'Deine aktuellen Angaben stehen unten. Sie können sich ändern, wenn Empfehlungen bestätigt werden.',
+    subject: 'Du bist auf der Valstara-Warteliste',
+    preheader: 'Dein Platz ist bestätigt. Hier ist dein Einladungslink.',
+    firstLine: 'Du bist auf der Warteliste',
+    body: 'Deine E-Mail-Adresse ist bestätigt, und dein Platz auf der Warteliste von Valstara ist gesichert.',
+    earlyAccessNotYet: (remaining: number) =>
+      `Der Vorabzugang startet am 12. September 2027. Lade ${remaining} ${remaining === 1 ? 'Freund' : 'Freunde'} ein, um ihn zu bekommen.`,
+    referral: (maximumPercent: number) =>
+      `Jeder Freund, der sich über deinen Einladungslink anmeldet und seine E-Mail-Adresse bestätigt, zählt als Empfehlung. Empfehlungen bringen dir außerdem Gutscheine mit bis zu ${maximumPercent}\u00a0% zusätzlichem Rabatt. Einen Gutschein kannst du nutzen, sobald ein eingeladener Freund seine erste Bestellung aufgibt.`,
+    referralLabel: 'Dein Einladungslink',
+    giveaway: (entries: number, drawDate: string) =>
+      `Außerdem hast du ${entries} ${entries === 1 ? 'Los' : 'Lose'} im Gewinnspiel. Die Ziehung ist am ${new Date(`${drawDate} UTC`).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}.`,
+    status:
+      'Auf deiner Statusseite siehst du deine Empfehlungen und Belohnungen, sobald sie eingehen.',
     referredByMember:
       'Du bist dabei, weil dich ein Freund eingeladen hat. Wenn du das auch tun möchtest, ist hier dein eigener Link.',
   },
-  milestone: {
-    subject: 'Deine Belohnungen für Empfehlungen bei Valstara',
-    preheader: 'Deine Gutscheine und dein Vorabzugang, Stand heute.',
-    firstLine: 'So stehen deine Belohnungen für Empfehlungen.',
-  },
   statusLink: {
-    subject: 'Dein Statuslink für die Valstara-Warteliste',
-    preheader: 'Dein privater Link zu deinem Status auf der Warteliste.',
-    firstLine: 'Hier ist dein privater Statuslink für die Warteliste.',
-    body: 'Dieser Link läuft 30 Tage nach seiner Ausstellung ab. Danach kannst du einen neuen anfordern.',
-  },
-  receipt: {
-    subject: 'Deine Teilnahmebestätigung für das Valstara-Gewinnspiel',
-    preheader:
-      'Deine Lose und die Version der Teilnahmebedingungen, die für sie gilt.',
-    firstLine: 'Deine Lose für das Gewinnspiel sind erfasst.',
-    count: (entries: number, version: string) =>
-      `Du hast ${entries} ${entries === 1 ? 'Los' : 'Lose'} nach der Version ${version} der Teilnahmebedingungen.`,
+    subject: 'Dein Statuslink von Valstara',
+    preheader: 'Öffne deine Statusseite für die Warteliste.',
+    firstLine: 'Dein Statuslink',
+    body: 'Hier ist der Link, den du angefordert hast. Er öffnet deine Statusseite, auf der du deine Empfehlungen und Belohnungen siehst.',
+    ignore:
+      'Der Link ist 30 Tage gültig. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren.',
   },
   winner: {
-    subject: 'Antwort nötig zu deinem vorläufigen Gewinn',
-    preheader: 'Schließ die Gewinnerprüfung vor Ablauf der Antwortfrist ab.',
-    firstLine: 'Du hast im Valstara-Gewinnspiel vorläufig gewonnen.',
+    subject: 'Du wurdest im Valstara-Gewinnspiel gezogen',
+    preheader:
+      'Bestätige vor Ablauf der Frist, dass du teilnahmeberechtigt bist, um deinen Preis zu erhalten.',
+    firstLine: 'Du wurdest im Gewinnspiel gezogen',
+    body: 'Dein Los wurde im Gewinnspiel von Valstara gezogen. Bevor wir dir den Preis zusprechen können, musst du bestätigen, dass du mindestens 18 Jahre alt bist, und uns dein Wohnsitzland nennen.',
     deadline: (date: Date) =>
-      `Antworte bis ${date.toISOString()}, um die Gewinnerprüfung nach Abschnitt 9 der Teilnahmebedingungen abzuschließen.`,
-    action: 'Auf deinen vorläufigen Gewinn antworten',
+      `Bitte antworte bis zum ${date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. Wenn wir bis dahin nichts von dir hören, geht der Preis an das nächste gezogene Los.`,
+    action: 'Teilnahmeberechtigung bestätigen',
   },
   weekly: {
     subject: 'Dein wöchentliches Update zur Valstara-Warteliste',

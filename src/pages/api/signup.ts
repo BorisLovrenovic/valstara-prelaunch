@@ -36,6 +36,7 @@ import {
   type ReferralCapture,
 } from '../../server/referral/capture.ts';
 import { createReferralService } from '../../server/referral/service.ts';
+import { createStatusLinkService } from '../../server/verification/status-link.ts';
 import {
   type AdmissionGate,
   type AdmissionRelease,
@@ -130,6 +131,14 @@ export interface SignupRouteDependencies {
     signed: string | null,
   ) => ReferralCapture | null;
   readonly flagChallengeTimeout: (subscriberId: string) => Promise<void>;
+  /**
+   * Emails a confirmed member who joins again their status link (founder
+   * decision 2026-12-13). Absent, nothing is sent.
+   */
+  readonly sendStatusLink?: (
+    subscriberId: string,
+    challengeTimedOut: boolean,
+  ) => Promise<unknown>;
   readonly ipPrefixPepper: string;
   readonly clock?: () => Date;
   readonly monotonicClock?: () => number;
@@ -502,6 +511,22 @@ export function createSignupRoute(
       }
     }
 
+    // A confirmed member who joins again gets their status link by email,
+    // best-effort: the response below is the same whether it is sent.
+    if (
+      outcome.kind === 'already_verified' &&
+      dependencies.sendStatusLink !== undefined
+    ) {
+      try {
+        await dependencies.sendStatusLink(
+          outcome.subscriber.id,
+          challengeTimedOut,
+        );
+      } catch {
+        // The member can still sign in from /me; the reply never changes.
+      }
+    }
+
     // Created, existing pending, and already verified all receive the same
     // accepted response, after the same response floor. Whether an address is
     // on the list is disclosed only by email to that address, never through
@@ -591,6 +616,10 @@ function defaultDependencies(): SignupRouteDependencies {
         },
       );
     },
+    sendStatusLink: (subscriberId, challengeTimedOut) =>
+      createStatusLinkService(getDatabase(), {
+        flags: getFlagService(),
+      }).requestForMember({ subscriberId, challengeTimedOut }),
     signup: (input) =>
       createSignupService(getDatabase(), {
         attributeReferral: (

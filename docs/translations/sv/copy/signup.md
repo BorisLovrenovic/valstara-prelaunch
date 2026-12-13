@@ -1,6 +1,6 @@
 # Swedish copy: src/copy/signup.ts
 
-- Source: `src/copy/signup.ts` (English blob `925aa7adce1b0b23c8f90d2400ce3ca4ec7df95c`)
+- Source: `src/copy/signup.ts` (English blob `90cf4f77332ff413ee2259d8647c11d9ff3eaf06`)
 - Language: Swedish (`sv`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
@@ -25,6 +25,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.submitting` | Adding you to the waitlist… | Vi lägger till dig på väntelistan… |
 | `signupFormCopy.connection` | We couldn't reach the waitlist just now — check your connection and try again. | Vi kunde inte nå väntelistan just nu. Kontrollera din anslutning och försök igen. |
 | `signupFormCopy.emailRequired` | Enter your email address. | Ange din e-postadress. |
+| `signupFormCopy.signInLead` | Already on the waitlist? | Redan på väntelistan? |
+| `signupFormCopy.signInLink` | Sign in | Logga in |
 | `signupFormCopy.referralToggle` | Have a referral code? | Har du en värvningskod? |
 | `signupFormCopy.referralLabel` | Referral code | Värvningskod |
 | `signupFormCopy.marketing.version` | v3 | v3 |

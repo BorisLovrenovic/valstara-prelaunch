@@ -1,6 +1,6 @@
 # Swedish copy: src/copy/partners.ts
 
-- Source: `src/copy/partners.ts` (English blob `6f13088275145750fb07642016b53b61dac50905`)
+- Source: `src/copy/partners.ts` (English blob `ca4630015083dada97b73014c0a8965135487f2d`)
 - Language: Swedish (`sv`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
@@ -94,23 +94,23 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnersCopy.apply.invalid.apply` | Apply again | Ansök igen |
 | `partnersCopy.email.confirm.subject` | Confirm your Valstara partner application | Bekräfta din partneransökan till Valstara |
 | `partnersCopy.email.confirm.preheader` | Confirm your email address to send your application. | Bekräfta din e-postadress för att skicka din ansökan. |
-| `partnersCopy.email.confirm.firstLine` | Confirm your Valstara partner application. | Bekräfta din partneransökan till Valstara. |
-| `partnersCopy.email.confirm.body` | Use the link below to confirm your email address. Your application counts once you do, and confirming also joins the Valstara waitlist. If you did not apply, ignore this email. | Använd länken nedan för att bekräfta din e-postadress. Din ansökan räknas när du har gjort det, och när du bekräftar går du också med i Valstaras väntelista. Om du inte har ansökt kan du bortse från det här mejlet. |
+| `partnersCopy.email.confirm.firstLine` | Confirm your partner application | Bekräfta din partneransökan |
+| `partnersCopy.email.confirm.body` | Confirm your email address to send your application to the Valstara partner programme. Confirming also adds you to the Valstara waitlist. The link works for 7 days. If you didn’t apply, you can ignore this email. | Bekräfta din e-postadress för att skicka din ansökan till Valstaras partnerprogram. När du bekräftar går du också med i Valstaras väntelista. Länken gäller i 7 dagar. Om du inte har ansökt kan du strunta i det här mejlet. |
 | `partnersCopy.email.confirm.action` | Confirm application | Bekräfta ansökan |
 | `partnersCopy.email.received.subject` | Your Valstara partner application is received | Vi har tagit emot din partneransökan till Valstara |
 | `partnersCopy.email.received.preheader` | The founder reviews every application by hand. | Grundaren går igenom varje ansökan personligen. |
-| `partnersCopy.email.received.firstLine` | We have your partner application. | Vi har fått din partneransökan. |
-| `partnersCopy.email.received.body` | The founder reviews every application by hand and replies by email. Nothing more is needed from you for now. | Grundaren går igenom varje ansökan personligen och svarar via mejl. Du behöver inte göra något mer just nu. |
-| `partnersCopy.email.received.action` | Read about the partner programme | Läs om partnerprogrammet |
+| `partnersCopy.email.received.firstLine` | We have your partner application | Vi har fått din partneransökan |
+| `partnersCopy.email.received.body` | Thanks for applying to the Valstara partner programme. The founder reviews every application personally and will reply by email. You don’t need to do anything else for now. | Tack för att du ansökte till Valstaras partnerprogram. Grundaren går igenom varje ansökan personligen och svarar via mejl. Du behöver inte göra något mer just nu. |
+| `partnersCopy.email.received.action` | See the partner programme | Se partnerprogrammet |
 | `partnersCopy.email.approved.subject` | Your Valstara partner application is approved | Din partneransökan till Valstara är godkänd |
 | `partnersCopy.email.approved.preheader` | Your partner contract is the next step. | Nästa steg är ditt partneravtal. |
-| `partnersCopy.email.approved.firstLine` | Your partner application is approved. | Din partneransökan är godkänd. |
-| `partnersCopy.email.approved.body` | Your contract will arrive by email from signfree.io shortly. Your code and link go live once your signed contract is recorded, and we will email you when they do. | Ditt avtal kommer snart via mejl från signfree.io. Din kod och länk aktiveras när ditt underskrivna avtal har registrerats, och vi mejlar dig när det sker. |
-| `partnersCopy.email.approved.action` | Read about the partner programme | Läs om partnerprogrammet |
+| `partnersCopy.email.approved.firstLine` | Your partner application is approved | Din partneransökan är godkänd |
+| `partnersCopy.email.approved.body` | Next, you’ll get your partner contract by email from signfree.io, the service we use for signatures. Once you sign it, your code and link go live, and we’ll email you when they do. | Nästa steg: du får ditt partneravtal via mejl från signfree.io, tjänsten vi använder för underskrifter. När du har skrivit under blir din kod och länk aktiva, och vi mejlar dig när det sker. |
+| `partnersCopy.email.approved.action` | See the partner programme | Se partnerprogrammet |
 | `partnersCopy.email.rejected.subject` | Your Valstara partner application | Din partneransökan till Valstara |
 | `partnersCopy.email.rejected.preheader` | Thank you for applying to the partner programme. | Tack för att du ansökte till partnerprogrammet. |
-| `partnersCopy.email.rejected.firstLine` | Thank you for applying to the Valstara partner programme. | Tack för att du ansökte till Valstaras partnerprogram. |
-| `partnersCopy.email.rejected.body` | We are not able to offer you a partnership this time. Your waitlist place is unchanged, and you are welcome to apply again later. | Vi kan inte erbjuda dig ett partnerskap den här gången. Din plats på väntelistan är oförändrad, och du är välkommen att ansöka igen senare. |
+| `partnersCopy.email.rejected.firstLine` | Thank you for applying | Tack för din ansökan |
+| `partnersCopy.email.rejected.body` | We can’t offer you a place in the Valstara partner programme this time. Your place on the waitlist is unchanged, and you’re welcome to apply again later. | Vi kan inte erbjuda dig en plats i Valstaras partnerprogram den här gången. Din plats på väntelistan är oförändrad, och du är välkommen att ansöka igen senare. |
 | `partnersCopy.email.invite.subject` | An invitation to apply to the Valstara partner programme | En inbjudan att ansöka till Valstaras partnerprogram |
 | `partnersCopy.email.invite.preheader` | You can apply to promote Valstara with your own code. | Du kan ansöka om att marknadsföra Valstara med din egen kod. |
 | `partnersCopy.email.invite.firstLine` | `` (threshold: number) => `${threshold} people you referred have confirmed their place on the Valstara waitlist.` `` | `` (threshold: number) => `${threshold} personer som du har värvat har bekräftat sin plats på Valstaras väntelista.` `` |
@@ -120,8 +120,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnersCopy.email.invite.programme` | Read about the partner programme | Läs om partnerprogrammet |
 | `partnersCopy.email.firstSignup.subject` | Your first confirmed partner signup | Din första bekräftade anmälan via partnerprogrammet |
 | `partnersCopy.email.firstSignup.preheader` | Someone you referred has confirmed their email address. | Någon som du har värvat har bekräftat sin e-postadress. |
-| `partnersCopy.email.firstSignup.firstLine` | Your first confirmed partner signup is in. | Din första bekräftade anmälan via partnerprogrammet har kommit in. |
-| `partnersCopy.email.firstSignup.body` | Someone who signed up through your partner link or code has confirmed their email address, so they now count in your confirmed signups. | Någon som anmälde sig via din partnerlänk eller kod har bekräftat sin e-postadress och räknas nu bland dina bekräftade anmälningar. |
+| `partnersCopy.email.firstSignup.firstLine` | Your first confirmed signup is in | Din första bekräftade anmälan har kommit in |
+| `partnersCopy.email.firstSignup.body` | Someone who signed up with your partner link or code has confirmed their email address. They now count in your confirmed signups. | Någon som anmälde sig med din partnerlänk eller kod har bekräftat sin e-postadress. Personen räknas nu bland dina bekräftade anmälningar. |
 | `partnersCopy.email.firstSignup.dashboard` | Your private dashboard shows your counts, at the link in your partner welcome email. If you no longer have that link, you can ask for a new one. | Din privata partnerpanel visar dina siffror. Du öppnar den med länken i ditt välkomstmejl som partner. Om du inte längre har den länken kan du be om en ny. |
 | `partnersCopy.email.firstSignup.action` | Ask for a new dashboard link | Be om en ny länk till partnerpanelen |
 | `partnersCopy.email.digest.subject` | `` (period: string) => `Your Valstara partner digest for ${period}` `` | `` (period: string) => `Din partnersammanfattning från Valstara för ${period}` `` |

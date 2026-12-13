@@ -1,6 +1,6 @@
 # Polish email: partner_first_signup
 
-- Source: `src/copy/partners.ts` (English blob `6f13088275145750fb07642016b53b61dac50905`)
+- Source: `src/copy/partners.ts` (English blob `ca4630015083dada97b73014c0a8965135487f2d`)
 - Language: Polish (`pl`)
 
 The `partner_first_signup` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Polish, as in `copy/partners.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
@@ -9,7 +9,7 @@ The `partner_first_signup` email (`src/server/email/template-copy.ts`), as its s
 |---|---|---|---|
 | Subject | `partnersCopy.email.firstSignup.subject` | Your first confirmed partner signup | Twój pierwszy potwierdzony zapis z polecenia |
 | Preheader | `partnersCopy.email.firstSignup.preheader` | Someone you referred has confirmed their email address. | Osoba z twojego polecenia potwierdziła adres e-mail. |
-| Body | `partnersCopy.email.firstSignup.firstLine` | Your first confirmed partner signup is in. | Masz pierwszy potwierdzony zapis z polecenia partnerskiego. |
-| Body | `partnersCopy.email.firstSignup.body` | Someone who signed up through your partner link or code has confirmed their email address, so they now count in your confirmed signups. | Osoba, która zapisała się przez twój link lub kod partnerski, potwierdziła adres e-mail, więc liczy się już w twoich potwierdzonych zapisach. |
+| Body | `partnersCopy.email.firstSignup.firstLine` | Your first confirmed signup is in | Masz pierwszy potwierdzony zapis |
+| Body | `partnersCopy.email.firstSignup.body` | Someone who signed up with your partner link or code has confirmed their email address. They now count in your confirmed signups. | Osoba, która zapisała się przez twój link lub kod partnerski, potwierdziła swój adres e-mail. Liczy się już do twoich potwierdzonych zapisów. |
 | Body | `partnersCopy.email.firstSignup.dashboard` | Your private dashboard shows your counts, at the link in your partner welcome email. If you no longer have that link, you can ask for a new one. | Twoje wyniki znajdziesz w prywatnym panelu partnera. Otwiera go link z powitalnego e-maila dla partnerów. Jeśli nie masz już tego linku, możesz poprosić o nowy. |
 | Body | `partnersCopy.email.firstSignup.action` | Ask for a new dashboard link | Poproś o nowy link do panelu |

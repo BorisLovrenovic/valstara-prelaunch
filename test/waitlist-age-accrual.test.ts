@@ -96,7 +96,6 @@ function reconciliation(
     flags,
     async () => options.rules ?? legacyRules,
     undefined,
-    () => laterTime,
     undefined,
     options.settings ?? settingNo,
   );
@@ -765,7 +764,6 @@ test('reconciliation applies the box rule from a parsed published revision after
       flags.service,
       () => currentRulesFromFiles(directory),
       undefined,
-      () => laterTime,
     );
     assert.deepEqual(await job.run(10), { checked: 3, accrued: 3 });
     assert.deepEqual(await entriesOf(f.owner, skipped), []);

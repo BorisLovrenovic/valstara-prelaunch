@@ -41,6 +41,10 @@ export const signupFormCopy = {
   connection:
     "We couldn't reach the waitlist just now — check your connection and try again.",
   emailRequired: 'Enter your email address.',
+  // Under each Join form; the link opens the sign-in form on /me (founder
+  // decision 2026-12-13).
+  signInLead: 'Already on the waitlist?',
+  signInLink: 'Sign in',
   referralToggle: 'Have a referral code?',
   referralLabel: 'Referral code',
   marketing: marketingOptInCopy,

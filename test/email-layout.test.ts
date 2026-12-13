@@ -12,6 +12,10 @@ import { emailCopy } from '../src/copy/email.ts';
 import { partnerDashboardCopy } from '../src/copy/partner-dashboard.ts';
 import { partnersCopy } from '../src/copy/partners.ts';
 import {
+  emailLogoPaths,
+  emailLogoSize,
+} from '../src/server/email/email-logo.ts';
+import {
   emailThemeFromCss,
   renderEmailDocument,
   type EmailDocument,
@@ -25,9 +29,7 @@ const preheaders: Readonly<Record<string, string>> = {
   verification_test: emailCopy.verify.preheader,
   verification_reminder: emailCopy.reminder.preheader,
   welcome: emailCopy.welcome.preheader,
-  milestone_reached: emailCopy.milestone.preheader,
   status_link: emailCopy.statusLink.preheader,
-  giveaway_entry_receipt: emailCopy.receipt.preheader,
   giveaway_winner: emailCopy.winner.preheader,
   dsr_export: dsrCopy.export.preheader,
   dsr_delete: dsrCopy.delete.preheader,
@@ -53,9 +55,7 @@ const mainActions: Readonly<Record<string, string>> = {
   verification_test: '/verify',
   verification_reminder: '/verify',
   welcome: '/me',
-  milestone_reached: '/me',
   status_link: '/me',
-  giveaway_entry_receipt: rulesPath,
   giveaway_winner: '/giveaway/award',
   dsr_export: '/dsr',
   dsr_delete: '/dsr',
@@ -76,7 +76,6 @@ const firstPartyPaths = new Set([
   '/',
   '/verify',
   '/me',
-  '/legit',
   '/unsubscribe',
   '/dsr',
   '/giveaway/award',
@@ -149,8 +148,15 @@ function inlinedFamilies(markup: string): string[] {
 const document: EmailDocument = {
   subject: 'Fixture subject',
   preheader: 'Fixture preheader.',
+  heading: 'Fixture heading',
   paragraphs: ['Fixture first line.', 'A <b>marked</b> & "quoted" line.'],
+  callout: {
+    lead: 'Fixture lead.',
+    label: 'Fixture label',
+    value: `${baseUrl}/?ref=FIXTURE`,
+  },
   facts: ['Confirmed referrals: 3'],
+  closing: ['Fixture closing line.'],
   links: [
     { label: 'Main action', url: `${baseUrl}/me?t=a&b=c` },
     { label: 'Secondary', url: `${baseUrl}/legit` },
@@ -181,17 +187,42 @@ test('E11.5-11 previews cover every template the dispatcher registers', () => {
   assert.equal(previews.length, Object.keys(preheaders).length);
 });
 
-test('E11.5-11 every template has no var(, no image and no remote URL beyond its first-party links', () => {
+// Founder decisions 2026-12-12 and 2026-12-13: the white header carries the
+// brand lockup, with the light-wordmark lockup hidden for dark mode. Both are
+// first-party files with no query, the same in every message to every
+// recipient, so loading them identifies no one; nothing else is embedded or
+// fetched.
+test('every template has no var(, the two first-party logo images and no other remote resource', () => {
   for (const { template, message } of previews) {
     const markup = html(message);
     assert.ok(!markup.includes('var('), `${template}: var(`);
+    const images = [...markup.matchAll(/<img\b[^>]*>/giu)].map(([tag]) => tag);
+    assert.equal(images.length, 2, `${template}: two images`);
+    const [light, dark] = images;
+    assert.ok(
+      light.includes(` src="${baseUrl}${emailLogoPaths.light}"`),
+      `${template}: ${light}`,
+    );
+    assert.ok(
+      dark.includes(` src="${baseUrl}${emailLogoPaths.dark}"`),
+      `${template}: ${dark}`,
+    );
+    // The reader hears the name once: the hidden dark lockup is decorative.
+    assert.ok(light.includes(` alt="${emailCopy.logoAlt}"`), template);
+    assert.ok(dark.includes(' alt=""'), template);
+    assert.match(dark, /style="display:none;/u, template);
+    for (const image of images) {
+      assert.ok(image.includes(` width="${emailLogoSize.width}"`), template);
+      assert.ok(image.includes(` height="${emailLogoSize.height}"`), template);
+    }
+    const rest = markup.replace(light, '').replace(dark, '');
     assert.doesNotMatch(
-      markup,
+      rest,
       /<(?:img|picture|svg|link|script|iframe|object|embed|video|audio|form|base)\b/iu,
       `${template}: embedded or remote element`,
     );
     assert.doesNotMatch(
-      markup,
+      rest,
       /\b(?:src|srcset|background|poster|action|data)\s*=|url\(|@import/iu,
       `${template}: resource reference`,
     );
@@ -207,6 +238,15 @@ test('E11.5-11 every template has no var(, no image and no remote URL beyond its
       // A wrapped or rewritten link would leave this closed set of routes.
       assert.ok(firstPartyPaths.has(url.pathname), `${template}: ${link}`);
     }
+  }
+});
+
+test('each logo file is a committed PNG at three times its displayed size', () => {
+  for (const path of Object.values(emailLogoPaths)) {
+    const png = readFileSync(`public${path}`);
+    assert.equal(png.subarray(1, 4).toString('latin1'), 'PNG', path);
+    assert.equal(png.readUInt32BE(16), emailLogoSize.width * 3, path);
+    assert.equal(png.readUInt32BE(20), emailLogoSize.height * 3, path);
   }
 });
 
@@ -351,7 +391,9 @@ test('E11.5-11 every template carries its hidden preheader from the copy layer',
   // E11.7-11 the partner welcome. E11.7-12 adds the first-signup email and
   // the auto-invite. E11.7-15 adds E11.7-13's digest, which the previews
   // had left out.
-  assert.equal(new Set(Object.values(preheaders)).size, 19);
+  // Founder decision 2026-12-12 deleted the milestone email, and 2026-12-13
+  // the giveaway entry receipt.
+  assert.equal(new Set(Object.values(preheaders)).size, 17);
 });
 
 test('E11.5-11 the layout is at most 600px wide and its one button is at least 44px tall', () => {
@@ -449,7 +491,7 @@ test('E11.5-11 the footer carries the legal line, the support address and the un
     );
     assert.ok(message.text.includes(emailCopy.footer.legalLine), template);
     assert.ok(message.text.includes('support@valstara.com'), template);
-    assert.ok(markup.includes(`>${emailCopy.wordmark}</td>`), template);
+    assert.ok(markup.includes(` alt="${emailCopy.logoAlt}"`), template);
     // Every link in the HTML, the button included, is in the plain text.
     for (const link of hrefs(markup))
       assert.ok(message.text.includes(link), `${template}: ${link}`);
@@ -499,8 +541,13 @@ test('E11.5-11 the layout escapes copy and keeps paragraphs, facts and links in 
   );
   assert.ok(markup.includes(`href="${baseUrl}/me?t=a&amp;b=c"`));
   const order = [
+    '>Fixture heading</h1>',
     '<p>Fixture first line.</p>',
-    '<li>Confirmed referrals: 3</li>',
+    '<p>Fixture lead.</p>',
+    '>Fixture label</div>',
+    `>${baseUrl}/?ref=FIXTURE</div>`,
+    '>Confirmed referrals: 3</li>',
+    '<p>Fixture closing line.</p>',
     '>Main action</a>',
     '>Secondary</a>',
     emailCopy.footer.legalLine,
@@ -511,7 +558,15 @@ test('E11.5-11 the layout escapes copy and keeps paragraphs, facts and links in 
     order,
     [...order].sort((a, b) => a - b),
   );
-  assert.equal(message.text.split('\n\n')[0], 'Fixture first line.');
+  assert.deepEqual(message.text.split('\n\n').slice(0, 7), [
+    'Fixture heading',
+    'Fixture first line.',
+    'A <b>marked</b> & "quoted" line.',
+    'Fixture lead.',
+    `Fixture label: ${baseUrl}/?ref=FIXTURE`,
+    'Confirmed referrals: 3',
+    'Fixture closing line.',
+  ]);
   assert.ok(
     message.text.endsWith(
       `${emailCopy.unsubscribe}: ${baseUrl}/unsubscribe?t=unsubscribe-signature`,

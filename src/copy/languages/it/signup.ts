@@ -33,6 +33,8 @@ export const signupFormCopy = {
   connection:
     "Al momento non riusciamo a raggiungere la lista d'attesa. Controlla la connessione e riprova.",
   emailRequired: 'Inserisci il tuo indirizzo email.',
+  signInLead: "Sei già nella lista d'attesa?",
+  signInLink: 'Accedi',
   referralToggle: 'Hai un codice di invito?',
   referralLabel: 'Codice di invito',
   marketing: marketingOptInCopy,

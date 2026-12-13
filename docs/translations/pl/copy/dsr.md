@@ -1,6 +1,6 @@
 # Polish copy: src/copy/dsr.ts
 
-- Source: `src/copy/dsr.ts` (English blob `b52b870c5cac6e01c002aa76ebde7773f92c3d8b`)
+- Source: `src/copy/dsr.ts` (English blob `d6042ebc558046bed0700979cc8f6b7905c92ed7`)
 - Language: Polish (`pl`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Polish. A key marked "from" reuses another key's value, as the English source does.
@@ -12,14 +12,18 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `dsrCopy.export.heading` | Download your data | Pobierz swoje dane |
 | `dsrCopy.export.body` | Confirm to download the data held about your waitlist record. | Potwierdź, aby pobrać dane przechowywane w związku z twoim wpisem na liście oczekujących. |
 | `dsrCopy.export.button` | Download my data | Pobierz moje dane |
-| `dsrCopy.export.subject` | Your data export link | Twój link do eksportu danych |
+| `dsrCopy.export.subject` | Your Valstara data download link | Twój link do pobrania danych z Valstara |
 | `dsrCopy.export.preheader` | Confirm your request to download your data. | Potwierdź prośbę o pobranie swoich danych. |
+| `dsrCopy.export.emailHeading` | Download your data | Pobierz swoje dane |
+| `dsrCopy.export.emailLine` | You asked for a copy of the data Valstara holds about you. | Otrzymaliśmy prośbę o kopię danych, które Valstara o tobie przechowuje. |
 | `dsrCopy.delete.heading` | Erase your data | Usuń swoje dane |
 | `dsrCopy.delete.body` | Confirm to stop processing your waitlist record and request erasure. The privacy notice explains the retained award records, backups and delivery logs. | Potwierdź, aby zatrzymać przetwarzanie twojego wpisu na liście oczekujących i poprosić o jego usunięcie. Polityka prywatności opisuje zachowywane zapisy dotyczące nagród, kopie zapasowe i logi doręczeń. |
 | `dsrCopy.delete.button` | Request erasure | Poproś o usunięcie |
-| `dsrCopy.delete.subject` | Confirm your erasure request | Potwierdź prośbę o usunięcie danych |
+| `dsrCopy.delete.subject` | Confirm your Valstara erasure request | Potwierdź swoją prośbę o usunięcie danych z Valstara |
 | `dsrCopy.delete.preheader` | Confirm your request to erase your waitlist record. | Potwierdź prośbę o usunięcie swojego wpisu z listy oczekujących. |
-| `dsrCopy.emailBody` | Use this link to confirm your request. It is valid for 24 hours. If you did not request it, no action is needed. | Użyj tego linku, aby potwierdzić swoją prośbę. Jest ważny przez 24 godziny. Jeśli to nie twoja prośba, nie musisz nic robić. |
+| `dsrCopy.delete.emailHeading` | Confirm your erasure request | Potwierdź prośbę o usunięcie danych |
+| `dsrCopy.delete.emailLine` | You asked us to erase your Valstara waitlist record. | Otrzymaliśmy prośbę o usunięcie twojego wpisu na liście oczekujących Valstara. |
+| `dsrCopy.emailBody` | Use the button below to continue. The link works for 24 hours. If you didn’t ask for this, you can ignore this email and nothing will change. | Kliknij przycisk poniżej, aby kontynuować. Link działa przez 24 godziny. Jeśli to nie twoja prośba, możesz zignorować tę wiadomość. Nic się nie zmieni. |
 | `dsrCopy.accepted` | If this address has a waitlist record, we will email a confirmation link. | Jeśli ten adres ma wpis na liście oczekujących, wyślemy na niego e-mail z linkiem potwierdzającym. |
 | `dsrCopy.pending` | If your erasure request was confirmed, processing has stopped and deletion is in progress. | Jeśli twoja prośba o usunięcie została potwierdzona, przetwarzanie zostało zatrzymane, a usuwanie danych trwa. |
 | `dsrCopy.exportUsed` | This link has already been used. Request another link if you need a new copy. | Ten link został już użyty. Poproś o nowy link, jeśli potrzebujesz kolejnej kopii. |

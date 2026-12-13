@@ -513,7 +513,8 @@ async function reachDockState(page, state) {
 // is reached: `flags` (overrides of the registry defaults), `document` (a
 // real server response, fetched once and served at `path`), `answers`
 // (in-browser route answers), `turnstile`, `init` scripts, `now` (the page
-// clock), `run` (drives the page), `status`, `javaScriptEnabled`, `widths`
+// clock), `run` (drives the page), `status`, `javaScriptEnabled`,
+// `holdAutoConfirm` (answers the confirmation card's own POST 204), `widths`
 // and `fullPage`. `record` marks the one entry per route recorded for the
 // motion review.
 
@@ -639,6 +640,7 @@ function verifyEntries() {
       covers: '/verify',
       path: (context) =>
         `/verify?token=${encodeURIComponent(context.tokens.verify)}`,
+      holdAutoConfirm: true,
     },
     success('verify-success', { record: true }),
     success('verify-success-link-copied-survey-saved', {
@@ -1729,6 +1731,15 @@ async function setUpContext(context, entry, origin, prepared) {
           contentType: 'text/html; charset=utf-8',
           body: prepared.document.html,
         });
+      // The confirmation card sends its form once shown (founder decision
+      // 2026-12-13); its own capture answers that POST 204, which ends the
+      // navigation and leaves the card on screen.
+      if (
+        entry.holdAutoConfirm === true &&
+        route.request().method() === 'POST' &&
+        /^(?:\/[a-z]{2})?\/verify$/u.test(url.pathname)
+      )
+        return await route.fulfill({ status: 204, body: '' });
       const answer = entry.answers?.[url.pathname];
       if (answer === 'hold') return undefined;
       if (answer === 'abort') return await route.abort('internetdisconnected');

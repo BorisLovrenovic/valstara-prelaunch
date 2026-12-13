@@ -34,6 +34,8 @@ export const signupFormCopy = {
   connection:
     'Wir konnten die Warteliste gerade nicht erreichen. Prüf deine Verbindung und versuch es noch einmal.',
   emailRequired: 'Gib deine E-Mail-Adresse ein.',
+  signInLead: 'Schon auf der Warteliste?',
+  signInLink: 'Einloggen',
   referralToggle: 'Hast du einen Einladungscode?',
   referralLabel: 'Einladungscode',
   marketing: marketingOptInCopy,

@@ -119,6 +119,13 @@ export const memberStatusCopy = {
     description: 'Sprawdź swój status na liście oczekujących Valstara.',
     title: 'Twój status na liście oczekujących',
   },
+  signIn: {
+    heading: 'Wejdź na stronę swojego statusu',
+    body: 'Wpisz adres e-mail podany przy zapisie, a wyślemy ci link do strony twojego statusu.',
+    emailLabel: 'Adres e-mail',
+    submit: 'Wyślij mi link',
+    sent: 'Jeśli ten adres e-mail jest potwierdzony na liście oczekujących, link do strony twojego statusu jest już w drodze.',
+  },
   recovery: {
     body: 'Poproś o nowy prywatny link. Wyślemy go e-mailem.',
     challengeFailed:

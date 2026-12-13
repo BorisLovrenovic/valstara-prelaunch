@@ -130,31 +130,30 @@ export const partnersCopy = {
     confirm: {
       subject: 'Conferma la tua candidatura come partner Valstara',
       preheader: 'Conferma il tuo indirizzo email per inviare la candidatura.',
-      firstLine: 'Conferma la tua candidatura come partner Valstara.',
-      body: "Usa il link qui sotto per confermare il tuo indirizzo email. La candidatura conta da quando lo fai, e con la conferma ti iscrivi anche alla lista d'attesa di Valstara. Se la candidatura non l'hai inviata tu, ignora questa email.",
+      firstLine: 'Conferma la tua candidatura come partner',
+      body: "Conferma il tuo indirizzo email per inviare la tua candidatura al programma partner di Valstara. Con la conferma entri anche nella lista d'attesa di Valstara. Il link vale 7 giorni. Se la candidatura non è tua, puoi ignorare questa email.",
       action: 'Conferma la candidatura',
     },
     received: {
       subject: 'Abbiamo ricevuto la tua candidatura come partner Valstara',
       preheader:
         'Chi ha fondato Valstara esamina personalmente ogni candidatura.',
-      firstLine: 'Abbiamo ricevuto la tua candidatura come partner.',
-      body: 'Chi ha fondato Valstara esamina personalmente ogni candidatura e risponde via email. Per ora non devi fare altro.',
-      action: 'Leggi come funziona il programma partner',
+      firstLine: 'Abbiamo ricevuto la tua candidatura come partner',
+      body: 'Grazie per la tua candidatura al programma partner di Valstara. Chi ha fondato Valstara esamina personalmente ogni candidatura e ti risponderà via email. Per ora non devi fare altro.',
+      action: 'Vedi il programma partner',
     },
     approved: {
       subject: 'La tua candidatura come partner Valstara è stata approvata',
       preheader: 'Il prossimo passo è il tuo contratto di partner.',
-      firstLine: 'La tua candidatura come partner è stata approvata.',
-      body: 'Il contratto ti arriverà a breve via email da signfree.io. Il tuo codice e il tuo link si attivano quando registriamo il contratto firmato, e te lo diciamo via email.',
-      action: 'Leggi come funziona il programma partner',
+      firstLine: 'La tua candidatura come partner è approvata',
+      body: 'Il prossimo passo: riceverai il contratto da partner via email da signfree.io, il servizio che usiamo per le firme. Quando lo firmi, il tuo codice e il tuo link si attivano, e ti scriveremo quando succede.',
+      action: 'Vedi il programma partner',
     },
     rejected: {
       subject: 'La tua candidatura come partner Valstara',
       preheader: 'Grazie per la tua candidatura al programma partner.',
-      firstLine:
-        'Grazie per la tua candidatura al programma partner di Valstara.',
-      body: "Questa volta non possiamo offrirti una collaborazione. Il tuo posto nella lista d'attesa non cambia, e puoi candidarti di nuovo più avanti.",
+      firstLine: 'Grazie per la tua candidatura',
+      body: "Questa volta non possiamo offrirti un posto nel programma partner di Valstara. Il tuo posto nella lista d'attesa non cambia, e puoi candidarti di nuovo più avanti.",
     },
     invite: {
       subject: 'Un invito a candidarti al programma partner di Valstara',
@@ -171,8 +170,8 @@ export const partnersCopy = {
       subject: 'La tua prima iscrizione confermata come partner',
       preheader:
         'Una persona che hai invitato ha confermato il suo indirizzo email.',
-      firstLine: 'È arrivata la tua prima iscrizione confermata come partner.',
-      body: 'Una persona che si è iscritta con il tuo link o codice partner ha confermato il suo indirizzo email, quindi ora rientra nelle tue iscrizioni confermate.',
+      firstLine: 'È arrivata la tua prima iscrizione confermata',
+      body: 'Una persona che si è iscritta con il tuo link o codice partner ha confermato il suo indirizzo email. Ora conta tra le tue iscrizioni confermate.',
       dashboard:
         'Il tuo pannello partner privato mostra i tuoi numeri. Lo apri con il link nella tua email di benvenuto come partner. Se non hai più quel link, puoi chiederne uno nuovo.',
       action: 'Chiedi un nuovo link al pannello partner',

@@ -195,6 +195,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
             <form
               action={localPageHref(Astro.locals.pageLanguage, '/verify')}
               class="verification-confirm"
+              data-auto-confirm
               method="post"
             >
               <LanguageField />
@@ -680,6 +681,30 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 </BaseLayout>
 
 <script is:inline>
+  // One-click confirmation (founder decision 2026-12-13): a person's browser
+  // sends the confirmation form as soon as the page is shown, so the link in
+  // the email is the only click. The GET stays inert, so a link scanner that
+  // only fetches the page confirms nothing, and without JavaScript the
+  // button remains. The form is sent once the page has loaded, so the send
+  // never cuts the page's own load short, and a prerendered page waits until
+  // it is shown.
+  const autoConfirm = document.querySelector('form[data-auto-confirm]');
+  if (autoConfirm instanceof HTMLFormElement) {
+    let sent = false;
+    const confirmOnce = () => {
+      if (sent || document.visibilityState !== 'visible') return;
+      sent = true;
+      document.removeEventListener('visibilitychange', confirmOnce);
+      autoConfirm.submit();
+    };
+    const start = () => {
+      document.addEventListener('visibilitychange', confirmOnce);
+      confirmOnce();
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+  }
+
   // A duration token, read from the root so the hold stays in tokens.css.
   const durationToken = (name) => {
     if (typeof getComputedStyle !== 'function') return 0;

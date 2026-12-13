@@ -114,6 +114,13 @@ export const memberStatusCopy = {
     description: 'Se din status på Valstaras väntelista.',
     title: 'Din status på väntelistan',
   },
+  signIn: {
+    heading: 'Logga in på din statussida',
+    body: 'Ange e-postadressen du använde när du gick med, så mejlar vi en länk till din statussida.',
+    emailLabel: 'E-postadress',
+    submit: 'Mejla mig en länk',
+    sent: 'Om den här e-postadressen är bekräftad på väntelistan är en länk till din statussida på väg.',
+  },
   recovery: {
     body: 'Be om en ny privat länk via e-post.',
     challengeFailed: 'Säkerhetskontrollen gick inte igenom. Försök igen.',

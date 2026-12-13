@@ -1,14 +1,15 @@
 # French email: verification_test
 
-- Source: `src/copy/email.ts` (English blob `f916b18b85915eb405dcdec23a37c0e96cc59d2f`)
+- Source: `src/copy/email.ts` (English blob `f5c2a0130d13bc64d09c8b1eec765adddaae3c2e`)
 - Language: French (`fr`)
 
 The `verification_test` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same French, as in `copy/email.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
 
 | Part | Key | English | French |
 |---|---|---|---|
-| Subject | `emailCopy.verify.subject` | Verify your Valstara email address | Confirmez votre adresse e-mail pour Valstara |
-| Preheader | `emailCopy.verify.preheader` | Confirm your email address to join the waitlist. | Confirmez votre adresse e-mail pour rejoindre la liste d'attente. |
-| Body | `emailCopy.verify.firstLine` | Verify your Valstara email address. | Confirmez votre adresse e-mail pour Valstara. |
-| Body | `emailCopy.verify.body` | Use the link below to confirm your place on the waitlist. | Utilisez le lien ci-dessous pour confirmer votre place sur la liste d'attente. |
-| Body | `emailCopy.verify.action` | Verify email address | Confirmer mon adresse e-mail |
+| Subject | `emailCopy.verify.subject` | Confirm your email for the Valstara waitlist | Confirmez votre e-mail pour la liste d'attente Valstara |
+| Preheader | `emailCopy.verify.preheader` | Confirm your email address to save your place on the waitlist. | Confirmez votre adresse e-mail pour réserver votre place sur la liste d'attente. |
+| Body | `emailCopy.verify.firstLine` | Confirm your email address | Confirmez votre adresse e-mail |
+| Body | `emailCopy.verify.body` | You asked to join the Valstara waitlist with this email address. Confirm it to save your place. | Vous avez demandé à rejoindre la liste d'attente Valstara avec cette adresse e-mail. Confirmez-la pour réserver votre place. |
+| Body | `emailCopy.verify.ignore` | The link works for 7 days. If you didn’t sign up, you can ignore this email. | Le lien est valable 7 jours. Si vous ne vous êtes pas inscrit, vous pouvez ignorer cet e-mail. |
+| Body | `emailCopy.verify.action` | Confirm email address | Confirmer l'adresse e-mail |

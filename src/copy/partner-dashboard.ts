@@ -131,10 +131,9 @@ export const partnerDashboardCopy = {
   welcome: {
     subject: 'Your Valstara partnership is active',
     preheader: 'Your dashboard, link, code and asset kit.',
-    firstLine:
-      'Your Valstara partnership is active, and your link and code now credit new signups.',
+    firstLine: 'Your partnership is active',
     dashboard:
-      'Your private dashboard shows your confirmed signups, your asset kit and your settings. This link is valid for 30 days, and you can request a new one from the dashboard at any time.',
+      'Your partner link and code now credit new signups. Your private dashboard shows your confirmed signups, your asset kit and your settings. The dashboard link works for 30 days, and you can request a new one from the dashboard at any time.',
     checklist: 'Three steps to get started:',
     steps: [
       '1. Get your code: it is below and on your dashboard.',
@@ -150,7 +149,9 @@ export const partnerDashboardCopy = {
   mail: {
     subject: 'Your new Valstara partner dashboard link',
     preheader: 'Open your private partner dashboard.',
-    body: 'This private link is valid for 30 days. It replaces your previous dashboard link.',
+    // The email's heading (founder decision 2026-12-12).
+    heading: 'Your partner dashboard link',
+    body: 'Here’s the new private link to your partner dashboard. It works for 30 days and replaces your previous link. If you didn’t ask for it, you can ignore this email.',
     action: 'Open your partner dashboard',
   },
 } as const;

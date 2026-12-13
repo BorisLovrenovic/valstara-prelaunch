@@ -1,6 +1,6 @@
 # German copy: src/copy/partner-dashboard.ts
 
-- Source: `src/copy/partner-dashboard.ts` (English blob `fb17a38f2500178c2141196d9049c0c3a1f91074`)
+- Source: `src/copy/partner-dashboard.ts` (English blob `4aa925435f829b5737c15d48f9f55d3a58b73fa9`)
 - Language: German (`de`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are German. A key marked "from" reuses another key's value, as the English source does.
@@ -97,8 +97,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.flyer.back` | Back to your dashboard | Zurück zu deinem Dashboard |
 | `partnerDashboardCopy.welcome.subject` | Your Valstara partnership is active | Deine Partnerschaft mit Valstara ist aktiv |
 | `partnerDashboardCopy.welcome.preheader` | Your dashboard, link, code and asset kit. | Dein Dashboard, dein Link, dein Code und dein Material-Set. |
-| `partnerDashboardCopy.welcome.firstLine` | Your Valstara partnership is active, and your link and code now credit new signups. | Deine Partnerschaft mit Valstara ist aktiv, und dein Link und Code schreiben dir ab jetzt neue Anmeldungen gut. |
-| `partnerDashboardCopy.welcome.dashboard` | Your private dashboard shows your confirmed signups, your asset kit and your settings. This link is valid for 30 days, and you can request a new one from the dashboard at any time. | Dein privates Dashboard zeigt deine bestätigten Anmeldungen, dein Material-Set und deine Einstellungen. Dieser Link ist 30 Tage gültig, und du kannst im Dashboard jederzeit einen neuen anfordern. |
+| `partnerDashboardCopy.welcome.firstLine` | Your partnership is active | Deine Partnerschaft ist aktiv |
+| `partnerDashboardCopy.welcome.dashboard` | Your partner link and code now credit new signups. Your private dashboard shows your confirmed signups, your asset kit and your settings. The dashboard link works for 30 days, and you can request a new one from the dashboard at any time. | Dein Partnerlink und dein Code schreiben dir ab jetzt neue Anmeldungen gut. Dein privates Dashboard zeigt deine bestätigten Anmeldungen, dein Material-Set und deine Einstellungen. Der Dashboard-Link ist 30 Tage gültig, und du kannst im Dashboard jederzeit einen neuen anfordern. |
 | `partnerDashboardCopy.welcome.checklist` | Three steps to get started: | In drei Schritten loslegen: |
 | `partnerDashboardCopy.welcome.steps[0]` | 1. Get your code: it is below and on your dashboard. | 1. Hol dir deinen Code: Er steht unten und in deinem Dashboard. |
 | `partnerDashboardCopy.welcome.steps[1]` | 2. Share it once: post a message from your asset kit, or print your flyer. | 2. Teile ihn einmal: Poste eine Nachricht aus deinem Material-Set oder drucke deinen Flyer. |
@@ -110,5 +110,6 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `partnerDashboardCopy.welcome.flyer` | Open your print flyer | Deinen Flyer zum Drucken öffnen |
 | `partnerDashboardCopy.mail.subject` | Your new Valstara partner dashboard link | Dein neuer Link zum Partner-Dashboard von Valstara |
 | `partnerDashboardCopy.mail.preheader` | Open your private partner dashboard. | Öffne dein privates Partner-Dashboard. |
-| `partnerDashboardCopy.mail.body` | This private link is valid for 30 days. It replaces your previous dashboard link. | Dieser private Link ist 30 Tage gültig. Er ersetzt deinen bisherigen Dashboard-Link. |
+| `partnerDashboardCopy.mail.heading` | Your partner dashboard link | Dein Link zum Partner-Dashboard |
+| `partnerDashboardCopy.mail.body` | Here’s the new private link to your partner dashboard. It works for 30 days and replaces your previous link. If you didn’t ask for it, you can ignore this email. | Hier ist der neue private Link zu deinem Partner-Dashboard. Er ist 30 Tage gültig und ersetzt deinen bisherigen Link. Wenn du ihn nicht angefordert hast, kannst du diese E-Mail ignorieren. |
 | `partnerDashboardCopy.mail.action` | Open your partner dashboard | Dein Partner-Dashboard öffnen |

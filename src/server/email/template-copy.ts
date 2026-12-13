@@ -14,8 +14,16 @@ function dsrTemplate(
   operation: 'export' | 'delete',
 ) {
   const copy = pageCopy(language, 'dsr', { dsrCopy }).dsrCopy;
-  const { subject, preheader, button } = copy[operation];
-  return { subject, preheader, button, body: copy.emailBody };
+  const { subject, preheader, button, emailHeading, emailLine } =
+    copy[operation];
+  return {
+    subject,
+    preheader,
+    button,
+    heading: emailHeading,
+    line: emailLine,
+    body: copy.emailBody,
+  };
 }
 
 function programmeCopy(language?: PageLanguage) {
@@ -34,12 +42,8 @@ export const emailTemplates = {
   verification_reminder: (language?: PageLanguage) =>
     emailLayoutCopy(language).reminder,
   welcome: (language?: PageLanguage) => emailLayoutCopy(language).welcome,
-  milestone_reached: (language?: PageLanguage) =>
-    emailLayoutCopy(language).milestone,
   status_link: (language?: PageLanguage) =>
     emailLayoutCopy(language).statusLink,
-  giveaway_entry_receipt: (language?: PageLanguage) =>
-    emailLayoutCopy(language).receipt,
   giveaway_winner: (language?: PageLanguage) =>
     emailLayoutCopy(language).winner,
   weekly_campaign_update: (language?: PageLanguage) =>
