@@ -27,7 +27,7 @@ function landingRulesFigures(): {
 } {
   const rulesSource = readFileSync(
     new URL(
-      '../src/content/giveaway-rules/VAL-GW-LAUNCH-20261126-r1.md',
+      '../src/content/giveaway-rules/VAL-GW-LAUNCH-20261213-r1.md',
       import.meta.url,
     ),
     'utf8',
@@ -45,7 +45,7 @@ const rewards = landingCopy.rewards;
 const rewardLadder = landingRewardLadder();
 const giveawayRules = {
   ...landingRulesFigures(),
-  rulesVersion: 'VAL-GW-LAUNCH-20261126-r1',
+  rulesVersion: 'VAL-GW-LAUNCH-20261213-r1',
   html: '<p>Winners are drawn on <strong>1 September 2027</strong> by a computer process.</p>',
 };
 const rewardEntryLines = [
@@ -113,18 +113,16 @@ function landingCardsOverBudget(exceptions: readonly string[]): string[] {
     .map(([key]) => key);
 }
 
-// D-116 and D-127 name two supporting lines over 20 words; the founder's
-// hero lead of 2026-12-04 is the third. The form note left the exceptions
-// with S-02 (founder, 2026-12-08): it now says only that joining is free,
-// and the early-access offer is the banner line, both inside the budget.
+// D-116 and D-127 name two supporting lines over 20 words. The founder's
+// hero lead of 2026-12-04 was the third until the founder shortened it on
+// 2026-12-13; it is back inside the budget. The form note left the
+// exceptions with S-02 (founder, 2026-12-08): it now says only that joining
+// is free, and the early-access offer is the banner line, both inside the
+// budget.
 const heroLeadKey = 'landingCopy.hero.lead()';
 const sellerLineKey = 'landingCopy.seller.supportingLine';
 const promiseThreeKey = 'landingCopy.trust.promises[2].line';
-const landingLineBudgetExceptions = [
-  heroLeadKey,
-  sellerLineKey,
-  promiseThreeKey,
-];
+const landingLineBudgetExceptions = [sellerLineKey, promiseThreeKey];
 
 function landingLinesOverBudget(exceptions: readonly string[]): string[] {
   const lines = {
@@ -211,9 +209,8 @@ test('landing marketing copy stays inside its heading, line, card and FAQ budget
   }
 });
 
-test('only the named hero lead, seller and Promise III supporting lines exceed the line budget', () => {
+test('only the named seller and Promise III supporting lines exceed the line budget', () => {
   assert.deepEqual(landingLineBudgetExceptions, [
-    'landingCopy.hero.lead()',
     'landingCopy.seller.supportingLine',
     'landingCopy.trust.promises[2].line',
   ]);

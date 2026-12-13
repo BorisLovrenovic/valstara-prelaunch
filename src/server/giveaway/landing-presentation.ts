@@ -8,7 +8,11 @@ import type { RulesRevision } from './rules.ts';
 export function landingGiveaway(
   rules: Pick<
     RulesRevision,
-    'html' | 'rulesVersion' | 'prizeCount' | 'prizeApproxRetailValueEur'
+    | 'html'
+    | 'rulesVersion'
+    | 'prizeCount'
+    | 'prizeApproxRetailValueEur'
+    | 'prizeForm'
   >,
   referralEnabled: boolean,
   policy: GiveawayBoxPolicy,
@@ -26,6 +30,38 @@ export function landingGiveaway(
     throw new Error(
       `Giveaway rules ${rules.rulesVersion} are missing the draw date.`,
     );
+  }
+
+  const storeCredit = rules.prizeForm === 'store-credit';
+  const heading = storeCredit
+    ? copy.storeCreditHeading(
+        rules.prizeCount * rules.prizeApproxRetailValueEur,
+      )
+    : copy.prize(rules);
+  const prize = storeCredit
+    ? copy.storeCreditPrize(rules.prizeCount, rules.prizeApproxRetailValueEur)
+    : null;
+  const drawDate = copy.draw(
+    context === undefined || context.language === 'en'
+      ? date
+      : formatLanguageDate(context.language, `${date} UTC`, {
+          dateStyle: 'long',
+        }),
+  );
+  // Rules that retire the giveaway box (founder decision 2026-12-13): every
+  // verified member aged 13 or over enters, and every confirmed referral
+  // earns one more. No condition line is needed.
+  if (policy.boxRetired === true) {
+    return {
+      heading,
+      prize,
+      prizeCount: rules.prizeCount,
+      drawDate,
+      entry: copy.entryOwn,
+      ownEntryCondition: null,
+      referralEntry: referralEnabled ? copy.entryReferral : null,
+      age: copy.ageThirteen,
+    };
   }
 
   const entry = policy.boxRequiredForEveryone
@@ -48,17 +84,13 @@ export function landingGiveaway(
   }
 
   return {
-    heading: copy.prize(rules),
+    heading,
+    prize,
     prizeCount: rules.prizeCount,
-    drawDate: copy.draw(
-      context === undefined || context.language === 'en'
-        ? date
-        : formatLanguageDate(context.language, `${date} UTC`, {
-            dateStyle: 'long',
-          }),
-    ),
+    drawDate,
     entry,
     ownEntryCondition,
     referralEntry,
+    age: copy.age,
   };
 }

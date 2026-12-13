@@ -72,7 +72,7 @@ export const emailCopy = {
     preheader:
       'Conferma di avere i requisiti entro la scadenza per ricevere il premio.',
     firstLine: 'La tua partecipazione è stata estratta',
-    body: 'La tua partecipazione è stata estratta nel giveaway di Valstara. Prima di assegnarti il premio, devi confermare di avere almeno 18 anni e indicarci il tuo paese di residenza.',
+    body: 'La tua partecipazione è stata estratta nel giveaway di Valstara. Prima di assegnarti il premio, devi confermare di avere almeno 13 anni e indicarci il tuo paese di residenza.',
     deadline: (date: Date) =>
       `Rispondi entro il ${date.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ore ${date.toISOString().slice(11, 16)} UTC. Se non riceviamo una tua risposta entro quel momento, il premio passa alla partecipazione estratta dopo.`,
     action: 'Conferma i requisiti',

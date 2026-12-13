@@ -481,7 +481,7 @@ export interface LandingFaqState {
   /** The revision `currentRules()` returns, or null while the flag is off. */
   readonly rules: Pick<
     RulesRevision,
-    'prizeCount' | 'prizeApproxRetailValueEur'
+    'prizeCount' | 'prizeApproxRetailValueEur' | 'prizeForm'
   > | null;
   /** The policy the Rewards row uses, or null while the giveaway is off. */
   readonly boxPolicy: GiveawayBoxPolicy | null;
@@ -549,13 +549,22 @@ export function landingFaq(
       ? [
           item(
             questions.giveaway,
-            answers.giveaway(
-              state.boxPolicy.boxRequiredForEveryone
-                ? landingCopy.rewards.optInEntry
-                : `${landingCopy.rewards.legacyOwnEntry} ${landingCopy.rewards.legacyOwnEntryCondition}`,
-              state.rules.prizeCount,
-              state.rules.prizeApproxRetailValueEur,
-            ),
+            state.boxPolicy.boxRetired === true &&
+              state.rules.prizeForm === 'store-credit'
+              ? answers.giveawayStoreCredit(
+                  state.referralEnabled
+                    ? `${landingCopy.rewards.entryOwn} ${landingCopy.rewards.entryReferral}`
+                    : landingCopy.rewards.entryOwn,
+                  state.rules.prizeCount,
+                  state.rules.prizeApproxRetailValueEur,
+                )
+              : answers.giveaway(
+                  state.boxPolicy.boxRequiredForEveryone
+                    ? landingCopy.rewards.optInEntry
+                    : `${landingCopy.rewards.legacyOwnEntry} ${landingCopy.rewards.legacyOwnEntryCondition}`,
+                  state.rules.prizeCount,
+                  state.rules.prizeApproxRetailValueEur,
+                ),
           ),
         ]
       : []),

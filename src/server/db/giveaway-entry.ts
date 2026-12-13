@@ -10,12 +10,16 @@ import type { DatabaseConnection } from './pool.ts';
 /**
  * The E11.8-06 box rule as SQL, for reconciliation: the same rule live
  * accrual applies in TypeScript (`src/server/giveaway/age-policy.ts`), and a
- * test holds the two to the same answer for every combination. `everyone` and
- * `withoutBox` are the bound parameters for `boxRequiredForEveryone` and
- * `referralEntryWithoutGiveawayBox`.
+ * test holds the two to the same answer for every combination. `everyone`,
+ * `withoutBox` and `retired` are the bound parameters for
+ * `boxRequiredForEveryone`, `referralEntryWithoutGiveawayBox` and `boxRetired`.
  */
-export function holdsOwnEntriesSql(member: string, everyone: string): string {
-  return `(${member}.giveaway_opt_in_at IS NOT NULL OR (NOT ${everyone} AND ${member}.admission_age_policy = '18_plus'))`;
+export function holdsOwnEntriesSql(
+  member: string,
+  everyone: string,
+  retired: string,
+): string {
+  return `(${retired} OR ${member}.giveaway_opt_in_at IS NOT NULL OR (NOT ${everyone} AND ${member}.admission_age_policy = '18_plus'))`;
 }
 
 export function referralEarnsEntrySql(
@@ -230,7 +234,7 @@ export function createGiveawayEntryRepository(
           FROM subscriber s
           WHERE s.status = 'verified' AND s.verified_at >= $1
             AND s.verified_at < $2
-            AND ${holdsOwnEntriesSql('s', '$3::boolean')}
+            AND ${holdsOwnEntriesSql('s', '$3::boolean', '$5::boolean')}
             AND NOT EXISTS (
               SELECT 1 FROM giveaway_entry ge
               WHERE ge.subscriber_id = s.id AND ge.method = 'base'
@@ -246,7 +250,7 @@ export function createGiveawayEntryRepository(
             AND e.confirmed_at < $2 AND s.status = 'verified'
             AND s.verified_at >= $1 AND s.verified_at < $2
             AND referred.verified_at >= $1 AND referred.verified_at < $2
-            AND ${holdsOwnEntriesSql('s', '$3::boolean')}
+            AND ${holdsOwnEntriesSql('s', '$3::boolean', '$5::boolean')}
             AND ${referralEarnsEntrySql('referred', 'e', '$3::boolean', '$4::boolean')}
             AND NOT EXISTS (
               SELECT 1 FROM giveaway_entry ge
@@ -259,6 +263,7 @@ export function createGiveawayEntryRepository(
             end,
             policy.boxRequiredForEveryone,
             policy.referralEntryWithoutGiveawayBox,
+            policy.boxRetired === true,
           ],
         },
         limit,

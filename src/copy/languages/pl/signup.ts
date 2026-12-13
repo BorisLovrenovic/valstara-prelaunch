@@ -50,6 +50,8 @@ export const signupFormCopy = {
   marketing: marketingOptInCopy,
   giveawayAgeStatement:
     'W losowaniu nagród mogą brać udział osoby, które mają ukończone 18 lat.',
+  giveawayAgeStatementThirteen:
+    'W losowaniu nagród mogą brać udział osoby, które mają ukończone 13 lat.',
   ageThirteen: {
     ageStatement: 'Zapisać się mogą osoby od 13 lat.',
     marketing: marketingOptInSixteenCopy,
@@ -60,7 +62,7 @@ export const signupFormCopy = {
   giveawayRulesLinkEnd: '.',
   successHeading: 'Sprawdź skrzynkę',
   successStep:
-    'Jeśli przyjdzie e-mail od sklepu Valstara, otwórz go i kliknij link, aby potwierdzić adres. Dopóki tego nie zrobisz, nic się nie liczy.',
+    'Jeśli przyjdzie e-mail od Valstara, kliknij link, aby potwierdzić. Już jesteś na liście oczekujących? Link prowadzi do twojej strony statusu.',
   differentAddress: 'Użyj innego adresu',
   resendLink: 'Wyślij link ponownie',
   barLabel: 'Dołącz do listy oczekujących',

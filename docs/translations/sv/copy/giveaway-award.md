@@ -1,6 +1,6 @@
 # Swedish copy: src/copy/giveaway-award.ts
 
-- Source: `src/copy/giveaway-award.ts` (English blob `ceb338466ec11fa552d7e4c394065caf7afbb5ad`)
+- Source: `src/copy/giveaway-award.ts` (English blob `56c7c58f69564dce5a6699bbdcddf26c0d16e453`)
 - Language: Swedish (`sv`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
@@ -19,7 +19,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `giveawayAwardCopy.replaced` | You are not eligible for this prize under the published rules. | Enligt de publicerade reglerna uppfyller du inte villkoren för den här vinsten. |
 | `giveawayAwardCopy.checks.heading` | Confirm your eligibility | Bekräfta att du uppfyller villkoren |
 | `giveawayAwardCopy.checks.country` | Country of residence (two-letter country code) | Land där du bor (landskod med två bokstäver) |
-| `giveawayAwardCopy.checks.age` | I confirm that I am 18 or older. | Jag bekräftar att jag är 18 år eller äldre. |
+| `giveawayAwardCopy.checks.age` | I confirm that I am 13 or older. | Jag bekräftar att jag är 13 år eller äldre. |
 | `giveawayAwardCopy.checks.skill` | If you live in Canada: what is (8 × 7) − 6? | Om du bor i Kanada: vad är (8 × 7) − 6? |
 | `giveawayAwardCopy.checks.publicity` | I separately permit use of a photograph or testimonial I provide. | Jag godkänner separat att ett foto eller ett omdöme som jag lämnar får användas. |
 | `giveawayAwardCopy.checks.submit` | Send my response | Skicka mitt svar |

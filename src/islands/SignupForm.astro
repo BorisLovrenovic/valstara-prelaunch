@@ -12,6 +12,7 @@ import {
 } from '../copy/signup.ts';
 import { getConfig, getGiveawayEntryPeriodStart } from '../server/config.ts';
 import { giveawayEntriesOpen } from '../server/giveaway/member-entry.ts';
+import { currentRules } from '../server/giveaway/rules-catalog.ts';
 import { pageCopy } from '../server/languages/copy.ts';
 import LanguageField from '../components/languages/language-field.astro';
 import { localPageHref } from '../server/languages/routes.ts';
@@ -60,9 +61,20 @@ const ageForm = ageThirteen ? signupFormCopy.ageThirteen : null;
 const showDisclosure = ageForm !== null || giveawayEnabled;
 const marketingCopy = ageForm?.marketing ?? signupFormCopy.marketing;
 const language = Astro.locals.pageLanguage?.language ?? 'en';
+// The rules in force may retire the box (founder decision 2026-12-13): every
+// verified member then enters, so no form offers it, and the giveaway's age
+// is 13 and over. The 13+ form already states that age, so it is not
+// repeated there.
+const rulesRetireBox = currentRules().entryWithoutGiveawayBox === true;
+const giveawayAgeStatement = !rulesRetireBox
+  ? `${signupFormCopy.giveawayAgeStatement} `
+  : ageForm === null
+    ? `${signupFormCopy.giveawayAgeStatementThirteen} `
+    : '';
 const offerGiveawayBox =
   ageForm !== null &&
   giveawayEnabled &&
+  !rulesRetireBox &&
   giveawayEntriesOpen(new Date(), getGiveawayEntryPeriodStart());
 
 // The public Turnstile site key is rendered into the page so the widget can
@@ -175,7 +187,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
             {ageForm !== null && <>{ageForm.ageStatement} </>}
             {giveawayEnabled && (
               <>
-                {signupFormCopy.giveawayAgeStatement}{' '}
+                {giveawayAgeStatement}
                 {signupFormCopy.freeEntryDisclosure}{' '}
                 <TextLink
                   href={localPageHref(
@@ -440,7 +452,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                 {ageForm !== null && <>{ageForm.ageStatement} </>}
                 {giveawayEnabled && (
                   <>
-                    {signupFormCopy.giveawayAgeStatement}{' '}
+                    {giveawayAgeStatement}
                     {signupFormCopy.freeEntryDisclosure}{' '}
                     <TextLink
                       href={localPageHref(

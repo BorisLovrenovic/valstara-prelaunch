@@ -24,6 +24,8 @@ export interface CurrentGiveawayRules {
    * permit entry by verification alone.
    */
   entryRequiresGiveawayBox?: true;
+  /** The revision retires the box for every member (2026-12-13). */
+  entryWithoutGiveawayBox?: true;
 }
 
 /**

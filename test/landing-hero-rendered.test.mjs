@@ -702,10 +702,12 @@ test('the products are lists of live text with loaded, same-origin, decorative l
 });
 
 test('the giveaway line stands under the button with the giveaway open, and no age line shows without it', async () => {
-  const full = `${signupFormCopy.giveawayAgeStatement} ${signupFormCopy.freeEntryDisclosure} ${signupFormCopy.giveawayRulesLink}${signupFormCopy.giveawayRulesLinkEnd}`;
+  // The published rules open the giveaway at 13 (founder decision
+  // 2026-12-13).
+  const full = `${signupFormCopy.giveawayAgeStatementThirteen} ${signupFormCopy.freeEntryDisclosure} ${signupFormCopy.giveawayRulesLink}${signupFormCopy.giveawayRulesLinkEnd}`;
   assert.equal(
     full,
-    'The giveaway is for people aged 18 and over. No purchase necessary. See the giveaway rules.',
+    'The giveaway is for people aged 13 and over. No purchase necessary. See the giveaway rules.',
   );
   for (const width of [1440, 390]) {
     const open = await openHero({ width, html: giveawayOpenPage });

@@ -171,13 +171,18 @@ test('the four read-only flags remove only their own landing surfaces', async ()
   const allOn = await renderLanding({ flags: [giveawayOn] });
   assert.match(rewardRow(allOn.body, 'access'), /data-access-way="referrals"/u);
   assert.match(rewardRow(allOn.body, 'referral'), /Coupon, up to 30% off/u);
-  assert.match(
-    rewardRow(allOn.body, 'giveaway'),
-    /5 bundles worth about €300 each/u,
+  // Founder decision 2026-12-13: store credit, 13 and over.
+  assert.ok(
+    rewardRow(allOn.body, 'giveaway').includes(
+      landingCopy.rewards.storeCreditHeading(1500),
+    ),
+  );
+  assert.ok(
+    rendersCopy(giveawayCard(allOn.body), landingCopy.rewards.entryReferral),
   );
   assert.match(
     giveawayCard(allOn.body),
-    /No purchase necessary · 18 and over/u,
+    /No purchase necessary · 13 and over/u,
   );
   assert.match(allOn.body, /href="\/leaderboard"/u);
   assert.match(
@@ -193,8 +198,10 @@ test('the four read-only flags remove only their own landing surfaces', async ()
     rewardRow(referralOff.body, 'access'),
     /data-access-way="referrals"|[Rr]efer/u,
   );
-  assert.match(giveawayCard(referralOff.body), /1 entry when you verify\./u);
-  assert.doesNotMatch(giveawayCard(referralOff.body), /each friend/u);
+  assert.ok(
+    rendersCopy(giveawayCard(referralOff.body), landingCopy.rewards.entryOwn),
+  );
+  assert.doesNotMatch(giveawayCard(referralOff.body), /friend/iu);
   assert.ok(rendersCopy(referralOff.body, 'Early access and a giveaway.'));
   assert.match(referralOff.body, /href="\/leaderboard"/u);
 
@@ -226,9 +233,16 @@ test(
       flags,
       paths: ['/', '/giveaway/rules'],
     });
-    assert.match(
-      giveawayCard(baseline.body),
-      /5 bundles worth about €300 each/u,
+    assert.ok(
+      giveawayCard(baseline.body).includes(
+        landingCopy.rewards.storeCreditHeading(1500),
+      ),
+    );
+    assert.ok(
+      rendersCopy(
+        giveawayCard(baseline.body),
+        landingCopy.rewards.storeCreditPrize(5, 300),
+      ),
     );
     assert.match(
       rewardRow(baseline.body, 'access'),
@@ -291,7 +305,7 @@ test(
       );
       const rulesPath = join(
         root,
-        'src/content/giveaway-rules/VAL-GW-LAUNCH-20261126-r1.md',
+        'src/content/giveaway-rules/VAL-GW-LAUNCH-20261213-r1.md',
       );
       const rules = await readFile(rulesPath, 'utf8');
       const revisedRules = rules
@@ -341,13 +355,21 @@ test(
         },
       );
       const changed = await renderLanding({ flags, root });
-      assert.match(
-        giveawayCard(changed.body),
-        /4 bundles worth about €350 each/u,
+      assert.ok(
+        giveawayCard(changed.body).includes(
+          landingCopy.rewards.storeCreditHeading(1400),
+        ),
       );
-      assert.doesNotMatch(
-        giveawayCard(changed.body),
-        /5 bundles worth about €300 each/u,
+      assert.ok(
+        rendersCopy(
+          giveawayCard(changed.body),
+          landingCopy.rewards.storeCreditPrize(4, 350),
+        ),
+      );
+      assert.ok(
+        !giveawayCard(changed.body).includes(
+          landingCopy.rewards.storeCreditHeading(1500),
+        ),
       );
       assert.equal(
         [...giveawayCard(changed.body).matchAll(/data-prize-tile/gu)].length,
@@ -355,7 +377,7 @@ test(
       );
       assert.match(
         giveawayCard(changed.body),
-        /No purchase necessary · 18 and over/u,
+        /No purchase necessary · 13 and over/u,
       );
       assert.match(
         rewardRow(changed.body, 'access'),

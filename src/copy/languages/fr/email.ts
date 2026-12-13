@@ -72,7 +72,7 @@ export const emailCopy = {
     preheader:
       'Confirmez votre éligibilité avant la date limite pour recevoir votre lot.',
     firstLine: 'Vous avez été tiré au sort',
-    body: 'Votre participation a été tirée au sort au jeu-concours Valstara. Avant de vous attribuer votre lot, nous devons vous demander de confirmer que vous avez 18 ans ou plus et de nous indiquer votre pays de résidence.',
+    body: 'Votre participation a été tirée au sort au jeu-concours Valstara. Avant de vous attribuer votre lot, nous devons vous demander de confirmer que vous avez 13 ans ou plus et de nous indiquer votre pays de résidence.',
     deadline: (date: Date) =>
       `Merci de répondre au plus tard le ${date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} à ${date.toISOString().slice(11, 16)} UTC. Sans réponse de votre part d'ici là, le lot revient à la participation tirée ensuite.`,
     action: 'Confirmer mon éligibilité',

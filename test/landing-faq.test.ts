@@ -42,7 +42,7 @@ function currentRulesFigures(): {
 } {
   const source = readFileSync(
     new URL(
-      '../src/content/giveaway-rules/VAL-GW-LAUNCH-20261126-r1.md',
+      '../src/content/giveaway-rules/VAL-GW-LAUNCH-20261213-r1.md',
       import.meta.url,
     ),
     'utf8',
@@ -318,4 +318,38 @@ test('the support photograph resolves to one same-origin image with its size, or
       () => resolveSupportPhoto({ '/src/assets/support/a.jpg': image }),
       /same-origin source and its intrinsic size/u,
     );
+});
+
+// Founder decision 2026-12-13: under store-credit rules that retire the box,
+// the giveaway answer states the plain entry lines, the credit and 13+.
+test('the giveaway answer under store-credit rules that retire the box', () => {
+  const state = (referralEnabled: boolean): LandingFaqState => ({
+    referralEnabled,
+    giveawayOpen: true,
+    rules: {
+      prizeCount: 5,
+      prizeApproxRetailValueEur: 300,
+      prizeForm: 'store-credit',
+    },
+    boxPolicy: {
+      boxRequiredForEveryone: false,
+      referralEntryWithoutGiveawayBox: true,
+      boxRetired: true,
+    },
+  });
+  const question = landingCopy.faq.questions.giveaway;
+  const tail =
+    'There are 5 prizes, each €300 of Valstara store credit to spend on anything in the store. The credit never expires. No purchase necessary, 13 and over, one prize per person. See the giveaway rules.';
+  assert.equal(
+    answerTo(landingFaq(state(true)), question),
+    `${landingCopy.rewards.entryOwn} ${landingCopy.rewards.entryReferral} ${tail}`,
+  );
+  assert.equal(
+    answerTo(landingFaq(state(false)), question),
+    `${landingCopy.rewards.entryOwn} ${tail}`,
+  );
+  assert.doesNotMatch(
+    answerTo(landingFaq(state(true)), question) ?? '',
+    /18|bundle|opt-in/u,
+  );
 });

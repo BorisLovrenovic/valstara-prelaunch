@@ -11,6 +11,7 @@ import { createAwardService } from '../src/server/giveaway/award.ts';
 import { createTransactionalTemplateData } from '../src/server/email/transactional-template-data.ts';
 import {
   availableProducts,
+  rulesPrizeIsStoreCredit,
   validateAwardCatalog,
 } from '../src/server/giveaway/award-catalog.ts';
 
@@ -188,6 +189,7 @@ function service(
   sanctionedCountries: readonly string[] = [],
   enabled = true,
   reportP3: (at: Date, count: number) => void = () => {},
+  prizeIsStoreCredit?: (rulesVersion: string) => Promise<boolean>,
 ) {
   return createAwardService(db, {
     flags: { isEnabled: async () => enabled },
@@ -196,6 +198,7 @@ function service(
     substitutionDays: 14,
     catalog: async () => catalog,
     reportP3,
+    ...(prizeIsStoreCredit === undefined ? {} : { prizeIsStoreCredit }),
   });
 }
 
@@ -516,6 +519,69 @@ test('replacement value and substitution expiry keep the confirmed winner', asyn
       await db.close();
     }
   }
+});
+
+// Founder decision 2026-12-13: a store-credit prize has no product to be
+// unavailable, so the checks confirm the winner with no substitution offer,
+// where the same draw under a bundle revision offers one.
+test('a store-credit award confirms at the checks, with no substitution offer', async () => {
+  const db = await fixture();
+  try {
+    const winner = await person(db.owner);
+    const reserve = await person(db.owner);
+    await publishedDraw(db.owner, [winner, reserve]);
+    const now = timestamp;
+    const asked: string[] = [];
+    const award = service(
+      db.app,
+      () => now,
+      [],
+      true,
+      () => {},
+      async (version) => {
+        asked.push(version);
+        return true;
+      },
+    );
+    await award.initialize();
+    const row = await db.owner.readOne<{ id: string }>({
+      text: 'SELECT id FROM giveaway_award',
+    });
+    const token = await createVerificationService(db.app, {
+      clock: () => now,
+    }).issue(winner, 'status');
+    // Canada has an unavailable product in the bundle catalog.
+    assert.ok(availableProducts(catalog, 'CA').unavailable.length > 0);
+    assert.equal(
+      await award.submitChecks({
+        ...common,
+        awardId: row!.id,
+        token: token.token,
+        country: 'CA',
+        ageConfirmed: true,
+        skillAnswer: '50',
+      }),
+      'confirmed',
+    );
+    assert.deepEqual(asked, [rulesVersion]);
+  } finally {
+    await db.close();
+  }
+});
+
+test('the store-credit lookup reads the published frontmatter', async () => {
+  assert.equal(
+    await rulesPrizeIsStoreCredit('VAL-GW-LAUNCH-20261213-r1'),
+    true,
+  );
+  assert.equal(
+    await rulesPrizeIsStoreCredit('VAL-GW-LAUNCH-20261126-r1'),
+    false,
+  );
+  assert.equal(
+    await rulesPrizeIsStoreCredit('VAL-GW-LAUNCH-20990101-r1'),
+    false,
+  );
 });
 
 test('award catalog requires founder approval, unique IDs and the stated value', () => {

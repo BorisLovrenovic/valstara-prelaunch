@@ -39,6 +39,8 @@ export const signupFormCopy = {
   referralLabel: 'Codice di invito',
   marketing: marketingOptInCopy,
   giveawayAgeStatement: 'Il giveaway è riservato a chi ha almeno 18 anni.',
+  giveawayAgeStatementThirteen:
+    'Il giveaway è riservato a chi ha almeno 13 anni.',
   ageThirteen: {
     ageStatement: 'Aperto a chi ha almeno 13 anni.',
     marketing: marketingOptInSixteenCopy,
@@ -49,7 +51,7 @@ export const signupFormCopy = {
   giveawayRulesLinkEnd: '.',
   successHeading: 'Controlla la posta',
   successStep:
-    "Se ti arriva un'email da Valstara, aprila e clicca sul link per confermare il tuo indirizzo. Finché non lo fai, non conta nulla.",
+    "Se ti arriva un'email da Valstara, clicca sul link per confermare. Sei già nella lista d'attesa? Il link porta alla tua pagina di stato.",
   differentAddress: 'Usa un altro indirizzo',
   resendLink: 'Invia di nuovo il link',
   barLabel: "Iscriviti alla lista d'attesa",

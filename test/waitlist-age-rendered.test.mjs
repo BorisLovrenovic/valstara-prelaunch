@@ -30,11 +30,14 @@ import { deriveEmailToken } from '../src/server/verification/token-derivation.ts
 import { startAppServer } from './helpers/listen-port.mjs';
 
 // E11.8-06: the age statement, the boxes and the giveaway status on every
-// surface, served by the real built app. Off, every signup placement is the
-// 18+ form it was; with `waitlist.age_13` on, every surface that states the
-// joining age says "13 and over", every giveaway mention says 18 and over,
-// the 16+ marketing box carries its new version, the 18+ giveaway box is
-// separate and unticked, and /me states each member's real entry status.
+// surface, served by the real built app. The published rules retire the 18+
+// giveaway box (founder decision 2026-12-13): the giveaway is for people aged
+// 13 and over, no form offers the box, and every verified member enters. Off,
+// every signup placement is the 18+ waitlist form, stating the giveaway's
+// age; with `waitlist.age_13` on, every surface that states the joining age
+// says "13 and over", the 16+ marketing box carries its new version, and /me
+// states each member's real entry status. A build whose rules still use the
+// box keeps the partner copy for that case under test.
 
 const execFileAsync = promisify(execFile);
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -224,15 +227,20 @@ const fact = (html) => {
         .trim();
 };
 
-test('flag off: every signup placement states the 18+ age of the giveaway alone, with no giveaway box and no age field', async () => {
+test('flag off: every signup placement states the 13+ age of the giveaway alone, with no giveaway box and no age field', async () => {
   await setFlags({ 'giveaway.open': true });
   for (const path of signupPlacements) {
     const html = await page(path);
     const lines = ageLines(html);
     assert.equal(lines.length, formLines(path), path);
     for (const line of lines) {
-      assert.ok(line.startsWith(signupFormCopy.giveawayAgeStatement), line);
-      assert.doesNotMatch(line, /13 and over/u);
+      assert.ok(
+        line.startsWith(
+          `${signupFormCopy.giveawayAgeStatementThirteen} ${signupFormCopy.freeEntryDisclosure}`,
+        ),
+        line,
+      );
+      assert.doesNotMatch(line, /18 and over/u);
     }
     const fields = inputs(html);
     assert.equal(
@@ -262,9 +270,15 @@ test('flag off: every signup placement states the 18+ age of the giveaway alone,
   );
 });
 
-test('flag off: /me states the real entry status, offers no box, and pauses new marketing grants for a member admitted at 13', async () => {
+test('flag off: /me states the real entry count, offers no box, and pauses new marketing grants for a member admitted at 13', async () => {
+  // A member admitted at 13 without the box is entered under rules that
+  // retire it: /me never calls them not entered, and shows their count once
+  // reconciliation adds their entry.
   const skipped = await page(`/me?t=${encodeURIComponent(tokens.skipped)}`);
-  assert.equal(fact(skipped), memberStatusCopy.authenticated.notEntered);
+  assert.equal(fact(skipped), null);
+  assert.ok(
+    !decode(skipped).includes(memberStatusCopy.authenticated.notEntered),
+  );
   assert.doesNotMatch(skipped, /<form\b[^>]*data-giveaway-form/u);
   assert.match(skipped, /<p\b[^>]*data-marketing-paused/u);
   assert.doesNotMatch(skipped, /<button\b[^>]*data-marketing-switch/u);
@@ -322,19 +336,26 @@ test('flag off: an application promises only a waitlist join when the published 
       join(projectRoot, 'node_modules'),
       join(root, 'node_modules'),
     );
-    // Set the metadata only on the isolated build. The article and its hash
-    // remain intact, and E11.8-07 owns the reviewed rules revision.
+    // Set the metadata only on the isolated build: rules that require the
+    // box in place of retiring it. The article and its hash remain intact.
     const rulesDirectory = join(root, 'src/content/giveaway-rules');
     const { rulesVersion } = await currentRulesFromFiles(rulesDirectory);
     const revision = join(rulesDirectory, `${rulesVersion}.md`);
     const source = await readFile(revision, 'utf8');
     assert.doesNotMatch(source, /^entryRequiresGiveawayBox:/mu);
+    assert.match(source, /^entryWithoutGiveawayBox: true\n/mu);
     await writeFile(
       revision,
-      source.replace(
-        /^---\n/u,
-        '$&"entryRequiresGiveawayBox": true # required to enter\n',
-      ),
+      // The key stays, so the translations' frontmatter still matches.
+      source
+        .replace(
+          /^entryWithoutGiveawayBox: true\n/mu,
+          'entryWithoutGiveawayBox: false\n',
+        )
+        .replace(
+          /^---\n/u,
+          '$&"entryRequiresGiveawayBox": true # required to enter\n',
+        ),
     );
     await execFileAsync('npm', ['run', 'build'], {
       cwd: root,
@@ -357,7 +378,7 @@ test('flag off: an application promises only a waitlist join when the published 
   }
 });
 
-test('flag on: every signup placement says 13 and over, says the giveaway is 18 and over, and carries both unticked boxes and its policy', async () => {
+test('flag on: every signup placement says 13 and over once, offers no giveaway box, and carries the unticked 16+ marketing box and its policy', async () => {
   await setFlags({ 'giveaway.open': true, 'waitlist.age_13': true });
   for (const path of signupPlacements) {
     const html = await page(path);
@@ -366,61 +387,53 @@ test('flag on: every signup placement says 13 and over, says the giveaway is 18 
     for (const line of lines) {
       assert.ok(
         line.startsWith(
-          `${thirteen.ageStatement} ${signupFormCopy.giveawayAgeStatement}`,
+          `${thirteen.ageStatement} ${signupFormCopy.freeEntryDisclosure}`,
         ),
         line,
       );
-      assert.doesNotMatch(line, /aged 18 and over\.$|Open to people aged 18/u);
+      assert.doesNotMatch(line, /18 and over|giveaway is for people/u);
     }
     const fields = inputs(html);
-    const box = fields.filter((tag) => /name="giveaway_opt_in"/u.test(tag));
+    assert.equal(
+      fields.filter((tag) => /name="giveaway_opt_in"/u.test(tag)).length,
+      0,
+      `${path}: no giveaway box`,
+    );
     const marketing = fields.filter((tag) =>
       /name="marketing_opt_in"/u.test(tag),
     );
-    assert.equal(box.length, 1, `${path}: one giveaway box`);
     assert.equal(marketing.length, 1, `${path}: one marketing box`);
-    for (const tag of [...box, ...marketing]) {
-      assert.match(tag, /type="checkbox"/u);
-      assert.doesNotMatch(tag, /\bchecked\b|\brequired\b/u, tag);
-    }
-    assert.match(box[0], /value="yes"/u);
+    assert.match(marketing[0], /type="checkbox"/u);
+    assert.doesNotMatch(marketing[0], /\bchecked\b|\brequired\b/u);
     assert.match(marketing[0], /value="v2"/u);
-    assert.notEqual(
-      box[0].match(/id="([^"]+)"/u)?.[1],
-      marketing[0].match(/id="([^"]+)"/u)?.[1],
-    );
     assert.ok(
       fields.some((tag) => /name="age_policy"[^>]*value="13_plus"/u.test(tag)),
     );
     const text = decode(html);
-    assert.ok(text.includes(thirteen.giveawayOptIn), `${path}: the box label`);
+    assert.ok(!text.includes(thirteen.giveawayOptIn), `${path}: no box label`);
     assert.ok(text.includes(marketingOptInWordingByVersion.v2), path);
     assert.ok(!text.includes(marketingOptInWordingByVersion.v3), path);
     assert.doesNotMatch(text, /Open to people aged 18 and over/u);
   }
-  // The landing's giveaway card still says 18 and over.
-  assert.match(decode(await page('/')), /No purchase necessary · 18 and over/u);
-  // The application: joining, and entering from /me, at 18 and over.
+  // The landing's giveaway card says 13 and over.
+  assert.match(decode(await page('/')), /No purchase necessary · 13 and over/u);
+  // The application: joining enters the giveaway, with no 18+ statement.
   const apply = membership(await page('/partners/apply'));
   assert.ok(
-    apply.startsWith(partnersCopy.apply.membership.waitlistThenGiveaway),
+    apply.startsWith(partnersCopy.apply.membership.waitlistAndGiveaway),
     apply,
   );
-  assert.doesNotMatch(apply, /Open to people aged 18 and over/u);
+  assert.ok(!apply.includes(partnersCopy.apply.ageStatement), apply);
 });
 
-test('flag on: /me shows each member their real status and offers the 18+ box only to members without it', async () => {
+test('flag on: /me shows each member their real entry count and offers no giveaway box', async () => {
   const skipped = decode(
     await page(`/me?t=${encodeURIComponent(tokens.skipped)}`),
   );
-  assert.equal(fact(skipped), memberStatusCopy.authenticated.notEntered);
-  assert.match(skipped, /<form[^>]*action="\/api\/me\/giveaway"/u);
-  assert.ok(skipped.includes(memberStatusCopy.giveaway.body));
-  assert.ok(skipped.includes(memberStatusCopy.giveaway.optIn));
-  const box = skipped.match(/<input\b[^>]*name="giveaway_opt_in"[^>]*>/u)?.[0];
-  assert.ok(box);
-  assert.match(box, /\brequired\b/u);
-  assert.doesNotMatch(box, /\bchecked\b/u);
+  assert.equal(fact(skipped), null);
+  assert.doesNotMatch(skipped, /<form[^>]*action="\/api\/me\/giveaway"/u);
+  assert.doesNotMatch(skipped, /<input\b[^>]*name="giveaway_opt_in"/u);
+  assert.ok(!skipped.includes(memberStatusCopy.authenticated.notEntered));
   // The 16+ marketing wording and its affirmation.
   assert.ok(skipped.includes(memberStatusCopy.marketing.sixteen.wording));
   assert.match(
@@ -429,18 +442,12 @@ test('flag on: /me shows each member their real status and offers the 18+ box on
   );
   assert.doesNotMatch(skipped, /<p\b[^>]*data-marketing-paused/u);
 
-  const earlier = decode(
-    await page(`/me?t=${encodeURIComponent(tokens.earlier)}`),
-  );
-  assert.equal(fact(earlier), '1');
-  assert.match(earlier, /<form\b[^>]*data-giveaway-form/u);
-  assert.ok(earlier.includes(memberStatusCopy.giveaway.bodyHeld));
-  assert.ok(!earlier.includes(memberStatusCopy.giveaway.body));
-
-  const ticked = decode(
-    await page(`/me?t=${encodeURIComponent(tokens.ticked)}`),
-  );
-  assert.equal(fact(ticked), '1');
-  assert.doesNotMatch(ticked, /<form\b[^>]*data-giveaway-form/u);
-  assert.ok(!ticked.includes(memberStatusCopy.authenticated.notEntered));
+  for (const label of ['earlier', 'ticked']) {
+    const html = decode(
+      await page(`/me?t=${encodeURIComponent(tokens[label])}`),
+    );
+    assert.equal(fact(html), '1', label);
+    assert.doesNotMatch(html, /<form\b[^>]*data-giveaway-form/u, label);
+    assert.ok(!html.includes(memberStatusCopy.giveaway.bodyHeld), label);
+  }
 });

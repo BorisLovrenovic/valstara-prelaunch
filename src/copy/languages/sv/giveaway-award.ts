@@ -18,7 +18,7 @@ export const giveawayAwardCopy = {
   checks: {
     heading: 'Bekräfta att du uppfyller villkoren',
     country: 'Land där du bor (landskod med två bokstäver)',
-    age: 'Jag bekräftar att jag är 18 år eller äldre.',
+    age: 'Jag bekräftar att jag är 13 år eller äldre.',
     skill: 'Om du bor i Kanada: vad är (8 × 7) − 6?',
     publicity:
       'Jag godkänner separat att ett foto eller ett omdöme som jag lämnar får användas.',

@@ -36,10 +36,12 @@ import {
 // E11.8-06: the server settings, the box rule, the enable-command refusal
 // and the subscriber columns' constraints.
 
-test('the flag is registered off, and the shipped settings are both false', () => {
+// Founder decision 2026-12-13: the waitlist and the giveaway open at 13
+// without waiting for the P12 review, so the flag may be switched on.
+test('the flag is registered off, and the shipped settings let it be switched on', () => {
   assert.equal(campaignFlagRegistry['waitlist.age_13'], false);
   assert.deepEqual(waitlistAgeSettings, {
-    reviewedWordingInPlace: false,
+    reviewedWordingInPlace: true,
     referralEntryWithoutGiveawayBox: false,
   });
   assert.ok(Object.isFrozen(waitlistAgeSettings));
@@ -119,6 +121,31 @@ test('the box policy follows the flag and the published rules', async () => {
   );
 });
 
+// Founder decision 2026-12-13: rules that retire the box enter every verified
+// member aged 13 or over, flag on or off, whatever policy they joined under.
+test('rules that retire the box enter every member and count every referral', async () => {
+  for (const on of [false, true]) {
+    const policy = await giveawayBoxPolicy(
+      { isEnabled: async (key: string) => key === 'waitlist.age_13' && on },
+      { entryWithoutGiveawayBox: true },
+      { reviewedWordingInPlace: true, referralEntryWithoutGiveawayBox: false },
+    );
+    assert.deepEqual(policy, {
+      boxRequiredForEveryone: false,
+      referralEntryWithoutGiveawayBox: true,
+      boxRetired: true,
+    });
+    for (const admission of ['18_plus', '13_plus', null] as const) {
+      assert.equal(needsGiveawayBox(member(admission), policy), false);
+      assert.equal(holdsOwnEntries(member(admission), policy), true);
+      assert.equal(
+        referralEarnsEntry(member(admission), verifyTime, policy),
+        true,
+      );
+    }
+  }
+});
+
 test('a member admitted at 13 always needs the box; one admitted at 18 only while everyone does', () => {
   assert.equal(needsGiveawayBox(member('13_plus'), legacy), true);
   assert.equal(needsGiveawayBox(member('18_plus'), legacy), false);
@@ -180,6 +207,41 @@ test('a referral earns its referrer an entry only if the referred member had opt
   }
 });
 
+// Founder decision 2026-12-13: with the box retired, confirming an
+// application enters the giveaway under either age policy.
+test('the application line promises the giveaway entry under rules that retire the box', () => {
+  const membership = partnersCopy.apply.membership;
+  for (const ageThirteen of [false, true]) {
+    assert.deepEqual(
+      partnerMembershipLine({
+        ageThirteen,
+        giveawayOpen: true,
+        rulesRequireBox: false,
+        rulesRetireBox: true,
+      }),
+      {
+        line: membership.waitlistAndGiveaway,
+        ageStatement: !ageThirteen,
+        giveawayDisclosure: true,
+      },
+    );
+    // Before the entry period, the waitlist line as before.
+    assert.deepEqual(
+      partnerMembershipLine({
+        ageThirteen,
+        giveawayOpen: false,
+        rulesRequireBox: false,
+        rulesRetireBox: true,
+      }),
+      partnerMembershipLine({
+        ageThirteen,
+        giveawayOpen: false,
+        rulesRequireBox: false,
+      }),
+    );
+  }
+});
+
 test('the application line follows the age flag and the published rules (D-050, decisions 1 and 8)', () => {
   const membership = partnersCopy.apply.membership;
   const line = (
@@ -233,6 +295,12 @@ test('live accrual and reconciliation apply the same box rule, for every combina
       everyone,
       { boxRequiredForEveryone: false, referralEntryWithoutGiveawayBox: true },
       { boxRequiredForEveryone: true, referralEntryWithoutGiveawayBox: true },
+      // Rules that retire the box (founder decision 2026-12-13).
+      {
+        boxRequiredForEveryone: false,
+        referralEntryWithoutGiveawayBox: true,
+        boxRetired: true,
+      },
     ];
     let checked = 0;
     for (const admission of admissions) {
@@ -250,7 +318,7 @@ test('live accrual and reconciliation apply the same box rule, for every combina
             own: boolean;
             referral: boolean;
           }>({
-            text: `SELECT ${holdsOwnEntriesSql('s', '$2::boolean')} AS own,
+            text: `SELECT ${holdsOwnEntriesSql('s', '$2::boolean', '$4::boolean')} AS own,
                             ${referralEarnsEntrySql('s', 'e', '$2::boolean', '$3::boolean')} AS referral
                      FROM subscriber s JOIN referral_edge e ON e.referred_id = s.id
                      WHERE s.id = $1`,
@@ -258,6 +326,7 @@ test('live accrual and reconciliation apply the same box rule, for every combina
               id,
               policy.boxRequiredForEveryone,
               policy.referralEntryWithoutGiveawayBox,
+              policy.boxRetired === true,
             ],
           });
           const label = JSON.stringify({ admission, source, at, policy });
@@ -271,7 +340,7 @@ test('live accrual and reconciliation apply the same box rule, for every combina
         }
       }
     }
-    assert.equal(checked, 32);
+    assert.equal(checked, 40);
   } finally {
     await f.dispose();
   }
@@ -280,7 +349,11 @@ test('live accrual and reconciliation apply the same box rule, for every combina
 test('the enable command refuses waitlist.age_13 while the reviewed-wording setting is false, and audits the refusal', async () => {
   const f = await ageFixture('e11-8-06-enable');
   try {
-    const shipped = f.flags(waitlistAgeSettings);
+    // The refusal stays in the enable command for any setting that is false.
+    const shipped = f.flags({
+      reviewedWordingInPlace: false,
+      referralEntryWithoutGiveawayBox: false,
+    });
     const lines: string[] = [];
     await assert.rejects(
       runFlagCommand(

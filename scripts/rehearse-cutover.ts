@@ -237,13 +237,13 @@ try {
   await owner.execute({
     text: `INSERT INTO giveaway_entry
       (id,subscriber_id,method,entries,rules_version,rules_sha256)
-      VALUES ($1,$2,'base',1,'VAL-GW-LAUNCH-20261126-r1',$3)`,
+      VALUES ($1,$2,'base',1,'VAL-GW-LAUNCH-20261213-r1',$3)`,
     values: [entryId, verifiedId, Buffer.alloc(32)],
   });
   await owner.execute({
     text: `INSERT INTO giveaway_draw_snapshot_row
       (draw_id,entry_id,subscriber_id,method,rules_version,rules_sha256)
-      VALUES ($1,$2,$3,'base','VAL-GW-LAUNCH-20261126-r1',$4)`,
+      VALUES ($1,$2,$3,'base','VAL-GW-LAUNCH-20261213-r1',$4)`,
     values: [drawId, entryId, verifiedId, Buffer.alloc(32)],
   });
   await owner.execute({
@@ -253,7 +253,7 @@ try {
   });
   await owner.execute({
     text: `UPDATE giveaway_draw SET snapshot_committed_at=$2,
-      entry_snapshot_hash=$3,snapshot_count=1,prize_count=1,rules_version='VAL-GW-LAUNCH-20261126-r1',
+      entry_snapshot_hash=$3,snapshot_count=1,prize_count=1,rules_version='VAL-GW-LAUNCH-20261213-r1',
       rules_sha256=$3,drand_chain_hash=$3,drand_chain_info='{}'::jsonb,
       target_round=1,target_round_at=$4 WHERE id=$1`,
     values: [drawId, snapshotAt, Buffer.alloc(32), targetAt],

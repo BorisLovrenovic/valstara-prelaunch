@@ -107,6 +107,7 @@ const supporting = referralEnabled
           >
             <div class="rewards__copy">
               <h3>{giveaway.heading}</h3>
+              {giveaway.prize && <p data-giveaway-prize>{giveaway.prize}</p>}
               <p data-giveaway-entry>{giveaway.entry}</p>
               {giveaway.ownEntryCondition && (
                 <p data-giveaway-own-entry-condition>
@@ -117,7 +118,7 @@ const supporting = referralEnabled
                 <p data-giveaway-referral-entry>{giveaway.referralEntry}</p>
               )}
               <p>
-                {copy.freeEntry} · {copy.age}
+                {copy.freeEntry} · {giveaway.age}
               </p>
               <TextLink
                 href={localPageHref(

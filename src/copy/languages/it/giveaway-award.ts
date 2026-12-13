@@ -20,7 +20,7 @@ export const giveawayAwardCopy = {
   checks: {
     heading: 'Conferma di avere i requisiti',
     country: 'Paese di residenza (codice del paese di due lettere)',
-    age: 'Confermo di avere almeno 18 anni.',
+    age: 'Confermo di avere almeno 13 anni.',
     skill: 'Se vivi in Canada: quanto fa (8 × 7) − 6?',
     publicity:
       "Autorizzo separatamente l'uso di una foto o di una testimonianza che fornisco.",

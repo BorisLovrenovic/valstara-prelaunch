@@ -72,7 +72,7 @@ export const emailCopy = {
     preheader:
       'Bestätige vor Ablauf der Frist, dass du teilnahmeberechtigt bist, um deinen Preis zu erhalten.',
     firstLine: 'Du wurdest im Gewinnspiel gezogen',
-    body: 'Dein Los wurde im Gewinnspiel von Valstara gezogen. Bevor wir dir den Preis zusprechen können, musst du bestätigen, dass du mindestens 18 Jahre alt bist, und uns dein Wohnsitzland nennen.',
+    body: 'Dein Los wurde im Gewinnspiel von Valstara gezogen. Bevor wir dir den Preis zusprechen können, musst du bestätigen, dass du mindestens 13 Jahre alt bist, und uns dein Wohnsitzland nennen.',
     deadline: (date: Date) =>
       `Bitte antworte bis zum ${date.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. Wenn wir bis dahin nichts von dir hören, geht der Preis an das nächste gezogene Los.`,
     action: 'Teilnahmeberechtigung bestätigen',

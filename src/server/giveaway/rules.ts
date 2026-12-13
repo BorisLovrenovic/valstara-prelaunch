@@ -9,19 +9,29 @@ export const giveawayRulesSchema = z.object({
   title: z.string().min(1),
   description: z.string().min(1),
   versionLabel: z.string().min(1),
-  earlierVersionsNote: z.string().min(1),
+  // Founder decision 2026-12-13: a revision may state a plain date
+  // ("Last updated: 13 December 2026") in place of its version string and
+  // the earlier-versions note. Earlier revisions render exactly as published.
+  earlierVersionsNote: z.string().min(1).optional(),
+  updatedOn: z.string().min(1).optional(),
   prizeCount: z.number().int().positive(),
   prizeApproxRetailValueEur: z.number().positive(),
   conservativeUsdPerEur: z.number().positive(),
-  bundleContents: z.union([
-    z.literal('to be announced'),
-    z.array(z.string().min(1)).min(1),
-  ]),
+  // A bundle of goods (every revision to 2026-11-26) or store credit
+  // (founder decision 2026-12-13). Store credit lists no bundle contents.
+  prizeForm: z.enum(['bundle', 'store-credit']).optional(),
+  bundleContents: z
+    .union([z.literal('to be announced'), z.array(z.string().min(1)).min(1)])
+    .optional(),
   sha256: z.string().regex(/^[a-f0-9]{64}$/u),
   // E11.8-06: true on a revision that makes the 18+ giveaway box the way to
   // enter (E11.8-07 publishes the first). Absent on every earlier revision,
   // which permit entry by verification alone.
   entryRequiresGiveawayBox: z.boolean().optional(),
+  // Founder decision 2026-12-13: true on a revision that opens the giveaway
+  // to every verified member aged 13 or over, with no separate giveaway box.
+  // It retires the 18+ box for every member, whatever policy they joined under.
+  entryWithoutGiveawayBox: z.boolean().optional(),
 });
 
 export type GiveawayRulesData = z.infer<typeof giveawayRulesSchema>;
@@ -38,6 +48,10 @@ export interface RulesRevision {
   prizeApproxRetailValueEur: number;
   /** Present only on a revision that makes the 18+ box the way to enter. */
   entryRequiresGiveawayBox?: true;
+  /** Present only on a revision that retires the giveaway box (2026-12-13). */
+  entryWithoutGiveawayBox?: true;
+  /** Present only on a revision whose prizes are store credit (2026-12-13). */
+  prizeForm?: 'store-credit';
 }
 
 export function compareRulesRevisions(
@@ -55,7 +69,8 @@ const requiredHeadings = [
   'How to enter — no purchase necessary',
   'Entry period',
   'Prizes',
-  "If a product isn't available",
+  // Store-credit revisions (2026-12-13) name section 6 for the credit.
+  ["If a product isn't available", 'Using your store credit'],
   'Your chances of winning',
   'How winners are chosen',
   'Winner checks',
@@ -69,7 +84,7 @@ const requiredHeadings = [
 
 const requiredStatements = [
   /no purchase or payment is necessary/iu,
-  /18 or older/iu,
+  /(?:13|18) or older/iu,
   /one registration per person/iu,
   /no person can win more than one prize/iu,
   /number of eligible entries you hold divided by the total number of eligible entries/iu,
@@ -103,25 +118,38 @@ function escapeHtml(value: string): string {
 export function renderRulesArticle(
   data: Pick<
     GiveawayRulesData,
-    'title' | 'versionLabel' | 'rulesVersion' | 'earlierVersionsNote'
+    | 'title'
+    | 'versionLabel'
+    | 'rulesVersion'
+    | 'earlierVersionsNote'
+    | 'updatedOn'
   >,
   renderedHtml: string,
 ): string {
-  return (
-    `<h1>${escapeHtml(data.title)}</h1>` +
-    `<p><strong>${escapeHtml(data.versionLabel)}</strong> ${escapeHtml(data.rulesVersion)} · ${escapeHtml(data.earlierVersionsNote)}</p>` +
-    renderedHtml
-  );
+  const versionLine =
+    data.updatedOn === undefined
+      ? `<p><strong>${escapeHtml(data.versionLabel)}</strong> ${escapeHtml(data.rulesVersion)} · ${escapeHtml(data.earlierVersionsNote ?? '')}</p>`
+      : `<p><strong>${escapeHtml(data.versionLabel)}</strong> ${escapeHtml(data.updatedOn)}</p>`;
+  return `<h1>${escapeHtml(data.title)}</h1>` + versionLine + renderedHtml;
 }
 
 function validateSections(body: string): void {
   const headings = [...body.matchAll(/^## (\d+)\. ([^\n]+)$/gmu)];
-  if (headings.length !== requiredHeadings.length) {
+  // The platform section (VAL-13, founder 2026-11-26) follows the fifteen
+  // required sections, on revisions from 2026-12-13.
+  const sections =
+    headings.length === requiredHeadings.length + 1
+      ? [...requiredHeadings, 'Social media platforms']
+      : requiredHeadings;
+  if (headings.length !== sections.length) {
     throw new Error('Giveaway rules must contain all 15 required sections.');
   }
   for (const [index, heading] of headings.entries()) {
-    const expected = `${index + 1}. ${requiredHeadings[index]}`;
-    if (`${heading[1]}. ${heading[2]}` !== expected) {
+    const required = sections[index]!;
+    const allowed = (typeof required === 'string' ? [required] : required).map(
+      (title) => `${index + 1}. ${title}`,
+    );
+    if (!allowed.includes(`${heading[1]}. ${heading[2]}`)) {
       throw new Error(
         `Giveaway rules section ${index + 1} is missing or changed.`,
       );
@@ -146,6 +174,22 @@ export function validateRulesMetadata(filePath: string, input: unknown) {
       'Giveaway rules version must match publication date and revision.',
     );
   }
+  if (
+    (data.updatedOn === undefined) ===
+    (data.earlierVersionsNote === undefined)
+  ) {
+    throw new Error(
+      'Giveaway rules state either an update date or the earlier-versions note.',
+    );
+  }
+  if (
+    data.entryRequiresGiveawayBox === true &&
+    data.entryWithoutGiveawayBox === true
+  ) {
+    throw new Error(
+      'Giveaway rules cannot both require and retire the giveaway box.',
+    );
+  }
   return data;
 }
 
@@ -155,6 +199,9 @@ export function rulesEntryStamp(data: GiveawayRulesData) {
     sha256: data.sha256,
     ...(data.entryRequiresGiveawayBox === true
       ? { entryRequiresGiveawayBox: true as const }
+      : {}),
+    ...(data.entryWithoutGiveawayBox === true
+      ? { entryWithoutGiveawayBox: true as const }
       : {}),
   };
 }
@@ -201,7 +248,21 @@ export function validateRulesRevision(input: {
       'Giveaway prize text does not match its structured values.',
     );
   }
-  if (data.bundleContents === 'to be announced') {
+  if (data.prizeForm === 'store-credit') {
+    if (data.bundleContents !== undefined) {
+      throw new Error('Store-credit prizes list no bundle contents.');
+    }
+    if (
+      !/\bstore credit\b/iu.test(input.body) ||
+      !/\bnever expires\b/iu.test(input.body)
+    ) {
+      throw new Error(
+        'Store-credit rules must say the prize is store credit that never expires.',
+      );
+    }
+  } else if (data.bundleContents === undefined) {
+    throw new Error('Bundle prizes need their bundle contents.');
+  } else if (data.bundleContents === 'to be announced') {
     if (
       !/goods in the bundle will be listed on this page before the draw/iu.test(
         input.body,
@@ -231,6 +292,9 @@ export function validateRulesRevision(input: {
     revision: data.revision,
     prizeCount: data.prizeCount,
     prizeApproxRetailValueEur: data.prizeApproxRetailValueEur,
+    ...(data.prizeForm === 'store-credit'
+      ? { prizeForm: 'store-credit' as const }
+      : {}),
   };
 }
 

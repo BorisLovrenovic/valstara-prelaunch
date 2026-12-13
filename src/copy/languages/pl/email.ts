@@ -80,7 +80,7 @@ export const emailCopy = {
     preheader:
       'Potwierdź, że spełniasz warunki, przed upływem terminu, aby otrzymać nagrodę.',
     firstLine: 'Twój los został wylosowany',
-    body: 'Twój los został wylosowany w losowaniu nagród Valstara. Zanim przyznamy ci nagrodę, musisz potwierdzić, że masz co najmniej 18 lat, i podać kraj zamieszkania.',
+    body: 'Twój los został wylosowany w losowaniu nagród Valstara. Zanim przyznamy ci nagrodę, musisz potwierdzić, że masz co najmniej 13 lat, i podać kraj zamieszkania.',
     deadline: (date: Date) =>
       `Odpowiedz do ${date.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. Jeśli do tego czasu się nie odezwiesz, nagroda przejdzie na kolejny wylosowany los.`,
     action: 'Potwierdź, że spełniasz warunki',

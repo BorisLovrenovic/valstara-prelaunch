@@ -1,6 +1,6 @@
 # German copy: src/copy/signup.ts
 
-- Source: `src/copy/signup.ts` (English blob `90cf4f77332ff413ee2259d8647c11d9ff3eaf06`)
+- Source: `src/copy/signup.ts` (English blob `4cb64467148c6d334b4064a347ab77fe4aee8f08`)
 - Language: German (`de`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are German. A key marked "from" reuses another key's value, as the English source does.
@@ -32,6 +32,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.marketing.version` | v3 | v3 |
 | `signupFormCopy.marketing.wording` | Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime. | Ja, schickt mir wöchentliche Neuigkeiten und Produktnachrichten von Valstara per E-Mail. Abmelden jederzeit möglich. |
 | `signupFormCopy.giveawayAgeStatement` | The giveaway is for people aged 18 and over. | Das Gewinnspiel ist für Personen ab 18 Jahren. |
+| `signupFormCopy.giveawayAgeStatementThirteen` | The giveaway is for people aged 13 and over. | Das Gewinnspiel ist für Personen ab 13 Jahren. |
 | `signupFormCopy.ageThirteen.ageStatement` | Open to people aged 13 and over. | Offen für Personen ab 13 Jahren. |
 | `signupFormCopy.ageThirteen.marketing.version` | v2 | v2 |
 | `signupFormCopy.ageThirteen.marketing.wording` | Yes, email me weekly updates and product news from Valstara. I'm 16 or over, and I can switch this off at any time. | Ja, schickt mir wöchentliche Neuigkeiten und Produktnachrichten von Valstara per E-Mail. Ich bin 16 Jahre oder älter und kann das jederzeit abschalten. |
@@ -40,7 +41,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.giveawayRulesLink` | See the giveaway rules | Teilnahmebedingungen ansehen |
 | `signupFormCopy.giveawayRulesLinkEnd` | . | . |
 | `signupFormCopy.successHeading` | Check your inbox | Sieh in dein Postfach |
-| `signupFormCopy.successStep` | If an email from Valstara arrives, open it and click the link to confirm your address. Nothing counts until you do. | Wenn eine E-Mail von Valstara ankommt, öffne sie und klick auf den Link, um deine Adresse zu bestätigen. Erst dann zählt deine Anmeldung. |
+| `signupFormCopy.successStep` | If an email from Valstara arrives, click its link to confirm. Already on the waitlist? It links to your status page. | Wenn eine E-Mail von Valstara ankommt, klick auf ihren Link, um zu bestätigen. Schon auf der Warteliste? Dann führt er zu deiner Statusseite. |
 | `signupFormCopy.differentAddress` | Use a different address | Andere Adresse verwenden |
 | `signupFormCopy.resendLink` | Send the link again | Link erneut senden |
 | `signupFormCopy.barLabel` | Join the waitlist | Auf die Warteliste |

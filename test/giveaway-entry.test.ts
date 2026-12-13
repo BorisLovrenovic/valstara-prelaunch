@@ -43,8 +43,9 @@ const entriesClosed = new Date('2027-09-01T00:00:00.000Z');
 
 test('maintenance reads the published revision and hash used by Astro', async () => {
   assert.deepEqual(await currentRulesFromFiles(), {
-    rulesVersion: 'VAL-GW-LAUNCH-20261126-r1',
-    sha256: '47f6a7662f6884d92498e296adf53aa69a7de4265acec0f47179bad8fbf7f722',
+    rulesVersion: 'VAL-GW-LAUNCH-20261213-r1',
+    sha256: 'c12330761527dccee637fc03a316676ff35ae63fea8bdb46195b574574f9f97b',
+    entryWithoutGiveawayBox: true,
   });
 });
 

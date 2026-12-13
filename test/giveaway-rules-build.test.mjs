@@ -17,11 +17,12 @@ import { fileURLToPath } from 'node:url';
 import { startPriceAuditServer } from './helpers/price-audit.mjs';
 
 const projectRoot = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const rulesVersion = 'VAL-GW-LAUNCH-20261126-r1';
+const rulesVersion = 'VAL-GW-LAUNCH-20261213-r1';
 const earlierRulesVersions = [
   'VAL-GW-LAUNCH-20260925-r1',
   'VAL-GW-LAUNCH-20261001-r1',
   'VAL-GW-LAUNCH-20261009-r1',
+  'VAL-GW-LAUNCH-20261126-r1',
 ];
 // The two revisions before E11-04's correction still carry the superseded
 // representative sentence, unchanged, as records.
@@ -257,10 +258,23 @@ test(
     assert.match(currentArticle[3], /country of residence/u);
     assert.match(currentArticle[3], /don.t need your postal address/u);
     assert.match(currentArticle[3], /No purchase or payment is necessary/u);
-    assert.match(currentArticle[3], /approximate retail value of €300/u);
+    // Founder decision 2026-12-13: store credit, 13 and over, and a plain
+    // "Last updated" line in place of the version string.
     assert.match(
       currentArticle[3],
-      /goods in the bundle will be listed on this page before the draw/iu,
+      /<strong>€300 of Valstara store credit<\/strong>/u,
+    );
+    assert.match(currentArticle[3], /never paid out in cash/u);
+    assert.match(currentArticle[3], /Your store credit never expires\./u);
+    assert.match(currentArticle[3], /<strong>13 or older<\/strong>/u);
+    assert.doesNotMatch(currentArticle[3], /bundle|18 or older/iu);
+    assert.match(
+      currentArticle[3],
+      /<p><strong>Last updated:<\/strong> 13 December 2026<\/p>/u,
+    );
+    assert.doesNotMatch(
+      currentArticle[3],
+      /VAL-GW-LAUNCH|earlier version|new version/iu,
     );
     assert.doesNotMatch(currentArticle[3], /dummy product|TODO|TBD/iu);
     assert.doesNotMatch(currentArticle[3], /<script\b|<iframe\b/iu);

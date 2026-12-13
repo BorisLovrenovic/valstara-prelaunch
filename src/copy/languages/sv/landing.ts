@@ -22,7 +22,7 @@ export const landingCopy = {
     headingWithoutOffers: 'Abonnemang och AI-verktyg till lägre pris',
     leadProviders: ['ChatGPT', 'Netflix', 'Spotify'],
     lead: (providers: readonly string[], more: number) =>
-      `${providers.join(', ')} och ${more}+ andra produkter under ordinarie pris, alla\u00a0skyddade av vår Trippelgaranti. Vi löser problemet, ersätter produkten eller betalar tillbaka pengarna.`,
+      `${providers.join(', ')} och ${more}+ andra produkter under ordinarie pris, alla\u00a0skyddade av vår Trippelgaranti.`,
     note: 'Gratis att gå med. Du behöver inget betalkort.',
     earlyAccess: (members: string, referrals: number) =>
       `Tidig tillgång för de första ${members} medlemmarna, eller för alla som får ${referrals} ${referrals === 1 ? 'vän' : 'vänner'} att gå med.`,
@@ -123,6 +123,14 @@ export const landingCopy = {
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
       `${rules.prizeCount} ${rules.prizeCount === 1 ? 'paket värt' : 'paket värda'} cirka ${rules.prizeApproxRetailValueEur.toLocaleString('sv-SE')}\u00a0€ vardera`,
+    storeCreditHeading: (totalEur: number) =>
+      `Utlottning: ${totalEur.toLocaleString('sv-SE')}\u00a0€ i butikskredit`,
+    storeCreditPrize: (count: number, valueEur: number) =>
+      `${count} ${count === 1 ? 'vinnare får' : 'vinnare får var och en'} ${valueEur.toLocaleString('sv-SE')}\u00a0€ att handla vad som helst för i Valstaras butik. Krediten går aldrig ut.`,
+    entryOwn: 'Gå med i väntelistan och bekräfta din e-post för att få 1 lott.',
+    entryReferral:
+      'Vill du ha större chans att vinna? Bjud in vänner. Varje vän som går med via din värvningslänk och bekräftar sin e-post ger dig 1 lott till.',
+    ageThirteen: 'Från 13 år',
     draw: (date: string) => `Dragning den ${date}`,
     legacyEntries:
       '1 lott när du bekräftar, och 1 till för varje vän som bekräftar.',
@@ -228,6 +236,12 @@ export const landingCopy = {
         `${threshold} bekräftade värvningar ger Kupong 1: ${percent}\u00a0% extra rabatt.`,
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} Det finns ${prizeCount} vinster, och varje vinst är ett paket digitala varor värt cirka ${valueEur.toLocaleString('sv-SE')}\u00a0€. Inget köp krävs, du måste vara 18 år eller äldre, och det är en vinst per person. Se reglerna för utlottningen.`,
+      giveawayStoreCredit: (
+        entry: string,
+        prizeCount: number,
+        valueEur: number,
+      ) =>
+        `${entry} Det finns ${prizeCount} vinster, och varje vinst är ${valueEur.toLocaleString('sv-SE')}\u00a0€ i butikskredit att handla vad som helst för hos Valstara. Krediten går aldrig ut. Inget köp krävs, du måste vara 13 år eller äldre, och det är en vinst per person. Se reglerna för utlottningen.`,
       cost: 'Ingenting. Det är gratis att gå med i väntelistan, och du behöver inget betalkort.',
       email:
         'Vi sparar den för att hantera din plats på väntelistan och skicka din bekräftelselänk och nyheter om lanseringen. Våra e-postleverantörer behandlar den för att leverera de mejlen. Vår integritetspolicy förklarar hur vi använder och sparar den.',

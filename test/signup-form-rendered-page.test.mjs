@@ -262,7 +262,7 @@ test('each rendered form has no location field, an unticked versioned opt-in, an
       assert.equal(await form.locator('.signup-age').count(), 0, scope);
       assert.doesNotMatch(
         await form.textContent(),
-        /18 and over|Optional|We'll email you a link/u,
+        /1[38] and over|Optional|We'll email you a link/u,
         scope,
       );
     }
@@ -418,7 +418,7 @@ test('a pending response hides the form and shows the same privacy-safe success 
   );
   assert.match(
     await page.locator('#join [data-success]').textContent(),
-    /open it and click the link/u,
+    /click its link to confirm\. Already on the waitlist\? It links to your status page\./u,
   );
   assert.match(
     await page.locator('#join [data-success]').textContent(),
@@ -665,7 +665,7 @@ test('dock is server-hidden, appears only after hero leaves, and carries one for
     );
     assert.doesNotMatch(
       await page.locator('[data-dock]').textContent(),
-      /18 and over/u,
+      /1[38] and over/u,
     );
     assert.equal(await page.locator('[data-dock]').count(), 1);
     // The closing form is on screen, so the bar makes way for it.

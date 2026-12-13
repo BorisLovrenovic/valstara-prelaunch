@@ -1,6 +1,6 @@
 # French copy: src/copy/giveaway-award.ts
 
-- Source: `src/copy/giveaway-award.ts` (English blob `ceb338466ec11fa552d7e4c394065caf7afbb5ad`)
+- Source: `src/copy/giveaway-award.ts` (English blob `56c7c58f69564dce5a6699bbdcddf26c0d16e453`)
 - Language: French (`fr`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are French. A key marked "from" reuses another key's value, as the English source does.
@@ -19,7 +19,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `giveawayAwardCopy.replaced` | You are not eligible for this prize under the published rules. | Selon le règlement publié, vous ne remplissez pas les conditions pour recevoir ce lot. |
 | `giveawayAwardCopy.checks.heading` | Confirm your eligibility | Confirmez que vous remplissez les conditions |
 | `giveawayAwardCopy.checks.country` | Country of residence (two-letter country code) | Pays de résidence (code pays à deux lettres) |
-| `giveawayAwardCopy.checks.age` | I confirm that I am 18 or older. | Je confirme avoir 18 ans ou plus. |
+| `giveawayAwardCopy.checks.age` | I confirm that I am 13 or older. | Je confirme avoir 13 ans ou plus. |
 | `giveawayAwardCopy.checks.skill` | If you live in Canada: what is (8 × 7) − 6? | Si vous habitez au Canada&nbsp;: combien font (8 × 7) − 6&nbsp;? |
 | `giveawayAwardCopy.checks.publicity` | I separately permit use of a photograph or testimonial I provide. | J'autorise séparément l'utilisation d'une photo ou d'un témoignage que je fournis. |
 | `giveawayAwardCopy.checks.submit` | Send my response | Envoyer ma réponse |

@@ -22,7 +22,7 @@ export const landingCopy = {
     headingWithoutOffers: "Des abonnements et des outils d'IA moins chers",
     leadProviders: ['ChatGPT', 'Netflix', 'Spotify'],
     lead: (providers: readonly string[], more: number) =>
-      `${providers.join(', ')} et ${more}+ autres produits sous le prix public, tous\u00a0couverts par notre Triple garantie. Nous résolvons le problème, remplaçons le produit ou vous remboursons.`,
+      `${providers.join(', ')} et ${more}+ autres produits sous le prix public, tous\u00a0couverts par notre Triple garantie.`,
     note: 'Inscription gratuite. Aucune carte bancaire requise.',
     earlyAccess: (members: string, referrals: number) =>
       `Accès anticipé pour les ${members} premiers membres, ou pour toute personne qui parraine ${referrals} ${referrals > 1 ? 'amis' : 'ami'}.`,
@@ -125,6 +125,15 @@ export const landingCopy = {
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
       `${rules.prizeCount} ${rules.prizeCount > 1 ? 'lots' : 'lot'} d'une valeur d'environ ${rules.prizeApproxRetailValueEur.toLocaleString('fr-FR')}\u00a0€ chacun`,
+    storeCreditHeading: (totalEur: number) =>
+      `Jeu-concours : ${totalEur.toLocaleString('fr-FR')}\u00a0€ de crédit d'achat`,
+    storeCreditPrize: (count: number, valueEur: number) =>
+      `${count} ${count > 1 ? 'gagnants reçoivent' : 'gagnant reçoit'} chacun ${valueEur.toLocaleString('fr-FR')}\u00a0€ à dépenser sur tout le catalogue Valstara. Le crédit n'expire jamais.`,
+    entryOwn:
+      "Rejoignez la liste d'attente et confirmez votre e-mail pour obtenir 1 participation.",
+    entryReferral:
+      "Vous voulez augmenter vos chances ? Invitez des amis. Chaque ami qui s'inscrit via votre lien de parrainage et confirme son e-mail vous donne 1 participation de plus.",
+    ageThirteen: '13 ans et plus',
     draw: (date: string) => `Tirage au sort le ${date}`,
     legacyEntries:
       '1 participation quand vous confirmez, et 1 de plus pour chaque ami qui confirme.',
@@ -226,6 +235,12 @@ export const landingCopy = {
         `${threshold} parrainages confirmés vous donnent le bon de réduction 1\u00a0: ${percent}\u00a0% de réduction en plus.`,
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} Il y a ${prizeCount} lots. Chacun est un ensemble de biens numériques d'une valeur d'environ ${valueEur.toLocaleString('fr-FR')}\u00a0€. Sans obligation d'achat, 18 ans et plus, un lot par personne. Consultez le règlement du jeu-concours.`,
+      giveawayStoreCredit: (
+        entry: string,
+        prizeCount: number,
+        valueEur: number,
+      ) =>
+        `${entry} Il y a ${prizeCount} lots. Chacun est un crédit d'achat Valstara de ${valueEur.toLocaleString('fr-FR')}\u00a0€ à dépenser sur tout le catalogue, qui n'expire jamais. Sans obligation d'achat, 13 ans et plus, un lot par personne. Consultez le règlement du jeu-concours.`,
       cost: "Rien. L'inscription à la liste d'attente est gratuite, et vous n'avez pas besoin de carte bancaire.",
       email:
         "Nous l'enregistrons pour gérer votre place sur la liste d'attente et vous envoyer votre lien de confirmation et les nouvelles du lancement. Nos prestataires d'e-mail la traitent pour vous remettre ces messages. Notre politique de confidentialité explique comment nous l'utilisons et la conservons.",

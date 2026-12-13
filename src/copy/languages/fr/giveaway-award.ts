@@ -20,7 +20,7 @@ export const giveawayAwardCopy = {
   checks: {
     heading: 'Confirmez que vous remplissez les conditions',
     country: 'Pays de résidence (code pays à deux lettres)',
-    age: 'Je confirme avoir 18 ans ou plus.',
+    age: 'Je confirme avoir 13 ans ou plus.',
     skill: 'Si vous habitez au Canada\u00a0: combien font (8 × 7) − 6\u00a0?',
     publicity:
       "J'autorise séparément l'utilisation d'une photo ou d'un témoignage que je fournis.",

@@ -28,7 +28,7 @@ export const landingCopy = {
     // The no-break space here keeps the lines the same when the web font
     // swaps in.
     lead: (providers: readonly string[], more: number) =>
-      `${providers.join(', ')} and ${more}+ more products below retail price, all\u00a0covered by our Triple Guarantee. We fix it, replace it, or refund you.`,
+      `${providers.join(', ')} and ${more}+ more products below retail price, all\u00a0covered by our Triple Guarantee.`,
     // The line above both signup forms (2026-12-08): joining is free.
     note: 'Free to join. No credit card needed.',
     // The early-access line, in the landing page's banner above the header
@@ -134,6 +134,15 @@ export const landingCopy = {
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
       `${rules.prizeCount} ${rules.prizeCount === 1 ? 'bundle' : 'bundles'} worth about €${rules.prizeApproxRetailValueEur.toLocaleString('en-US')} each`,
+    // The store-credit giveaway (founder decision 2026-12-13).
+    storeCreditHeading: (totalEur: number) =>
+      `Giveaway: €${totalEur.toLocaleString('en-US')} in store credit`,
+    storeCreditPrize: (count: number, valueEur: number) =>
+      `${count} winners each get €${valueEur.toLocaleString('en-US')} to spend on anything in the Valstara store. The credit never expires.`,
+    entryOwn: 'Join the waitlist and confirm your email to get 1 entry.',
+    entryReferral:
+      'Want a better chance of winning? Invite friends. Each friend who joins through your referral link and confirms their email gives you 1 more entry.',
+    ageThirteen: '13 and over',
     draw: (date: string) => `Draw on ${date}`,
     legacyEntries:
       '1 entry when you verify, 1 more for each friend who verifies.',
@@ -251,6 +260,12 @@ export const landingCopy = {
       // The current rules revision's figures (ADR-026).
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} There are ${prizeCount} prizes, each a bundle of digital goods worth approximately €${valueEur.toLocaleString('en-US')}. No purchase necessary, 18 and over, one prize per person. See the giveaway rules.`,
+      giveawayStoreCredit: (
+        entry: string,
+        prizeCount: number,
+        valueEur: number,
+      ) =>
+        `${entry} There are ${prizeCount} prizes, each €${valueEur.toLocaleString('en-US')} of Valstara store credit to spend on anything in the store. The credit never expires. No purchase necessary, 13 and over, one prize per person. See the giveaway rules.`,
       cost: 'Nothing. Joining the waitlist is free, and you do not need a credit card.',
       email:
         'We store it to run your waitlist place and send your verification link and launch updates. Our email providers process it to deliver those messages. Our privacy notice explains how we use and keep it.',

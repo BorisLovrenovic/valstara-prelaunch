@@ -142,7 +142,7 @@ test('local cutover fixture proves retained, redirect, 410 and one-click routes'
       rules,
     );
     assert.ok(
-      result.checked.includes('/giveaway/rules/VAL-GW-LAUNCH-20261126-r1'),
+      result.checked.includes('/giveaway/rules/VAL-GW-LAUNCH-20261213-r1'),
     );
     assert.ok(result.checked.includes('/api/me/giveaway'));
     assert.equal(state.applications, 1);

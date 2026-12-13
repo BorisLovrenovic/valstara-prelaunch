@@ -25,6 +25,18 @@ export async function currentDrawRulesFromFiles(
   if (!Number.isSafeInteger(count) || count < 1) {
     throw new Error('The current giveaway rules have no valid prize count.');
   }
+  // Store credit (founder decision 2026-12-13) has no bundle to list: the
+  // prize is fully stated by the rules, so the draw may run.
+  if (/^prizeForm: store-credit$/mu.test(frontmatter)) {
+    if (/^bundleContents:/mu.test(frontmatter))
+      throw new Error('Store-credit rules list no bundle contents.');
+    return {
+      prizeCount: count,
+      rulesVersion: rules.rulesVersion,
+      rulesSha256: rules.sha256,
+      bundleContentsListed: true,
+    };
+  }
   const contentLine = frontmatter.match(/^bundleContents:([^\n]*)$/mu);
   if (contentLine === null)
     throw new Error('The current rules have no bundle contents field.');

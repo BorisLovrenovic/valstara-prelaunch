@@ -72,7 +72,7 @@ export const emailCopy = {
     preheader:
       'Confirma que cumples los requisitos antes de que termine el plazo para recibir tu premio.',
     firstLine: 'Tu participación ha salido en el sorteo',
-    body: 'Tu participación ha salido en el sorteo de Valstara. Antes de entregarte el premio, necesitamos que confirmes que tienes 18 años o más y nos digas tu país de residencia.',
+    body: 'Tu participación ha salido en el sorteo de Valstara. Antes de entregarte el premio, necesitamos que confirmes que tienes 13 años o más y nos digas tu país de residencia.',
     deadline: (date: Date) =>
       `Responde antes del ${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, a las ${date.toISOString().slice(11, 16)} UTC. Si no sabemos nada de ti para entonces, el premio pasa a la siguiente participación sorteada.`,
     action: 'Confirmar que cumplo los requisitos',
