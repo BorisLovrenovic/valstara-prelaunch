@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -200,13 +200,45 @@ test('equal ledger rows have equal draw weight, independent of base or referral 
   assert.ok(proportion > 0.72 && proportion < 0.78, `observed ${proportion}`);
 });
 
-test('the current published revision cannot start a draw while its bundle is unannounced', async () => {
+// Founder decision 2026-12-13: the current revision's prizes are store
+// credit, so it lists no bundle and is ready to draw; a bundle revision still
+// cannot start a draw while its bundle is unannounced.
+test('the current store-credit revision is ready to draw, and a bundle revision is not while its bundle is unannounced', async () => {
   const current = await currentDrawRulesFromFiles();
-  assert.equal(current.bundleContentsListed, false);
+  assert.equal(current.bundleContentsListed, true);
   assert.equal(current.prizeCount, 5);
 
   const directory = await mkdtemp(join(tmpdir(), 'valstara-draw-rules-'));
   try {
+    const bundleRevision = 'VAL-GW-LAUNCH-20261126-r1.md';
+    await copyFile(
+      join('src/content/giveaway-rules', bundleRevision),
+      join(directory, bundleRevision),
+    );
+    assert.equal(
+      (await currentDrawRulesFromFiles(directory)).bundleContentsListed,
+      false,
+    );
+    // A store-credit revision that also lists a bundle is refused.
+    const storeCredit = 'VAL-GW-LAUNCH-20261213-r1.md';
+    const source = await readFile(
+      join('src/content/giveaway-rules', storeCredit),
+      'utf8',
+    );
+    await writeFile(
+      join(directory, storeCredit),
+      source.replace(
+        /^prizeForm: store-credit\n/mu,
+        '$&bundleContents:\n  - Product A\n',
+      ),
+    );
+    await assert.rejects(
+      () => currentDrawRulesFromFiles(directory),
+      /bundle/iu,
+    );
+    await rm(join(directory, storeCredit));
+    await rm(join(directory, bundleRevision));
+
     const version = 'VAL-GW-LAUNCH-20270401-r2';
     await writeFile(
       join(directory, `${version}.md`),

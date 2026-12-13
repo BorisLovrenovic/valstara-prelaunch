@@ -1,6 +1,6 @@
 # Italian email: giveaway_winner
 
-- Source: `src/copy/email.ts` (English blob `f5c2a0130d13bc64d09c8b1eec765adddaae3c2e`)
+- Source: `src/copy/email.ts` (English blob `af7e455a410ff7d4c66a4dfd4a2db4db5e80843b`)
 - Language: Italian (`it`)
 
 The `giveaway_winner` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Italian, as in `copy/email.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
@@ -10,6 +10,6 @@ The `giveaway_winner` email (`src/server/email/template-copy.ts`), as its subjec
 | Subject | `emailCopy.winner.subject` | You were drawn in the Valstara giveaway | La tua partecipazione è stata estratta nel giveaway di Valstara |
 | Preheader | `emailCopy.winner.preheader` | Confirm your eligibility before the deadline to receive your prize. | Conferma di avere i requisiti entro la scadenza per ricevere il premio. |
 | Body | `emailCopy.winner.firstLine` | You were drawn in the giveaway | La tua partecipazione è stata estratta |
-| Body | `emailCopy.winner.body` | Your entry was drawn in the Valstara giveaway. Before we can award your prize, we need you to confirm you are 18 or older and tell us your country of residence. | La tua partecipazione è stata estratta nel giveaway di Valstara. Prima di assegnarti il premio, devi confermare di avere almeno 18 anni e indicarci il tuo paese di residenza. |
+| Body | `emailCopy.winner.body` | Your entry was drawn in the Valstara giveaway. Before we can award your prize, we need you to confirm you are 13 or older and tell us your country of residence. | La tua partecipazione è stata estratta nel giveaway di Valstara. Prima di assegnarti il premio, devi confermare di avere almeno 13 anni e indicarci il tuo paese di residenza. |
 | Body | `emailCopy.winner.deadline` | `` (date: Date) => `Please respond by ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. If we don’t hear from you by then, the prize goes to the next entry drawn.` `` | `` (date: Date) => `Rispondi entro il ${date.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ore ${date.toISOString().slice(11, 16)} UTC. Se non riceviamo una tua risposta entro quel momento, il premio passa alla partecipazione estratta dopo.` `` |
 | Body | `emailCopy.winner.action` | Confirm your eligibility | Conferma i requisiti |

@@ -31,7 +31,7 @@ export const landingCopy = {
     headingWithoutOffers: 'Subskrypcje i narzędzia AI w niższych cenach',
     leadProviders: ['ChatGPT', 'Netflix', 'Spotify'],
     lead: (providers: readonly string[], more: number) =>
-      `${providers.join(', ')} i ${more}+ innych produktów poniżej oficjalnej ceny. Nasza Potrójna gwarancja obejmuje je\u00a0wszystkie. Rozwiążemy problem, wymienimy produkt albo zwrócimy ci pieniądze.`,
+      `${providers.join(', ')} i ${more}+ innych produktów poniżej oficjalnej ceny. Nasza Potrójna gwarancja obejmuje je\u00a0wszystkie.`,
     note: 'Zapis jest bezpłatny. Nie potrzebujesz karty płatniczej.',
     earlyAccess: (members: string, referrals: number) =>
       `Wcześniejszy dostęp dla pierwszych ${members} zapisanych osób albo dla każdego, kto namówi do zapisu ${referrals} ${plural(referrals, 'osobę', 'osoby', 'osób')}.`,
@@ -133,6 +133,15 @@ export const landingCopy = {
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
       `${rules.prizeCount} ${plural(rules.prizeCount, 'pakiet', 'pakiety', 'pakietów')} o wartości około ${rules.prizeApproxRetailValueEur.toLocaleString('pl-PL')}\u00a0€ każdy`,
+    storeCreditHeading: (totalEur: number) =>
+      `Losowanie: ${totalEur.toLocaleString('pl-PL')}\u00a0€ do wydania w sklepie`,
+    storeCreditPrize: (count: number, valueEur: number) =>
+      `${count} ${plural(count, 'zwycięzca otrzyma', 'zwycięzcy otrzymają', 'zwycięzców otrzyma')} po ${valueEur.toLocaleString('pl-PL')}\u00a0€ do wydania na dowolne produkty w sklepie Valstara. Te środki nigdy nie wygasają.`,
+    entryOwn:
+      'Dołącz do listy oczekujących i potwierdź swój adres e-mail, a dostaniesz 1 los.',
+    entryReferral:
+      'Chcesz zwiększyć swoje szanse? Zaproś znajomych. Za każdą osobę, która dołączy przez twój link polecający i potwierdzi swój adres e-mail, dostaniesz 1 dodatkowy los.',
+    ageThirteen: 'Od 13 lat',
     draw: (date: string) => `Losowanie: ${date}`,
     legacyEntries:
       '1 los za potwierdzenie adresu i 1 więcej za każdą poleconą osobę, która potwierdzi swój adres.',
@@ -239,6 +248,12 @@ export const landingCopy = {
         `Po ${threshold} potwierdzonych poleceniach dostajesz Kupon 1: ${percent}% dodatkowej zniżki.`,
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} Nagród do wygrania: ${prizeCount}. Każda to pakiet dóbr cyfrowych o wartości około ${valueEur.toLocaleString('pl-PL')}\u00a0€. Zakup nie jest wymagany, trzeba mieć ukończone 18 lat, jedna nagroda na osobę. Zobacz regulamin losowania.`,
+      giveawayStoreCredit: (
+        entry: string,
+        prizeCount: number,
+        valueEur: number,
+      ) =>
+        `${entry} Nagród do wygrania: ${prizeCount}. Każda to ${valueEur.toLocaleString('pl-PL')}\u00a0€ do wydania na dowolne produkty w sklepie Valstara. Te środki nigdy nie wygasają. Zakup nie jest wymagany, trzeba mieć ukończone 13 lat, jedna nagroda na osobę. Zobacz regulamin losowania.`,
       cost: 'Nic. Zapis na listę oczekujących jest bezpłatny i nie potrzebujesz karty płatniczej.',
       email:
         'Przechowujemy go, aby obsługiwać twoje miejsce na liście oczekujących i wysyłać ci link potwierdzający oraz informacje o starcie. Nasi dostawcy usług e-mail przetwarzają go, aby dostarczać te wiadomości. Nasza polityka prywatności wyjaśnia, jak go wykorzystujemy i przechowujemy.',

@@ -61,6 +61,7 @@ const giveawayEnabled = enabled('giveaway.open');
 const ageThirteen = enabled('waitlist.age_13');
 const leaderboardEnabled = enabled('leaderboard.public');
 const rules = giveawayEnabled ? currentRules() : null;
+const rulesRetireBox = currentRules().entryWithoutGiveawayBox === true;
 const providers = providerData as Provider[];
 // The logos' declared sizes, bundled at build time, so each hero image
 // reserves its box before it loads (no layout shift).
@@ -210,6 +211,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
                   referralPrefill={prefill}
                   giveawayEnabled={giveawayEnabled}
                   ageThirteen={ageThirteen}
+                  rulesRetireBox={rulesRetireBox}
                 />
               </>
             ) : (
@@ -268,6 +270,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
             referralPrefill={prefill}
             giveawayEnabled={giveawayEnabled}
             ageThirteen={ageThirteen}
+            rulesRetireBox={rulesRetireBox}
           />
         </CloseSection>
       )
@@ -472,6 +475,19 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
     line-height: var(--leading-2);
     text-wrap: balance;
     text-rendering: geometricPrecision;
+  }
+  /*
+    The lead ends on the guarantee link (founder, 2026-12-13), so at small
+    widths its 44px hit area reaches up over the lines above, inside the
+    lead, and not below it, where it would overhang the lead's box.
+  */
+  .landing-hero .landing-hero__body :global(a.text-link.guarantee-link) {
+    padding-block: var(--space-4) var(--space-0);
+  }
+  @media (min-width: 48rem) {
+    .landing-hero .landing-hero__body :global(a.text-link.guarantee-link) {
+      padding-block: var(--space-0);
+    }
   }
   /* The form, or the paused panel in its place, at most 560px wide. */
   .landing-hero :global(valstara-signup-form),

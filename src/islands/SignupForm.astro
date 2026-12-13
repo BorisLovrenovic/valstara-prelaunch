@@ -32,6 +32,12 @@ interface Props {
   /** `waitlist.age_13` (E11.8-06): the 13+ form, with the 18+ giveaway box. */
   ageThirteen: boolean;
   /**
+   * The rules in force retire the 18+ giveaway box (founder decision
+   * 2026-12-13). The page reads it from the rules catalog and passes it in,
+   * like the flags above, so the island renders on its own.
+   */
+  rulesRetireBox: boolean;
+  /**
    * `hero` is the page's main form, with the sticky bar and the security
    * check's script. `close` is the same form again at the end of the page.
    */
@@ -43,6 +49,7 @@ const {
   giveawayEnabled,
   referralPrefill,
   ageThirteen,
+  rulesRetireBox,
   variant = 'hero',
 } = Astro.props;
 // Two forms share the page, so each id carries its form's own prefix.
@@ -60,9 +67,19 @@ const ageForm = ageThirteen ? signupFormCopy.ageThirteen : null;
 const showDisclosure = ageForm !== null || giveawayEnabled;
 const marketingCopy = ageForm?.marketing ?? signupFormCopy.marketing;
 const language = Astro.locals.pageLanguage?.language ?? 'en';
+// The rules in force may retire the box (founder decision 2026-12-13): every
+// verified member then enters, so no form offers it, and the giveaway's age
+// is 13 and over. The 13+ form already states that age, so it is not
+// repeated there.
+const giveawayAgeStatement = !rulesRetireBox
+  ? `${signupFormCopy.giveawayAgeStatement} `
+  : ageForm === null
+    ? `${signupFormCopy.giveawayAgeStatementThirteen} `
+    : '';
 const offerGiveawayBox =
   ageForm !== null &&
   giveawayEnabled &&
+  !rulesRetireBox &&
   giveawayEntriesOpen(new Date(), getGiveawayEntryPeriodStart());
 
 // The public Turnstile site key is rendered into the page so the widget can
@@ -175,7 +192,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
             {ageForm !== null && <>{ageForm.ageStatement} </>}
             {giveawayEnabled && (
               <>
-                {signupFormCopy.giveawayAgeStatement}{' '}
+                {giveawayAgeStatement}
                 {signupFormCopy.freeEntryDisclosure}{' '}
                 <TextLink
                   href={localPageHref(
@@ -440,7 +457,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                 {ageForm !== null && <>{ageForm.ageStatement} </>}
                 {giveawayEnabled && (
                   <>
-                    {signupFormCopy.giveawayAgeStatement}{' '}
+                    {giveawayAgeStatement}
                     {signupFormCopy.freeEntryDisclosure}{' '}
                     <TextLink
                       href={localPageHref(

@@ -40,6 +40,8 @@ export const signupFormCopy = {
   referralLabel: 'Código de invitación',
   marketing: marketingOptInCopy,
   giveawayAgeStatement: 'El sorteo es solo para personas de 18 años o más.',
+  giveawayAgeStatementThirteen:
+    'El sorteo es solo para personas de 13 años o más.',
   ageThirteen: {
     ageStatement: 'Abierto a personas de 13 años o más.',
     marketing: marketingOptInSixteenCopy,
@@ -50,7 +52,7 @@ export const signupFormCopy = {
   giveawayRulesLinkEnd: '.',
   successHeading: 'Revisa tu bandeja de entrada',
   successStep:
-    'Si te llega un email de Valstara, ábrelo y haz clic en el enlace para confirmar tu dirección. Hasta que lo hagas, nada cuenta.',
+    'Si te llega un email de Valstara, haz clic en su enlace para confirmar. ¿Ya estás en la lista de espera? Te lleva a tu página de estado.',
   differentAddress: 'Usar otra dirección',
   resendLink: 'Enviar el enlace otra vez',
   barLabel: 'Únete a la lista de espera',

@@ -1,6 +1,6 @@
 # Swedish copy: src/copy/signup.ts
 
-- Source: `src/copy/signup.ts` (English blob `90cf4f77332ff413ee2259d8647c11d9ff3eaf06`)
+- Source: `src/copy/signup.ts` (English blob `4cb64467148c6d334b4064a347ab77fe4aee8f08`)
 - Language: Swedish (`sv`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
@@ -32,6 +32,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.marketing.version` | v3 | v3 |
 | `signupFormCopy.marketing.wording` | Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime. | Ja, mejla mig veckovisa uppdateringar och produktnyheter från Valstara. Avregistrera dig när du vill. |
 | `signupFormCopy.giveawayAgeStatement` | The giveaway is for people aged 18 and over. | Utlottningen är för personer som är 18 år eller äldre. |
+| `signupFormCopy.giveawayAgeStatementThirteen` | The giveaway is for people aged 13 and over. | Utlottningen är för personer som är 13 år eller äldre. |
 | `signupFormCopy.ageThirteen.ageStatement` | Open to people aged 13 and over. | Öppen för personer från 13 år. |
 | `signupFormCopy.ageThirteen.marketing.version` | v2 | v2 |
 | `signupFormCopy.ageThirteen.marketing.wording` | Yes, email me weekly updates and product news from Valstara. I'm 16 or over, and I can switch this off at any time. | Ja, mejla mig veckovisa uppdateringar och produktnyheter från Valstara. Jag är 16 år eller äldre, och jag kan stänga av det när som helst. |
@@ -40,7 +41,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.giveawayRulesLink` | See the giveaway rules | Läs reglerna för utlottningen |
 | `signupFormCopy.giveawayRulesLinkEnd` | . | . |
 | `signupFormCopy.successHeading` | Check your inbox | Kolla din inkorg |
-| `signupFormCopy.successStep` | If an email from Valstara arrives, open it and click the link to confirm your address. Nothing counts until you do. | Om du får ett mejl från Valstara, öppna det och klicka på länken för att bekräfta din adress. Inget räknas förrän du har gjort det. |
+| `signupFormCopy.successStep` | If an email from Valstara arrives, click its link to confirm. Already on the waitlist? It links to your status page. | Om du får ett mejl från Valstara, klicka på länken för att bekräfta. Redan på väntelistan? Då leder länken till din statussida. |
 | `signupFormCopy.differentAddress` | Use a different address | Använd en annan adress |
 | `signupFormCopy.resendLink` | Send the link again | Skicka länken igen |
 | `signupFormCopy.barLabel` | Join the waitlist | Gå med i väntelistan |

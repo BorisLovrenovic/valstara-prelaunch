@@ -326,7 +326,8 @@ test('the hero names the discount range, its providers, the founder’s counts a
   assert.doesNotMatch(copy.headingWithoutOffers, /%/u);
   assert.equal(
     copy.lead(copy.leadProviders, hero.moreProducts),
-    'ChatGPT, Netflix, Spotify and 30+ more products below retail price, all\u00a0covered by our Triple Guarantee. We fix it, replace it, or refund you.',
+    // Founder decision 2026-12-13: the guarantee's three steps left the lead.
+    'ChatGPT, Netflix, Spotify and 30+ more products below retail price, all\u00a0covered by our Triple Guarantee.',
   );
   assert.match(copy.lead(copy.leadProviders, 25), /25\+ more products/u);
   // "Over 30 brands" stays true of the confirmed launch providers.

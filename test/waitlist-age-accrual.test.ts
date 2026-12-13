@@ -736,10 +736,14 @@ test('reconciliation applies the box rule from a parsed published revision after
   try {
     const { rulesVersion, sha256 } = await currentRulesFromFiles();
     const name = `${rulesVersion}.md`;
-    const source = await readFile(
+    const published = await readFile(
       new URL(`../src/content/giveaway-rules/${name}`, import.meta.url),
       'utf8',
     );
+    // The published revision retires the box (founder decision 2026-12-13);
+    // this one requires it in its place.
+    assert.match(published, /^entryWithoutGiveawayBox: true\n/mu);
+    const source = published.replace(/^entryWithoutGiveawayBox: true\n/mu, '');
     await writeFile(
       join(directory, name),
       source.replace(
@@ -788,6 +792,49 @@ test('reconciliation applies the box rule from a parsed published revision after
   } finally {
     await f.dispose();
     await rm(directory, { recursive: true, force: true });
+  }
+});
+
+// Founder decision 2026-12-13: the published revision retires the box, so
+// reconciliation enters every verified member and counts every confirmed
+// referral, whatever policy the member joined under.
+test('reconciliation from the published revision enters every verified member and counts every referral', async () => {
+  const f = await ageFixture('e11-8-06-retired-box');
+  try {
+    const rules = await currentRulesFromFiles();
+    assert.equal(rules.entryWithoutGiveawayBox, true);
+    const flags = await openGiveaway(f, false);
+    const referrer = await insertMember(f.owner);
+    const thirteen = await insertMember(f.owner, { admission: '13_plus' });
+    const edge = await insertEdge(f.owner, referrer, thirteen, verifyTime);
+    const job = createGiveawayEntryReconciliationJob(
+      f.app,
+      flags.service,
+      () => currentRulesFromFiles(),
+      undefined,
+    );
+    assert.deepEqual(await job.run(10), { checked: 3, accrued: 3 });
+    assert.deepEqual(await entriesOf(f.owner, thirteen), [
+      {
+        method: 'base',
+        source_edge_id: null,
+        rules_version: rules.rulesVersion,
+      },
+    ]);
+    assert.deepEqual(await entriesOf(f.owner, referrer), [
+      {
+        method: 'base',
+        source_edge_id: null,
+        rules_version: rules.rulesVersion,
+      },
+      {
+        method: 'referral',
+        source_edge_id: edge,
+        rules_version: rules.rulesVersion,
+      },
+    ]);
+  } finally {
+    await f.dispose();
   }
 });
 

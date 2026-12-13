@@ -31,7 +31,9 @@ import { formatLanguageDate } from '../src/server/languages/locale.ts';
 import { launchDates } from '../src/server/referral/ladder-presentation.ts';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const currentVersion = 'VAL-GW-LAUNCH-20261126-r1';
+const currentVersion = 'VAL-GW-LAUNCH-20261213-r1';
+// E11.8-05's dates revision, which the 2026-12-13 revision copies.
+const datesRevision = 'VAL-GW-LAUNCH-20261126-r1';
 // E11-04's representative correction, superseded by E11.8-05's dates.
 const representativeCorrection = 'VAL-GW-LAUNCH-20261009-r1';
 const rulesDirectory = join(root, 'src/content/giveaway-rules');
@@ -157,13 +159,13 @@ test('the founder-approved revision changes only the representative sentence and
   assert.equal(current, expected);
 });
 
-test('E11.8-05: the current revision changes only the dates and metadata of the revision it copies', async () => {
+test('E11.8-05: the dates revision changes only the dates and metadata of the revision it copies', async () => {
   const source = await readFile(
     join(rulesDirectory, `${representativeCorrection}.md`),
     'utf8',
   );
   const current = await readFile(
-    join(rulesDirectory, `${currentVersion}.md`),
+    join(rulesDirectory, `${datesRevision}.md`),
     'utf8',
   );
   const close = [
@@ -181,7 +183,7 @@ test('E11.8-05: the current revision changes only the dates and metadata of the 
   const expected = source
     .replace(
       `rulesVersion: ${representativeCorrection}`,
-      `rulesVersion: ${currentVersion}`,
+      `rulesVersion: ${datesRevision}`,
     )
     .replace("publishedOn: '2026-10-09'", "publishedOn: '2026-11-26'")
     .replace(
@@ -198,6 +200,83 @@ test('E11.8-05: the current revision changes only the dates and metadata of the 
       'Entries open at **00:00 UTC on 1 October 2026**, or when the Valstara waitlist goes live if that is later.',
     ),
   );
+});
+
+// Founder decision 2026-12-13: store-credit prizes, the giveaway at 13 and
+// over, the platform clauses (VAL-13), the "Last updated" line, and no
+// sentence about later versions. Nothing else in the dates revision changes.
+test('the 2026-12-13 revision changes only what the founder decided on the revision it copies', async () => {
+  const source = await readFile(
+    join(rulesDirectory, `${datesRevision}.md`),
+    'utf8',
+  );
+  const current = await readFile(
+    join(rulesDirectory, `${currentVersion}.md`),
+    'utf8',
+  );
+  const changes = [
+    [
+      "rulesVersion: VAL-GW-LAUNCH-20261126-r1\npublishedOn: '2026-11-26'",
+      "rulesVersion: VAL-GW-LAUNCH-20261213-r1\npublishedOn: '2026-12-13'",
+    ],
+    [
+      "versionLabel: 'Rules version:'\nearlierVersionsNote: Earlier versions stay available at their own permanent addresses.",
+      "versionLabel: 'Last updated:'\nupdatedOn: 13 December 2026",
+    ],
+    [
+      "bundleContents: 'to be announced'\nsha256: '47f6a7662f6884d92498e296adf53aa69a7de4265acec0f47179bad8fbf7f722'",
+      "prizeForm: store-credit\nentryWithoutGiveawayBox: true\nsha256: 'c12330761527dccee637fc03a316676ff35ae63fea8bdb46195b574574f9f97b'",
+    ],
+    [
+      'You can enter if you are **18 or older** when you enter. You can enter from any country, subject to section 9.',
+      'You can enter if you are **13 or older** when you enter. You can enter from any country, subject to section 9.',
+    ],
+    [
+      '- **Each person you refer who joins and verifies their own email address:** 1 more entry for you.',
+      "- **Each person you refer who joins through your referral link or code and verifies their own email address:** 1 more entry for you.\n\nYou can pass on your personal referral link or code however you like, but you never have to. No entry depends on sharing, posting, reposting, tagging, following, liking, subscribing or any other action on a social media platform: a referral entry is earned only when a real, separate person joins and verifies their own email address. If you share on a social media platform, you must follow that platform's rules, including its rules on disclosing commercial content.",
+    ],
+    [
+      'There are **5 prizes**. Each prize is **a Valstara bundle of digital goods with an approximate retail value of €300**, making **€1,500** in total. Values are stated in euros.',
+      'There are **5 prizes**. Each prize is **€300 of Valstara store credit**, making **€1,500** in total. Values are stated in euros.',
+    ],
+    [
+      'The goods in the bundle will be listed on this page before the draw. No person can win more than one prize.',
+      'No person can win more than one prize.',
+    ],
+    [
+      'Prizes are delivered electronically, at no cost to you.',
+      'We add the store credit to a Valstara store account under your verified email address, at no cost to you. The prize is store credit only: it is never paid out in cash, by bank transfer or in any other form.',
+    ],
+    ["## 6. If a product isn't available", '## 6. Using your store credit'],
+    [
+      'The goods we carry change over time, so a product in the bundle may no longer be available when prizes are awarded, or may not be available in your region. If that happens:',
+      "You can spend your store credit on any product available in the Valstara store. You don't have to spend it all at once: whatever you don't spend stays in your account for later purchases.",
+    ],
+    [
+      "1. **You choose replacement goods** from what we offer, so that your bundle keeps an approximate retail value of **at least €300**.\n2. **If you don't want any replacement,** we pay you the approximate retail value of the product that couldn't be supplied, **in cash**, as a last resort.\n\nWe never replace a product just to reduce what the prize costs us.",
+      'Your store credit never expires.',
+    ],
+    [
+      "- confirm you are 18 or older;\n- tell us your country of residence (we don't need your postal address; prizes are delivered electronically);",
+      "- confirm you are 13 or older;\n- tell us your country of residence (we don't need your postal address; store credit is added to your account electronically);",
+    ],
+    [
+      'Every change is published as a new version of this page, and your entries stay under the version that applied when you earned them.\n\n',
+      '',
+    ],
+  ];
+  const socialMediaSection =
+    "## 16. Social media platforms\n\nThis giveaway is in no way sponsored, endorsed or administered by, or associated with, Meta (Facebook and Instagram), YouTube, TikTok, X, Reddit, Discord or Telegram. By entering, you fully release and hold harmless each of these platforms and their owners, including Meta Platforms, Google (for YouTube) and Reddit, from any liability in connection with this giveaway.\n\nValstara, not any platform, collects and uses your information, as described in our [Privacy Notice](/privacy).\n\nEntries must comply with the [YouTube Community Guidelines](https://www.youtube.com/howyoutubeworks/policies/community-guidelines/). Entries that don't comply are disqualified.";
+  let expected = source;
+  for (const [before, after] of changes) {
+    assert.equal(expected.split(before).length, 2, before);
+    expected = expected.replace(before, after);
+  }
+  expected = `${expected.trimEnd()}\n\n${socialMediaSection}\n`;
+  assert.equal(current, expected);
+  // No cash last resort, and no other way to be paid out.
+  assert.doesNotMatch(current, /last resort|we pay you/iu);
+  assert.doesNotMatch(current, /new version|earlier version/iu);
 });
 
 test('E11.8-05: no current surface states the superseded giveaway dates', async (t) => {
@@ -223,7 +302,7 @@ test('E11.8-05: no current surface states the superseded giveaway dates', async 
     .filter((name) => name.endsWith('.md'))
     .map((name) => `/giveaway/rules/${name.slice(0, -3)}`);
   const archived = versions.filter((path) => !path.endsWith(currentVersion));
-  assert.equal(archived.length, 3, archived.join(', '));
+  assert.equal(archived.length, 4, archived.join(', '));
   let checked = 0;
   for (const name of pages) {
     const html = await readFile(join(client, name), 'utf8');
@@ -275,9 +354,11 @@ test('current giveaway claims match the approved rules and prize limits', async 
     /No purchase or payment is necessary to enter or to win/u,
   );
   assert.match(signup, /No purchase necessary/u);
-  assert.match(rules, /18 or older/u);
-  assert.match(signup, /giveaway is for people aged 18 and over/u);
-  assert.match(award, /18 or older/u);
+  // Founder decision 2026-12-13: the giveaway is for people aged 13 and over.
+  assert.match(rules, /13 or older/u);
+  assert.doesNotMatch(rules, /18 or older/u);
+  assert.match(signup, /giveaway is for people aged 13 and over/u);
+  assert.match(award, /13 or older/u);
   assert.match(rules, /No person can win more than one prize/u);
   assert.match(rules, /Every eligible entry counts equally/u);
   assert.match(
@@ -291,15 +372,17 @@ test('current giveaway claims match the approved rules and prize limits', async 
   assert.equal(value, 300);
   assert.ok(value <= 449 && count * value * rate < 5000);
   assert.match(rules, /5 prizes/u);
-  assert.match(rules, /€300/u);
+  assert.match(rules, /€300 of Valstara store credit/u);
   assert.match(rules, /€1,500/u);
+  assert.match(rules, /never paid out in cash/u);
+  assert.match(rules, /never expires/u);
   const rendered = await renderLanding({
     flags: [{ key: 'giveaway.open', enabled: true }],
   });
   const card = giveawayCard(rendered.body);
   assert.equal(
     /<h3[^>]*>([^<]+)<\/h3>/u.exec(card)?.[1],
-    `${count} bundles worth about €${value} each`,
+    landingCopy.rewards.storeCreditHeading(count * value),
     'the visible heading matches the current prize figures',
   );
   assert.equal([...card.matchAll(/data-prize-tile/gu)].length, count);
@@ -307,9 +390,11 @@ test('current giveaway claims match the approved rules and prize limits', async 
   assert.ok(drawDate, 'the published rules state the draw date');
   assert.ok(card.includes(`Draw on ${drawDate}`));
   assert.ok(card.includes(landingCopy.rewards.freeEntry));
-  assert.ok(card.includes(landingCopy.rewards.age));
+  assert.ok(card.includes(landingCopy.rewards.storeCreditPrize(count, value)));
+  assert.ok(card.includes(landingCopy.rewards.ageThirteen));
+  assert.ok(!card.includes(landingCopy.rewards.age));
   assert.equal(landingCopy.rewards.freeEntry, 'No purchase necessary');
-  assert.equal(landingCopy.rewards.age, '18 and over');
+  assert.equal(landingCopy.rewards.ageThirteen, '13 and over');
   assert.match(adr, /€449 or less/u);
   assert.match(adr, /below US\$5,000/u);
 });

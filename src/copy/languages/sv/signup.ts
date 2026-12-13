@@ -39,6 +39,8 @@ export const signupFormCopy = {
   marketing: marketingOptInCopy,
   giveawayAgeStatement:
     'Utlottningen är för personer som är 18 år eller äldre.',
+  giveawayAgeStatementThirteen:
+    'Utlottningen är för personer som är 13 år eller äldre.',
   ageThirteen: {
     ageStatement: 'Öppen för personer från 13 år.',
     marketing: marketingOptInSixteenCopy,
@@ -49,7 +51,7 @@ export const signupFormCopy = {
   giveawayRulesLinkEnd: '.',
   successHeading: 'Kolla din inkorg',
   successStep:
-    'Om du får ett mejl från Valstara, öppna det och klicka på länken för att bekräfta din adress. Inget räknas förrän du har gjort det.',
+    'Om du får ett mejl från Valstara, klicka på länken för att bekräfta. Redan på väntelistan? Då leder länken till din statussida.',
   differentAddress: 'Använd en annan adress',
   resendLink: 'Skicka länken igen',
   barLabel: 'Gå med i väntelistan',

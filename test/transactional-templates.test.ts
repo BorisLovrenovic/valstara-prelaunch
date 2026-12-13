@@ -331,7 +331,9 @@ test('E8-03 the welcome states early access from the same presentation as /me', 
 // made at confirmation, and no email is a receipt for entries.
 test('the welcome states the entry made at confirmation, and no receipt template exists', async () => {
   assert.equal(renderers.has('giveaway_entry_receipt'), false);
-  const rulesUrl = `${baseUrl}/giveaway/rules/${rulesVersion}`;
+  // The rules page itself, never a version address (founder decision
+  // 2026-12-13): no reader sees a version string or an archived notice.
+  const rulesUrl = `${baseUrl}/giveaway/rules`;
   const entered = await renderWelcome(
     { entriesUnderRules: async () => 1 },
     { status_token_id: 'status-id', rules_version: rulesVersion },
@@ -351,8 +353,9 @@ test('the welcome states the entry made at confirmation, and no receipt template
     ),
   ]) {
     assert.ok(!message.text.includes('giveaway'), message.text);
-    assert.ok(!message.text.includes('/giveaway/rules/'));
+    assert.ok(!message.text.includes('/giveaway/rules'));
   }
+  assert.ok(!entered.text.includes('/giveaway/rules/'));
   await assert.rejects(
     renderWelcome(
       {},
@@ -362,15 +365,17 @@ test('the welcome states the entry made at confirmation, and no receipt template
   );
 });
 
-test('E8-03 the winner email uses the immutable rules link and a readable deadline', async () => {
+test('E8-03 the winner email links the rules page, with no version address, and a readable deadline', async () => {
   const winner = await renderers.get('giveaway_winner')!.render({
     email: 'reader@example.test',
     payload: { token_id: 'status-id', award_id: awardId },
     token,
     unsubscribePageUrl: `${baseUrl}/unsubscribe?t=unsubscribe-signature`,
   });
-  assert.ok(winner.text.includes(`/giveaway/rules/${rulesVersion}`));
-  assert.ok(winner.html?.includes(`/giveaway/rules/${rulesVersion}`));
+  assert.ok(winner.text.includes(`${baseUrl}/giveaway/rules\n`));
+  assert.ok(winner.html?.includes(`<a href="${baseUrl}/giveaway/rules">`));
+  assert.ok(!winner.text.includes('/giveaway/rules/'));
+  assert.ok(!winner.text.includes(rulesVersion));
   // Founder decision 2026-12-12: a plain date, no ISO time.
   assert.ok(
     winner.text.includes('Please respond by 15 April 2027, 09:00 UTC.'),

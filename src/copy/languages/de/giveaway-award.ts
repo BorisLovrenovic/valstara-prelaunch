@@ -21,7 +21,7 @@ export const giveawayAwardCopy = {
   checks: {
     heading: 'Bestätige, dass du teilnahmeberechtigt bist',
     country: 'Land, in dem du wohnst (Ländercode aus zwei Buchstaben)',
-    age: 'Ich bestätige, dass ich 18 Jahre oder älter bin.',
+    age: 'Ich bestätige, dass ich 13 Jahre oder älter bin.',
     skill: 'Wenn du in Kanada wohnst: Was ist (8 × 7) − 6?',
     publicity:
       'Ich erlaube gesondert die Verwendung eines von mir selbst bereitgestellten Fotos oder Erfahrungsberichts.',

@@ -81,7 +81,7 @@ export const emailCopy = {
     preheader:
       'Confirm your eligibility before the deadline to receive your prize.',
     firstLine: 'You were drawn in the giveaway',
-    body: 'Your entry was drawn in the Valstara giveaway. Before we can award your prize, we need you to confirm you are 18 or older and tell us your country of residence.',
+    body: 'Your entry was drawn in the Valstara giveaway. Before we can award your prize, we need you to confirm you are 13 or older and tell us your country of residence.',
     deadline: (date: Date) =>
       `Please respond by ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. If we don’t hear from you by then, the prize goes to the next entry drawn.`,
     action: 'Confirm your eligibility',

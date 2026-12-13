@@ -42,6 +42,8 @@ export const signupFormCopy = {
   marketing: marketingOptInCopy,
   giveawayAgeStatement:
     'Le jeu-concours est réservé aux personnes de 18 ans et plus.',
+  giveawayAgeStatementThirteen:
+    'Le jeu-concours est réservé aux personnes de 13 ans et plus.',
   ageThirteen: {
     ageStatement: 'Ouvert aux personnes de 13 ans et plus.',
     marketing: marketingOptInSixteenCopy,
@@ -52,7 +54,7 @@ export const signupFormCopy = {
   giveawayRulesLinkEnd: '.',
   successHeading: 'Consultez votre boîte de réception',
   successStep:
-    "Si un e-mail de Valstara arrive, ouvrez-le et cliquez sur le lien pour confirmer votre adresse. Rien ne compte tant que vous ne l'avez pas fait.",
+    "Si un e-mail de Valstara arrive, cliquez sur son lien pour confirmer. Déjà sur la liste d'attente ? Il mène à votre page de statut.",
   differentAddress: 'Utiliser une autre adresse',
   resendLink: 'Renvoyer le lien',
   barLabel: "Rejoindre la liste d'attente",

@@ -551,7 +551,7 @@ async function assertMicroline(page, where) {
   }));
   assert.equal(
     micro.text,
-    `${signupFormCopy.giveawayAgeStatement} ${signupFormCopy.freeEntryDisclosure} ${signupFormCopy.giveawayRulesLink}${signupFormCopy.giveawayRulesLinkEnd}`,
+    `${signupFormCopy.giveawayAgeStatementThirteen} ${signupFormCopy.freeEntryDisclosure} ${signupFormCopy.giveawayRulesLink}${signupFormCopy.giveawayRulesLinkEnd}`,
     `${where}: microline copy`,
   );
   assert.equal(micro.link, '/giveaway/rules', `${where}: rules link`);

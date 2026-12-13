@@ -70,7 +70,7 @@ export const emailCopy = {
     preheader:
       'Bekräfta att du uppfyller villkoren före sista svarsdag för att få ditt pris.',
     firstLine: 'Din lott drogs i utlottningen',
-    body: 'Din lott drogs i Valstaras utlottning. Innan vi kan dela ut ditt pris behöver du bekräfta att du är 18 år eller äldre och berätta vilket land du bor i.',
+    body: 'Din lott drogs i Valstaras utlottning. Innan vi kan dela ut ditt pris behöver du bekräfta att du är 13 år eller äldre och berätta vilket land du bor i.',
     deadline: (date: Date) =>
       `Svara senast den ${date.toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} kl. ${date.toISOString().slice(11, 16)} UTC. Om vi inte hör av dig till dess går priset till nästa lott som dras.`,
     action: 'Bekräfta att du uppfyller villkoren',

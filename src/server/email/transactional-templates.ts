@@ -71,8 +71,10 @@ function verifyLink(baseUrl: string, token: string): string {
   return target.toString();
 }
 
-function rulesLink(baseUrl: string, version: string): string {
-  return new URL(`/giveaway/rules/${version}`, baseUrl).toString();
+// The rules page itself, never a version address: visitors see no version
+// string (founder decision 2026-12-13). The entry still records its version.
+function rulesLink(baseUrl: string): string {
+  return new URL('/giveaway/rules', baseUrl).toString();
 }
 
 function awardLink(baseUrl: string, awardId: string, token: string): string {
@@ -208,7 +210,7 @@ export function createTransactionalRenderers(
             link(labels.status, statusLink(base.origin, statusToken)),
             ...(entries === null || version === null
               ? []
-              : [link(labels.rules, rulesLink(base.origin, version))]),
+              : [link(labels.rules, rulesLink(base.origin))]),
           ],
         },
         email,
@@ -256,7 +258,7 @@ export function createTransactionalRenderers(
           paragraphs: [copy.body, copy.deadline(details.deadline)],
           links: [
             link(copy.action, awardLink(base.origin, awardId, statusToken)),
-            link(labels.rules, rulesLink(base.origin, details.rulesVersion)),
+            link(labels.rules, rulesLink(base.origin)),
           ],
         },
         email,

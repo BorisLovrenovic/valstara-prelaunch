@@ -21,7 +21,7 @@ import { createTransactionalRenderers } from '../../src/server/email/transaction
 import { rulesDrawDateFromFile } from '../../src/server/giveaway/current-rules-file.ts';
 import { createWeeklyTemplate } from '../../src/server/email/weekly-template.ts';
 
-export const previewRulesVersion = 'VAL-GW-LAUNCH-20261126-r1';
+export const previewRulesVersion = 'VAL-GW-LAUNCH-20261213-r1';
 const awardId = '11111111-1111-4111-8111-111111111111';
 
 const payloads: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {

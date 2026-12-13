@@ -50,6 +50,8 @@ export const signupFormCopy = {
   marketing: marketingOptInCopy,
   // Beside the form while the giveaway is open.
   giveawayAgeStatement: 'The giveaway is for people aged 18 and over.',
+  // Under rules that open the giveaway at 13 (founder decision 2026-12-13).
+  giveawayAgeStatementThirteen: 'The giveaway is for people aged 13 and over.',
   // E11.8-06: the form while `waitlist.age_13` is on. Draft wording; E11.8-07
   // replaces it with P12's reviewed wording.
   ageThirteen: {
@@ -63,7 +65,7 @@ export const signupFormCopy = {
   giveawayRulesLinkEnd: '.',
   successHeading: 'Check your inbox',
   successStep:
-    'If an email from Valstara arrives, open it and click the link to confirm your address. Nothing counts until you do.',
+    'If an email from Valstara arrives, click its link to confirm. Already on the waitlist? It links to your status page.',
   differentAddress: 'Use a different address',
   resendLink: 'Send the link again',
   barLabel: 'Join the waitlist',

@@ -242,3 +242,135 @@ test('frontmatter schema requires the permanent target, version and hash', () =>
     false,
   );
 });
+
+// Founder decision 2026-12-13: the store-credit revision. It states the
+// prize as store credit that never expires, lists no bundle, shows a "Last
+// updated" date in place of the version string, retires the giveaway box and
+// may close with the platform section.
+const storeCreditVersion = 'VAL-GW-LAUNCH-20261213-r1';
+const storeCreditSource = readFileSync(
+  new URL(
+    `../src/content/giveaway-rules/${storeCreditVersion}.md`,
+    import.meta.url,
+  ),
+  'utf8',
+);
+const storeCreditBody = storeCreditSource.slice(
+  storeCreditSource.indexOf('\n---\n') + '\n---\n'.length,
+);
+const storeCreditData = {
+  rulesVersion: storeCreditVersion,
+  publishedOn: '2026-12-13',
+  revision: 1,
+  portTarget: '/giveaway/rules',
+  title: baseData.title,
+  description: baseData.description,
+  versionLabel: 'Last updated:',
+  updatedOn: '13 December 2026',
+  prizeCount: 5,
+  prizeApproxRetailValueEur: 300,
+  conservativeUsdPerEur: 2,
+  prizeForm: 'store-credit',
+  entryWithoutGiveawayBox: true,
+} as const;
+
+function storeCreditFixture(
+  data: Partial<GiveawayRulesData> = {},
+  revisionBody = storeCreditBody,
+) {
+  const merged = { ...storeCreditData, ...data } as GiveawayRulesData;
+  const renderedHtml = '<h2>Rendered rules</h2>';
+  return {
+    filePath: `src/content/giveaway-rules/${storeCreditVersion}.md`,
+    data: {
+      ...merged,
+      sha256: createHash('sha256')
+        .update(renderRulesArticle(merged, renderedHtml), 'utf8')
+        .digest('hex'),
+    },
+    body: revisionBody,
+    renderedHtml,
+  };
+}
+
+test('a store-credit revision validates, shows its date in place of the version, and retires the box', () => {
+  const revision = validateRulesRevision(storeCreditFixture());
+  assert.equal(revision.prizeForm, 'store-credit');
+  assert.equal(revision.entryWithoutGiveawayBox, true);
+  assert.equal(revision.entryRequiresGiveawayBox, undefined);
+  assert.ok(
+    revision.html.startsWith(
+      `<h1>${baseData.title}</h1><p><strong>Last updated:</strong> 13 December 2026</p>`,
+    ),
+  );
+  assert.doesNotMatch(revision.html, /VAL-GW-LAUNCH/u);
+  // The bundle revisions keep their version line byte for byte.
+  assert.match(
+    renderRulesArticle(baseData, ''),
+    /<p><strong>Rules version:<\/strong> VAL-GW-LAUNCH-20261001-r1 · Earlier versions stay available at their own permanent addresses\.<\/p>$/u,
+  );
+});
+
+test('a store-credit revision refuses a bundle, credit that may expire, two version lines, both box settings or a stray section', () => {
+  assert.throws(
+    () =>
+      validateRulesRevision(
+        storeCreditFixture({ bundleContents: 'to be announced' }),
+      ),
+    /no bundle contents/u,
+  );
+  assert.throws(
+    () =>
+      validateRulesRevision(
+        storeCreditFixture(
+          {},
+          storeCreditBody.replace('Your store credit never expires.', ''),
+        ),
+      ),
+    /never expires/u,
+  );
+  // A bundle revision still needs its contents.
+  assert.throws(
+    () => validateRulesRevision(storeCreditFixture({ prizeForm: 'bundle' })),
+    /bundle contents/u,
+  );
+  // Exactly one of the date and the earlier-versions note.
+  assert.throws(() =>
+    validateRulesRevision(
+      storeCreditFixture({ earlierVersionsNote: baseData.earlierVersionsNote }),
+    ),
+  );
+  assert.throws(() =>
+    validateRulesRevision(storeCreditFixture({ updatedOn: undefined })),
+  );
+  assert.throws(
+    () =>
+      validateRulesRevision(
+        storeCreditFixture({ entryRequiresGiveawayBox: true }),
+      ),
+    /both require and retire/u,
+  );
+  // The sixteenth section may only be the platform section.
+  assert.throws(
+    () =>
+      validateRulesRevision(
+        storeCreditFixture(
+          {},
+          storeCreditBody.replace(
+            '## 16. Social media platforms',
+            '## 16. Something else',
+          ),
+        ),
+      ),
+    /section 16/u,
+  );
+  // The age statement stays required.
+  assert.throws(() =>
+    validateRulesRevision(
+      storeCreditFixture(
+        {},
+        storeCreditBody.replaceAll('13 or older', 'old enough'),
+      ),
+    ),
+  );
+});

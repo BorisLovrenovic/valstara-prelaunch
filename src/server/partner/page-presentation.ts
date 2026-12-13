@@ -96,10 +96,21 @@ export function partnerMembershipLine(
     readonly ageThirteen: boolean;
     readonly giveawayOpen: boolean;
     readonly rulesRequireBox: boolean;
+    /** The rules in force retire the giveaway box (2026-12-13). */
+    readonly rulesRetireBox?: boolean;
   },
   copy = partnersCopy.apply,
 ): PartnerMembershipLine {
   const membership = copy.membership;
+  // With the box retired, confirming enters every verified member, whatever
+  // the waitlist's age policy (founder decision 2026-12-13).
+  if (input.rulesRetireBox === true && input.giveawayOpen) {
+    return {
+      line: membership.waitlistAndGiveaway,
+      ageStatement: !input.ageThirteen,
+      giveawayDisclosure: true,
+    };
+  }
   if (input.ageThirteen) {
     return input.giveawayOpen
       ? {

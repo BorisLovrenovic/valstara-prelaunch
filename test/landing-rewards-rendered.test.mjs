@@ -22,6 +22,7 @@ import axe from 'axe-core';
 import { publishedPort, startAppServer } from './helpers/listen-port.mjs';
 import { renderLanding } from './helpers/landing-render.mjs';
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
+import { landingCopy } from '../src/copy/landing.ts';
 import {
   checkRegionLayout,
   designWidths,
@@ -38,7 +39,7 @@ const browserContainer = `valstara-landing-rewards-playwright-${process.pid}`;
 const playwrightImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 const themes = ['light', 'dark'];
-const rulesPath = 'src/content/giveaway-rules/VAL-GW-LAUNCH-20261126-r1.md';
+const rulesPath = 'src/content/giveaway-rules/VAL-GW-LAUNCH-20261213-r1.md';
 const configPath = 'src/server/referral/config.ts';
 // E11.9 design rule 2 and E11.9-10 define the live Rewards geometry.
 const geometry = {
@@ -58,8 +59,9 @@ const memberLine =
   'Everyone gets 40–\u206080% off retail prices. Refer friends to get even more.';
 
 // Keep the original Switches.dc.html scenarios and check both opt-in settings
-// through the real route. F is a rollback: waitlist.age_13 stays off and the
-// changed current rules still require the box.
+// through the real route. The published rules retire the giveaway box
+// (founder decision 2026-12-13). F is a rollback: waitlist.age_13 stays off
+// and the changed current rules require the box in place of retiring it.
 const variants = {
   A: {
     flags: [giveawayOn],
@@ -178,11 +180,16 @@ async function buildChangedFixture(rulesArticle) {
     '\nWinners are drawn on',
     `\n${drawLead}Winners are drawn on`,
   );
+  assert.match(rules, /^entryWithoutGiveawayBox: true$/mu);
   rules = rules
     .replace('5 prizes', '4 prizes')
     .replace('€300', '€350')
     .replace('€1,500', '€1,400')
     .replace('1 September 2027', '2 September 2027')
+    .replace(
+      'entryWithoutGiveawayBox: true\n',
+      'entryWithoutGiveawayBox: false\n',
+    )
     .replace('prizeCount: 4', 'prizeCount: 4\nentryRequiresGiveawayBox: true')
     .replace(/sha256: '[a-f0-9]{64}'/u, `sha256: '${revisedHash}'`);
   await writeFile(join(root, rulesPath), rules);
@@ -472,26 +479,17 @@ test('all flag variants show their ordered rows, supporting line and leaderboard
 });
 
 test('visible giveaway variants present the active entry policy and the common disclosures', async () => {
-  const retainedOwn =
-    'Members who joined under the 13+ policy also need a giveaway opt-in.';
-  const retainedFriend =
-    'Friends who joined under the 13+ policy need a giveaway opt-in by confirmation.';
-  const required =
-    'Get 1 more per friend who verifies and has opted in by confirmation.';
   const optional =
     "Get 1 more per friend who verifies. Your friend's opt-in is optional.";
   const ownBox = 'Verify and tick the separate giveaway box to get 1 entry.';
-  for (const [name, entry, ownCondition, bonus] of [
-    [
-      'A',
-      '1 entry when you verify, 1 more for each friend who verifies.',
-      retainedOwn,
-      retainedFriend,
-    ],
-    ['C', '1 entry when you verify.', retainedOwn, null],
-    ['F', ownBox, null, optional],
-    ['H', ownBox, null, required],
-    ['I', ownBox, null, null],
+  // Rules that retire the box: the same entry lines, flag on or off.
+  const { entryOwn, entryReferral } = landingCopy.rewards;
+  for (const [name, entry, ownCondition, bonus, age] of [
+    ['A', entryOwn, null, entryReferral, '13 and over'],
+    ['C', entryOwn, null, null, '13 and over'],
+    ['F', ownBox, null, optional, '18 and over'],
+    ['H', entryOwn, null, entryReferral, '13 and over'],
+    ['I', entryOwn, null, null, '13 and over'],
   ]) {
     const { context, page } = await openVariant(name, { width: 390 });
     try {
@@ -511,7 +509,7 @@ test('visible giveaway variants present the active entry policy and the common d
         bonus ? [bonus] : [],
       );
       assert.equal(
-        await row.getByText('No purchase necessary · 18 and over').isVisible(),
+        await row.getByText(`No purchase necessary · ${age}`).isVisible(),
         true,
       );
       const link = row.getByRole('link', { name: 'Read the giveaway rules' });
@@ -582,7 +580,9 @@ test('the visible pictures reflect the initial and changed ladder and rules fixt
       const giveaway = page.locator('[data-reward-row="giveaway"]');
       assert.equal(
         await giveaway.getByRole('heading').innerText(),
-        `${expected.prizes} bundles worth about €${expected.value} each`,
+        landingCopy.rewards.storeCreditHeading(
+          expected.prizes * expected.value,
+        ),
       );
       assert.equal(
         await giveaway.locator('[data-prize-tile] svg').count(),

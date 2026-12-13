@@ -76,7 +76,7 @@ async function currentRevisionDates(): Promise<{
 
 test('the code dates equal the dates the current rules revision states', async () => {
   const dates = await currentRevisionDates();
-  assert.equal(dates.rulesVersion, 'VAL-GW-LAUNCH-20261126-r1');
+  assert.equal(dates.rulesVersion, 'VAL-GW-LAUNCH-20261213-r1');
   // Section 4's close is the last whole second that counts, so the code's
   // exclusive end is one second later.
   assert.equal(

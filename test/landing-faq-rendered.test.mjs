@@ -16,7 +16,7 @@ import { renderLanding } from './helpers/landing-render.mjs';
 // takes them from currentRules(), which serves this revision.
 const rulesSource = await readFile(
   new URL(
-    '../src/content/giveaway-rules/VAL-GW-LAUNCH-20261126-r1.md',
+    '../src/content/giveaway-rules/VAL-GW-LAUNCH-20261213-r1.md',
     import.meta.url,
   ),
   'utf8',
@@ -26,6 +26,17 @@ const figure = (key) =>
 const currentRules = {
   prizeCount: figure('prizeCount'),
   prizeApproxRetailValueEur: figure('prizeApproxRetailValueEur'),
+  ...(/^prizeForm: store-credit$/mu.test(rulesSource)
+    ? { prizeForm: 'store-credit' }
+    : {}),
+};
+// The revision retires the giveaway box (founder decision 2026-12-13), so the
+// answer is the same whatever `waitlist.age_13` says.
+assert.match(rulesSource, /^entryWithoutGiveawayBox: true$/mu);
+const retiredBox = {
+  boxRequiredForEveryone: false,
+  referralEntryWithoutGiveawayBox: true,
+  boxRetired: true,
 };
 
 before(async () => {
@@ -71,14 +82,16 @@ for (const { referral, giveaway, age13, count } of combinations) {
       referralEnabled: referral,
       giveawayOpen: giveaway,
       rules: giveaway ? currentRules : null,
-      boxPolicy: giveaway
-        ? {
-            boxRequiredForEveryone: age13,
-            referralEntryWithoutGiveawayBox: false,
-          }
-        : null,
+      boxPolicy: giveaway ? retiredBox : null,
     });
     assert.equal(expected.length, count);
+    if (giveaway)
+      assert.ok(
+        expected.some(({ answer }) =>
+          answer.startsWith(landingCopy.rewards.entryOwn),
+        ),
+        'the giveaway answer states the store-credit entry rule',
+      );
 
     const details = [
       ...section.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/gu),

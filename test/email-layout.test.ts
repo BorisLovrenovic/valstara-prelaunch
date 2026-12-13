@@ -4,7 +4,6 @@ import test from 'node:test';
 
 import {
   emailPreviewRenderers,
-  previewRulesVersion,
   renderEmailPreviews,
 } from '../scripts/design/email-previews.ts';
 import { dsrCopy } from '../src/copy/dsr.ts';
@@ -46,9 +45,9 @@ const preheaders: Readonly<Record<string, string>> = {
   weekly_campaign_update: emailCopy.weekly.preheader,
 };
 
-// The rules page for the fixture's own rules version, so the test does not
-// restate the version format the renderer already validates.
-const rulesPath = `/giveaway/rules/${previewRulesVersion}`;
+// The rules page itself: emails never link a version address (founder
+// decision 2026-12-13), whatever version the preview's entries carry.
+const rulesPath = '/giveaway/rules';
 
 // The main action each message exists for, by first-party path.
 const mainActions: Readonly<Record<string, string>> = {

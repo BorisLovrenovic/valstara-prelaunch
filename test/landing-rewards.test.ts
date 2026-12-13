@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { landingCopy } from '../src/copy/landing.ts';
 
 import {
   agePolicyFor,
@@ -215,4 +216,45 @@ test('legacy rollback explains the opt-in retained by a previously admitted 13+ 
     row.ownEntryCondition,
     'Members who joined under the 13+ policy also need a giveaway opt-in.',
   );
+});
+
+// Founder decision 2026-12-13: store-credit prizes, and rules that retire
+// the giveaway box enter every verified member aged 13 or over.
+test('store-credit rules that retire the box show the credit, the plain entry lines and 13 and over', () => {
+  const storeCredit = { ...rules, prizeForm: 'store-credit' as const };
+  const retired = {
+    boxRequiredForEveryone: false,
+    referralEntryWithoutGiveawayBox: true,
+    boxRetired: true,
+  };
+  const copy = landingCopy.rewards;
+  assert.deepEqual(landingGiveaway(storeCredit, true, retired), {
+    heading: 'Giveaway: €1,500 in store credit',
+    prize:
+      '5 winners each get €300 to spend on anything in the Valstara store. The credit never expires.',
+    prizeCount: 5,
+    drawDate: copy.draw('1 September 2027'),
+    entry: 'Join the waitlist and confirm your email to get 1 entry.',
+    ownEntryCondition: null,
+    referralEntry:
+      'Want a better chance of winning? Invite friends. Each friend who joins through your referral link and confirms their email gives you 1 more entry.',
+    age: '13 and over',
+  });
+  // Without referrals, no friend line.
+  assert.equal(
+    landingGiveaway(storeCredit, false, retired).referralEntry,
+    null,
+  );
+  // Rules that keep the box keep the 18+ wording, whatever the prize.
+  const legacy = landingGiveaway(storeCredit, true, {
+    boxRequiredForEveryone: false,
+    referralEntryWithoutGiveawayBox: false,
+  });
+  assert.equal(legacy.age, copy.age);
+  assert.equal(legacy.heading, 'Giveaway: €1,500 in store credit');
+  assert.notEqual(legacy.entry, copy.entryOwn);
+  // A bundle revision keeps its bundle heading and has no prize line.
+  const bundle = landingGiveaway(rules, true, retired);
+  assert.equal(bundle.heading, copy.prize(rules));
+  assert.equal(bundle.prize, null);
 });

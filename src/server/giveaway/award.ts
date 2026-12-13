@@ -25,6 +25,7 @@ import { createVerificationService } from '../verification/service.ts';
 import {
   availableProducts,
   loadAwardCatalog,
+  rulesPrizeIsStoreCredit,
   type AwardCatalog,
 } from './award-catalog.ts';
 
@@ -109,6 +110,7 @@ export interface AwardServiceDependencies {
   readonly sanctionedCountries?: readonly string[];
   readonly substitutionDays?: number;
   readonly catalog?: (rulesVersion: string) => Promise<AwardCatalog>;
+  readonly prizeIsStoreCredit?: (rulesVersion: string) => Promise<boolean>;
   readonly reportP3?: (at: Date, count: number) => void;
 }
 
@@ -141,6 +143,8 @@ export function createAwardService(
   const substitutionDays =
     dependencies.substitutionDays ?? getGiveawaySubstitutionDays();
   const catalog = dependencies.catalog ?? loadAwardCatalog;
+  const storeCredit =
+    dependencies.prizeIsStoreCredit ?? rulesPrizeIsStoreCredit;
   const reportP3 =
     dependencies.reportP3 ??
     ((at: Date, count: number) => {
@@ -456,8 +460,6 @@ export function createAwardService(
         const draw = await repo.publishedDraw();
         if (draw?.id !== award.draw_id)
           throw new Error('The award draw is unavailable.');
-        const awardCatalog = await catalog(draw.rules_version);
-        const products = availableProducts(awardCatalog, input.country);
         await repo.saveChecks({
           awardId: award.id,
           country: input.country,
@@ -482,6 +484,9 @@ export function createAwardService(
           },
           'subscriber',
         );
+        if (await storeCredit(draw.rules_version)) return 'confirmed';
+        const awardCatalog = await catalog(draw.rules_version);
+        const products = availableProducts(awardCatalog, input.country);
         if (products.unavailable.length === 0) return 'confirmed';
         const deadlineAt = afterDays(now, substitutionDays);
         const offer = {

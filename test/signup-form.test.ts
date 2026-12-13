@@ -78,7 +78,9 @@ const stateTable = {
     `Too many attempts — try again in ${minutes} minutes.`,
   successHeading: 'Check your inbox',
   successBody:
-    'If an email from Valstara arrives, open it and click the link to confirm your address. Nothing counts until you do.',
+    // Founder decision 2026-12-13: the same card for everyone, saying what a
+    // member already on the waitlist receives.
+    'If an email from Valstara arrives, click its link to confirm. Already on the waitlist? It links to your status page.',
   differentAddress: 'Use a different address',
   resend: 'Send the link again',
   resent:

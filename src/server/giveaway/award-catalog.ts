@@ -62,6 +62,28 @@ export function validateAwardCatalog(
   return catalog;
 }
 
+/**
+ * Whether a rules revision's prizes are store credit (founder decision
+ * 2026-12-13). Store credit has no bundle, so nothing can be unavailable and
+ * no substitution or cash option is ever offered.
+ */
+export async function rulesPrizeIsStoreCredit(
+  rulesVersion: string,
+  directory = resolve(process.cwd(), 'src/content/giveaway-rules'),
+): Promise<boolean> {
+  // A version with no published file states no store credit; the bundle
+  // catalog, which refuses an unknown version, decides that award.
+  const source = await readFile(
+    resolve(directory, `${rulesVersion}.md`),
+    'utf8',
+  ).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  });
+  const frontmatter = source.match(/^---\n([\s\S]*?)\n---/u)?.[1] ?? '';
+  return /^prizeForm: store-credit$/mu.test(frontmatter);
+}
+
 export async function loadAwardCatalog(
   rulesVersion: string,
   path = resolve(process.cwd(), 'src/content/giveaway-award-catalog.json'),

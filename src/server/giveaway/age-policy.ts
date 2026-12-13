@@ -79,13 +79,15 @@ export function validateWaitlistAgeSettings(
 }
 
 /**
- * The shipped values. Both stay false until E11.8-07 applies P12: the flag
- * cannot be switched on, and a referral by a member without the box earns
- * their referrer nothing.
+ * The shipped values. The founder opened the waitlist and the giveaway at 13
+ * on 2026-12-13 without waiting for the P12 review, so the flag may be
+ * switched on. A referral by a member without the box still earns nothing
+ * while rules require the box; rules that retire the box (the current
+ * revision) count every confirmed referral.
  */
 export const waitlistAgeSettings: WaitlistAgeSettings =
   validateWaitlistAgeSettings({
-    reviewedWordingInPlace: false,
+    reviewedWordingInPlace: true,
     referralEntryWithoutGiveawayBox: false,
   });
 
@@ -98,13 +100,29 @@ export interface GiveawayBoxPolicy {
    */
   readonly boxRequiredForEveryone: boolean;
   readonly referralEntryWithoutGiveawayBox: boolean;
+  /**
+   * The rules in force retire the box (founder decision 2026-12-13): every
+   * verified member aged 13 or over holds entries, whatever policy they
+   * joined under, and every confirmed referral earns one. Absent means false.
+   */
+  readonly boxRetired?: boolean;
 }
 
 export async function giveawayBoxPolicy(
   flags: Pick<FlagService, 'isEnabled'>,
-  rules: { readonly entryRequiresGiveawayBox?: boolean },
+  rules: {
+    readonly entryRequiresGiveawayBox?: boolean;
+    readonly entryWithoutGiveawayBox?: boolean;
+  },
   settings: WaitlistAgeSettings = waitlistAgeSettings,
 ): Promise<GiveawayBoxPolicy> {
+  if (rules.entryWithoutGiveawayBox === true) {
+    return {
+      boxRequiredForEveryone: false,
+      referralEntryWithoutGiveawayBox: true,
+      boxRetired: true,
+    };
+  }
   return {
     boxRequiredForEveryone:
       (await flags.isEnabled('waitlist.age_13')) ||
@@ -132,6 +150,7 @@ export function needsGiveawayBox(
   member: Pick<GiveawayBoxFacts, 'admissionAgePolicy'>,
   policy: GiveawayBoxPolicy,
 ): boolean {
+  if (policy.boxRetired === true) return false;
   return (
     policy.boxRequiredForEveryone || member.admissionAgePolicy !== '18_plus'
   );
