@@ -477,7 +477,10 @@ test('registered Resend dispatches once and retries a provider outage through th
       html: string;
       headers: Record<string, string>;
     };
-    assert.equal(realSend.subject, 'Verify your Valstara email address');
+    assert.equal(
+      realSend.subject,
+      'Confirm your email for the Valstara waitlist',
+    );
     assert.match(realSend.text, /\/verify\?token=/u);
     assert.match(realSend.text, /\/unsubscribe\?t=/u);
     assert.match(realSend.html, /\/unsubscribe\?t=/u);

@@ -30,7 +30,10 @@ import {
   startPartnerAuditServer,
 } from './helpers/partner-audit.mjs';
 import { sourcePagePaths } from './helpers/page-inventory.mjs';
-import { renderAuditedEmails } from './helpers/partner-emails.ts';
+import {
+  auditedTemplates,
+  renderAuditedEmails,
+} from './helpers/partner-emails.ts';
 import { createPool } from '../src/server/db/pool.ts';
 import { partnerApplicationRenderers } from '../src/server/partner/templates.ts';
 import { partnerAuditTokenSecret } from './helpers/partner-audit.mjs';
@@ -503,6 +506,10 @@ test('emails: every new and changed email fits every narrow design width, a 16-c
   } finally {
     await context.close();
   }
-  assert.ok(messages.size >= 12, `${messages.size} messages`);
+  // Every audited template is rendered, plus the longest partner welcome.
+  assert.deepEqual(
+    [...messages.keys()].sort(),
+    [...auditedTemplates, 'partner_welcome, 16-character code'].sort(),
+  );
   assert.deepEqual(found, []);
 });

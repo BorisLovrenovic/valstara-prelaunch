@@ -94,7 +94,7 @@ if (Astro.request.method === 'POST') {
   const formData = await Astro.request.formData().catch(() => new FormData());
   const submittedChallenge = formData.get('turnstile_token');
   const submittedEmail = formData.get('email');
-  const recovery = await createStatusLinkRecoveryBoundary({
+  const recoveryOutcome = await createStatusLinkRecoveryBoundary({
     verifyTurnstile: verifyTurnstileToken,
     async recover(challengeTimedOut) {
       // Construct every stateful dependency only after Turnstile has returned
@@ -123,10 +123,10 @@ if (Astro.request.method === 'POST') {
     },
   })(typeof submittedChallenge === 'string' ? submittedChallenge : '');
 
-  if (recovery === 'challenge_failed') {
+  if (recoveryOutcome === 'challenge_failed') {
     Astro.response.status = 400;
     challengeFailed = true;
-  } else if (recovery === 'disabled') {
+  } else if (recoveryOutcome === 'disabled') {
     authentication = { kind: 'disabled' };
   } else {
     replacementRequested = true;
