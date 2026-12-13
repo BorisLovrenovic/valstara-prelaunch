@@ -61,6 +61,7 @@ const giveawayEnabled = enabled('giveaway.open');
 const ageThirteen = enabled('waitlist.age_13');
 const leaderboardEnabled = enabled('leaderboard.public');
 const rules = giveawayEnabled ? currentRules() : null;
+const rulesRetireBox = currentRules().entryWithoutGiveawayBox === true;
 const providers = providerData as Provider[];
 // The logos' declared sizes, bundled at build time, so each hero image
 // reserves its box before it loads (no layout shift).
@@ -210,6 +211,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
                   referralPrefill={prefill}
                   giveawayEnabled={giveawayEnabled}
                   ageThirteen={ageThirteen}
+                  rulesRetireBox={rulesRetireBox}
                 />
               </>
             ) : (
@@ -268,6 +270,7 @@ Astro.response.headers.set('X-Valstara-Flag-Generation', flagGeneration);
             referralPrefill={prefill}
             giveawayEnabled={giveawayEnabled}
             ageThirteen={ageThirteen}
+            rulesRetireBox={rulesRetireBox}
           />
         </CloseSection>
       )

@@ -20,6 +20,7 @@ import { landingReferralField } from '../../../server/cache/render.ts';
 import { getConfig } from '../../../server/config.ts';
 import { getFlagService } from '../../../server/flags/app-service.ts';
 import { campaignFlagRegistry } from '../../../server/flags/registry.ts';
+import { currentRules } from '../../../server/giveaway/rules-catalog.ts';
 import { bundledPriceSite } from '../../../server/prices/bundled.ts';
 import { pricesPausedRetryAfterSeconds } from '../../../server/prices/route.ts';
 import { createReferralCaptureService } from '../../../server/referral/capture.ts';
@@ -91,6 +92,7 @@ const signupEnabled = enabled('signup.enabled');
 const valstaraEnabled = enabled('prices.valstara_comparison');
 const giveawayEnabled = enabled('giveaway.open');
 const ageThirteen = enabled('waitlist.age_13');
+const rulesRetireBox = currentRules().entryWithoutGiveawayBox === true;
 const signedReferralCapture = landingReferralField(
   createReferralCaptureService(getConfig().referralSigningSecret),
   Astro.url,
@@ -529,6 +531,7 @@ const planName = (planId: string, billingPeriod: string) =>
                     signedReferralCapture={signedReferralCapture}
                     giveawayEnabled={giveawayEnabled}
                     ageThirteen={ageThirteen}
+                    rulesRetireBox={rulesRetireBox}
                   />
                 ) : (
                   <div class="price-cta__paused" role="status">

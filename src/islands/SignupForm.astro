@@ -12,7 +12,6 @@ import {
 } from '../copy/signup.ts';
 import { getConfig, getGiveawayEntryPeriodStart } from '../server/config.ts';
 import { giveawayEntriesOpen } from '../server/giveaway/member-entry.ts';
-import { currentRules } from '../server/giveaway/rules-catalog.ts';
 import { pageCopy } from '../server/languages/copy.ts';
 import LanguageField from '../components/languages/language-field.astro';
 import { localPageHref } from '../server/languages/routes.ts';
@@ -33,6 +32,12 @@ interface Props {
   /** `waitlist.age_13` (E11.8-06): the 13+ form, with the 18+ giveaway box. */
   ageThirteen: boolean;
   /**
+   * The rules in force retire the 18+ giveaway box (founder decision
+   * 2026-12-13). The page reads it from the rules catalog and passes it in,
+   * like the flags above, so the island renders on its own.
+   */
+  rulesRetireBox: boolean;
+  /**
    * `hero` is the page's main form, with the sticky bar and the security
    * check's script. `close` is the same form again at the end of the page.
    */
@@ -44,6 +49,7 @@ const {
   giveawayEnabled,
   referralPrefill,
   ageThirteen,
+  rulesRetireBox,
   variant = 'hero',
 } = Astro.props;
 // Two forms share the page, so each id carries its form's own prefix.
@@ -65,7 +71,6 @@ const language = Astro.locals.pageLanguage?.language ?? 'en';
 // verified member then enters, so no form offers it, and the giveaway's age
 // is 13 and over. The 13+ form already states that age, so it is not
 // repeated there.
-const rulesRetireBox = currentRules().entryWithoutGiveawayBox === true;
 const giveawayAgeStatement = !rulesRetireBox
   ? `${signupFormCopy.giveawayAgeStatement} `
   : ageForm === null
