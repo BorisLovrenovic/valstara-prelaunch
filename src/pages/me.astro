@@ -291,7 +291,11 @@ const meterSegments =
   title={memberStatusCopy.meta.title}
   description={memberStatusCopy.meta.description}
 >
-  <div class="member-page" data-snow={snowGutters === null ? undefined : ''}>
+  <div
+    class="member-page"
+    data-snow={snowGutters === null ? undefined : ''}
+    data-loop={snowGutters === null ? undefined : ''}
+  >
     {
       snowGutters === null ? null : (
         <>
