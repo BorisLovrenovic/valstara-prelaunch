@@ -110,11 +110,30 @@ export async function recomputeReferralRewards(
     }
     start = end + 1;
   }
+  // The friends' coupons by position, after the member's own: voids first,
+  // then one statement per bounded batch of positions.
   if (
-    (await coupons.recomputeFriendCoupons(subscriberId, ladder, options.now)) >
-    0
+    (await coupons.voidFriendCoupons(subscriberId, ladder, options.now)) > 0
   ) {
     changed = true;
+  }
+  for (let start = ladder.ownCouponAt + 1; start <= confirmedReferrals;) {
+    const end = Math.min(
+      confirmedReferrals,
+      start + referralCouponInsertBatch - 1,
+    );
+    if (
+      (await coupons.holdFriendCoupons(
+        subscriberId,
+        start,
+        end,
+        ladder,
+        options.now,
+      )) > 0
+    ) {
+      changed = true;
+    }
+    start = end + 1;
   }
 
   const waves = await coupons.findWaves(subscriberId);

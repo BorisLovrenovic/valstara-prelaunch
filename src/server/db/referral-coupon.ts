@@ -92,13 +92,25 @@ export interface ReferralCouponRepository {
     now: Date,
   ): Promise<number>;
   /**
-   * Recomputes the friend coupons of one referrer's confirmed, non-voided
-   * member referrals by position, and voids the rest. A friend whose erasure is
-   * requested or done is skipped under a share lock on their row. Returns the
-   * rows changed.
+   * Voids every held friend coupon of one referrer's referrals that no
+   * longer earns one: a voided referral, a moved position, or a friend whose
+   * erasure is requested or done. Returns the rows changed.
    */
-  recomputeFriendCoupons(
+  voidFriendCoupons(
     referrerId: string,
+    ladder: CouponLadderParameters,
+    now: Date,
+  ): Promise<number>;
+  /**
+   * Holds the friend coupons of positions `from`..`to` in one referrer's
+   * confirmation order at their percent: inserts a missing one, and corrects
+   * a void one or a wrong percent. Returns the rows changed. At most
+   * `referralCouponInsertBatch` positions per call.
+   */
+  holdFriendCoupons(
+    referrerId: string,
+    from: number,
+    to: number,
     ladder: CouponLadderParameters,
     now: Date,
   ): Promise<number>;
@@ -131,6 +143,48 @@ async function summarise(
       .filter((row) => row.state === 'void')
       .reduce((total, row) => total + row.count, 0),
   };
+}
+
+/** Coupon numbers or friend positions `from`..`to`, at most one batch. */
+function assertBoundedRange(from: number, to: number): void {
+  if (
+    !Number.isInteger(from) ||
+    !Number.isInteger(to) ||
+    from < 1 ||
+    to < from ||
+    to - from + 1 > referralCouponInsertBatch
+  ) {
+    throw new RangeError('A coupon batch must be a bounded range.');
+  }
+}
+
+/**
+ * The friend coupons one referrer's confirmed, non-voided member referrals
+ * earn, by position in confirmation order ($1 the referrer, $2..$5 the
+ * ladder). A window function cannot sit beside a row lock, so the friends are
+ * locked in their own step; a friend whose erasure is requested or done is
+ * skipped under that share lock. The query sits inside each statement, which
+ * starts as a command, not a result set.
+ */
+function friendCouponTarget(positions: string): string {
+  return `
+    WITH ranked AS MATERIALIZED (
+      SELECT edge.id, edge.referred_id, edge.partner_id,
+        row_number() OVER (ORDER BY edge.confirmed_at, edge.id)::int AS position
+      FROM referral_edge edge
+      WHERE edge.referrer_id = $1 AND edge.state = 'confirmed'
+        AND edge.voided_at IS NULL
+    ), friends AS MATERIALIZED (
+      SELECT friend.id
+      FROM subscriber friend
+      WHERE friend.id IN (SELECT referred_id FROM ranked)
+        AND friend.status NOT IN ('erasure_pending', 'erased')
+      FOR SHARE
+    )
+    SELECT ranked.id AS edge_id, ranked.referred_id,
+      ${friendCouponPercentSql('ranked.position')} AS percent
+    FROM ranked JOIN friends ON friends.id = ranked.referred_id
+    WHERE ranked.position > $2::int AND ranked.partner_id IS NULL ${positions}`;
 }
 
 export function createReferralCouponRepository(
@@ -177,15 +231,7 @@ export function createReferralCouponRepository(
     },
 
     holdCoupons(subscriberId, from, to, ladder, now) {
-      if (
-        !Number.isInteger(from) ||
-        !Number.isInteger(to) ||
-        from < 1 ||
-        to < from ||
-        to - from + 1 > referralCouponInsertBatch
-      ) {
-        throw new RangeError('A coupon batch must be a bounded range.');
-      }
+      assertBoundedRange(from, to);
       return database.execute({
         text: `
           INSERT INTO referral_coupon (
@@ -204,30 +250,8 @@ export function createReferralCouponRepository(
       });
     },
 
-    async recomputeFriendCoupons(referrerId, ladder, now) {
-      // The referrer's confirmed, non-voided edges in confirmation order. A
-      // window function cannot sit beside a row lock, so the friends are
-      // locked in their own step. The query sits inside each statement, which
-      // starts as a command, not a result set.
-      const target = `
-        WITH ranked AS MATERIALIZED (
-          SELECT edge.id, edge.referred_id, edge.partner_id,
-            row_number() OVER (ORDER BY edge.confirmed_at, edge.id)::int AS position
-          FROM referral_edge edge
-          WHERE edge.referrer_id = $1 AND edge.state = 'confirmed'
-            AND edge.voided_at IS NULL
-        ), friends AS MATERIALIZED (
-          SELECT friend.id
-          FROM subscriber friend
-          WHERE friend.id IN (SELECT referred_id FROM ranked)
-            AND friend.status NOT IN ('erasure_pending', 'erased')
-          FOR SHARE
-        )
-        SELECT ranked.id AS edge_id, ranked.referred_id,
-          ${friendCouponPercentSql('ranked.position')} AS percent
-        FROM ranked JOIN friends ON friends.id = ranked.referred_id
-        WHERE ranked.position > $2::int AND ranked.partner_id IS NULL`;
-      const voided = await database.execute({
+    voidFriendCoupons(referrerId, ladder, now) {
+      return database.execute({
         text: `
           UPDATE referral_friend_coupon coupon
           SET state = 'void', percent = NULL,
@@ -235,27 +259,32 @@ export function createReferralCouponRepository(
           FROM referral_edge edge
           WHERE edge.id = coupon.edge_id AND edge.referrer_id = $1
             AND coupon.state = 'held'
-            AND coupon.edge_id NOT IN (SELECT target.edge_id FROM (${target}) target)
+            AND coupon.edge_id NOT IN (
+              SELECT target.edge_id FROM (${friendCouponTarget('')}) target
+            )
         `,
         values: [referrerId, ...ladderValues(ladder), now],
       });
-      const held = await database.execute({
+    },
+
+    holdFriendCoupons(referrerId, from, to, ladder, now) {
+      assertBoundedRange(from, to);
+      return database.execute({
         text: `
           INSERT INTO referral_friend_coupon (
             id, subscriber_id, edge_id, percent, state, created_at, updated_at
           )
           SELECT gen_random_uuid(), target.referred_id, target.edge_id,
             target.percent, 'held', $6, $6
-          FROM (${target}) target
+          FROM (${friendCouponTarget('AND ranked.position BETWEEN $7::int AND $8::int')}) target
           ON CONFLICT (edge_id) DO UPDATE
           SET state = 'held', percent = EXCLUDED.percent,
             updated_at = GREATEST(EXCLUDED.updated_at, referral_friend_coupon.created_at)
           WHERE referral_friend_coupon.state <> 'held'
             OR referral_friend_coupon.percent <> EXCLUDED.percent
         `,
-        values: [referrerId, ...ladderValues(ladder), now],
+        values: [referrerId, ...ladderValues(ladder), now, from, to],
       });
-      return voided + held;
     },
 
     findWaves(subscriberId) {

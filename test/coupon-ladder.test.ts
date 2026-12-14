@@ -15,6 +15,8 @@ import {
   couponLevelSql,
   couponPercentSql,
   friendCouponPercentSql,
+  createReferralCouponRepository,
+  referralCouponInsertBatch,
 } from '../src/server/db/referral-coupon.ts';
 import {
   computeCouponLadder,
@@ -1298,5 +1300,33 @@ test('migration 0079 recomputes the existing coupons and gives the friends their
     );
   } finally {
     await fixture.dispose();
+  }
+});
+
+// Standing rule 13: each coupon write covers at most one batch of coupon
+// numbers or friend positions; the recompute loops over the batches.
+test('member and friend coupon writes refuse a range past one batch', () => {
+  const unreachable = {
+    execute: () => {
+      throw new Error('no statement may run');
+    },
+  } as unknown as Parameters<typeof createReferralCouponRepository>[0];
+  const coupons = createReferralCouponRepository(unreachable);
+  const now = new Date('2027-01-01T00:00:00.000Z');
+  for (const [from, to] of [
+    [1, referralCouponInsertBatch + 1],
+    [0, 1],
+    [5, 4],
+    [1.5, 2],
+  ]) {
+    assert.throws(
+      () => coupons.holdCoupons(randomUUID(), from!, to!, couponLadder, now),
+      RangeError,
+    );
+    assert.throws(
+      () =>
+        coupons.holdFriendCoupons(randomUUID(), from!, to!, couponLadder, now),
+      RangeError,
+    );
   }
 });
