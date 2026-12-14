@@ -425,8 +425,10 @@ test('the member page and the leaderboard render every state from their sources,
         ),
       // E11.5-11r named rewrite (founder-authorised 2026-11-11, decision 1):
       // giveaway entries are a fact on the status card, not a card of their
-      // own.
-      ['status', 'referral', 'rewards', 'preferences', 'data-rights', 'leave'],
+      // own. Founder decision 2026-12-13: the coupons card is gone, the
+      // partner programme follows preferences, and the data links fold into
+      // "Leave the waitlist".
+      ['status', 'referral', 'preferences', 'partner', 'leave', 'data-rights'],
     );
     const renderedFields = await page
       .locator('[data-member-field]')
@@ -476,7 +478,7 @@ test('the member page and the leaderboard render every state from their sources,
           .locator('label[for="member-referral-progress"]')
           .textContent()
       ).trim(),
-      '1 more confirmed referral to Coupon 1 at 5%.',
+      '1 more confirmed referral to your 5% referral coupon.',
     );
     // E11.7-04: two confirmed referrals hold no coupon and no early access
     // yet; the page says exactly what earns each.
@@ -513,12 +515,21 @@ test('the member page and the leaderboard render every state from their sources,
       assert.equal(figure.numeric, 'tabular-nums', key);
     }
 
-    // E11.7-04: no coupon yet, so the rewards card says what unlocks the
-    // first, and still states the held condition (ADR-012).
+    // E11.7-04, rebuilt by the founder on 2026-12-13: no coupon yet, so the
+    // referral card says what earns the member's own, and still states the
+    // held condition (ADR-012).
     assert.equal(await page.locator('[data-coupon]').count(), 0);
-    assert.equal(
-      (await page.locator('.member-rewards-empty').textContent()).trim(),
-      memberStatusCopy.rewards.empty(3),
+    assert.ok(
+      [
+        referralLadderCopy.member.offer(3, 5),
+        referralLadderCopy.member.offerWithEarlyAccess(
+          3,
+          5,
+          '12 September 2027',
+        ),
+      ].includes(
+        (await page.locator('[data-incentives-lead]').textContent()).trim(),
+      ),
     );
     assert.equal(
       (await page.locator('[data-held-condition]').textContent()).trim(),
@@ -605,10 +616,18 @@ test('the member page and the leaderboard render every state from their sources,
     // the zero-entries rule is asserted on the field, now that entries are a
     // fact rather than a card.
     assert.doesNotMatch(freshHtml, /data-member-field="giveawayEntries"/u);
-    assert.ok(freshHtml.includes(memberStatusCopy.rewards.empty(3)));
+    assert.ok(
+      freshHtml.includes(
+        referralLadderCopy.member.offerWithEarlyAccess(
+          3,
+          5,
+          '12 September 2027',
+        ),
+      ),
+    );
     assert.match(
       freshHtml,
-      />\s*3 more confirmed referrals to Coupon 1 at 5%\.\s*</u,
+      />\s*3 more confirmed referrals to your 5% referral coupon\.\s*</u,
     );
     assert.match(
       freshHtml,

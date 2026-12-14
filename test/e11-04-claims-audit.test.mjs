@@ -680,26 +680,27 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
     join(root, 'docs/modules/referral.md'),
     'utf8',
   );
-  // The founder's coupon ladder (2026-11-17), as configuration and as the
-  // referral module records it; E11.7-03 retired the tier-1 discount (D-047).
+  // The founder's coupon ladder (2026-11-17, rebuilt 2026-12-13), as
+  // configuration and as the referral module records it; E11.7-03 retired the
+  // tier-1 discount (D-047).
   assert.deepEqual(couponLadder, {
-    unlocks: [3, 21, 39],
+    ownCouponAt: 3,
     stepReferrals: 3,
     stepPercent: 5,
     maximumPercent: 30,
     publicLaunchDate: '2027-12-12',
     expiryYears: 5,
   });
-  const [first, second, third] = couponLadder.unlocks;
+  const first = couponLadder.ownCouponAt;
   assert.ok(
     referral.includes(
-      `Coupons unlock at ${first}, ${second} and ${third} confirmed, non-voided referrals, start at ${couponLadder.stepPercent}%, rise ${couponLadder.stepPercent}% every ${couponLadder.stepReferrals} referrals and stop at ${couponLadder.maximumPercent}%`,
+      `A member gets their own ${couponLadder.stepPercent}% coupon at ${first} confirmed, non-voided referrals; each later referral gives the referrer one more coupon and the referred friend a coupon for their first order, both at the referrer's level, which rises ${couponLadder.stepPercent}% every ${couponLadder.stepReferrals} referrals up to ${couponLadder.maximumPercent}%`,
     ),
     'the referral module states the ladder',
   );
   assert.ok(
     referral.includes(
-      `**Coupon ladder** (\`couponLadder\`): unlocks at \`[${couponLadder.unlocks.join(', ')}]\` (one coupon each), \`stepReferrals = ${couponLadder.stepReferrals}\`, \`stepPercent = ${couponLadder.stepPercent}\`, \`maximumPercent = ${couponLadder.maximumPercent}\`, \`publicLaunchDate = '${couponLadder.publicLaunchDate}'\`, \`expiryYears = ${couponLadder.expiryYears}\``,
+      `**Referral coupons** (\`couponLadder\`, founder 2026-12-13): \`ownCouponAt = ${couponLadder.ownCouponAt}\`, \`stepReferrals = ${couponLadder.stepReferrals}\`, \`stepPercent = ${couponLadder.stepPercent}\`, \`maximumPercent = ${couponLadder.maximumPercent}\`, \`publicLaunchDate = '${couponLadder.publicLaunchDate}'\`, \`expiryYears = ${couponLadder.expiryYears}\``,
     ),
     'the referral module records the configured figures',
   );
@@ -762,21 +763,22 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
   );
   assert.ok(coupon.includes(`Up to ${couponLadder.maximumPercent}% extra off`));
   assert.ok(coupon.includes('already discounted prices'));
-  for (const sentence of [ladder.steps, ladder.moreCoupons, ladder.held])
-    assert.ok(visible.includes(sentence), sentence);
+  // The page's text carries the apostrophe as an entity.
+  const said = visible.replaceAll('&#39;', "'");
+  for (const sentence of [ladder.steps, ladder.held])
+    assert.ok(said.includes(sentence), sentence);
   assert.ok(
-    visible.includes(
-      `${first} confirmed referrals earn Coupon 1: ${couponLadder.stepPercent}% extra off.`,
+    said.includes(
+      `${first} confirmed referrals earn a referral coupon: ${couponLadder.stepPercent}% extra off.`,
     ),
   );
   assert.ok(
-    visible.includes(
-      `${couponLadder.stepPercent}% every ${couponLadder.stepReferrals} more confirmed referrals, up to ${couponLadder.maximumPercent}%`,
+    said.includes(
+      `Levels rise ${couponLadder.stepPercent}% every ${couponLadder.stepReferrals} referrals, to ${couponLadder.maximumPercent}%`,
     ),
   );
-  assert.ok(visible.includes(`at ${second} and ${third}`));
   assert.ok(
-    visible.includes(
+    said.includes(
       `first order, for ${couponLadder.expiryYears} years after launch`,
     ),
   );
@@ -793,11 +795,11 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
   );
   assert.match(
     ladderCopy,
-    /places their first order, and last \$\{expiryYears\} years after launch/u,
+    /place first orders, and last \$\{expiryYears\} years after launch/u,
   );
   assert.match(
     ladderCopy,
-    /places a first order, for \$\{expiryYears\} years after launch/u,
+    /first order, for \$\{expiryYears\} years after launch/u,
   );
   for (const path of [
     'src/copy/landing.ts',
@@ -815,7 +817,7 @@ test('E11.5-12: every rendered reward figure matches the referral configuration 
   }
   assert.match(
     ladderProgress(first).held,
-    new RegExp(`first order, and last ${couponLadder.expiryYears} years`, 'u'),
+    new RegExp(`first orders, and last ${couponLadder.expiryYears} years`, 'u'),
   );
 });
 

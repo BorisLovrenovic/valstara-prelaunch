@@ -42,7 +42,8 @@ test('verification marketing copy stays within the E11.5 scan budget', () => {
   for (const cardText of [
     verificationCopy.referral.link,
     verificationReferralFigures(baseStatus).ladder.line,
-    referralLadderCopy.coupon(1, 5),
+    referralLadderCopy.nextOwnPill(5),
+    referralLadderCopy.nextLevelPill(30),
     referralLadderCopy.earlyAccessPill,
     // Named rewrite (founder-authorised 2026-12-01, D-109): the wave line is
     // the early-access line /me shows, so every wording it can take is held
@@ -65,13 +66,13 @@ test('a new member sees the first coupon and early access as the next step', () 
   assert.deepEqual(verificationReferralFigures(baseStatus), {
     accessWindow: 'wave-2',
     ladder: {
-      line: '3 more confirmed referrals to Coupon 1 at 5%.',
-      held: 'Coupons become usable once one of your referred friends places their first order, and last 5 years after launch.',
+      line: '3 more confirmed referrals to your 5% referral coupon.',
+      held: 'Coupons become usable one by one, as your referred friends place first orders, and last 5 years after launch.',
       meter: {
         progress: 0,
         span: 3,
         target: 3,
-        coupon: { number: 1, percent: 5 },
+        reward: { percent: 5, ownCoupon: true },
         earlyAccessTiming: 'Early access opens on 12 September 2027.',
       },
     },
@@ -87,17 +88,17 @@ test('the meter runs from the last step reached to the next', () => {
   const figures = verificationReferralFigures({
     ...baseStatus,
     accessWindow: 'wave-1',
-    confirmedReferrals: 19,
+    confirmedReferrals: 7,
   });
   assert.equal(
     figures.ladder.line,
-    'Coupon 1: 30% · 2 more confirmed referrals to Coupon 2 at 5%.',
+    'You have 5 referral coupons. 2 more confirmed referrals to raise your level to 15%.',
   );
   assert.deepEqual(figures.ladder.meter, {
     progress: 1,
     span: 3,
-    target: 21,
-    coupon: { number: 2, percent: 5 },
+    target: 9,
+    reward: { percent: 15, ownCoupon: false },
     // Already in wave 1, so the next step promises only the coupon.
     earlyAccessTiming: null,
   });
@@ -121,7 +122,7 @@ test('a complete ladder has no meter', () => {
   assert.equal(figures.ladder.meter, null);
   assert.equal(
     figures.ladder.line,
-    'Coupon 1: 30% · Coupon 2: 30% · Coupon 3: 30% · The ladder is complete.',
+    'You have 58 referral coupons. Your level is at its 30% maximum.',
   );
 });
 
@@ -132,7 +133,7 @@ test('the figures follow a changed ladder configuration', () => {
       ...ladderPresentationConfiguration,
       ladder: {
         ...couponLadder,
-        unlocks: [4, 30],
+        ownCouponAt: 4,
         stepPercent: 10,
         stepReferrals: 4,
         maximumPercent: 20,
@@ -142,13 +143,13 @@ test('the figures follow a changed ladder configuration', () => {
     },
   );
   assert.deepEqual(figures.ladder, {
-    line: 'Coupon 1: 10% · 3 more confirmed referrals to 20%.',
-    held: 'Coupons become usable once one of your referred friends places their first order, and last 3 years after launch.',
+    line: 'You have 2 referral coupons. 3 more confirmed referrals to raise your level to 20%.',
+    held: 'Coupons become usable one by one, as your referred friends place first orders, and last 3 years after launch.',
     meter: {
       progress: 1,
       span: 4,
       target: 8,
-      coupon: { number: 1, percent: 20 },
+      reward: { percent: 20, ownCoupon: false },
       earlyAccessTiming: null,
     },
   });
@@ -157,7 +158,7 @@ test('the figures follow a changed ladder configuration', () => {
 test('the meter ends at a wave-1 threshold that falls before the next ladder step', () => {
   const configuration = {
     ...ladderPresentationConfiguration,
-    ladder: { ...couponLadder, unlocks: [6, 30] },
+    ladder: { ...couponLadder, ownCouponAt: 6 },
     waveOneReferrals: 4,
   };
   const figures = verificationReferralFigures(
@@ -166,13 +167,13 @@ test('the meter ends at a wave-1 threshold that falls before the next ladder ste
   );
   assert.equal(
     figures.ladder.line,
-    '4 more confirmed referrals to Coupon 1 at 5%.',
+    '4 more confirmed referrals to your 5% referral coupon.',
   );
   assert.deepEqual(figures.ladder.meter, {
     progress: 2,
     span: 4,
     target: 4,
-    coupon: null,
+    reward: null,
     earlyAccessTiming: 'Early access opens on 12 September 2027.',
   });
   // Past the threshold, the meter runs on to the ladder step.
@@ -185,7 +186,7 @@ test('the meter ends at a wave-1 threshold that falls before the next ladder ste
       progress: 4,
       span: 6,
       target: 6,
-      coupon: { number: 1, percent: 5 },
+      reward: { percent: 5, ownCoupon: true },
       earlyAccessTiming: null,
     },
   );

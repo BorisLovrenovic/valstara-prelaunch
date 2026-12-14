@@ -553,8 +553,17 @@ test('handoff exports verified unsuppressed customers, eligible held coupons and
       'verified',
       'wave-2',
     );
-    // 21 confirmed referrals earn coupon 1 at 30% and coupon 2 at 5%.
-    await departedFriends(f.owner, included, 21);
+    // 4 confirmed referrals earn two 5% coupons, and the fourth friend
+    // holds a 5% coupon of their own (founder, 2026-12-13). That friend left
+    // the waitlist, so their coupon stays behind.
+    await departedFriends(f.owner, included, 4);
+    await f.owner.execute({
+      text: `INSERT INTO referral_friend_coupon
+        (id,subscriber_id,edge_id,percent,state,created_at,updated_at)
+        SELECT $1, referred_id, id, 5, 'held', $2, $2 FROM referral_edge
+        WHERE referrer_id=$3 ORDER BY confirmed_at, id OFFSET 3 LIMIT 1`,
+      values: [randomUUID(), launch, included],
+    });
     await subscriber(f.owner, 'pending@example.test', 'pending');
     await subscriber(f.owner, 'expired@example.test', 'expired');
     await subscriber(f.owner, 'disqualified@example.test', 'disqualified');
@@ -573,7 +582,7 @@ test('handoff exports verified unsuppressed customers, eligible held coupons and
           ($3,$2,1,'entries','held'),($4,$2,2,'entries','settled')`,
       values: [discountId, included, legacyId, settledLegacyId],
     });
-    const couponId = await heldCoupon(f.owner, included, 1, 30);
+    const couponId = await heldCoupon(f.owner, included, 1, 5);
     const secondCouponId = await heldCoupon(f.owner, included, 2, 5);
     const voidCouponId = await heldCoupon(f.owner, included, 3, null, 'void');
     const records: HandoffRecord[] = [];
@@ -588,6 +597,7 @@ test('handoff exports verified unsuppressed customers, eligible held coupons and
     assert.deepEqual(counts, {
       customers: 1,
       heldCoupons: 2,
+      heldFriendCoupons: 0,
       confirmedReferrals: 0,
       unsubscribeTokens: 0,
       voidedIneligibleDiscounts: 0,
@@ -600,10 +610,10 @@ test('handoff exports verified unsuppressed customers, eligible held coupons and
       type: 'customer',
       email: 'included@example.test',
       email_normalised: 'included@example.test',
-      // Recomputed before export: no settled award, 21 confirmed edges.
+      // Recomputed before export: no settled award, 4 confirmed edges.
       referral_tier: 0,
       referral_code: null,
-      confirmed_referrals: 21,
+      confirmed_referrals: 4,
       category_preference: ['apparel', 'home'],
       survey_version: '2026-09-08',
       source: 'referral',
@@ -625,7 +635,7 @@ test('handoff exports verified unsuppressed customers, eligible held coupons and
           subscriber_id: included,
           email_normalised: 'included@example.test',
           coupon_number: 1,
-          percent: 30,
+          percent: 5,
           state: 'held',
           outcome: 'carried_to_storefront',
           expires_at: couponExpiry,
@@ -725,6 +735,7 @@ test('handoff exports verified unsuppressed customers, eligible held coupons and
       {
         customers: 1,
         heldCoupons: 2,
+        heldFriendCoupons: 0,
         confirmedReferrals: 0,
         unsubscribeTokens: 0,
         voidedIneligibleDiscounts: 0,
@@ -741,6 +752,7 @@ test('handoff exports verified unsuppressed customers, eligible held coupons and
       createdCustomers: 1,
       createdGroups: 2,
       createdCoupons: 2,
+      createdFriendCoupons: 0,
       createdReferrals: 0,
       createdTokens: 0,
     });
@@ -748,6 +760,7 @@ test('handoff exports verified unsuppressed customers, eligible held coupons and
       createdCustomers: 0,
       createdGroups: 0,
       createdCoupons: 0,
+      createdFriendCoupons: 0,
       createdReferrals: 0,
       createdTokens: 0,
     });
@@ -755,6 +768,7 @@ test('handoff exports verified unsuppressed customers, eligible held coupons and
       customers: 1,
       groups: 2,
       coupons: 2,
+      friendCoupons: 0,
       referrals: 0,
       tokens: 0,
     });
@@ -773,14 +787,18 @@ test('the export fields: coupons recomputed by real confirmations are carried he
     );
     const referral = createReferralService(f.app);
     const referredIds: string[] = [];
-    for (let index = 0; index < 21; index += 1) {
+    // Confirmed a second apart, so each friend's position is their index.
+    for (let index = 0; index < 7; index += 1) {
       const referredId = await subscriber(
         f.owner,
         `friend-${index}@example.test`,
         'verified',
       );
       await referralEdge(f.owner, referrerId, referredId, 'attributed');
-      await referral.confirm(referredId, launch);
+      await referral.confirm(
+        referredId,
+        new Date(launch.getTime() + index * 1_000),
+      );
       referredIds.push(referredId);
     }
     const exportCoupons = async () => {
@@ -795,6 +813,18 @@ test('the export fields: coupons recomputed by real confirmations are carried he
       );
       return {
         counts,
+        // Each friend's own coupon, by the friend's index.
+        friendCoupons: records.flatMap((record) =>
+          record.type === 'friend_coupon'
+            ? [
+                {
+                  friend: referredIds.indexOf(record.subscriber_id),
+                  percent: record.percent,
+                  expires_at: record.expires_at,
+                },
+              ]
+            : [],
+        ),
         coupons: records
           .filter((record) => record.type === 'held_coupon')
           .map((record) =>
@@ -819,22 +849,59 @@ test('the export fields: coupons recomputed by real confirmations are carried he
       expires_at: couponExpiry,
     });
 
-    // 21 confirmed referrals: coupon 1 at 30% and coupon 2 at 5%.
-    const first = await exportCoupons();
-    assert.equal(first.counts.heldCoupons, 2);
-    assert.equal(first.counts.confirmedReferrals, 21);
-    assert.deepEqual(first.coupons, [fields(1, 30), fields(2, 5)]);
+    const friend = (index: number, percent: number) => ({
+      friend: index,
+      percent,
+      expires_at: couponExpiry,
+    });
+    const byFriend = (
+      coupons: readonly { friend: number }[],
+    ): readonly { friend: number }[] =>
+      [...coupons].sort((left, right) => left.friend - right.friend);
 
-    // A void below coupon 2's unlock leaves it void, and a void coupon is
-    // never carried.
+    // 7 confirmed referrals: five coupons, four at 5% and one at 10%, and the
+    // friends after the third each hold one at the level they joined at
+    // (founder, 2026-12-13).
+    const first = await exportCoupons();
+    assert.equal(first.counts.heldCoupons, 5);
+    assert.equal(first.counts.heldFriendCoupons, 4);
+    assert.equal(first.counts.confirmedReferrals, 7);
+    assert.deepEqual(first.coupons, [
+      fields(1, 5),
+      fields(2, 5),
+      fields(3, 5),
+      fields(4, 5),
+      fields(5, 10),
+    ]);
+    assert.deepEqual(byFriend(first.friendCoupons), [
+      friend(3, 5),
+      friend(4, 5),
+      friend(5, 5),
+      friend(6, 10),
+    ]);
+
+    // Voiding the first referral drops the last coupon and moves every later
+    // friend up one place, so the fourth friend's coupon is void; a void
+    // coupon is never carried.
     await createReferralVoidService(f.app, () => launch).voidReferral(
       referredIds[0]!,
       'Duplicate household',
       'founder',
     );
     const second = await exportCoupons();
-    assert.equal(second.counts.heldCoupons, 1);
-    assert.deepEqual(second.coupons, [fields(1, 30)]);
+    assert.equal(second.counts.heldCoupons, 4);
+    assert.equal(second.counts.heldFriendCoupons, 3);
+    assert.deepEqual(second.coupons, [
+      fields(1, 5),
+      fields(2, 5),
+      fields(3, 5),
+      fields(4, 5),
+    ]);
+    assert.deepEqual(byFriend(second.friendCoupons), [
+      friend(4, 5),
+      friend(5, 5),
+      friend(6, 5),
+    ]);
     assert.deepEqual(
       await f.owner.list(
         {
@@ -845,8 +912,11 @@ test('the export fields: coupons recomputed by real confirmations are carried he
         5,
       ),
       [
-        { coupon_number: 1, percent: 30, state: 'held' },
-        { coupon_number: 2, percent: null, state: 'void' },
+        { coupon_number: 1, percent: 5, state: 'held' },
+        { coupon_number: 2, percent: 5, state: 'held' },
+        { coupon_number: 3, percent: 5, state: 'held' },
+        { coupon_number: 4, percent: 5, state: 'held' },
+        { coupon_number: 5, percent: null, state: 'void' },
       ],
     );
   } finally {
@@ -1270,6 +1340,7 @@ test('confirmed referral links include only pairs whose two people are exported 
       createdCustomers: 0,
       createdGroups: 0,
       createdCoupons: 0,
+      createdFriendCoupons: 0,
       createdReferrals: 0,
       createdTokens: 0,
     });
@@ -1355,6 +1426,7 @@ test('scratch import rejects a conflicting idempotency key and enforces the batc
       createdCustomers: 0,
       createdGroups: 0,
       createdCoupons: 1,
+      createdFriendCoupons: 0,
       createdReferrals: 0,
       createdTokens: 0,
     });
@@ -1387,6 +1459,7 @@ test('scratch import rejects a conflicting idempotency key and enforces the batc
       customers: 1,
       groups: 1,
       coupons: 1,
+      friendCoupons: 0,
       referrals: 0,
       tokens: 0,
     });
@@ -1446,6 +1519,7 @@ test('handoff pages over more than one capped batch', async () => {
     assert.deepEqual(counts, {
       customers: 1001,
       heldCoupons: 1001,
+      heldFriendCoupons: 0,
       confirmedReferrals: 0,
       unsubscribeTokens: 0,
       voidedIneligibleDiscounts: 0,
@@ -1527,8 +1601,10 @@ test('the handoff recompute: a changed ladder reaches every verified subscriber 
         await referral.confirm(friendId, launch);
       }
     };
-    await confirmFriends(first, 21);
-    await confirmFriends(beyond, 4);
+    // The first referrer's fourth friend holds a friend coupon; the other
+    // referrer reaches wave 1 by referrals alone.
+    await confirmFriends(first, 4);
+    await confirmFriends(beyond, 3);
     const storedCoupons = async (id: string) =>
       f.owner.list(
         {
@@ -1539,7 +1615,7 @@ test('the handoff recompute: a changed ladder reaches every verified subscriber 
         10,
       );
     assert.deepEqual(await storedCoupons(first), [
-      { number: 1, percent: 30, state: 'held' },
+      { number: 1, percent: 5, state: 'held' },
       { number: 2, percent: 5, state: 'held' },
     ]);
     assert.deepEqual(await storedCoupons(beyond), [
@@ -1559,7 +1635,7 @@ test('the handoff recompute: a changed ladder reaches every verified subscriber 
       },
       2_000,
     );
-    assert.equal(population.length, 1_027);
+    assert.equal(population.length, 1_009);
     assert.equal(population.at(-1)?.id, beyond);
     assert.equal(population[0]?.id, first);
 
@@ -1568,7 +1644,7 @@ test('the handoff recompute: a changed ladder reaches every verified subscriber 
     const tuned: ReferralRewardConfiguration = {
       ladder: {
         ...couponLadder,
-        unlocks: [2, 4, 6],
+        ownCouponAt: 2,
         stepReferrals: 1,
         stepPercent: 10,
         maximumPercent: 20,
@@ -1638,18 +1714,38 @@ test('the handoff recompute: a changed ladder reaches every verified subscriber 
         member.id,
       );
     }
+    // A coupon after the member's own takes the level reached before its
+    // referral, as the friend's coupon does.
     assert.deepEqual(coupons.get(first), [
-      { number: 1, percent: 20 },
-      { number: 2, percent: 20 },
+      { number: 1, percent: 10 },
+      { number: 2, percent: 10 },
       { number: 3, percent: 20 },
     ]);
     assert.deepEqual(customers.get(`${first}@example.test`)?.groups, [
       'wave-1',
     ]);
     assert.deepEqual(coupons.get(beyond), [
-      { number: 1, percent: 20 },
+      { number: 1, percent: 10 },
       { number: 2, percent: 10 },
     ]);
+    // Friends past the changed own-coupon count hold a coupon at the level
+    // their referrer had when they joined: the first referrer's third and
+    // fourth friends, and the other referrer's third.
+    const friendPercents = records
+      .flatMap((record) =>
+        record.type === 'friend_coupon'
+          ? [
+              (assert.equal(
+                record.expires_at,
+                couponExpiresAt(tuned.ladder).toISOString(),
+              ),
+              record.percent),
+            ]
+          : [],
+      )
+      .sort((left, right) => left - right);
+    assert.deepEqual(friendPercents, [10, 10, 20]);
+    assert.equal(counts.heldFriendCoupons, 3);
     assert.deepEqual(customers.get(`${beyond}@example.test`)?.groups, [
       'wave-3',
     ]);
@@ -1675,18 +1771,25 @@ test('the handoff recompute: a changed ladder reaches every verified subscriber 
         subject_type: 'subscriber',
         detail: {
           before: {
-            coupons: [
-              { number: 1, percent: 30, state: 'held' },
-              { number: 2, percent: 5, state: 'held' },
-            ],
+            coupons: { held: [{ percent: 5, count: 2 }], void: 0 },
+            friend_coupons: { held: [{ percent: 5, count: 1 }], void: 0 },
             access_window: 'wave-1',
           },
           after: {
-            coupons: [
-              { number: 1, percent: 20, state: 'held' },
-              { number: 2, percent: 20, state: 'held' },
-              { number: 3, percent: 20, state: 'held' },
-            ],
+            coupons: {
+              held: [
+                { percent: 10, count: 2 },
+                { percent: 20, count: 1 },
+              ],
+              void: 0,
+            },
+            friend_coupons: {
+              held: [
+                { percent: 10, count: 1 },
+                { percent: 20, count: 1 },
+              ],
+              void: 0,
+            },
             access_window: 'wave-1',
           },
         },
@@ -1697,14 +1800,13 @@ test('the handoff recompute: a changed ladder reaches every verified subscriber 
         subject_type: 'subscriber',
         detail: {
           before: {
-            coupons: [{ number: 1, percent: 5, state: 'held' }],
+            coupons: { held: [{ percent: 5, count: 1 }], void: 0 },
+            friend_coupons: { held: [], void: 0 },
             access_window: 'wave-1',
           },
           after: {
-            coupons: [
-              { number: 1, percent: 20, state: 'held' },
-              { number: 2, percent: 10, state: 'held' },
-            ],
+            coupons: { held: [{ percent: 10, count: 2 }], void: 0 },
+            friend_coupons: { held: [{ percent: 10, count: 1 }], void: 0 },
             access_window: 'wave-3',
           },
         },
@@ -1776,6 +1878,7 @@ test('seeded property: double import adds no customer, group or expiry-bearing c
             createdCustomers: 0,
             createdGroups: 0,
             createdCoupons: 0,
+            createdFriendCoupons: 0,
             createdReferrals: 0,
             createdTokens: 0,
           });

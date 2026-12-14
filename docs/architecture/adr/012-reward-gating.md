@@ -24,6 +24,14 @@ For held discounts, campaign close means handoff: the pre-launch repository expo
 - **The milestone awards are retired**, voided with the reason `ladder_replaced` and never deleted (migration 0061). The confirmation path no longer creates `none → held` milestone discounts or `none → settled` wave upgrades; wave position is recomputed from the referral count instead (ADR-025, as amended). The cheap rewards that still settle on confirmation are the referral edge's own reward state and the draw entries.
 - **The messaging rule stands.** Every surface that mentions a coupon says plainly that it is usable once one of the member's friends places a first order, and how long it lasts (E11.7-04). As built: "Coupons become usable once one of your referred friends places their first order, and last 5 years after launch." on `/verify`, `/me` and the referral emails, the landing card's shorter "Coupons apply once a referred friend places a first order, for 5 years after launch.", and each `/me` coupon row's "Usable once one of your referred friends places their first order." The expiry is the configured `expiryYears`; `test/ladder-copy-surfaces.test.mjs` asserts the condition on every surface.
 
+## Amendment — one referral coupon per referral (founder, 2026-12-13)
+**The invariant stands: every coupon is `held` and none settles from a verification.** The founder replaced the three-coupon ladder with one coupon per referral (ADR-025, amendment of 2026-12-13). Where the amendment above says otherwise, this governs:
+
+- **Unlocking is one coupon at a time.** The main platform makes a referrer's coupons usable in coupon-number order, one more each time one of the holder's referred friends places a first order, not all of them at the first order.
+- **A friend's coupon is also held.** From the referrer's 4th confirmed referral, the referred friend gets a coupon at the referrer's level, recorded as `held` in `referral_friend_coupon`, which applies only to the friend's own first order, like the partner welcome discount. It is never usable before an order exists.
+- **Handoff.** E11-06 also exports each held friend coupon whose holder is in the customer export set as a `friend_coupon` record, and audits `handoff.friend_coupon_carried`. Erasure deletes friend coupons; the referral audits record coupon summaries rather than one entry per coupon.
+- **The messaging rule stands**, adjusted to the order: "Coupons become usable one by one, as your referred friends place first orders, and last 5 years after launch."
+
 ## Alternatives rejected
 - **Pay everything on verification** — makes fraud immediately profitable.
 - **Pay everything post-order** — removes the motivation that makes the referral mechanic work at all during the campaign.

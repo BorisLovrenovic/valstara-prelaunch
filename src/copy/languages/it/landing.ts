@@ -119,10 +119,6 @@ export const landingCopy = {
       coupon: (maximum: number) => `Coupon, fino al ${maximum}% di sconto`,
       total: 'Paghi ancora meno',
     },
-    couponScale: 'Inviti confermati',
-    couponStep: (count: number, percent: string) =>
-      `${percent} con ${count} inviti confermati`,
-    couponAt: (count: number) => `${count} inviti`,
     prize: (
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
@@ -236,7 +232,7 @@ export const landingCopy = {
       earlyAccessReferrals: (threshold: number) =>
         `Puoi entrare anche invitando ${threshold} amici che confermano. Ti basta una delle due strade.`,
       couponsFirst: (threshold: number, percent: number) =>
-        `${threshold} inviti confermati ti danno il Coupon 1: ${percent}% di sconto extra.`,
+        `${threshold} inviti confermati ti danno un coupon per gli inviti: ${percent}% di sconto extra.`,
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} Ci sono ${prizeCount} premi, ognuno è un pacchetto di beni digitali dal valore di circa ${valueEur.toLocaleString('it-IT')}\u00a0€. Nessun acquisto necessario, dai 18 anni in su, un premio per persona. Leggi il regolamento del giveaway.`,
       giveawayStoreCredit: (

@@ -367,12 +367,13 @@ test('verification states, exact figures, native actions and flags render access
         .getAttribute('max'),
       '3',
     );
-    // E11.7-04: the coupon ladder, with its held condition.
+    // E11.7-04: the coupon ladder, with its held condition; the member's own
+    // coupon is the next step (founder, 2026-12-13).
     assert.match(
       successHtml,
-      /3 more confirmed referrals to Coupon 1 at 5%\./u,
+      /3 more confirmed referrals to your 5% referral coupon\./u,
     );
-    assert.match(successHtml, /Coupon 1: 5%/u);
+    assert.match(successHtml, />\s*5% referral coupon\s*</u);
     // Named rewrite (founder-authorised 2026-12-01, D-109): wave 1 in words,
     // the member's own early-access line, and no four-wave badge.
     assert.ok(
@@ -383,7 +384,7 @@ test('verification states, exact figures, native actions and flags render access
     assert.doesNotMatch(successHtml, /Access wave/u);
     assert.match(
       successHtml,
-      /places their first order, and last 5 years after launch/u,
+      /as your referred friends place first orders, and last 5 years after launch/u,
     );
     assert.doesNotMatch(successHtml, /Tier \d|launch discount|90 days/u);
     assert.equal(await confirmation.locator('input[value="ai"]').count(), 1);
@@ -422,7 +423,7 @@ test('verification states, exact figures, native actions and flags render access
     );
     assert.match(
       await replay.text(),
-      /3 more confirmed referrals to Coupon 1 at 5%\./u,
+      /3 more confirmed referrals to your 5% referral coupon\./u,
     );
     assert.equal(replay.headers.get('set-cookie'), null);
     await data.database.query(
@@ -441,7 +442,10 @@ test('verification states, exact figures, native actions and flags render access
       },
     );
     const revisedHtml = await revised.text();
-    assert.match(revisedHtml, /1 more confirmed referral to Coupon 1 at 5%\./u);
+    assert.match(
+      revisedHtml,
+      /1 more confirmed referral to your 5% referral coupon\./u,
+    );
     // Named rewrite (founder-authorised 2026-12-01, D-109).
     assert.ok(
       unescaped(revisedHtml).includes(

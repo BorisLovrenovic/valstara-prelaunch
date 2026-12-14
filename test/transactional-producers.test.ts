@@ -351,8 +351,8 @@ test('the live confirmation path queues no milestone email once the ladder repla
     const id = await subscriber(f.owner);
     await createReferralService(f.app, { clock }).generateCode(id);
     const referral = createReferralService(f.app, { clock });
-    // Confirm through the live transition past coupon 1's unlock at 3, the
-    // count that used to award tier 1 and queue its milestone email.
+    // Confirm through the live transition past the member's own coupon at 3,
+    // the count that used to award tier 1 and queue its milestone email.
     for (let index = 0; index < 4; index += 1) {
       const referredId = await subscriber(f.owner);
       await f.owner.execute({
@@ -369,12 +369,16 @@ test('the live confirmation path queues no milestone email once the ladder repla
       state: string;
     }>(
       {
-        text: 'SELECT coupon_number, state FROM referral_coupon WHERE subscriber_id = $1',
+        text: 'SELECT coupon_number, state FROM referral_coupon WHERE subscriber_id = $1 ORDER BY coupon_number',
         values: [id],
       },
       5,
     );
-    assert.deepEqual(coupons, [{ coupon_number: 1, state: 'held' }]);
+    // Four confirmations: the own coupon and one more (founder, 2026-12-13).
+    assert.deepEqual(coupons, [
+      { coupon_number: 1, state: 'held' },
+      { coupon_number: 2, state: 'held' },
+    ]);
   } finally {
     await f.close();
   }

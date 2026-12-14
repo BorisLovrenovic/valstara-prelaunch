@@ -55,7 +55,7 @@ function strings(value: unknown): string[] {
   return [];
 }
 
-test('E11.5-08 the shared presentation keys every field and coupon without changing a value', () => {
+test('E11.5-08 the shared presentation keys every field without changing a value', () => {
   const view = presentReferralStatus(
     computeReferralStatus(25, 'KEYS23456789', {
       accessWindow: 'wave-1',
@@ -79,20 +79,12 @@ test('E11.5-08 the shared presentation keys every field and coupon without chang
       ['giveawayEntries', '5'],
     ],
   );
-  assert.deepEqual(
-    view.coupons.map(({ label, percent, state }) => [label, percent, state]),
-    [
-      ['Coupon 1', '30%', referralLadderCopy.heldState],
-      ['Coupon 2', '10%', referralLadderCopy.heldState],
-    ],
-  );
-  // The founder's form (2026-11-17).
+  // Coupons are counted, never numbered (founder, 2026-12-13).
   assert.equal(
     view.ladder.line,
-    'Coupon 1: 30% · Coupon 2: 10% · 2 more confirmed referrals to 15%.',
+    'You have 23 referral coupons. Your level is at its 30% maximum.',
   );
-  for (const coupon of view.coupons)
-    assert.match(coupon.condition, /first order/u);
+  assert.equal('coupons' in view, false);
 });
 
 test('E11.9-13 Access wave wording follows wave one eligibility and preserves the stored value', () => {
@@ -168,7 +160,7 @@ test('E11.5-08 member and leaderboard copy stays within the E11.5 copy budget', 
   const headings = [
     memberStatusCopy.authenticated.heading,
     memberStatusCopy.referral.heading,
-    memberStatusCopy.rewards.heading,
+    referralLadderCopy.member.heading,
     memberStatusCopy.preferences.heading,
     memberStatusCopy.survey.heading,
     memberStatusCopy.marketing.heading,
@@ -187,10 +179,9 @@ test('E11.5-08 member and leaderboard copy stays within the E11.5 copy budget', 
     memberStatusCopy.referral.share,
     memberStatusCopy.referral.copied,
     memberStatusCopy.referral.copyFailed,
-    memberStatusCopy.rewards.empty(3),
-    referralLadderCopy.coupon(1, 30),
-    referralLadderCopy.heldState,
-    referralLadderCopy.heldShort,
+    referralLadderCopy.nextOwnPill(5),
+    referralLadderCopy.nextLevelPill(30),
+    memberStatusCopy.snow.pause,
     referralLadderCopy.nextAt(39),
     referralLadderCopy.earlyAccessPill,
     memberStatusCopy.authenticated.earlyAccessNotYet,
@@ -207,9 +198,19 @@ test('E11.5-08 member and leaderboard copy stays within the E11.5 copy budget', 
   const supportingLines = [
     memberStatusCopy.authenticated.body,
     referralLadderCopy.held(5),
-    // The longest progress line: three coupons and the next step.
-    `${[referralLadderCopy.coupon(1, 30), referralLadderCopy.coupon(2, 30), referralLadderCopy.coupon(3, 25), referralLadderCopy.nextPercent(3, 30)].join(referralLadderCopy.separator)}.`,
-    `${[referralLadderCopy.coupon(1, 30), referralLadderCopy.coupon(2, 30), referralLadderCopy.coupon(3, 30), referralLadderCopy.complete].join(referralLadderCopy.separator)}.`,
+    // The progress lines: the coupons held and the next step.
+    `${referralLadderCopy.holding(18)}. ${referralLadderCopy.nextLevel(3, 30)}.`,
+    `${referralLadderCopy.holding(58)}. ${referralLadderCopy.complete(30)}.`,
+    `${referralLadderCopy.nextOwn(3, 5)}.`,
+    // The referral card's incentives (founder, 2026-12-13).
+    referralLadderCopy.member.offerWithEarlyAccess(3, 5, '12 September 2027'),
+    referralLadderCopy.member.offer(3, 5),
+    referralLadderCopy.member.levelNow(30),
+    referralLadderCopy.member.ownCoupon(5),
+    referralLadderCopy.member.friendCoupons(3),
+    referralLadderCopy.member.levels(5, 3, 30),
+    referralLadderCopy.member.giveawayEntry,
+    memberStatusCopy.partner.perk(5),
     referralLadderCopy.waveOne.firstMembers('1,000'),
     referralLadderCopy.waveOne.referrals(3),
     referralLadderCopy.waveOne.notYet(3),

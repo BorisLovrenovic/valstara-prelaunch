@@ -67,6 +67,15 @@ const couponRows = `
   WHERE k.state = 'held' AND ${inExportSet('s')}`;
 
 /**
+ * Every held friend coupon whose friend is in the set (founder, 2026-12-13).
+ * A void one is not exported.
+ */
+const friendCouponRows = `
+  FROM referral_friend_coupon k
+  JOIN subscriber s ON s.id = k.subscriber_id
+  WHERE k.state = 'held' AND ${inExportSet('s')}`;
+
+/**
  * A friend in the set whose earned welcome discount no referral record
  * carries (D-073 Q4): the D-058 entitlement kept after the partner's erasure,
  * or an earned partner edge that is not exported (a disqualified, departed,
@@ -132,6 +141,13 @@ export interface AttributionCouponRow {
   readonly percent: number;
 }
 
+export interface AttributionFriendCouponRow {
+  readonly id: string;
+  readonly subscriber_id: string;
+  readonly email_normalised: string;
+  readonly percent: number;
+}
+
 export interface AttributionWelcomeDiscountRow {
   readonly id: string;
   readonly email: string;
@@ -143,6 +159,7 @@ export interface AttributionExportCounts {
   readonly partners: number;
   readonly referrals: number;
   readonly coupons: number;
+  readonly friend_coupons: number;
   readonly welcome_discounts: number;
 }
 
@@ -160,6 +177,10 @@ export interface AttributionExportSnapshot {
     afterId: string | null,
     limit: number,
   ): Promise<readonly AttributionCouponRow[]>;
+  friendCoupons(
+    afterId: string | null,
+    limit: number,
+  ): Promise<readonly AttributionFriendCouponRow[]>;
   welcomeDiscounts(
     afterId: string | null,
     limit: number,
@@ -226,12 +247,14 @@ export async function openAttributionExportSnapshot(
       partners: number;
       referrals: number;
       coupons: number;
+      friend_coupons: number;
       welcome_discounts: number;
     }>({
       text: `SELECT
         (SELECT count(*)::int ${partnerRows}) AS partners,
         (SELECT count(*)::int ${referralRows}) AS referrals,
         (SELECT count(*)::int ${couponRows}) AS coupons,
+        (SELECT count(*)::int ${friendCouponRows}) AS friend_coupons,
         (SELECT count(*)::int ${welcomeDiscountRows}) AS welcome_discounts`,
     });
     if (counts === null) {
@@ -242,6 +265,7 @@ export async function openAttributionExportSnapshot(
         partners: counts.partners,
         referrals: counts.referrals,
         coupons: counts.coupons,
+        friend_coupons: counts.friend_coupons,
         welcome_discounts: counts.welcome_discounts,
       },
       partners: page<AttributionPartnerRow>(
@@ -271,6 +295,11 @@ export async function openAttributionExportSnapshot(
         `k.id, k.subscriber_id, s.email_normalised, k.coupon_number::int AS coupon_number,
           k.percent::int AS percent`,
         couponRows,
+        'k.id',
+      ),
+      friendCoupons: page<AttributionFriendCouponRow>(
+        `k.id, k.subscriber_id, s.email_normalised, k.percent::int AS percent`,
+        friendCouponRows,
         'k.id',
       ),
       welcomeDiscounts: page<AttributionWelcomeDiscountRow>(

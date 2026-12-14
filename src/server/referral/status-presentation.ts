@@ -96,15 +96,5 @@ export function presentReferralStatus(
     accessWaveText,
     earlyAccess: access,
     ladder,
-    // Every coupon the count earns. Each is held: the main platform makes it
-    // usable once one of the member's referred friends places a first order
-    // (ADR-012), so each row carries that condition.
-    coupons: ladder.coupons.map(({ number, percent }) => ({
-      number,
-      label: referralLadderCopy.couponName(number),
-      percent: referralLadderCopy.percent(percent),
-      state: referralLadderCopy.heldState,
-      condition: referralLadderCopy.heldShort,
-    })),
   };
 }

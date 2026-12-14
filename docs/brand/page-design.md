@@ -702,6 +702,13 @@ Both pages use the redesign container, a left-aligned Display 2 heading and a 24
 The Access wave fact uses “Wave 1”, “Not yet” or “Not assigned yet” as specified in D-133. The stored value remains in the assigned fact's `<data>`. The reason and timing follow the facts once. The referral card retains the wrapping link, copy and share controls, and exact progress meter. The coupon chart uses the same well and coral scale as landing Rewards, with the configured discount and confirmed-referral count on each step of the first coupon and separate marks for the later unlocks. Each earned coupon's own row keeps its word, outlined clock badge and first-order condition.
 
 The survey frequency choices use two columns below 768px and four from 768px.
+
+**Founder amendment (2026-12-13): the member page around one referral coupon per referral.** This supersedes the coupon chart, the rewards card and the data card above.
+
+- **The referral card runs across the grid.** Below the link row and its controls, a 1px rule and 24px, then the incentives: the 20/28 600 heading, the 20/28 lead (the offer, or the member's current level), a list of 14/20 `ink-600` points each led by a coral check, and the clock-led held condition. The meter (`/verify`'s) sits beside the incentives from 64rem, in a 3:2 split, and below them before that.
+- **The Partner programme card** takes the data card's column-7 place beside Preferences while `partners.enabled` is on: the building tile and the programme's title, its description (20/28), two checked points (the friends' perk and the founder's review), "Open to people aged 18 and over." (14/20 `ink-600`), then the primary "Apply to the partner programme" and the "Read about the partner programme" link.
+- **Your data** is a native `<details>` in the "Leave the waitlist" text, its 44px summary underlined coral on hover with a turning chevron, opening onto the data card's two link rows.
+- **Seasonal snow.** From 1 December to 6 January (UTC, `snowSeason()`), a fixed layer behind the page holds 14 flakes in each side gutter, outside the 80rem content track, so no flake crosses content. It shows from 80rem only. Flakes fall `--snow-reach` over `--duration-snow` × their speed, with a `--snow-sway` drift; their positions are a fixed low-discrepancy sequence, so every render draws the same snow. Under reduced motion they rest where they are. A "Pause the snow" control (a labelled checkbox, 44px) sits at the end of the page's first row whenever the snow moves.
 Labels wrap inside their segments where needed. The selected segment uses
 `--space-1-5` at its start so its check and label fit together at 320px.
 The added layout regression exercises every selected frequency in both

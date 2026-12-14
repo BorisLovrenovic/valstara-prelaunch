@@ -2,6 +2,7 @@ import type {
   HandoffCoupon,
   HandoffCustomer,
   HandoffConfirmedReferral,
+  HandoffFriendCoupon,
   HandoffRecord,
   HandoffUnsubscribeToken,
 } from '../subscriber/handoff.ts';
@@ -20,6 +21,7 @@ export const rehearsalGroups = [
 export interface RehearsalCounts {
   readonly createdCustomers: number;
   readonly createdCoupons: number;
+  readonly createdFriendCoupons: number;
   readonly createdGroups: number;
   readonly createdReferrals: number;
   readonly createdTokens: number;
@@ -51,6 +53,16 @@ export async function createRehearsalTables(
     expires_at timestamptz NOT NULL,
     payload jsonb NOT NULL,
     UNIQUE (email_normalised, coupon_number)
+  )`,
+  });
+  await database.execute({
+    text: `CREATE TABLE rehearsal_friend_coupon (
+    coupon_id uuid PRIMARY KEY,
+    subscriber_id uuid NOT NULL,
+    email_normalised text NOT NULL UNIQUE REFERENCES rehearsal_customer(email_normalised),
+    percent integer NOT NULL CHECK (percent BETWEEN 1 AND 100),
+    expires_at timestamptz NOT NULL,
+    payload jsonb NOT NULL
   )`,
   });
   await database.execute({
@@ -101,6 +113,7 @@ async function importCustomer(
     createdCustomers,
     createdGroups,
     createdCoupons: 0,
+    createdFriendCoupons: 0,
     createdReferrals: 0,
     createdTokens: 0,
   };
@@ -134,6 +147,40 @@ async function importCoupon(
     createdCustomers: 0,
     createdGroups: 0,
     createdCoupons,
+    createdFriendCoupons: 0,
+    createdReferrals: 0,
+    createdTokens: 0,
+  };
+}
+
+async function importFriendCoupon(
+  connection: DatabaseConnection,
+  record: HandoffFriendCoupon,
+): Promise<RehearsalCounts> {
+  const payload = JSON.stringify(record);
+  const createdFriendCoupons = await connection.execute({
+    text: `INSERT INTO rehearsal_friend_coupon (coupon_id, subscriber_id, email_normalised, percent, expires_at, payload)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb) ON CONFLICT (coupon_id) DO NOTHING`,
+    values: [
+      record.coupon_id,
+      record.subscriber_id,
+      record.email_normalised,
+      record.percent,
+      record.expires_at,
+      payload,
+    ],
+  });
+  const existing = await connection.readOne<{ matches: boolean }>({
+    text: `SELECT payload = $2::jsonb AS matches FROM rehearsal_friend_coupon WHERE coupon_id = $1`,
+    values: [record.coupon_id, payload],
+  });
+  if (!existing?.matches)
+    throw new Error('Friend coupon idempotency key has conflicting data.');
+  return {
+    createdCustomers: 0,
+    createdGroups: 0,
+    createdCoupons: 0,
+    createdFriendCoupons,
     createdReferrals: 0,
     createdTokens: 0,
   };
@@ -169,6 +216,7 @@ async function importReferral(
     createdCustomers: 0,
     createdGroups: 0,
     createdCoupons: 0,
+    createdFriendCoupons: 0,
     createdReferrals,
     createdTokens: 0,
   };
@@ -201,6 +249,7 @@ async function importUnsubscribeToken(
   return {
     createdCustomers: 0,
     createdCoupons: 0,
+    createdFriendCoupons: 0,
     createdGroups: 0,
     createdReferrals: 0,
     createdTokens,
@@ -218,6 +267,7 @@ export async function importRehearsalBatch(
       createdCustomers: 0,
       createdGroups: 0,
       createdCoupons: 0,
+      createdFriendCoupons: 0,
       createdReferrals: 0,
       createdTokens: 0,
     };
@@ -227,12 +277,15 @@ export async function importRehearsalBatch(
           ? await importCustomer(connection, record)
           : record.type === 'held_coupon'
             ? await importCoupon(connection, record)
-            : record.type === 'confirmed_referral'
-              ? await importReferral(connection, record)
-              : await importUnsubscribeToken(connection, record);
+            : record.type === 'friend_coupon'
+              ? await importFriendCoupon(connection, record)
+              : record.type === 'confirmed_referral'
+                ? await importReferral(connection, record)
+                : await importUnsubscribeToken(connection, record);
       counts.createdCustomers += result.createdCustomers;
       counts.createdGroups += result.createdGroups;
       counts.createdCoupons += result.createdCoupons;
+      counts.createdFriendCoupons += result.createdFriendCoupons;
       counts.createdReferrals += result.createdReferrals;
       counts.createdTokens += result.createdTokens;
     }
@@ -244,6 +297,7 @@ export async function countRehearsalRows(database: DatabasePool): Promise<{
   customers: number;
   groups: number;
   coupons: number;
+  friendCoupons: number;
   referrals: number;
   tokens: number;
 }> {
@@ -251,6 +305,7 @@ export async function countRehearsalRows(database: DatabasePool): Promise<{
     customers: number;
     groups: number;
     coupons: number;
+    friendCoupons: number;
     referrals: number;
     tokens: number;
   }>({
@@ -258,6 +313,7 @@ export async function countRehearsalRows(database: DatabasePool): Promise<{
       (SELECT count(*)::int FROM rehearsal_customer) AS customers,
       (SELECT count(*)::int FROM rehearsal_customer_group) AS groups,
       (SELECT count(*)::int FROM rehearsal_coupon) AS coupons,
+      (SELECT count(*)::int FROM rehearsal_friend_coupon) AS "friendCoupons",
       (SELECT count(*)::int FROM rehearsal_confirmed_referral) AS referrals,
       (SELECT count(*)::int FROM rehearsal_unsubscribe_token) AS tokens`,
   });

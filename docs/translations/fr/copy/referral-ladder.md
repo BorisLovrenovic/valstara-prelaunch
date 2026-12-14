@@ -1,6 +1,6 @@
 # French copy: src/copy/referral-ladder.ts
 
-- Source: `src/copy/referral-ladder.ts` (English blob `28aa0817bae864aa6f9c6b891ecb82825e72721f`)
+- Source: `src/copy/referral-ladder.ts` (English blob `f1530c605dd8f8fbd6b34efed7026faec092ffbd`)
 - Language: French (`fr`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are French. A key marked "from" reuses another key's value, as the English source does.
@@ -8,16 +8,15 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | Key | English | French |
 |---|---|---|
 | `referralLadderCopy.separator` | &#32;·&#32; | &#32;·&#32; |
-| `referralLadderCopy.coupon` | `` (number: number, percent: number) => `Coupon ${number}: ${percent}%` `` | `` (number: number, percent: number) => `Bon de réduction ${number}\u00a0: ${percent}\u00a0%` `` |
-| `referralLadderCopy.couponName` | `` (number: number) => `Coupon ${number}` `` | `` (number: number) => `Bon de réduction ${number}` `` |
 | `referralLadderCopy.percent` | `` (percent: number) => `${percent}%` `` | `` (percent: number) => `${percent}\u00a0%` `` |
-| `referralLadderCopy.nextPercent` | `` (remaining: number, percent: number) => `${referrals(remaining)} to ${percent}%` `` | `` (remaining: number, percent: number) => `${referrals(remaining)} pour passer à ${percent}\u00a0%` `` |
-| `referralLadderCopy.nextCoupon` | `` (remaining: number, number: number, percent: number) => `${referrals(remaining)} to Coupon ${number} at ${percent}%` `` | `` (remaining: number, number: number, percent: number) => `${referrals(remaining)} pour obtenir le bon de réduction ${number} de ${percent}\u00a0%` `` |
-| `referralLadderCopy.complete` | The ladder is complete | Vous avez atteint le dernier palier |
-| `referralLadderCopy.held` | `` (expiryYears: number) => `Coupons become usable once one of your referred friends places their first order, and last ${expiryYears} years after launch.` `` | `` (expiryYears: number) => `Les bons de réduction deviennent utilisables dès que l'un de vos amis parrainés passe sa première commande, et restent valables jusqu'à ${expiryYears} ${expiryYears > 1 ? 'ans' : 'an'} après le lancement.` `` |
-| `referralLadderCopy.heldShort` | Usable once one of your referred friends places their first order. | Utilisable dès que l'un de vos amis parrainés passe sa première commande. |
-| `referralLadderCopy.heldState` | Held | En attente |
+| `referralLadderCopy.holding` | `` (count: number) => `You have ${count} referral ${count === 1 ? 'coupon' : 'coupons'}` `` | `` (count: number) => `Vous avez ${count} ${count > 1 ? 'bons de réduction de parrainage' : 'bon de réduction de parrainage'}` `` |
+| `referralLadderCopy.nextOwn` | `` (remaining: number, percent: number) => `${referrals(remaining)} to your ${percent}% referral coupon` `` | `` (remaining: number, percent: number) => `${referrals(remaining)} pour votre bon de réduction de parrainage à ${percent}\u00a0%` `` |
+| `referralLadderCopy.nextLevel` | `` (remaining: number, percent: number) => `${referrals(remaining)} to raise your level to ${percent}%` `` | `` (remaining: number, percent: number) => `${referrals(remaining)} pour passer au niveau ${percent}\u00a0%` `` |
+| `referralLadderCopy.complete` | `` (percent: number) => `Your level is at its ${percent}% maximum` `` | `` (percent: number) => `Votre niveau a atteint son maximum de ${percent}\u00a0%` `` |
+| `referralLadderCopy.held` | `` (expiryYears: number) => `Coupons become usable one by one, as your referred friends place first orders, and last ${expiryYears} years after launch.` `` | `` (expiryYears: number) => `Les bons deviennent utilisables un par un, à mesure que vos amis parrainés passent leur première commande, et restent valables ${expiryYears} ${expiryYears > 1 ? 'ans' : 'an'} après le lancement.` `` |
 | `referralLadderCopy.nextAt` | `` (target: number) => `At ${target} confirmed referrals` `` | `` (target: number) => `À ${target} parrainages confirmés` `` |
+| `referralLadderCopy.nextOwnPill` | `` (percent: number) => `${percent}% referral coupon` `` | `` (percent: number) => `Bon de parrainage à ${percent}\u00a0%` `` |
+| `referralLadderCopy.nextLevelPill` | `` (percent: number) => `${percent}% level` `` | `` (percent: number) => `Niveau ${percent}\u00a0%` `` |
 | `referralLadderCopy.earlyAccessPill` | Early access | Accès anticipé |
 | `referralLadderCopy.afterHandover` | 12 Sept 2027 | 12 sept. 2027 |
 | `referralLadderCopy.earlyAccessOpens` (from `earlyAccessOpens`) | Early access opens on 12 September 2027. | L'accès anticipé ouvre le 12 septembre 2027. |
@@ -32,11 +31,18 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `referralLadderCopy.waveOne.notYet` | `` (remaining: number) => `${referrals(remaining)} to get early access.` `` | `` (remaining: number) => `${referrals(remaining)} pour obtenir l'accès anticipé.` `` |
 | `referralLadderCopy.landing.sentence` | `` (threshold: number, percent: number, qualifiesForWaveOne: boolean) => !qualifiesForWaveOne ? `${threshold} confirmed referrals → a ${percent}% coupon` : `${threshold} confirmed referrals → early access and a ${percent}% coupon` `` | `` (threshold: number, percent: number, qualifiesForWaveOne: boolean) => !qualifiesForWaveOne ? `${threshold} parrainages confirmés → un bon de réduction de ${percent}\u00a0%` : `${threshold} parrainages confirmés → l'accès anticipé et un bon de réduction de ${percent}\u00a0%` `` |
 | `referralLadderCopy.landing.couponLabel` | coupon | bon de réduction |
-| `referralLadderCopy.landing.steps` | `` (stepPercent: number, stepReferrals: number, maximumPercent: number) => `Each coupon rises ${stepPercent}% every ${stepReferrals} more confirmed referrals, up to ${maximumPercent}%.` `` | `` (stepPercent: number, stepReferrals: number, maximumPercent: number) => `Chaque bon de réduction augmente de ${stepPercent}\u00a0% tous les ${stepReferrals} parrainages confirmés supplémentaires, jusqu'à ${maximumPercent}\u00a0%.` `` |
-| `referralLadderCopy.landing.moreCoupons` | `` (numbers: readonly number[], unlocks: readonly number[]) => `Coupon${numbers.length === 1 ? '' : 's'} ${list(numbers)} ${numbers.length === 1 ? 'starts' : 'start'} at ${list(unlocks)}.` `` | `` (numbers: readonly number[], unlocks: readonly number[]) => `${numbers.length > 1 ? 'Les bons de réduction' : 'Le bon de réduction'} ${list(numbers)} ${numbers.length > 1 ? 'commencent' : 'commence'} à ${list(unlocks)}.` `` |
+| `referralLadderCopy.landing.steps` | `` ( stepPercent: number, stepReferrals: number, maximumPercent: number, ) => `Then each friend gets a first-order coupon at your level, and so do you. Levels rise ${stepPercent}% every ${stepReferrals} referrals, to ${maximumPercent}%.` `` | `` (stepPercent: number, stepReferrals: number, maximumPercent: number) => `Ensuite, chaque ami reçoit un bon pour sa première commande à votre niveau, et vous aussi. Le niveau monte de ${stepPercent}\u00a0% tous les ${stepReferrals} parrainages, jusqu'à ${maximumPercent}\u00a0%.` `` |
 | `referralLadderCopy.landing.condition` | Coupons unlock after your referral places their first order. | Les bons de réduction se débloquent quand la personne que vous avez parrainée passe sa première commande. |
-| `referralLadderCopy.landing.held` | `` (expiryYears: number) => `Coupons apply once a referred friend places a first order, for ${expiryYears} years after launch.` `` | `` (expiryYears: number) => `Les bons de réduction s'appliquent dès qu'un ami parrainé passe une première commande, pendant ${expiryYears} ${expiryYears > 1 ? 'ans' : 'an'} après le lancement.` `` |
+| `referralLadderCopy.landing.held` | `` (expiryYears: number) => `Your coupons unlock one per friend's first order, for ${expiryYears} years after launch.` `` | `` (expiryYears: number) => `Vos bons se débloquent un par un, à la première commande de chaque ami, pendant ${expiryYears} ${expiryYears > 1 ? 'ans' : 'an'} après le lancement.` `` |
 | `referralLadderCopy.landing.waveOne` | `` (threshold: number) => `${threshold} confirmed referrals also get you early access.` `` | `` (threshold: number) => `${threshold} parrainages confirmés vous donnent aussi l'accès anticipé.` `` |
+| `referralLadderCopy.member.heading` | What you get for referring | Ce que vous rapporte le parrainage |
+| `referralLadderCopy.member.offerWithEarlyAccess` | `` (threshold: number, percent: number, date: string) => `Refer ${threshold} friends who join and confirm: early access on ${date} and a ${percent}% referral coupon.` `` | `` (threshold: number, percent: number, date: string) => `Parrainez ${threshold} amis qui s'inscrivent et confirment\u00a0: accès anticipé le ${date} et un bon de parrainage à ${percent}\u00a0%.` `` |
+| `referralLadderCopy.member.offer` | `` (threshold: number, percent: number) => `Refer ${threshold} friends who join and confirm, and you get a ${percent}% referral coupon.` `` | `` (threshold: number, percent: number) => `Parrainez ${threshold} amis qui s'inscrivent et confirment, et vous obtenez un bon de parrainage à ${percent}\u00a0%.` `` |
+| `referralLadderCopy.member.levelNow` | `` (percent: number) => `Your referral coupons are now at ${percent}%: each new friend gets a ${percent}% coupon, and so do you.` `` | `` (percent: number) => `Vos bons de parrainage sont maintenant à ${percent}\u00a0%\u00a0: chaque nouvel ami reçoit un bon à ${percent}\u00a0%, et vous aussi.` `` |
+| `referralLadderCopy.member.ownCoupon` | `` (percent: number) => `Your first referral coupon takes ${percent}% off an order.` `` | `` (percent: number) => `Votre premier bon de réduction de parrainage vous donne ${percent}\u00a0% de réduction en plus sur une commande.` `` |
+| `referralLadderCopy.member.friendCoupons` | `` (threshold: number) => `After your first ${threshold}, each new friend who confirms gets a first-order coupon at your level, and so do you.` `` | `` (threshold: number) => `Après vos ${threshold} premiers parrainages, chaque nouvel ami qui confirme reçoit un bon pour sa première commande à votre niveau, et vous aussi.` `` |
+| `referralLadderCopy.member.levels` | `` (stepPercent: number, stepReferrals: number, maximumPercent: number) => `Your level starts at ${stepPercent}% and rises ${stepPercent}% every ${stepReferrals} confirmed referrals, up to ${maximumPercent}%.` `` | `` (stepPercent: number, stepReferrals: number, maximumPercent: number) => `Votre niveau commence à ${stepPercent}\u00a0% et augmente de ${stepPercent}\u00a0% tous les ${stepReferrals} parrainages confirmés, jusqu'à ${maximumPercent}\u00a0%.` `` |
+| `referralLadderCopy.member.giveawayEntry` | Each friend who joins through your link and confirms also gives you 1 more giveaway entry. | Chaque ami qui s'inscrit via votre lien et confirme vous donne aussi 1 participation de plus au jeu-concours. |
 
 ## Helpers the French templates use
 
@@ -45,11 +51,6 @@ These declarations sit at the top of the French module, outside the exported cop
 ```ts
 const referrals = (count: number) =>
   `${count} ${count > 1 ? 'parrainages confirmés' : 'parrainage confirmé'} de plus`;
-
-const list = (values: readonly (number | string)[]) =>
-  values.length < 2
-    ? values.join('')
-    : `${values.slice(0, -1).join(', ')} et ${values.at(-1)}`;
 
 const earlyAccessOpens =
   "L'accès anticipé ouvre le 12 septembre 2027.";

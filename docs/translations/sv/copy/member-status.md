@@ -1,6 +1,6 @@
 # Swedish copy: src/copy/member-status.ts
 
-- Source: `src/copy/member-status.ts` (English blob `ac1878d86eab2ca597d1fbc3db0b67313a7c93a2`)
+- Source: `src/copy/member-status.ts` (English blob `41421797a0046b0d9342ce96916d879f5b9da668`)
 - Language: Swedish (`sv`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
@@ -27,8 +27,6 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.referral.heading` | Your referral link | Din värvningslänk |
 | `memberStatusCopy.referral.linkLabel` | Referral link | Värvningslänk |
 | `memberStatusCopy.referral.share` | Share link | Dela länken |
-| `memberStatusCopy.rewards.heading` | Your coupons | Dina kuponger |
-| `memberStatusCopy.rewards.empty` | `` (threshold: number) => `No coupons yet. Your first unlocks at ${threshold} confirmed referrals.` `` | `` (threshold: number) => `Inga kuponger än. Din första låses upp vid ${threshold} bekräftade värvningar.` `` |
 | `memberStatusCopy.preferences.heading` | Preferences | Inställningar |
 | `memberStatusCopy.survey.heading` | Update your launch preferences | Uppdatera dina val inför lanseringen |
 | `memberStatusCopy.survey.submit` | Save updated preferences | Spara dina ändrade val |
@@ -66,6 +64,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.giveaway.unavailable` | We could not save that right now. Please try again later. | Vi kunde inte spara det just nu. Försök igen senare. |
 | `memberStatusCopy.giveaway.javaScriptRequired` | JavaScript is required to complete the security check. | JavaScript krävs för att göra säkerhetskontrollen. |
 | `memberStatusCopy.dataRights.heading` | Your data | Dina uppgifter |
+| `memberStatusCopy.partner.perk` | `` (percent: number) => `People who join with your code get early access and at least ${percent}% off their first order.` `` | `` (percent: number) => `De som går med med din kod får tidig tillgång och minst ${percent}\u00a0% rabatt på sin första beställning.` `` |
+| `memberStatusCopy.snow.pause` | Pause the snow | Pausa snön |
 | `memberStatusCopy.leave.heading` | Leave the waitlist | Lämna väntelistan |
 | `memberStatusCopy.leave.body` | This stops all Valstara email to this address. | Det här stoppar alla mejl från Valstara till den här adressen. |
 | `memberStatusCopy.leave.submit` | Leave the waitlist and stop all email | Lämna väntelistan och stoppa alla mejl |

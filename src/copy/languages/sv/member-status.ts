@@ -31,11 +31,6 @@ export const memberStatusCopy = {
     linkLabel: 'Värvningslänk',
     share: 'Dela länken',
   },
-  rewards: {
-    heading: 'Dina kuponger',
-    empty: (threshold: number) =>
-      `Inga kuponger än. Din första låses upp vid ${threshold} bekräftade värvningar.`,
-  },
   preferences: {
     heading: 'Inställningar',
   },
@@ -89,6 +84,13 @@ export const memberStatusCopy = {
   },
   dataRights: {
     heading: 'Dina uppgifter',
+  },
+  partner: {
+    perk: (percent: number) =>
+      `De som går med med din kod får tidig tillgång och minst ${percent}\u00a0% rabatt på sin första beställning.`,
+  },
+  snow: {
+    pause: 'Pausa snön',
   },
   leave: {
     heading: 'Lämna väntelistan',

@@ -14,19 +14,19 @@ A signed, expiring link that shows a subscriber their own status — verified st
 The `/me` referral section is rendered by E6-05. The welcome and milestone email referral sections are rendered by E8-03, which also owns the final parity assertion proving that the email and page mappings consume the same status result. This ownership split is founder-authorised on 2026-09-14.
 
 ## User flows
-**The coupon ladder (E11.7-04).** Every surface shows the ladder and wave 1
+**Referral coupons (E11.7-04, rebuilt by the founder on 2026-12-13).** Every surface shows the coupons and wave 1
 from the member's own confirmed count and the configuration, through one
 presentation (`src/server/referral/ladder-presentation.ts`, copy in
 `src/copy/referral-ladder.ts`):
 
-- **The progress line**, in the founder's form: "Coupon 1: 30% · Coupon 2:
-  10% · 2 more confirmed referrals to 15%." A member with no coupon sees "3
-  more confirmed referrals to Coupon 1 at 5%."; a complete ladder ends "The
-  ladder is complete."
+- **The progress line**: "You have 5 referral coupons. 2 more confirmed
+  referrals to raise your level to 15%." A member with no
+  coupon sees "3 more confirmed referrals to your 5% referral coupon."; at the
+  maximum it ends "Your level is at its 30% maximum." Coupons are named
+  "referral coupon", never numbered.
 - **The held condition** wherever a coupon is mentioned (ADR-012): "Coupons
-  become usable once one of your referred friends places their first order,
-  and last 5 years after launch." Each coupon row on `/me` also carries
-  "Usable once one of your referred friends places their first order."
+  become usable one by one, as your referred friends place first orders, and
+  last 5 years after launch."
 - **Early access** (D-088 and D-089): the page gives the member's reason for wave 1 or the number of confirmed referrals still needed. It also says “Early access opens on 12 September 2027.” (founder, 2026-12-12; previously the conditional sentence of D-088 and D-089) The qualification follows the recompute's own rule.
 - The figures come from `couponLadder`, `waveOneReferralThreshold` and the wave-1 band of `accessWindowBands`. The coupons shown are computed from the confirmed
   count, which is what the recompute stores inside the same transaction.
@@ -39,9 +39,21 @@ step reaches the wave-1 threshold, early access. When that threshold falls
 before the next ladder step, the meter ends at the threshold and names early
 access alone. On `/me`, the status card's
 referral-tier fact is replaced by **Early access** ("After handover" or "Not yet"), the early-access line follows the facts, the referral card's meter is
-`/verify`'s, and the rewards card ("Your coupons") lists each held coupon with
-its percent and condition, or says what unlocks the first, and always ends
-with the held condition. The welcome email and the milestone email (no longer
+`/verify`'s. Since the founder's decision of 2026-12-13 the rewards card is
+gone: the referral card runs across the page and, below the link, says what
+referring earns (`memberReferralIncentives()`): early access on 12 September
+2027 and a 5% referral coupon for 3 referrals while the member lacks early
+access, or the coupon alone; what the coupon is; that each later friend gets a
+coupon for their first order and so does the member; the current level once
+reached ("Your referral coupons are now at 10%: each new friend gets a 10% coupon,
+and so do you."); 1 giveaway entry per
+confirmed friend while entries are open and the rules count every referral;
+and the held condition. The meter sits beside it from 64rem. A Partner
+programme card (while `partners.enabled` is on) takes the data card's place,
+built from the programme's own content and copy; "Your data" is a small
+disclosure inside "Leave the waitlist". From 1 December to 6 January snow
+falls in the side gutters only, from 80rem, behind a "Pause the snow"
+control, and rests under reduced motion (`src/server/content/seasonal-snow.ts`). The welcome email and the milestone email (no longer
 queued since E11.7-03) carry the same facts, progress line, early-access line
 and held condition.
 

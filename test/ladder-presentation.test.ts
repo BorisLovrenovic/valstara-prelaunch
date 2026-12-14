@@ -10,48 +10,73 @@ import {
   ladderPresentationFor,
   ladderProgress,
   landingLadder,
+  memberReferralIncentives,
 } from '../src/server/referral/ladder-presentation.ts';
 
-// E11.7-04: the ladder copy every surface shows, from configuration.
+// E11.7-04: the ladder copy every surface shows, from configuration; since
+// the founder's decision of 2026-12-13, one referral coupon per referral.
 
 test('the progress line follows the founder’s figures at every step', () => {
   const cases: readonly (readonly [number, string])[] = [
-    [0, '3 more confirmed referrals to Coupon 1 at 5%.'],
-    [2, '1 more confirmed referral to Coupon 1 at 5%.'],
-    [3, 'Coupon 1: 5% · 3 more confirmed referrals to 10%.'],
-    [17, 'Coupon 1: 25% · 1 more confirmed referral to 30%.'],
-    [18, 'Coupon 1: 30% · 3 more confirmed referrals to Coupon 2 at 5%.'],
-    [21, 'Coupon 1: 30% · Coupon 2: 5% · 3 more confirmed referrals to 10%.'],
-    // The founder's own example (2026-11-17).
-    [25, 'Coupon 1: 30% · Coupon 2: 10% · 2 more confirmed referrals to 15%.'],
+    [0, '3 more confirmed referrals to your 5% referral coupon.'],
+    [2, '1 more confirmed referral to your 5% referral coupon.'],
     [
-      36,
-      'Coupon 1: 30% · Coupon 2: 30% · 3 more confirmed referrals to Coupon 3 at 5%.',
+      3,
+      'You have 1 referral coupon. 3 more confirmed referrals to raise your level to 10%.',
     ],
     [
-      39,
-      'Coupon 1: 30% · Coupon 2: 30% · Coupon 3: 5% · 3 more confirmed referrals to 10%.',
+      4,
+      'You have 2 referral coupons. 2 more confirmed referrals to raise your level to 10%.',
     ],
     [
-      54,
-      'Coupon 1: 30% · Coupon 2: 30% · Coupon 3: 30% · The ladder is complete.',
+      7,
+      'You have 5 referral coupons. 2 more confirmed referrals to raise your level to 15%.',
     ],
     [
-      60,
-      'Coupon 1: 30% · Coupon 2: 30% · Coupon 3: 30% · The ladder is complete.',
+      12,
+      'You have 10 referral coupons. 3 more confirmed referrals to raise your level to 25%.',
     ],
+    [
+      17,
+      'You have 15 referral coupons. 1 more confirmed referral to raise your level to 30%.',
+    ],
+    [18, 'You have 16 referral coupons. Your level is at its 30% maximum.'],
+    [20, 'You have 18 referral coupons. Your level is at its 30% maximum.'],
   ];
   for (const [count, line] of cases)
     assert.equal(ladderProgress(count).line, line, `${count} referrals`);
 });
 
+test('the progress names the level, the coupons and the next step', () => {
+  assert.deepEqual(ladderProgress(0).next, {
+    from: 0,
+    target: 3,
+    remaining: 3,
+    percent: 5,
+    ownCoupon: true,
+  });
+  const seven = ladderProgress(7);
+  assert.equal(seven.level, 10);
+  assert.equal(seven.couponCount, 5);
+  assert.deepEqual(seven.coupons, [
+    { percent: 5, count: 4 },
+    { percent: 10, count: 1 },
+  ]);
+  assert.deepEqual(seven.next, {
+    from: 6,
+    target: 9,
+    remaining: 2,
+    percent: 15,
+    ownCoupon: false,
+  });
+  assert.equal(ladderProgress(18).next, null);
+  assert.equal(ladderProgress(2).level, 0);
+});
+
 test('every ladder progress carries the first-order condition and the configured expiry', () => {
   for (const count of [0, 3, 25, 60]) {
     const { held } = ladderProgress(count);
-    assert.match(
-      held,
-      /once one of your referred friends places their first order/u,
-    );
+    assert.match(held, /as your referred friends place first orders/u);
     assert.match(
       held,
       new RegExp(`last ${couponLadder.expiryYears} years after launch`, 'u'),
@@ -71,38 +96,25 @@ test('a changed ladder changes the progress line, with no figure fixed in copy',
     ...ladderPresentationConfiguration,
     ladder: {
       ...couponLadder,
-      unlocks: [2, 10],
+      ownCouponAt: 2,
       stepReferrals: 2,
       stepPercent: 7,
       maximumPercent: 20,
     },
   };
-  // 7, 14, then capped at 20: three steps per coupon.
+  // Levels 7, 14, then capped at 20.
   assert.equal(
     ladderProgress(0, configuration).line,
-    '2 more confirmed referrals to Coupon 1 at 7%.',
+    '2 more confirmed referrals to your 7% referral coupon.',
   );
   assert.equal(
     ladderProgress(5, configuration).line,
-    'Coupon 1: 14% · 1 more confirmed referral to 20%.',
+    'You have 4 referral coupons. 1 more confirmed referral to raise your level to 20%.',
   );
   assert.equal(
     ladderProgress(6, configuration).line,
-    'Coupon 1: 20% · 4 more confirmed referrals to Coupon 2 at 7%.',
+    'You have 5 referral coupons. Your level is at its 20% maximum.',
   );
-});
-
-test('overlapping unlocks still step to the nearest change', () => {
-  const configuration = {
-    ...ladderPresentationConfiguration,
-    ladder: { ...couponLadder, unlocks: [3, 5] },
-  };
-  assert.equal(
-    ladderProgress(3, configuration).line,
-    'Coupon 1: 5% · 2 more confirmed referrals to Coupon 2 at 5%.',
-  );
-  assert.equal(ladderProgress(4, configuration).next?.target, 5);
-  assert.equal(ladderProgress(5, configuration).next?.target, 6);
 });
 
 test('early access says why a member is in wave 1, or exactly what earns it', () => {
@@ -229,29 +241,96 @@ test('only a qualified member sees the compact handover label', () => {
   }
 });
 
-test('the landing ladder states the first unlock, the steps and wave 1 from configuration', () => {
+test("the landing ladder states the own coupon, the friends' coupons, the level and wave 1 from configuration", () => {
   assert.deepEqual(landingLadder(), {
     threshold: 3,
     percent: 5,
     qualifiesForWaveOne: true,
     sentence: '3 confirmed referrals → early access and a 5% coupon',
-    steps: 'Each coupon rises 5% every 3 more confirmed referrals, up to 30%.',
-    moreCoupons: 'Coupons 2 and 3 start at 21 and 39.',
+    steps:
+      'Then each friend gets a first-order coupon at your level, and so do you. Levels rise 5% every 3 referrals, to 30%.',
     waveOne: 'Early access opens on 12 September 2027.',
-    held: 'Coupons apply once a referred friend places a first order, for 5 years after launch.',
+    held: "Your coupons unlock one per friend's first order, for 5 years after launch.",
   });
-  // A wave-1 threshold apart from the first unlock gets its own line.
+  // A wave-1 threshold apart from the own coupon gets its own line.
   const apart = landingLadder({
     ...ladderPresentationConfiguration,
-    ladder: { ...couponLadder, unlocks: [4] },
+    ladder: { ...couponLadder, ownCouponAt: 4 },
     waveOneReferrals: 3,
   });
   assert.equal(apart.qualifiesForWaveOne, false);
   assert.equal(apart.sentence, '4 confirmed referrals → a 5% coupon');
-  assert.equal(apart.moreCoupons, null);
   assert.equal(
     apart.waveOne,
     '3 confirmed referrals also get you early access. Early access opens on 12 September 2027.',
+  );
+});
+
+test('the member referral card offers early access only to a member without it, then states the level', () => {
+  const friendCoupons =
+    'After your first 3, each new friend who confirms gets a first-order coupon at your level, and so do you.';
+  const levels =
+    'Your level starts at 5% and rises 5% every 3 confirmed referrals, up to 30%.';
+  const entry =
+    'Each friend who joins through your link and confirms also gives you 1 more giveaway entry.';
+  const held =
+    'Coupons become usable one by one, as your referred friends place first orders, and last 5 years after launch.';
+  assert.deepEqual(
+    memberReferralIncentives({
+      confirmedReferrals: 1,
+      inWaveOne: false,
+      referralEarnsEntry: true,
+    }),
+    {
+      heading: 'What you get for referring',
+      lead: 'Refer 3 friends who join and confirm: early access on 12 September 2027 and a 5% referral coupon.',
+      points: [
+        'Your first referral coupon takes an extra 5% off one order.',
+        friendCoupons,
+        levels,
+        entry,
+      ],
+      held,
+    },
+  );
+  // A member who already has early access is offered the coupon alone, and
+  // no entry is promised while a referral earns none.
+  const early = memberReferralIncentives({
+    confirmedReferrals: 0,
+    inWaveOne: true,
+    referralEarnsEntry: false,
+  });
+  assert.equal(
+    early.lead,
+    'Refer 3 friends who join and confirm, and you get a 5% referral coupon.',
+  );
+  assert.equal(early.points.includes(entry), false);
+  // From the own coupon on, the card states the member's level.
+  for (const [count, percent] of [
+    [3, 5],
+    [7, 10],
+    [30, 30],
+  ] as const) {
+    assert.equal(
+      memberReferralIncentives({
+        confirmedReferrals: count,
+        inWaveOne: true,
+        referralEarnsEntry: true,
+      }).lead,
+      `Your referral coupons are now at ${percent}%: each new friend gets a ${percent}% coupon, and so do you.`,
+    );
+  }
+  // When wave 1 needs a different count, the coupon offer stands alone.
+  assert.equal(
+    memberReferralIncentives(
+      { confirmedReferrals: 0, inWaveOne: false, referralEarnsEntry: false },
+      {
+        ...ladderPresentationConfiguration,
+        ladder: { ...couponLadder, ownCouponAt: 4 },
+        waveOneReferrals: 3,
+      },
+    ).lead,
+    'Refer 4 friends who join and confirm, and you get a 5% referral coupon.',
   );
 });
 

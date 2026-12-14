@@ -30,11 +30,6 @@ export const memberStatusCopy = {
     linkLabel: 'Link di invito',
     share: 'Condividi il link',
   },
-  rewards: {
-    heading: 'I tuoi coupon',
-    empty: (threshold: number) =>
-      `Nessun coupon per ora. Il primo si sblocca a ${threshold} inviti confermati.`,
-  },
   preferences: {
     heading: 'Preferenze',
   },
@@ -93,6 +88,13 @@ export const memberStatusCopy = {
   },
   dataRights: {
     heading: 'I tuoi dati',
+  },
+  partner: {
+    perk: (percent: number) =>
+      `Chi si iscrive con il tuo codice ottiene l'accesso anticipato e almeno il ${percent}% di sconto sul primo ordine.`,
+  },
+  snow: {
+    pause: 'Ferma la neve',
   },
   leave: {
     heading: "Esci dalla lista d'attesa",

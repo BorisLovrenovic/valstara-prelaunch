@@ -246,15 +246,12 @@ test('the status page makes expiry and tampering identical, sets no cookie, and 
       'Marketing email',
       'Turn on marketing email',
       'https://valstara.com/?ref=STATUS234567',
-      // E11.7-04: the coupon ladder from the 12 confirmed referrals, each
-      // coupon held until a referred friend's first order.
-      'Your coupons',
-      'Coupon 1',
-      '20%',
-      'Held',
-      'Coupon 1: 20% · 3 more confirmed referrals to 25%.',
-      'Usable once one of your referred friends places their first order.',
-      'Coupons become usable once one of your referred friends places their first order, and last 5 years after launch.',
+      // The coupons from the 12 confirmed referrals, the level they reached,
+      // and when the coupons become usable (founder, 2026-12-13).
+      'What you get for referring',
+      'You have 10 referral coupons. 3 more confirmed referrals to raise your level to 25%.',
+      'Your referral coupons are now at 20%: each new friend gets a 20% coupon, and so do you.',
+      'Coupons become usable one by one, as your referred friends place first orders, and last 5 years after launch.',
       'Update your launch preferences',
       'Leave the waitlist and stop all email',
     ]) {

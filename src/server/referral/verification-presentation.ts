@@ -37,7 +37,11 @@ export function verificationReferralFigures(
               progress: status.confirmedReferrals - next.from,
               span: (accessFirst ? threshold : next.target) - next.from,
               target: accessFirst ? threshold : next.target,
-              coupon: accessFirst ? null : next.coupon,
+              // What the next step brings: the member's own coupon, or a
+              // higher level for the coupons after it.
+              reward: accessFirst
+                ? null
+                : { percent: next.percent, ownCoupon: next.ownCoupon },
               // Reaching this threshold qualifies the member for wave 1.
               earlyAccessTiming:
                 !access.inWaveOne && next.target >= threshold

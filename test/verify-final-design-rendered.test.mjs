@@ -901,13 +901,12 @@ function expectedFigures(
       ...(meter.earlyAccessTiming === null
         ? []
         : [referralLadderCopy.earlyAccessPill]),
-      ...(meter.coupon === null
+      ...(meter.reward === null
         ? []
         : [
-            referralLadderCopy.coupon(
-              meter.coupon.number,
-              meter.coupon.percent,
-            ),
+            meter.reward.ownCoupon
+              ? referralLadderCopy.nextOwnPill(meter.reward.percent)
+              : referralLadderCopy.nextLevelPill(meter.reward.percent),
           ]),
     ],
   };
@@ -920,7 +919,7 @@ test('every figure comes from ReferralService.status and the ladder: count, next
     [0, 'wave-1'],
     [2, 'wave-3'],
     [3, 'wave-4'],
-    [20, 'wave-2'],
+    [10, 'wave-2'],
   ]) {
     await fixture.database.query(
       'UPDATE subscriber SET confirmed_referrals=$2, access_window=$3 WHERE id=$1',

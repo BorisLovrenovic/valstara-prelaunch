@@ -12,8 +12,8 @@ Date: 2026-11-25. Scope: every route E11.7 added and every surface it changed, r
 |---|---|
 | Partner types | `standard`, `student_ambassador`, `creator`, each with an active partner |
 | Partner statuses | All eight: `unconfirmed`, `applied`, `approved`, `contract_sent`, `active`, `paused`, `terminated`, `rejected` (with its email) |
-| Member ladder stages | 0, 2, 3, 7 (and one pending), 10 (with marketing consent), 21 and 39 confirmed referrals: coupon 1 at 5%, 10%, 15% and 30%, coupon 2, coupon 3 |
-| Voids | A member taken below wave 1 by three voids (coupon 1 void), a member restored by an un-void, voided partner referrals of the creator and the ambassador |
+| Member ladder stages | 0, 2, 3, 7 (and one pending), 10 (with marketing consent), 21 and 39 confirmed referrals: no coupon, the member's own 5% coupon, then one coupon per later referral at levels from 5% to 30%, and the friends' own coupons (founder, 2026-12-13) |
+| Voids | A member taken below wave 1 by three voids (their coupons void), a member restored by an un-void, voided partner referrals of the creator and the ambassador |
 | Partner referrals | By `/r/{CODE}` link and by typed code, three retroactive (referred before approval), pending ones, and a signup through a paused partner's member code (a plain member referral) |
 | Welcome discounts | 10% (count 0–20), 15% (21–38) and 20% (39 and over) for the creator's 41 friends, and the student ambassador's 15% floor below 21 |
 | Wave 1 | For each reason: the first signups (the band narrowed to five for the sample), 3 or more referrals, an active partner, a partner-referred friend; and members outside it |

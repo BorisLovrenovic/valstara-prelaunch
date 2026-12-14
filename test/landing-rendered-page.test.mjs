@@ -321,15 +321,12 @@ test(
       assert.notEqual(revisedRules, rules);
       await writeFile(rulesPath, revisedRules);
       const configPath = join(root, 'src/server/referral/config.ts');
-      // E11.7-04: the ladder's first unlock, its step, the wave-1 threshold
-      // are configuration.
+      // E11.7-04: the member's own coupon, the ladder's step and the wave-1
+      // threshold are configuration.
       const config = await readFile(configPath, 'utf8');
       let changedConfig = config;
       for (const [from, to] of [
-        [
-          'unlocks: Object.freeze([3, 21, 39])',
-          'unlocks: Object.freeze([4, 21, 39])',
-        ],
+        ['ownCouponAt: 3,', 'ownCouponAt: 4,'],
         ['maximumPercent: 30,', 'maximumPercent: 25,'],
         ['waveOneReferralThreshold = 3;', 'waveOneReferralThreshold = 7;'],
         [
@@ -388,7 +385,10 @@ test(
         /Up to 25% extra off[\s\S]*Coupon, up to 25% off/u,
       );
       // The coupon question carries the ladder's own figures.
-      assert.match(changed.body, /4 confirmed referrals earn Coupon 1/u);
+      assert.match(
+        changed.body,
+        /4 confirmed referrals earn a referral coupon/u,
+      );
       assert.ok(
         changed.body.includes('Early access opens on 12 September 2027.'),
       );

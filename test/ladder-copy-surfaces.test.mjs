@@ -300,7 +300,7 @@ test('the landing, verification and member pages state the ladder, each coupon w
     for (const [surface, html, marker] of [
       ['landing', landing, 'data-referral-card'],
       ['verify', verifyHtml, 'data-referral-card'],
-      ['me', memberHtml, 'data-member-card="rewards"'],
+      ['me', memberHtml, 'data-member-card="referral"'],
     ]) {
       const text = card(html, marker);
       assert.match(text, /coupon/iu, `${surface} card`);
@@ -308,15 +308,15 @@ test('the landing, verification and member pages state the ladder, each coupon w
     }
     assert.ok(
       visibleText(verifyHtml).includes(
-        '3 more confirmed referrals to Coupon 1 at 5%.',
+        '3 more confirmed referrals to your 5% referral coupon.',
       ),
     );
     const member = visibleText(memberHtml);
     assert.ok(
       member.includes(
-        'Coupon 1: 30% · Coupon 2: 10% · 2 more confirmed referrals to 15%.',
+        'You have 23 referral coupons. Your level is at its 30% maximum.',
       ),
-      'the founder form on /me',
+      'the progress line on /me',
     );
     assert.ok(
       member.includes(
@@ -324,18 +324,20 @@ test('the landing, verification and member pages state the ladder, each coupon w
       ),
     );
     assert.ok(member.includes('Early access opens on 12 September 2027.'));
-    // Each coupon row carries the condition itself.
-    const rows = [
-      ...memberHtml.matchAll(
-        /<li[^>]*data-coupon="(\d+)"[^>]*>([\s\S]*?)<\/li>/gu,
+    // The referral card states the member's level and, beside it, when the
+    // coupons become usable (founder, 2026-12-13); coupons are never numbered.
+    const referralCard = card(memberHtml, 'data-member-card="referral"');
+    assert.ok(
+      referralCard.includes(
+        'Your referral coupons are now at 30%: each new friend gets a 30% coupon, and so do you.',
       ),
-    ];
-    assert.deepEqual(
-      rows.map(([, number]) => number),
-      ['1', '2'],
     );
-    for (const [, , row] of rows)
-      assert.match(visibleText(row), /first order/u);
+    assert.ok(
+      referralCard.includes(
+        'Coupons become usable one by one, as your referred friends place first orders, and last 5 years after launch.',
+      ),
+    );
+    assert.doesNotMatch(member, /Coupon \d/u);
   } finally {
     await app?.stop();
     await database.end();

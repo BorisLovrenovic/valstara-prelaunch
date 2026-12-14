@@ -319,6 +319,7 @@
   --inset-field: inset 0 0 0 1.5px var(--field);
   --layer-dock: 20;
   --layer-skip: 30;
+  --layer-behind: -1;
 
   /* motion — on bare :root only, because motion does not change with the
      theme. The E11.5-11i values are starting values the founder tunes by
@@ -345,6 +346,15 @@
   --duration-drift: 5s;
   --ease-drift: cubic-bezier(0.45, 0, 0.55, 1);
   --drift-distance: 3rem;
+  /* The member page's seasonal snow (founder, 2026-12-13): one flake's
+     size, how far it falls and sways, how long a fall takes, and its tone.
+     It loops past five seconds, so the page carries a pause control. */
+  --snow-flake: 0.5rem;
+  --snow-reach: 100vh;
+  --snow-sway: 0.75rem;
+  --duration-snow: 12s;
+  --snow-colour: var(--ink-300);
+  --snow-opacity: 0.7;
   --star-turn: -45deg;
   --star-scale: 0.6;
   --enter-scale: 0.9;

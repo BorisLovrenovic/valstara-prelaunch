@@ -9,6 +9,7 @@ import {
 import type {
   HandoffCoupon,
   HandoffCustomer,
+  HandoffFriendCoupon,
   HandoffRecord,
   HandoffUnsubscribeToken,
 } from './handoff.ts';
@@ -36,6 +37,16 @@ const couponKeys = [
   'subscriber_id',
   'email_normalised',
   'coupon_number',
+  'percent',
+  'state',
+  'outcome',
+  'expires_at',
+] as const;
+const friendCouponKeys = [
+  'type',
+  'coupon_id',
+  'subscriber_id',
+  'email_normalised',
   'percent',
   'state',
   'outcome',
@@ -182,6 +193,27 @@ export function parseHandoffRecord(value: unknown): HandoffRecord {
     }
     return value as unknown as HandoffCoupon;
   }
+  if (value.type === 'friend_coupon') {
+    if (
+      !exactKeys(value, friendCouponKeys) ||
+      typeof value.coupon_id !== 'string' ||
+      !uuid.test(value.coupon_id) ||
+      typeof value.subscriber_id !== 'string' ||
+      !uuid.test(value.subscriber_id) ||
+      typeof value.email_normalised !== 'string' ||
+      value.email_normalised.length === 0 ||
+      !nonNegativeInteger(value.percent) ||
+      value.percent < 1 ||
+      value.percent > 100 ||
+      value.state !== 'held' ||
+      value.outcome !== 'carried_to_storefront' ||
+      !validInstant(value.expires_at) ||
+      value.expires_at !== couponExpiresAt().toISOString()
+    ) {
+      throw new TypeError('Friend coupon does not match its field contract.');
+    }
+    return value as unknown as HandoffFriendCoupon;
+  }
   if (value.type === 'confirmed_referral') {
     if (
       !exactKeys(value, referralKeys) ||
@@ -223,6 +255,7 @@ export async function importRehearsal(
   const totals = {
     createdCustomers: 0,
     createdCoupons: 0,
+    createdFriendCoupons: 0,
     createdGroups: 0,
     createdReferrals: 0,
     createdTokens: 0,
@@ -233,6 +266,7 @@ export async function importRehearsal(
     const result = await importRehearsalBatch(database, batch);
     totals.createdCustomers += result.createdCustomers;
     totals.createdCoupons += result.createdCoupons;
+    totals.createdFriendCoupons += result.createdFriendCoupons;
     totals.createdGroups += result.createdGroups;
     totals.createdReferrals += result.createdReferrals;
     totals.createdTokens += result.createdTokens;

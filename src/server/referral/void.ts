@@ -136,21 +136,32 @@ function assertHumanActor(actor: string): string {
   return trimmed;
 }
 
-interface AuditCoupon {
-  readonly number: number;
-  readonly percent: number | null;
-  readonly state: string;
+/** Coupons by state and percent: a busy referrer can hold hundreds. */
+type AuditCoupons = {
+  readonly held: readonly {
+    readonly percent: number;
+    readonly count: number;
+  }[];
+  readonly void: number;
+};
+
+function auditCoupons(summary: AuditCoupons): AuditCoupons {
+  return {
+    held: summary.held.map(({ percent, count }) => ({ percent, count })),
+    void: summary.void,
+  };
 }
 
-interface AuditState {
+type AuditState = {
   readonly voided_at: string | null;
   readonly void_reason: string | null;
   readonly voided_by: string | null;
   readonly referrer_confirmed_referrals: number;
-  readonly referrer_coupons: readonly AuditCoupon[];
+  readonly referrer_coupons: AuditCoupons;
+  readonly referrer_friend_coupons: AuditCoupons;
   readonly referrer_access_window: string | null;
   readonly giveaway_entry_voided: boolean | null;
-}
+};
 
 export function createReferralVoidService(
   database: DatabasePool,
@@ -209,12 +220,11 @@ export function createReferralVoidService(
       await createGiveawayDrawRepository(connection).lockEntryLedger();
       const committed = await voids.drawSnapshotCommitted();
       const entryBefore = await voids.entryVoided(edge.id);
-      const couponsBefore = (await coupons.listCoupons(referrerId)).map(
-        (row): AuditCoupon => ({
-          number: row.coupon_number,
-          percent: row.percent,
-          state: row.state,
-        }),
+      const couponsBefore = auditCoupons(
+        await coupons.summariseCoupons(referrerId),
+      );
+      const friendCouponsBefore = auditCoupons(
+        await coupons.summariseFriendCoupons(referrerId),
       );
       const windowBefore =
         (await coupons.findWaves(referrerId))?.access_window ?? null;
@@ -267,14 +277,14 @@ export function createReferralVoidService(
         voided_by: edge.voided_by,
         referrer_confirmed_referrals: referrer.confirmed_referrals,
         referrer_coupons: couponsBefore,
+        referrer_friend_coupons: friendCouponsBefore,
         referrer_access_window: windowBefore,
         giveaway_entry_voided: entryBefore,
       };
       const ladderAfter = {
         referrer_confirmed_referrals: confirmedReferrals,
-        referrer_coupons: recomputed.coupons.map((coupon): AuditCoupon => ({
-          ...coupon,
-        })),
+        referrer_coupons: auditCoupons(recomputed.coupons),
+        referrer_friend_coupons: auditCoupons(recomputed.friendCoupons),
         referrer_access_window: recomputed.accessWindow,
       };
       const after: AuditState =
@@ -299,18 +309,8 @@ export function createReferralVoidService(
         referred_id: referredId,
         draw_snapshot_committed: committed,
         giveaway_entry: giveawayEntry,
-        before: {
-          ...before,
-          referrer_coupons: before.referrer_coupons.map((coupon) => ({
-            ...coupon,
-          })),
-        },
-        after: {
-          ...after,
-          referrer_coupons: after.referrer_coupons.map((coupon) => ({
-            ...coupon,
-          })),
-        },
+        before: { ...before },
+        after: { ...after },
       };
       await createAuditService(connection).record({
         action: operation === 'void' ? 'referral.voided' : 'referral.unvoided',

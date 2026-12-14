@@ -29,21 +29,6 @@ test('the access and coupon rewards read independent configured member, referral
   });
   assert.equal(coupon.heading, 'Up to 30% extra off');
   assert.equal(coupon.equation, 'Coupon, up to 30% off');
-  assert.deepEqual(
-    coupon.firstSteps.map(({ count, percent }) => [count, percent]),
-    [
-      [3, '5%'],
-      [6, '10%'],
-      [9, '15%'],
-      [12, '20%'],
-      [15, '25%'],
-      [18, '30%'],
-    ],
-  );
-  assert.deepEqual(coupon.laterCoupons, [
-    { name: 'Coupon 2', count: '21 referrals' },
-    { name: 'Coupon 3', count: '39 referrals' },
-  ]);
 
   const configuration = {
     ...ladderPresentationConfiguration,
@@ -55,7 +40,7 @@ test('the access and coupon rewards read independent configured member, referral
     waveOneReferrals: 7,
     ladder: {
       ...ladderPresentationConfiguration.ladder,
-      unlocks: [4],
+      ownCouponAt: 4,
       stepPercent: 6,
       stepReferrals: 4,
       maximumPercent: 20,
@@ -69,13 +54,6 @@ test('the access and coupon rewards read independent configured member, referral
   });
   assert.equal(changed.coupon.heading, 'Up to 20% extra off');
   assert.equal(changed.coupon.equation, 'Coupon, up to 20% off');
-  assert.deepEqual(changed.coupon.firstSteps, [
-    { count: 4, percent: '6%', fraction: 0.3 },
-    { count: 8, percent: '12%', fraction: 0.6 },
-    { count: 12, percent: '18%', fraction: 0.9 },
-    { count: 16, percent: '20%', fraction: 1 },
-  ]);
-  assert.deepEqual(changed.coupon.laterCoupons, []);
   assert.match(changed.coupon.condition, /their first order/u);
   assert.throws(
     () => landingRewardLadder({ ...configuration, bands: [] }),

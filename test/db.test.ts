@@ -313,6 +313,7 @@ test('migrations run once, record checksums, and reproduce the initial schema wi
       '0076-email-submission-boundary.sql',
       '0077-partner-form-intake.sql',
       '0078-email-submission-release.sql',
+      '0079-referral-coupon-per-referral.sql',
     ]);
     assert.deepEqual(repeatedRun, []);
     assert.deepEqual(
@@ -396,6 +397,7 @@ test('migrations run once, record checksums, and reproduce the initial schema wi
         '0076-email-submission-boundary.sql',
         '0077-partner-form-intake.sql',
         '0078-email-submission-release.sql',
+        '0079-referral-coupon-per-referral.sql',
       ],
     );
     assert.deepEqual(giveawayRulesVersionColumn, {
@@ -443,6 +445,7 @@ test('migrations run once, record checksums, and reproduce the initial schema wi
         'referral_code',
         'referral_coupon',
         'referral_edge',
+        'referral_friend_coupon',
         'retained_partner_entitlement',
         'subscriber',
         'suppression',
@@ -553,7 +556,7 @@ test('the migration runner is idempotent across a seeded range of repeat counts'
           100,
         );
 
-        assert.equal(appliedCount, 78);
+        assert.equal(appliedCount, 79);
         assert.deepEqual(
           ledger.map((row) => row.filename),
           [
@@ -635,6 +638,7 @@ test('the migration runner is idempotent across a seeded range of repeat counts'
             '0076-email-submission-boundary.sql',
             '0077-partner-form-intake.sql',
             '0078-email-submission-release.sql',
+            '0079-referral-coupon-per-referral.sql',
           ],
         );
       } finally {

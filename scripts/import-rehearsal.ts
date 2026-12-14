@@ -60,6 +60,7 @@ try {
       if (
         secondImport.createdCustomers !== 0 ||
         secondImport.createdCoupons !== 0 ||
+        secondImport.createdFriendCoupons !== 0 ||
         secondImport.createdGroups !== 0 ||
         secondImport.createdReferrals !== 0 ||
         secondImport.createdTokens !== 0
@@ -70,6 +71,7 @@ try {
       if (
         finalCounts.customers !== firstImport.createdCustomers ||
         finalCounts.coupons !== firstImport.createdCoupons ||
+        finalCounts.friendCoupons !== firstImport.createdFriendCoupons ||
         finalCounts.groups !== firstImport.createdGroups ||
         finalCounts.referrals !== firstImport.createdReferrals ||
         finalCounts.tokens !== firstImport.createdTokens

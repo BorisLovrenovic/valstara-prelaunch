@@ -32,11 +32,6 @@ export const memberStatusCopy = {
     linkLabel: 'Einladungslink',
     share: 'Link teilen',
   },
-  rewards: {
-    heading: 'Deine Gutscheine',
-    empty: (threshold: number) =>
-      `Noch keine Gutscheine. Deinen ersten bekommst du ab ${threshold} bestätigten Empfehlungen.`,
-  },
   preferences: {
     heading: 'Einstellungen',
   },
@@ -95,6 +90,13 @@ export const memberStatusCopy = {
   },
   dataRights: {
     heading: 'Deine Daten',
+  },
+  partner: {
+    perk: (percent: number) =>
+      `Wer mit deinem Code beitritt, bekommt Vorabzugang und mindestens ${percent}\u00a0% Rabatt auf die erste Bestellung.`,
+  },
+  snow: {
+    pause: 'Schnee anhalten',
   },
   leave: {
     heading: 'Warteliste verlassen',

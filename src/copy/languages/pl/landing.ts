@@ -125,10 +125,6 @@ export const landingCopy = {
       coupon: (maximum: number) => `Kupon, do ${maximum}% zniżki`,
       total: 'Płacisz jeszcze mniej',
     },
-    couponScale: 'Potwierdzone polecenia',
-    couponStep: (count: number, percent: string) =>
-      `${percent} po ${count} potwierdzonych poleceniach`,
-    couponAt: (count: number) => `Poleceń: ${count}`,
     prize: (
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
@@ -245,7 +241,7 @@ export const landingCopy = {
       earlyAccessReferrals: (threshold: number) =>
         `Wcześniejszy dostęp dostaniesz też po ${threshold} potwierdzonych poleceniach. Wystarczy jeden z tych dwóch sposobów.`,
       couponsFirst: (threshold: number, percent: number) =>
-        `Po ${threshold} potwierdzonych poleceniach dostajesz Kupon 1: ${percent}% dodatkowej zniżki.`,
+        `Po ${threshold} potwierdzonych poleceniach dostajesz kupon za polecenia: ${percent}% dodatkowej zniżki.`,
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} Nagród do wygrania: ${prizeCount}. Każda to pakiet dóbr cyfrowych o wartości około ${valueEur.toLocaleString('pl-PL')}\u00a0€. Zakup nie jest wymagany, trzeba mieć ukończone 18 lat, jedna nagroda na osobę. Zobacz regulamin losowania.`,
       giveawayStoreCredit: (

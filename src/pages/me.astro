@@ -1,5 +1,4 @@
 ---
-import { landingCopy as englishLandingCopy } from '../copy/landing.ts';
 import { memberStatusCopy as englishMemberStatusCopy } from '../copy/member-status.ts';
 import { surveyCopy as englishSurveyCopy } from '../copy/survey.ts';
 import { verificationCopy as englishVerificationCopy } from '../copy/verification.ts';
@@ -13,19 +12,24 @@ import Icon from '../components/icon.astro';
 import Input from '../components/input.astro';
 import TextLink from '../components/text-link.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getConfig } from '../server/config.ts';
+import { partnersCopy as englishPartnersCopy } from '../copy/partners.ts';
+import { getConfig, getGiveawayEntryPeriodStart } from '../server/config.ts';
+import { snowFlakes, snowSeason } from '../server/content/seasonal-snow.ts';
 import { createPool } from '../server/db/pool.ts';
 import { createUnsubscribeRepository } from '../server/db/unsubscribe.ts';
 import { getFlagService } from '../server/flags/app-service.ts';
 import {
   createGiveawayMemberEntryService,
+  giveawayEntriesOpen,
   type GiveawayMemberEntryView,
 } from '../server/giveaway/member-entry.ts';
 import { currentRules } from '../server/giveaway/rules-catalog.ts';
-import { couponLadder } from '../server/referral/config.ts';
+import { languageDocument } from '../server/languages/content.ts';
+import { partnerProgrammeContent } from '../server/partner/programme-content.ts';
+import { partnerWelcomeDiscount } from '../server/referral/partner-perks.ts';
 import {
   ladderPresentationFor,
-  landingRewardLadder,
+  memberReferralIncentives,
 } from '../server/referral/ladder-presentation.ts';
 import { createReferralService } from '../server/referral/service.ts';
 import { presentReferralStatus } from '../server/referral/status-presentation.ts';
@@ -48,9 +52,6 @@ import { pageCopy } from '../server/languages/copy.ts';
 import LanguageField from '../components/languages/language-field.astro';
 import { localPageHref } from '../server/languages/routes.ts';
 
-const { landingCopy } = pageCopy(Astro.locals.pageLanguage, 'landing', {
-  landingCopy: englishLandingCopy,
-});
 const { memberStatusCopy } = pageCopy(
   Astro.locals.pageLanguage,
   'member-status',
@@ -67,6 +68,14 @@ const { verificationCopy } = pageCopy(
 const { dsrCopy } = pageCopy(Astro.locals.pageLanguage, 'dsr', {
   dsrCopy: englishDsrCopy,
 });
+const { partnersCopy } = pageCopy(Astro.locals.pageLanguage, 'partners', {
+  partnersCopy: englishPartnersCopy,
+});
+const partnerProgramme = languageDocument(
+  Astro.locals.pageLanguage,
+  'partner-programme.json',
+  partnerProgrammeContent,
+);
 
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 
@@ -84,6 +93,8 @@ let giveawayView: GiveawayMemberEntryView = {
   offerBox: false,
 };
 let leftWaitlist = false;
+let giveawayOpen = false;
+let partnersEnabled = false;
 const token = Astro.url.searchParams.get('t') ?? '';
 // Opened without a link, the page is the sign-in form: an email address in,
 // a status link out by email (founder decision 2026-12-13). With an expired
@@ -154,6 +165,8 @@ if (Astro.request.method === 'POST') {
           marketingEnabled,
           marketingGrant,
           giveawayView,
+          giveawayOpen,
+          partnersEnabled,
         ] = await Promise.all([
           createReferralService(database).status(authentication.subscriberId),
           flags.isEnabled('survey.enabled'),
@@ -164,6 +177,8 @@ if (Astro.request.method === 'POST') {
             flags,
             currentRules,
           }).view(authentication.subscriberId),
+          flags.isEnabled('giveaway.open').catch(() => false),
+          flags.isEnabled('partners.enabled').catch(() => false),
         ]);
       }
     }
@@ -242,8 +257,30 @@ const referralParts =
         }
       : { base: referralUrl.toString(), query: '', code: '' };
 const meter = ladderFigures?.meter ?? null;
-const firstCouponUnlock = couponLadder.unlocks[0]!;
-const couponChart = landingRewardLadder(ladder).coupon;
+// Founder decision 2026-12-13: what referring earns, in words. A confirmed
+// referral earns a giveaway entry only while entries are open and the rules
+// in force count every referral.
+const now = new Date();
+const incentives =
+  dashboardView === null || dashboardStatus === null
+    ? null
+    : memberReferralIncentives(
+        {
+          confirmedReferrals: dashboardStatus.confirmedReferrals,
+          inWaveOne: dashboardView.earlyAccess.inWaveOne,
+          referralEarnsEntry:
+            giveawayOpen &&
+            giveawayEntriesOpen(now, getGiveawayEntryPeriodStart()) &&
+            currentRules().entryWithoutGiveawayBox === true,
+        },
+        ladder,
+      );
+// The smallest welcome discount a partner's code gives, as the partner flyer
+// states it (D-069).
+const partnerPerk = partnerWelcomeDiscount(0, 'standard');
+// The season's snow, in the gutters only (founder, 2026-12-13).
+const snowing = snowSeason(now);
+const snowGutters = snowing ? ([snowFlakes(0), snowFlakes(1)] as const) : null;
 const meterSegments =
   meter === null
     ? []
@@ -254,8 +291,35 @@ const meterSegments =
   title={memberStatusCopy.meta.title}
   description={memberStatusCopy.meta.description}
 >
-  <div class="member-page">
+  <div class="member-page" data-snow={snowGutters === null ? undefined : ''}>
+    {
+      snowGutters === null ? null : (
+        <>
+          <div class="member-snow" aria-hidden="true" data-member-snow>
+            {snowGutters.map((flakes) => (
+              <div class="member-snow__gutter">
+                {flakes.map((flake) => (
+                  <i
+                    class="member-snow__flake"
+                    style={`--snow-x: ${flake.x}; --snow-delay: ${flake.delay}; --snow-size: ${flake.size}; --snow-speed: ${flake.speed}; --snow-y: ${flake.y}`}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </>
+      )
+    }
     <Container class="wrap member-container">
+      {
+        snowGutters === null ? null : (
+          <div class="member-snow-bar">
+            <Checkbox class="member-snow-pause" id="member-snow-pause">
+              {memberStatusCopy.snow.pause}
+            </Checkbox>
+          </div>
+        )
+      }
       {
         authentication.kind === 'authenticated' && leftWaitlist ? (
           <div class="member-task">
@@ -346,7 +410,7 @@ const meterSegments =
             </Card>
 
             <Card
-              class="member-card member-main member-referral"
+              class="member-card member-referral"
               data-member-card="referral"
               aria-labelledby="member-referral-title"
             >
@@ -415,139 +479,80 @@ const meterSegments =
                   </Button>
                 </template>
               </div>
-              {ladderFigures === null ? null : meter === null ? (
-                <div class="member-well member-meter">
-                  <p class="member-meter__value" data-meter-text>
-                    {ladderFigures.line}
-                  </p>
-                </div>
-              ) : (
-                <div class="member-well member-meter">
-                  <div class="member-meter__top">
-                    <label
-                      class="member-meter__value"
-                      for="member-referral-progress"
-                      data-meter-text
-                    >
-                      {ladderFigures.line}
-                    </label>
-                  </div>
-                  <progress
-                    class="member-meter__native"
-                    id="member-referral-progress"
-                    data-referral-progress
-                    value={meter.progress}
-                    max={meter.span}
-                  />
-                  <span
-                    class="member-meter__track"
-                    aria-hidden="true"
-                    data-meter-track
+              {incentives === null || ladderFigures === null ? null : (
+                <div class="member-referral__more">
+                  <section
+                    class="member-incentives"
+                    data-referral-incentives
+                    aria-labelledby="member-incentives-title"
                   >
-                    {meterSegments.map((filled) => (
-                      <i
-                        class:list={[
-                          'member-meter__segment',
-                          filled && 'is-filled',
-                        ]}
+                    <h3 id="member-incentives-title">{incentives.heading}</h3>
+                    <p class="member-incentives__lead" data-incentives-lead>
+                      {incentives.lead}
+                    </p>
+                    <ul class="member-incentives__points" role="list">
+                      {incentives.points.map((point) => (
+                        <li data-incentive>
+                          <Icon name="check" size="sm" />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p class="member-rewards-held" data-held-condition>
+                      <Icon name="clock" size="sm" />
+                      <span>{incentives.held}</span>
+                    </p>
+                  </section>
+                  {meter === null ? (
+                    <div class="member-well member-meter">
+                      <p class="member-meter__value" data-meter-text>
+                        {ladderFigures.line}
+                      </p>
+                    </div>
+                  ) : (
+                    <div class="member-well member-meter">
+                      <div class="member-meter__top">
+                        <label
+                          class="member-meter__value"
+                          for="member-referral-progress"
+                          data-meter-text
+                        >
+                          {ladderFigures.line}
+                        </label>
+                      </div>
+                      <progress
+                        class="member-meter__native"
+                        id="member-referral-progress"
+                        data-referral-progress
+                        value={meter.progress}
+                        max={meter.span}
+                      />
+                      <span
+                        class="member-meter__track"
+                        aria-hidden="true"
+                        data-meter-track
                       >
-                        {filled ? <b class="member-meter__fill" /> : null}
-                      </i>
-                    ))}
-                  </span>
-                </div>
-              )}
-            </Card>
-
-            <Card
-              class="member-card member-side"
-              data-member-card="rewards"
-              aria-labelledby="member-rewards-title"
-            >
-              <div class="member-card-head">
-                <span class="member-tile">
-                  <Icon name="gift" size="base" />
-                </span>
-                <h2 class="member-card-title" id="member-rewards-title">
-                  {memberStatusCopy.rewards.heading}
-                </h2>
-              </div>
-              <div class="member-coupon-chart">
-                <strong>{couponChart.firstName}</strong>
-                <ul class="member-coupon-steps" role="list">
-                  {couponChart.firstSteps.map(
-                    ({ count, percent, fraction }) => (
-                      <li
-                        data-coupon-step
-                        aria-label={landingCopy.rewards.couponStep(
-                          count,
-                          percent,
-                        )}
-                      >
-                        <span aria-hidden="true">{percent}</span>
-                        <span
-                          class:list={[
-                            'member-coupon-step',
-                            count <= dashboardView.ladder.confirmedReferrals &&
-                              'is-earned',
-                          ]}
-                          style={`--coupon-fraction: ${fraction}`}
-                          aria-hidden="true"
-                        />
-                        <span aria-hidden="true">{count}</span>
-                      </li>
-                    ),
+                        {meterSegments.map((filled) => (
+                          <i
+                            class:list={[
+                              'member-meter__segment',
+                              filled && 'is-filled',
+                            ]}
+                          >
+                            {filled ? <b class="member-meter__fill" /> : null}
+                          </i>
+                        ))}
+                      </span>
+                    </div>
                   )}
-                </ul>
-                <p class="member-coupon-scale" aria-hidden="true">
-                  {landingCopy.rewards.couponScale}
-                </p>
-                {couponChart.laterCoupons.length > 0 && (
-                  <ul class="member-coupon-unlocks" role="list">
-                    {couponChart.laterCoupons.map(({ name, count }) => (
-                      <li data-coupon-unlock>
-                        <strong>{name}</strong>
-                        <span>{count}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              {dashboardView.coupons.length === 0 ? (
-                <div class="member-well member-rewards-empty">
-                  <p>{memberStatusCopy.rewards.empty(firstCouponUnlock)}</p>
                 </div>
-              ) : (
-                <ul class="member-rewards">
-                  {/* Every coupon is held, and each row says what makes it
-                      usable: an icon, the word and the condition. */}
-                  {dashboardView.coupons.map((coupon) => (
-                    <li
-                      class="member-reward"
-                      data-reward-state="held"
-                      data-coupon={coupon.number}
-                    >
-                      <span class="member-reward__kind">{coupon.label}</span>
-                      <span class="member-reward__state member-reward__state--held">
-                        <Icon name="clock" size="sm" />
-                        {coupon.state}
-                      </span>
-                      <span class="member-reward__tier tabular-figure">
-                        {coupon.percent}
-                      </span>
-                      <p class="member-reward__why">{coupon.condition}</p>
-                    </li>
-                  ))}
-                </ul>
               )}
-              <p class="member-rewards-held" data-held-condition>
-                <Icon name="clock" size="sm" />
-                <span>{dashboardView.ladder.held}</span>
-              </p>
             </Card>
 
             <Card
-              class="member-card member-main"
+              class={
+                partnersEnabled ? 'member-card member-main' : 'member-card'
+              }
               data-member-card="preferences"
               aria-labelledby="member-preferences-title"
             >
@@ -870,39 +875,54 @@ const meterSegments =
               />
             </Card>
 
-            <Card
-              class="member-card member-side"
-              data-member-card="data-rights"
-              aria-labelledby="member-data-title"
-            >
-              <h2 class="member-card-title" id="member-data-title">
-                {memberStatusCopy.dataRights.heading}
-              </h2>
-              <ul class="member-data-links">
-                <li>
-                  <a href="/dsr?operation=export">
-                    <span class="member-tile member-tile--small member-tile--neutral">
-                      <Icon name="download" size="base" />
-                    </span>
-                    <span class="member-data-links__label">
-                      {dsrCopy.export.heading}
-                    </span>
-                    <Icon name="arrow-right" size="sm" class="member-arrow" />
-                  </a>
-                </li>
-                <li>
-                  <a href="/dsr?operation=delete">
-                    <span class="member-tile member-tile--small member-tile--neutral">
-                      <Icon name="erase" size="base" />
-                    </span>
-                    <span class="member-data-links__label">
-                      {dsrCopy.delete.heading}
-                    </span>
-                    <Icon name="arrow-right" size="sm" class="member-arrow" />
-                  </a>
-                </li>
-              </ul>
-            </Card>
+            {partnersEnabled ? (
+              <Card
+                class="member-card member-side member-partner"
+                data-member-card="partner"
+                aria-labelledby="member-partner-title"
+              >
+                <div class="member-card-head">
+                  <span class="member-tile">
+                    <Icon name="building" size="base" />
+                  </span>
+                  <h2 class="member-card-title" id="member-partner-title">
+                    {partnerProgramme.title}
+                  </h2>
+                </div>
+                <p class="member-partner__line">
+                  {partnerProgramme.description}
+                </p>
+                <ul class="member-incentives__points" role="list">
+                  <li>
+                    <Icon name="check" size="sm" />
+                    <span>{memberStatusCopy.partner.perk(partnerPerk)}</span>
+                  </li>
+                  <li>
+                    <Icon name="check" size="sm" />
+                    <span>{partnersCopy.programme.cardBody}</span>
+                  </li>
+                </ul>
+                <p class="member-partner__age">
+                  {partnersCopy.apply.ageStatement}
+                </p>
+                <div class="member-partner__actions">
+                  <Button
+                    href={localPageHref(
+                      Astro.locals.pageLanguage,
+                      '/partners/apply',
+                    )}
+                    class="member-keep"
+                  >
+                    {partnersCopy.programme.apply}
+                  </Button>
+                  <TextLink
+                    href={localPageHref(Astro.locals.pageLanguage, '/partners')}
+                  >
+                    {partnersCopy.apply.summaryLink}
+                  </TextLink>
+                </div>
+              </Card>
+            ) : null}
 
             <section
               class="member-leave"
@@ -914,6 +934,48 @@ const meterSegments =
                   {memberStatusCopy.leave.heading}
                 </h2>
                 <p>{memberStatusCopy.leave.body}</p>
+                <details class="member-data" data-member-card="data-rights">
+                  <summary class="member-data__summary">
+                    <span>{memberStatusCopy.dataRights.heading}</span>
+                    <Icon
+                      name="chevron-down"
+                      size="sm"
+                      class="member-data__chevron"
+                    />
+                  </summary>
+                  <ul class="member-data-links">
+                    <li>
+                      <a href="/dsr?operation=export">
+                        <span class="member-tile member-tile--small member-tile--neutral">
+                          <Icon name="download" size="base" />
+                        </span>
+                        <span class="member-data-links__label">
+                          {dsrCopy.export.heading}
+                        </span>
+                        <Icon
+                          name="arrow-right"
+                          size="sm"
+                          class="member-arrow"
+                        />
+                      </a>
+                    </li>
+                    <li>
+                      <a href="/dsr?operation=delete">
+                        <span class="member-tile member-tile--small member-tile--neutral">
+                          <Icon name="erase" size="base" />
+                        </span>
+                        <span class="member-data-links__label">
+                          {dsrCopy.delete.heading}
+                        </span>
+                        <Icon
+                          name="arrow-right"
+                          size="sm"
+                          class="member-arrow"
+                        />
+                      </a>
+                    </li>
+                  </ul>
+                </details>
               </div>
               <form
                 action="/api/me/leave"
@@ -1845,84 +1907,220 @@ const meterSegments =
     background-color: var(--coral);
   }
 
-  /* The first coupon's rising bars use the same scale as landing Rewards.
-     Only steps earned by this member take the coral fill. */
-  .member-coupon-chart {
+  /* ---- the referral card's incentives (founder, 2026-12-13) ----
+     Below the link, across the card: what referring earns, and the meter
+     beside it from 64rem. */
+  .member-referral__more {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    margin-block-start: var(--space-3);
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-thin) solid var(--line);
+  }
+
+  .member-incentives h3 {
+    font-size: var(--step-2);
+    font-weight: var(--weight-semibold);
+    line-height: var(--leading-2);
+  }
+
+  .member-incentives__lead {
+    margin-block-start: var(--space-1);
+    color: var(--ink);
+    font-size: var(--step-2);
+    line-height: var(--leading-2);
+    text-wrap: pretty;
+  }
+
+  .member-incentives__points {
     display: grid;
     gap: var(--space-1);
     margin-block-start: var(--space-2);
-    padding: var(--space-2);
-    border: var(--border-thin) solid var(--line);
-    border-radius: var(--radius-card);
-    background: var(--well);
+  }
+
+  .member-incentives__points li {
+    display: flex;
+    gap: var(--space-1);
+    align-items: flex-start;
+    color: var(--ink-600);
+    font-size: var(--step-1);
+    line-height: var(--leading-1);
+    text-wrap: pretty;
+  }
+
+  .member-incentives__points :global(svg) {
+    flex: none;
+    margin-block-start: var(--space-0-5);
+    color: var(--coral);
+  }
+
+  .member-referral__more .member-meter {
+    align-self: start;
+    margin-block-start: 0;
+  }
+
+  @media (min-width: 64rem) {
+    .member-referral__more {
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      gap: var(--space-4);
+    }
+  }
+
+  /* ---- the partner programme card ---- */
+  .member-partner__line {
+    margin-block-start: var(--space-1-5);
+    color: var(--ink);
+    font-size: var(--step-2);
+    line-height: var(--leading-2);
+    text-wrap: pretty;
+  }
+
+  .member-partner__age {
+    margin-block-start: var(--space-2);
+    color: var(--ink-600);
     font-size: var(--step-1);
     line-height: var(--leading-1);
   }
 
-  .member-coupon-steps,
-  .member-coupon-unlocks {
-    display: grid;
-    margin: var(--space-0);
-    padding: var(--space-0);
+  .member-partner__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    align-items: center;
+    margin-block-start: var(--space-3);
+  }
+
+  /* ---- your data: a small disclosure by "Leave the waitlist" ---- */
+  .member-data {
+    margin-block-start: var(--space-2);
+  }
+
+  .member-data__summary {
+    display: inline-flex;
+    gap: var(--space-1);
+    align-items: center;
+    min-block-size: var(--space-7);
+    color: var(--ink);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
     list-style: none;
   }
 
-  .member-coupon-steps {
-    grid-template-columns: repeat(
-      auto-fit,
-      minmax(min(100%, var(--space-3)), 1fr)
-    );
-    gap: var(--space-0-5);
+  .member-data__summary::-webkit-details-marker {
+    display: none;
   }
 
-  .member-coupon-steps li {
-    display: grid;
-    grid-template-rows: auto var(--space-5) auto;
-    justify-items: center;
-    gap: var(--space-0-5);
-    font-variant-numeric: tabular-nums;
+  .member-data__summary:hover span {
+    text-decoration: underline;
+    text-decoration-color: var(--coral);
+    text-decoration-thickness: var(--underline-thickness);
+    text-underline-offset: var(--underline-offset);
   }
 
-  .member-coupon-step {
-    align-self: end;
-    inline-size: 65%;
-    block-size: calc(100% * var(--coupon-fraction));
-    border-radius: var(--radius-control) var(--radius-control) var(--space-0)
-      var(--space-0);
-    background: var(--wash-strong);
-  }
-
-  .member-coupon-step.is-earned {
-    background: var(--coral);
-  }
-
-  .member-coupon-scale {
-    margin: var(--space-0);
-    text-align: center;
-  }
-
-  .member-coupon-unlocks {
-    grid-template-columns: repeat(
-      auto-fit,
-      minmax(min(100%, calc(var(--space-10) * 1.5)), 1fr)
-    );
-    gap: var(--space-1);
-  }
-
-  .member-coupon-unlocks li {
-    display: grid;
-    padding: var(--space-1);
-    border: var(--border-thin) solid var(--line);
+  .member-data__summary:focus-visible {
+    outline: var(--focus-width) solid var(--coral);
+    outline-offset: var(--focus-offset);
     border-radius: var(--radius-control);
   }
 
-  /* ---- the rewards card ---- */
-  .member-rewards {
-    margin-block-start: var(--space-1);
+  .member-data[open] :global(.member-data__chevron) {
+    transform: rotate(180deg);
   }
 
-  .member-rewards-empty {
-    margin-block-start: var(--space-2);
+  /* ---- the season's snow: the side gutters only ----
+     The layer is fixed behind the page and paints only past the content
+     track, so no flake crosses a card or a line of text. Under reduced motion, or
+     once paused, the flakes rest where they are. */
+  .member-page[data-snow] {
+    position: relative;
+    isolation: isolate;
+  }
+
+  /* The gutters hold flakes only where the page leaves gutters: from 80rem. */
+  .member-snow {
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-behind);
+    display: none;
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, var(--container-max))
+      minmax(0, 1fr);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .member-snow__gutter {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .member-snow__gutter + .member-snow__gutter {
+    grid-column: 3;
+  }
+
+  .member-snow__flake {
+    position: absolute;
+    inset-block-start: calc(var(--snow-y) * var(--snow-reach));
+    inset-inline-start: calc(var(--snow-x) * (100% - var(--snow-flake)));
+    inline-size: calc(var(--snow-flake) * var(--snow-size));
+    block-size: calc(var(--snow-flake) * var(--snow-size));
+    border-radius: var(--radius-pill);
+    background: var(--snow-colour);
+    opacity: var(--snow-opacity);
+  }
+
+  /* The pause control: shown, and its checkbox reachable, only while the
+     snow can move. */
+  .member-snow-bar {
+    display: none;
+    justify-content: flex-end;
+    margin-block-end: var(--space-1);
+  }
+
+  /* The shared Checkbox, its target centred on a 44px row. */
+  .member-snow-bar :global(.member-snow-pause) {
+    align-items: center;
+    min-block-size: var(--tap-min);
+  }
+
+  @media (min-width: 80rem) {
+    .member-snow {
+      display: grid;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (min-width: 80rem) {
+    .member-snow-bar {
+      display: flex;
+    }
+
+    .member-snow__flake {
+      inset-block-start: calc(var(--snow-flake) * -1);
+      animation-name: member-snow-fall;
+      animation-duration: calc(var(--duration-snow) * var(--snow-speed));
+      animation-delay: calc(var(--duration-snow) * var(--snow-delay) * -1);
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+
+    .member-page:has(#member-snow-pause:checked) .member-snow__flake {
+      animation-play-state: paused;
+    }
+  }
+
+  @keyframes member-snow-fall {
+    from {
+      transform: translate(0, 0);
+    }
+
+    50% {
+      transform: translate(var(--snow-sway), calc(var(--snow-reach) / 2));
+    }
+
+    to {
+      transform: translate(0, var(--snow-reach));
+    }
   }
 
   .member-rewards-held {
@@ -1934,77 +2132,6 @@ const meterSegments =
     font-size: var(--step-1);
     line-height: var(--leading-1);
     text-wrap: pretty;
-  }
-
-  .member-rewards-empty p {
-    color: var(--ink-600);
-    font-size: var(--step-1);
-    line-height: var(--leading-1);
-    text-wrap: pretty;
-  }
-
-  .member-reward {
-    display: grid;
-    font-size: var(--step-2);
-    line-height: var(--leading-2);
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-0-5) var(--space-2);
-    align-items: center;
-    padding-block: var(--space-2);
-  }
-
-  .member-reward + .member-reward {
-    border-block-start: var(--border-thin) solid var(--line);
-  }
-
-  .member-reward__kind {
-    font-weight: var(--weight-semibold);
-  }
-
-  .member-reward__tier {
-    color: var(--ink-600);
-    font-family: var(--font-mono);
-    font-size: var(--step-0);
-    line-height: var(--leading-0);
-  }
-
-  .member-reward__why {
-    grid-column: 1 / -1;
-    color: var(--ink-600);
-    font-size: var(--step-1);
-    line-height: var(--leading-1);
-    text-wrap: pretty;
-  }
-
-  /* Every coupon is held: an outline with a clock. The held outline is a real border, so it survives forced colours, and
-     its padding gives back the border's width, so the badge keeps the
-     board's size. */
-  .member-reward__state {
-    box-sizing: border-box;
-    display: inline-flex;
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    gap: var(--space-0-75);
-    align-items: center;
-    block-size: calc(var(--space-3) + var(--space-0-5));
-    padding-inline: var(--space-1) var(--space-1-5);
-    font-size: var(--step-0);
-    font-weight: var(--weight-semibold);
-    line-height: var(--leading-0);
-    white-space: nowrap;
-    border-radius: var(--radius-pill);
-  }
-
-  .member-reward__state :global(.icon path) {
-    stroke-width: var(--stroke-heavy);
-  }
-
-  .member-reward__state--held {
-    padding-inline: calc(var(--space-1) - var(--border-check))
-      calc(var(--space-1-5) - var(--border-check));
-    color: var(--ink);
-    background-color: transparent;
-    border: var(--border-check) solid var(--ink-300);
   }
 
   /* ---- the preferences card ---- */

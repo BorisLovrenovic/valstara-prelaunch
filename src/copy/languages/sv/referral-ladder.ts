@@ -3,30 +3,24 @@
 const referrals = (count: number) =>
   `${count} ${count === 1 ? 'bekräftad värvning' : 'bekräftade värvningar'} kvar`;
 
-const list = (values: readonly (number | string)[]) =>
-  values.length < 2
-    ? values.join('')
-    : `${values.slice(0, -1).join(', ')} och ${values.at(-1)}`;
-
 const earlyAccessOpens = 'Tidig tillgång öppnar den 12 september 2027.';
 
 export const referralLadderCopy = {
   separator: ' · ',
-  coupon: (number: number, percent: number) =>
-    `Kupong ${number}: ${percent}\u00a0%`,
-  couponName: (number: number) => `Kupong ${number}`,
   percent: (percent: number) => `${percent}\u00a0%`,
-  nextPercent: (remaining: number, percent: number) =>
-    `${referrals(remaining)} till ${percent}\u00a0%`,
-  nextCoupon: (remaining: number, number: number, percent: number) =>
-    `${referrals(remaining)} till kupong ${number} på ${percent}\u00a0%`,
-  complete: 'Du har klarat alla steg',
+  holding: (count: number) =>
+    `Du har ${count} ${count === 1 ? 'värvningskupong' : 'värvningskuponger'}`,
+  nextOwn: (remaining: number, percent: number) =>
+    `${referrals(remaining)} till din värvningskupong på ${percent}\u00a0%`,
+  nextLevel: (remaining: number, percent: number) =>
+    `${referrals(remaining)} tills din nivå höjs till ${percent}\u00a0%`,
+  complete: (percent: number) =>
+    `Din nivå har nått sitt maximum på ${percent}\u00a0%`,
   held: (expiryYears: number) =>
-    `Kupongerna går att använda när en av vännerna du har värvat lägger sin första beställning, och de gäller i ${expiryYears} år efter lanseringen.`,
-  heldShort:
-    'Går att använda när en av vännerna du har värvat lägger sin första beställning.',
-  heldState: 'Väntar',
+    `Kupongerna blir användbara en i taget, när vännerna du har värvat lägger sin första beställning, och gäller i ${expiryYears} år efter lanseringen.`,
   nextAt: (target: number) => `Vid ${target} bekräftade värvningar`,
+  nextOwnPill: (percent: number) => `Värvningskupong på ${percent}\u00a0%`,
+  nextLevelPill: (percent: number) => `Nivå ${percent}\u00a0%`,
   earlyAccessPill: 'Tidig tillgång',
   afterHandover: '12 sep. 2027',
   earlyAccessOpens,
@@ -63,14 +57,33 @@ export const referralLadderCopy = {
       stepReferrals: number,
       maximumPercent: number,
     ) =>
-      `Varje kupong ökar med ${stepPercent}\u00a0% för varje ${stepReferrals} nya bekräftade värvningar, upp till ${maximumPercent}\u00a0%.`,
-    moreCoupons: (numbers: readonly number[], unlocks: readonly number[]) =>
-      `${numbers.length === 1 ? 'Kupong' : 'Kupongerna'} ${list(numbers)} ${numbers.length === 1 ? 'börjar' : 'börjar'} vid ${list(unlocks)}.`,
+      `Sedan får varje vän en kupong för sin första beställning på din nivå, och du med. Nivån höjs med ${stepPercent}\u00a0% för varje ${stepReferrals} värvningar, upp till ${maximumPercent}\u00a0%.`,
     condition:
       'Kupongerna låses upp efter att personen du har värvat har lagt sin första beställning.',
     held: (expiryYears: number) =>
-      `Kupongerna gäller när en vän du har värvat har lagt sin första beställning, i ${expiryYears} år efter lanseringen.`,
+      `Dina kuponger låses upp en i taget, vid varje väns första beställning, och gäller i ${expiryYears} år efter lanseringen.`,
     waveOne: (threshold: number) =>
       `Med ${threshold} bekräftade värvningar får du också tidig tillgång.`,
+  },
+  member: {
+    heading: 'Det här får du för att värva',
+    offerWithEarlyAccess: (threshold: number, percent: number, date: string) =>
+      `Värva ${threshold} vänner som går med och bekräftar: tidig tillgång den ${date} och en värvningskupong på ${percent}\u00a0%.`,
+    offer: (threshold: number, percent: number) =>
+      `Värva ${threshold} vänner som går med och bekräftar, så får du en värvningskupong på ${percent}\u00a0%.`,
+    levelNow: (percent: number) =>
+      `Dina värvningskuponger ligger nu på ${percent}\u00a0%: varje ny vän får en kupong på ${percent}\u00a0%, och det får du också.`,
+    ownCoupon: (percent: number) =>
+      `Din första värvningskupong ger ${percent}\u00a0% extra rabatt på en beställning.`,
+    friendCoupons: (threshold: number) =>
+      `Efter dina första ${threshold} får varje ny vän som bekräftar en kupong för sin första beställning på din nivå, och du med.`,
+    levels: (
+      stepPercent: number,
+      stepReferrals: number,
+      maximumPercent: number,
+    ) =>
+      `Din nivå börjar på ${stepPercent}\u00a0% och höjs med ${stepPercent}\u00a0% för varje ${stepReferrals} bekräftade värvningar, upp till ${maximumPercent}\u00a0%.`,
+    giveawayEntry:
+      'Varje vän som går med via din länk och bekräftar ger dig också 1 lott till i utlottningen.',
   },
 } as const;

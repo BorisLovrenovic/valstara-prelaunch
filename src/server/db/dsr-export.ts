@@ -14,6 +14,9 @@ export const subjectExportTables = {
   milestone_award: 'subscriber_id=$1',
   // E11.7-03: the member's coupon ladder. Erasure deletes it.
   referral_coupon: 'subscriber_id=$1',
+  // Founder decision 2026-12-13: the coupon the member got for joining
+  // through another member's link. Erasure deletes it.
+  referral_friend_coupon: 'subscriber_id=$1',
   retained_partner_entitlement: 'subscriber_id=$1',
   // E11.7-01: the member's code in the shared registry, and since E11.7-06
   // the partner code registered for any of the member's applications.
@@ -60,6 +63,7 @@ export const subjectExportTables = {
     UNION SELECT id::text FROM referral_edge WHERE referrer_id=$1::uuid OR referred_id=$1::uuid
     UNION SELECT id::text FROM milestone_award WHERE subscriber_id=$1::uuid
     UNION SELECT id::text FROM referral_coupon WHERE subscriber_id=$1::uuid
+    UNION SELECT id::text FROM referral_friend_coupon WHERE subscriber_id=$1::uuid
     UNION SELECT id::text FROM survey_response WHERE subscriber_id=$1::uuid
     UNION SELECT id::text FROM partner WHERE subscriber_id=$1::uuid
     UNION SELECT id::text FROM giveaway_entry WHERE subscriber_id=$1::uuid

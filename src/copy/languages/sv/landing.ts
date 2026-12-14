@@ -115,10 +115,6 @@ export const landingCopy = {
       coupon: (maximum: number) => `Kupong, upp till ${maximum}\u00a0% rabatt`,
       total: 'Du betalar ännu mindre',
     },
-    couponScale: 'Bekräftade värvningar',
-    couponStep: (count: number, percent: string) =>
-      `${percent} vid ${count} bekräftade värvningar`,
-    couponAt: (count: number) => `${count} värvningar`,
     prize: (
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
@@ -233,7 +229,7 @@ export const landingCopy = {
       earlyAccessReferrals: (threshold: number) =>
         `Du kan också komma in genom att värva ${threshold} vänner som bekräftar. Det räcker med ett av de två sätten.`,
       couponsFirst: (threshold: number, percent: number) =>
-        `${threshold} bekräftade värvningar ger Kupong 1: ${percent}\u00a0% extra rabatt.`,
+        `${threshold} bekräftade värvningar ger en värvningskupong: ${percent}\u00a0% extra rabatt.`,
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} Det finns ${prizeCount} vinster, och varje vinst är ett paket digitala varor värt cirka ${valueEur.toLocaleString('sv-SE')}\u00a0€. Inget köp krävs, du måste vara 18 år eller äldre, och det är en vinst per person. Se reglerna för utlottningen.`,
       giveawayStoreCredit: (

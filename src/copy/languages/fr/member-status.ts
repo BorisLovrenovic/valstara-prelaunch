@@ -32,11 +32,6 @@ export const memberStatusCopy = {
     linkLabel: 'Lien de parrainage',
     share: 'Partager le lien',
   },
-  rewards: {
-    heading: 'Vos bons de réduction',
-    empty: (threshold: number) =>
-      `Pas encore de bon de réduction. Le premier se débloque à partir de ${threshold} parrainages confirmés.`,
-  },
   preferences: {
     heading: 'Préférences',
   },
@@ -94,6 +89,13 @@ export const memberStatusCopy = {
   },
   dataRights: {
     heading: 'Vos données',
+  },
+  partner: {
+    perk: (percent: number) =>
+      `Les personnes qui s'inscrivent avec votre code obtiennent l'accès anticipé et au moins ${percent}\u00a0% de réduction sur leur première commande.`,
+  },
+  snow: {
+    pause: 'Arrêter la neige',
   },
   leave: {
     heading: "Quitter la liste d'attente",

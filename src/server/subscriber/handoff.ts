@@ -13,7 +13,10 @@ import {
   voidLegacyBonusBatch,
 } from '../db/handoff.ts';
 import type { DatabaseConnection, DatabasePool } from '../db/pool.ts';
-import { createReferralCouponRepository } from '../db/referral-coupon.ts';
+import {
+  createReferralCouponRepository,
+  type CouponSummary,
+} from '../db/referral-coupon.ts';
 import { withTransaction } from '../db/transaction.ts';
 import { couponExpiresAt, type AccessWindow } from '../referral/config.ts';
 import {
@@ -41,10 +44,11 @@ export interface HandoffCustomer {
 }
 
 /**
- * One held coupon from the referrer coupon ladder (E11.7-03). The main
- * platform makes all of an owner's coupons usable once any one of the owner's
- * exported confirmed referred people places a first order, until `expires_at`:
- * five years after the configured public-launch date (ADR-012, as amended).
+ * One held coupon a member earned by referring (E11.7-03, as amended by the
+ * founder on 2026-12-13). The main platform makes the owner's coupons usable
+ * one at a time, in `coupon_number` order, as each of the owner's exported
+ * confirmed referred people places a first order, until `expires_at`: five
+ * years after the configured public-launch date (ADR-012, as amended).
  */
 export interface HandoffCoupon {
   readonly type: 'held_coupon';
@@ -52,6 +56,22 @@ export interface HandoffCoupon {
   readonly subscriber_id: string;
   readonly email_normalised: string;
   readonly coupon_number: number;
+  readonly percent: number;
+  readonly state: 'held';
+  readonly outcome: 'carried_to_storefront';
+  readonly expires_at: string;
+}
+
+/**
+ * One held coupon a referred friend got for joining through a member's link
+ * (founder, 2026-12-13). The main platform applies it to the friend's own
+ * order, until `expires_at`.
+ */
+export interface HandoffFriendCoupon {
+  readonly type: 'friend_coupon';
+  readonly coupon_id: string;
+  readonly subscriber_id: string;
+  readonly email_normalised: string;
   readonly percent: number;
   readonly state: 'held';
   readonly outcome: 'carried_to_storefront';
@@ -75,12 +95,14 @@ export interface HandoffUnsubscribeToken {
 export type HandoffRecord =
   | HandoffCustomer
   | HandoffCoupon
+  | HandoffFriendCoupon
   | HandoffConfirmedReferral
   | HandoffUnsubscribeToken;
 
 export interface HandoffCounts {
   readonly customers: number;
   readonly heldCoupons: number;
+  readonly heldFriendCoupons: number;
   readonly confirmedReferrals: number;
   readonly unsubscribeTokens: number;
   readonly voidedIneligibleDiscounts: number;
@@ -90,12 +112,16 @@ export interface HandoffCounts {
 }
 
 interface RewardState {
-  readonly coupons: readonly {
-    readonly number: number;
-    readonly percent: number | null;
-    readonly state: string;
-  }[];
+  readonly coupons: CouponSummary;
+  readonly friend_coupons: CouponSummary;
   readonly access_window: AccessWindow | null;
+}
+
+function couponState(summary: CouponSummary): CouponSummary {
+  return {
+    held: summary.held.map(({ percent, count }) => ({ percent, count })),
+    void: summary.void,
+  };
 }
 
 /**
@@ -114,11 +140,10 @@ async function recomputeForHandoff(
 ): Promise<boolean> {
   const coupons = createReferralCouponRepository(connection);
   const before: RewardState = {
-    coupons: (await coupons.listCoupons(subscriberId)).map((row) => ({
-      number: row.coupon_number,
-      percent: row.percent,
-      state: row.state,
-    })),
+    coupons: couponState(await coupons.summariseCoupons(subscriberId)),
+    friend_coupons: couponState(
+      await coupons.summariseFriendCoupons(subscriberId),
+    ),
     access_window:
       (await coupons.findWaves(subscriberId))?.access_window ?? null,
   };
@@ -128,7 +153,8 @@ async function recomputeForHandoff(
     now,
   });
   const after: RewardState = {
-    coupons: recomputed.coupons.map((coupon) => ({ ...coupon })),
+    coupons: couponState(recomputed.coupons),
+    friend_coupons: couponState(recomputed.friendCoupons),
     access_window: recomputed.accessWindow,
   };
   if (isDeepStrictEqual(before, after)) return false;
@@ -139,11 +165,13 @@ async function recomputeForHandoff(
     subjectId: subscriberId,
     detail: {
       before: {
-        coupons: before.coupons.map((coupon) => ({ ...coupon })),
+        coupons: couponState(before.coupons),
+        friend_coupons: couponState(before.friend_coupons),
         access_window: before.access_window,
       },
       after: {
-        coupons: after.coupons.map((coupon) => ({ ...coupon })),
+        coupons: couponState(after.coupons),
+        friend_coupons: couponState(after.friend_coupons),
         access_window: after.access_window,
       },
     },
@@ -234,6 +262,7 @@ export async function exportHandoff(
       detail: {
         customer_count: snapshot.customerCount,
         held_coupon_count: snapshot.couponCount,
+        held_friend_coupon_count: snapshot.friendCouponCount,
         confirmed_referral_count: snapshot.referralCount,
         coupon_expires_at: expiresAt,
         voided_ineligible_discounts: voidedIneligibleDiscounts,
@@ -311,6 +340,34 @@ export async function exportHandoff(
         });
         heldCoupons += 1;
         couponAfter = row.id;
+      }
+    }
+    let heldFriendCoupons = 0;
+    let friendCouponAfter: string | null = null;
+    while (heldFriendCoupons < snapshot.friendCouponCount) {
+      const page = await snapshot.friendCoupons(friendCouponAfter);
+      if (page.length === 0)
+        throw new Error('Handoff friend coupon snapshot ended early.');
+      if (
+        page.length > handoffBatchSize ||
+        heldFriendCoupons + page.length > snapshot.friendCouponCount
+      )
+        throw new Error(
+          'Handoff friend coupon page exceeded its count or batch cap.',
+        );
+      for (const row of page) {
+        await writeRecord({
+          type: 'friend_coupon',
+          coupon_id: row.id,
+          subscriber_id: row.subscriber_id,
+          email_normalised: row.email_normalised,
+          percent: row.percent,
+          state: 'held',
+          outcome: 'carried_to_storefront',
+          expires_at: expiresAt,
+        });
+        heldFriendCoupons += 1;
+        friendCouponAfter = row.id;
       }
     }
     let confirmedReferrals = 0;
@@ -400,10 +457,38 @@ export async function exportHandoff(
           auditAfter = row.id;
         }
       }
+      let friendAudited = 0;
+      let friendAuditAfter: string | null = null;
+      while (friendAudited < snapshot.friendCouponCount) {
+        const page = await snapshot.friendCoupons(friendAuditAfter);
+        if (
+          page.length === 0 ||
+          page.length > handoffBatchSize ||
+          friendAudited + page.length > snapshot.friendCouponCount
+        )
+          throw new Error(
+            'Handoff friend coupon audit snapshot did not match the export.',
+          );
+        for (const row of page) {
+          await carryAudit.record({
+            action: 'handoff.friend_coupon_carried',
+            actor,
+            subjectType: 'referral_friend_coupon',
+            subjectId: row.id,
+            detail: {
+              outcome: 'carried_to_storefront',
+              expires_at: expiresAt,
+            },
+          });
+          friendAudited += 1;
+          friendAuditAfter = row.id;
+        }
+      }
     });
     return {
       customers,
       heldCoupons,
+      heldFriendCoupons,
       confirmedReferrals,
       unsubscribeTokens,
       voidedIneligibleDiscounts,

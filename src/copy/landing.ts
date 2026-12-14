@@ -125,11 +125,6 @@ export const landingCopy = {
       coupon: (maximum: number) => `Coupon, up to ${maximum}% off`,
       total: 'You pay even less',
     },
-    // The member page's coupon chart.
-    couponScale: 'Confirmed referrals',
-    couponStep: (count: number, percent: string) =>
-      `${percent} at ${count} confirmed referrals`,
-    couponAt: (count: number) => `${count} referrals`,
     prize: (
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
@@ -254,9 +249,9 @@ export const landingCopy = {
         `The first ${members.toLocaleString('en-US')} members to join and confirm their email.`,
       earlyAccessReferrals: (threshold: number) =>
         `You can also get in by referring ${threshold} friends who confirm. You only need one of the two.`,
-      // The first unlock; the ladder's own sentences follow it.
+      // The member's own coupon; the ladder's own sentences follow it.
       couponsFirst: (threshold: number, percent: number) =>
-        `${threshold} confirmed referrals earn Coupon 1: ${percent}% extra off.`,
+        `${threshold} confirmed referrals earn a referral coupon: ${percent}% extra off.`,
       // The current rules revision's figures (ADR-026).
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} There are ${prizeCount} prizes, each a bundle of digital goods worth approximately €${valueEur.toLocaleString('en-US')}. No purchase necessary, 18 and over, one prize per person. See the giveaway rules.`,

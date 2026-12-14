@@ -1,6 +1,6 @@
 # French copy: src/copy/member-status.ts
 
-- Source: `src/copy/member-status.ts` (English blob `ac1878d86eab2ca597d1fbc3db0b67313a7c93a2`)
+- Source: `src/copy/member-status.ts` (English blob `41421797a0046b0d9342ce96916d879f5b9da668`)
 - Language: French (`fr`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are French. A key marked "from" reuses another key's value, as the English source does.
@@ -27,8 +27,6 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.referral.heading` | Your referral link | Votre lien de parrainage |
 | `memberStatusCopy.referral.linkLabel` | Referral link | Lien de parrainage |
 | `memberStatusCopy.referral.share` | Share link | Partager le lien |
-| `memberStatusCopy.rewards.heading` | Your coupons | Vos bons de réduction |
-| `memberStatusCopy.rewards.empty` | `` (threshold: number) => `No coupons yet. Your first unlocks at ${threshold} confirmed referrals.` `` | `` (threshold: number) => `Pas encore de bon de réduction. Le premier se débloque à partir de ${threshold} parrainages confirmés.` `` |
 | `memberStatusCopy.preferences.heading` | Preferences | Préférences |
 | `memberStatusCopy.survey.heading` | Update your launch preferences | Mettre à jour vos préférences pour le lancement |
 | `memberStatusCopy.survey.submit` | Save updated preferences | Enregistrer les préférences mises à jour |
@@ -66,6 +64,8 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.giveaway.unavailable` | We could not save that right now. Please try again later. | Nous n'avons pas pu enregistrer votre choix pour le moment. Réessayez plus tard. |
 | `memberStatusCopy.giveaway.javaScriptRequired` | JavaScript is required to complete the security check. | JavaScript est nécessaire pour effectuer le contrôle de sécurité. |
 | `memberStatusCopy.dataRights.heading` | Your data | Vos données |
+| `memberStatusCopy.partner.perk` | `` (percent: number) => `People who join with your code get early access and at least ${percent}% off their first order.` `` | `` (percent: number) => `Les personnes qui s'inscrivent avec votre code obtiennent l'accès anticipé et au moins ${percent}\u00a0% de réduction sur leur première commande.` `` |
+| `memberStatusCopy.snow.pause` | Pause the snow | Arrêter la neige |
 | `memberStatusCopy.leave.heading` | Leave the waitlist | Quitter la liste d'attente |
 | `memberStatusCopy.leave.body` | This stops all Valstara email to this address. | Valstara n'enverra alors plus aucun e-mail à cette adresse. |
 | `memberStatusCopy.leave.submit` | Leave the waitlist and stop all email | Quitter la liste d'attente et arrêter tous les e-mails |

@@ -131,8 +131,8 @@ function replaceOnce(source, from, to) {
   return source.replace(from, to);
 }
 
-// A copy of the project built with a changed coupon ladder (unlocks at 4, 25
-// and 46, a 6% step, wave 1 at 4, wave 1 for early access and a 6-year
+// A copy of the project built with a changed coupon ladder (the member's own
+// coupon at 4, a 6% step, wave 1 at 4, wave 1 for early access and a 6-year
 // expiry; E11.7-04) and changed published rules (4 prizes at €350), the way
 // a configuration or rules revision changes them.
 async function buildChangedFixture(rulesArticle) {
@@ -195,11 +195,7 @@ async function buildChangedFixture(rulesArticle) {
   await writeFile(join(root, rulesPath), rules);
 
   let config = await readFile(join(root, configPath), 'utf8');
-  config = replaceOnce(
-    config,
-    'unlocks: Object.freeze([3, 21, 39])',
-    'unlocks: Object.freeze([4, 25, 46])',
-  );
+  config = replaceOnce(config, 'ownCouponAt: 3,', 'ownCouponAt: 4,');
   config = replaceOnce(config, 'stepPercent: 5,', 'stepPercent: 6,');
   config = replaceOnce(config, 'expiryYears: 5,', 'expiryYears: 6,');
   config = replaceOnce(
