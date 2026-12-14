@@ -12,29 +12,23 @@ function plural(n: number, one: string, few: string, many: string): string {
 const referrals = (count: number) =>
   `Jeszcze ${count} ${plural(count, 'potwierdzone polecenie', 'potwierdzone polecenia', 'potwierdzonych poleceń')}`;
 
-const list = (values: readonly (number | string)[]) =>
-  values.length < 2
-    ? values.join('')
-    : `${values.slice(0, -1).join(', ')} i ${values.at(-1)}`;
-
 const earlyAccessOpens = 'Wcześniejszy dostęp otworzymy 12 września 2027.';
 
 export const referralLadderCopy = {
   separator: ' · ',
-  coupon: (number: number, percent: number) => `Kupon ${number}: ${percent}%`,
-  couponName: (number: number) => `Kupon ${number}`,
   percent: (percent: number) => `${percent}%`,
-  nextPercent: (remaining: number, percent: number) =>
-    `${referrals(remaining)} do ${percent}%`,
-  nextCoupon: (remaining: number, number: number, percent: number) =>
-    `${referrals(remaining)} do kuponu ${number} z rabatem ${percent}%`,
-  complete: 'Wszystkie progi są osiągnięte',
+  holding: (count: number) =>
+    `Masz ${count} ${plural(count, 'kupon', 'kupony', 'kuponów')} za polecenia`,
+  nextOwn: (remaining: number, percent: number) =>
+    `${referrals(remaining)} do twojego kuponu za polecenia na ${percent}%`,
+  nextLevel: (remaining: number, percent: number) =>
+    `${referrals(remaining)} do podniesienia twojego poziomu do ${percent}%`,
+  complete: (percent: number) => `Twój poziom osiągnął maksimum: ${percent}%`,
   held: (expiryYears: number) =>
-    `Kupony można wykorzystać, gdy jedna z poleconych przez ciebie osób złoży pierwsze zamówienie. Są ważne do upływu ${expiryYears} lat od oficjalnego startu.`,
-  heldShort:
-    'Do wykorzystania, gdy jedna z poleconych przez ciebie osób złoży pierwsze zamówienie.',
-  heldState: 'Oczekuje',
+    `Kupony aktywują się po kolei, gdy polecone osoby składają pierwsze zamówienia, i są ważne ${expiryYears} ${plural(expiryYears, 'rok', 'lata', 'lat')} od startu.`,
   nextAt: (target: number) => `Przy ${target} potwierdzonych poleceniach`,
+  nextOwnPill: (percent: number) => `Kupon za polecenia na ${percent}%`,
+  nextLevelPill: (percent: number) => `Poziom ${percent}%`,
   earlyAccessPill: 'Wcześniejszy dostęp',
   afterHandover: '12 wrz 2027',
   earlyAccessOpens: earlyAccessOpens,
@@ -71,14 +65,33 @@ export const referralLadderCopy = {
       stepReferrals: number,
       maximumPercent: number,
     ) =>
-      `Każdy kupon rośnie o ${stepPercent}% po każdych kolejnych ${stepReferrals} potwierdzonych poleceniach, aż do ${maximumPercent}%.`,
-    moreCoupons: (numbers: readonly number[], unlocks: readonly number[]) =>
-      `${numbers.length === 1 ? 'Kupon' : 'Kupony'} ${list(numbers)} ${numbers.length === 1 ? 'zaczyna się' : 'zaczynają się'} od ${list(unlocks)}.`,
+      `Potem każdy znajomy dostaje kupon na pierwsze zamówienie według twojego poziomu, a ty też. Poziom rośnie o ${stepPercent}% co ${stepReferrals} polecenia, do ${maximumPercent}%.`,
     condition:
       'Kupony odblokowują się, gdy polecona przez ciebie osoba złoży pierwsze zamówienie.',
     held: (expiryYears: number) =>
-      `Kupony działają, gdy polecona osoba złoży pierwsze zamówienie, do upływu ${expiryYears} lat od oficjalnego startu.`,
+      `Twoje kupony odblokowują się po jednym przy pierwszym zamówieniu każdego znajomego i działają ${expiryYears} ${plural(expiryYears, 'rok', 'lata', 'lat')} od startu.`,
     waveOne: (threshold: number) =>
       `Po ${threshold} potwierdzonych poleceniach dostajesz też wcześniejszy dostęp.`,
+  },
+  member: {
+    heading: 'Co dostajesz za polecanie',
+    offerWithEarlyAccess: (threshold: number, percent: number, date: string) =>
+      `Poleć ${threshold} znajomych, którzy dołączą i potwierdzą adres: wcześniejszy dostęp od ${date} i kupon za polecenia na ${percent}%.`,
+    offer: (threshold: number, percent: number) =>
+      `Poleć ${threshold} znajomych, którzy dołączą i potwierdzą adres, a dostaniesz kupon za polecenia na ${percent}%.`,
+    levelNow: (percent: number) =>
+      `Twoje kupony za polecenia są teraz na ${percent}%: każdy nowy znajomy dostaje kupon na ${percent}%, a ty też.`,
+    ownCoupon: (percent: number) =>
+      `Twój pierwszy kupon za polecenia daje ${percent}% dodatkowej zniżki na jedno zamówienie.`,
+    friendCoupons: (threshold: number) =>
+      `Po pierwszych ${threshold} poleceniach każdy nowy znajomy, który potwierdzi adres, dostaje kupon na pierwsze zamówienie według twojego poziomu, a ty też.`,
+    levels: (
+      stepPercent: number,
+      stepReferrals: number,
+      maximumPercent: number,
+    ) =>
+      `Twój poziom zaczyna się od ${stepPercent}% i rośnie o ${stepPercent}% co ${stepReferrals} potwierdzone polecenia, aż do ${maximumPercent}%.`,
+    giveawayEntry:
+      'Każda osoba, która dołączy przez twój link i potwierdzi adres, daje ci też 1 dodatkowy los w losowaniu.',
   },
 } as const;

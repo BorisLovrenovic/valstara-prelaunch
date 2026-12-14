@@ -266,19 +266,28 @@ test('every member holds exactly the ladder of their confirmed, non-voided count
     );
     stages.add(held.length);
   }
-  assert.deepEqual([...stages].sort(), [0, 1, 2, 3]);
-  // A void that dropped a member below the first unlock left coupon 1 void.
+  // No coupon, the member's own coupon alone, and later ones (founder,
+  // 2026-12-13).
+  assert.ok(stages.has(0) && stages.has(1), [...stages].join(', '));
+  assert.ok([...stages].some((count) => count > 1));
+  // A void that dropped a member below their own coupon left it void.
   assert.ok(coupons.some((row) => row.state === 'void'));
   assert.deepEqual([...new Set(coupons.map((row) => row.state))].sort(), [
     'held',
     'void',
   ]);
-  // The ladder's figures the sample shows: 5, 10, 15 and 30 for coupon 1.
+  // The levels the sample shows, from 5% to the 30% maximum.
   for (const percent of [5, 10, 15, 30])
     assert.ok(
-      coupons.some((row) => row.coupon_number === 1 && row.percent === percent),
-      `coupon 1 at ${percent}%`,
+      coupons.some((row) => row.state === 'held' && row.percent === percent),
+      `a coupon at ${percent}%`,
     );
+  // The friends after a member's third hold their own coupon, never settled.
+  const friendCoupons = await rows<{ state: string; count: number }>(
+    'SELECT state, count(*)::int AS count FROM referral_friend_coupon GROUP BY state',
+  );
+  assert.ok(friendCoupons.some((row) => row.state === 'held' && row.count > 0));
+  assert.ok(friendCoupons.every((row) => ['held', 'void'].includes(row.state)));
 });
 
 test('wave 1 is held for each of its reasons, and members outside it remain', async () => {

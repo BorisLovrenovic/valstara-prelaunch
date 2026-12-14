@@ -9,13 +9,15 @@ import test, { after, before } from 'node:test';
 import axe from 'axe-core';
 import { Pool } from 'pg';
 
-import { landingCopy } from '../src/copy/landing.ts';
 import { leaderboardCopy } from '../src/copy/leaderboard.ts';
 import { memberStatusCopy } from '../src/copy/member-status.ts';
 import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
 import { createPool } from '../src/server/db/pool.ts';
 import { flagCacheTtlMilliseconds } from '../src/server/flags/service.ts';
-import { landingRewardLadder } from '../src/server/referral/ladder-presentation.ts';
+import {
+  earlyAccess,
+  memberReferralIncentives,
+} from '../src/server/referral/ladder-presentation.ts';
 import { createReferralService } from '../src/server/referral/service.ts';
 import { presentReferralStatus } from '../src/server/referral/status-presentation.ts';
 import { verificationReferralFigures } from '../src/server/referral/verification-presentation.ts';
@@ -101,7 +103,7 @@ async function insertStatusToken(database, subscriberId, expiresAt) {
 // referrals, no rewards, one entry), the same dashboard with marketing off
 // (frame 03), a member who left, and an expired link. E11.7-04: the canvas's
 // dashboard is in wave 2 with the retired tier's two rewards; under the
-// coupon ladder four confirmed referrals hold coupon 1 at 5% and put a
+// coupon ladder four confirmed referrals hold two 5% coupons and put a
 // member verified in wave 2 into wave 1.
 async function createFixture() {
   const name = 'valstara_member_final_' + randomUUID().replaceAll('-', '');
@@ -522,9 +524,9 @@ async function recoverySentHtml() {
   return html;
 }
 
-async function measureRedesign(page, { member, earned, state }) {
+async function measureRedesign(page, { member, state }) {
   return page.evaluate(
-    ({ member, earned, state, steps }) => {
+    ({ member, state }) => {
       const { document, getComputedStyle, innerWidth } = globalThis;
       const container = document.querySelector(
         member ? '.member-container' : '.leaderboard-container',
@@ -601,24 +603,33 @@ async function measureRedesign(page, { member, earned, state }) {
           container.querySelector('[data-member-card="' + name + '"]');
         const status = card('status');
         const referral = card('referral');
-        const rewards = card('rewards');
         const preferences = card('preferences');
+        const partner = card('partner');
         const data = card('data-rights');
         const leave = card('leave');
+        // Founder, 2026-12-13: the referral card runs across the page, the
+        // partner programme sits beside preferences, and the data links fold
+        // into a disclosure inside "Leave the waitlist".
         horizontal(status, 0, width, 'status');
         close(box(status).top, root.top + topGap, 'status top');
         stack(status, referral, 24, 'status to referral');
-        pair(referral, rewards, 'referral and coupons');
-        pair(preferences, data, 'preferences and data rights');
-        if (split) stack(referral, preferences, 24, 'dashboard rows');
-        else stack(rewards, preferences, 24, 'coupons to preferences');
+        horizontal(referral, 0, width, 'referral');
+        stack(referral, preferences, 24, 'referral to preferences');
+        if (partner) pair(preferences, partner, 'preferences and partner');
+        else horizontal(preferences, 0, width, 'preferences');
         horizontal(leave, 0, width, 'leaving');
-        check(box(leave).top >= box(data).bottom, 'leaving follows the cards');
-        for (const element of [status, referral, rewards, preferences, data]) {
+        check(
+          box(leave).top >= box(partner ?? preferences).bottom,
+          'leaving follows the cards',
+        );
+        check(leave.contains(data), 'the data links sit inside leaving');
+        check(data.tagName === 'DETAILS' && !data.open, 'data links folded');
+        for (const element of [status, referral, preferences, partner]) {
+          if (!element) continue;
           softCard(element, element.dataset.memberCard);
           const rect = box(element);
           for (const part of element.querySelectorAll(
-            'h1, h2, .member-fact, [data-early-access], .member-linkbox, .button, .member-meter, .member-reward, .member-pref, summary, .member-data-links a',
+            'h1, h2, h3, .member-fact, [data-early-access], .member-linkbox, .button, .member-meter, [data-incentive], [data-held-condition], .member-pref, summary',
           )) {
             if (!part.getClientRects().length) continue;
             check(
@@ -631,47 +642,31 @@ async function measureRedesign(page, { member, earned, state }) {
         const facts = status.querySelector('.member-facts');
         const sentence = status.querySelector('[data-early-access]');
         stack(facts, sentence, 24, 'facts to early-access sentence');
-        const chart = rewards.querySelector('.member-coupon-steps');
-        const chartStyle = getComputedStyle(chart);
-        const bars = [...chart.querySelectorAll('.member-coupon-step')];
-        check(bars.length === steps.length, 'first coupon chart steps');
-        close(Number.parseFloat(chartStyle.columnGap), 4, 'chart gutter');
-        bars.forEach((bar, index) => {
-          const step = steps[index];
-          if (!step) return;
-          const [, track] = getComputedStyle(
-            bar.parentElement,
-          ).gridTemplateRows.split(' ');
-          const trackHeight = Number.parseFloat(track);
-          close(trackHeight, 40, 'coupon bar track height ' + index);
-          close(
-            box(bar).height,
-            trackHeight * step.fraction,
-            'coupon bar height ' + index,
-          );
-          close(
-            box(bar).bottom,
-            box(bars[0]).bottom,
-            'coupon bar baseline ' + index,
-          );
-          check(
-            bar.classList.contains('is-earned') === step.count <= earned,
-            'coupon bar earned ' + index,
-          );
-          const barStyle = getComputedStyle(bar);
-          const colour = barStyle.getPropertyValue(
-            step.count <= earned ? '--coral' : '--wash-strong',
-          );
-          const paint = document.createElement('span');
-          paint.style.backgroundColor = colour;
-          chart.append(paint);
-          check(
-            barStyle.backgroundColor ===
-              getComputedStyle(paint).backgroundColor,
-            'coupon bar colour ' + index,
-          );
-          paint.remove();
-        });
+        // What referring earns, with the meter beside it from 64rem.
+        const incentives = referral.querySelector('[data-referral-incentives]');
+        const meter = referral.querySelector(
+          '.member-referral__more .member-meter',
+        );
+        check(incentives && meter, 'incentives and meter');
+        if (incentives && meter) {
+          if (split) {
+            close(
+              box(meter).top,
+              box(incentives).top,
+              'meter beside incentives',
+            );
+            check(
+              box(meter).left > box(incentives).right,
+              'meter on the right',
+            );
+          } else {
+            check(box(meter).top >= box(incentives).bottom, 'meter below');
+          }
+        }
+        check(
+          !container.querySelector('.member-coupon-chart, [data-coupon]'),
+          'no coupon chart',
+        );
       } else if (member) {
         const task = container.querySelector('.member-task__card');
         const tile = task.querySelector('.member-task__head .member-tile');
@@ -710,7 +705,7 @@ async function measureRedesign(page, { member, earned, state }) {
       }
       return problems;
     },
-    { member, earned, state, steps: landingRewardLadder().coupon.firstSteps },
+    { member, state },
   );
 }
 
@@ -727,7 +722,6 @@ async function measureStates(boardStates, issues) {
         try {
           for (const problem of await measureRedesign(page, {
             member: board === 'Me',
-            earned: state === 'zero' ? 0 : 4,
             state,
           }))
             issues.push(
@@ -836,9 +830,11 @@ test('/me renders only the bearer’s data, every fact from the shared status co
         await page.locator('.member-meter__segment.is-filled').count(),
         ladder.meter.progress,
       );
-      // E11.7-04: early access, its reason or what earns it, and every
-      // coupon with its first-order condition. E11.8-05 decision 6: the
-      // line is followed by its timing, which is decision 3's sentence.
+      // E11.7-04: early access, its reason or what earns it. E11.8-05
+      // decision 6: the line is followed by its timing, which is decision 3's
+      // sentence. Since the founder's decision of 2026-12-13 coupons are
+      // counted on the meter, never listed or numbered, and the card says
+      // what referring earns.
       assert.equal(
         view.earlyAccess.timing,
         'Early access opens on 12 September 2027.',
@@ -847,20 +843,14 @@ test('/me renders only the bearer’s data, every fact from the shared status co
         (await page.locator('[data-early-access]').textContent()).trim(),
         `${view.earlyAccess.line} ${view.earlyAccess.timing}`,
       );
-      assert.deepEqual(
-        await page
-          .locator('[data-coupon]')
-          .evaluateAll((rows) =>
-            rows.map((row) =>
-              [...row.children]
-                .map((part) => part.textContent.trim())
-                .join(' '),
-            ),
-          ),
-        view.coupons.map(
-          ({ label, state, percent, condition }) =>
-            `${label} ${state} ${percent} ${condition}`,
-        ),
+      assert.equal(await page.locator('[data-coupon]').count(), 0);
+      assert.equal(
+        (await page.locator('[data-incentives-lead]').textContent()).trim(),
+        memberReferralIncentives({
+          confirmedReferrals: status.confirmedReferrals,
+          inWaveOne: earlyAccess(status).inWaveOne,
+          referralEarnsEntry: false,
+        }).lead,
       );
       assert.equal(
         (await page.locator('[data-held-condition]').textContent()).trim(),
@@ -899,8 +889,10 @@ test('/me renders only the bearer’s data, every fact from the shared status co
   assert.doesNotMatch(otherHtml, /data-member-field="tier"/u);
 });
 
-test('a held coupon is readable without colour: word, icon and a real outline, in both themes and in forced colours', async () => {
-  const { firstName, firstSteps, laterCoupons } = landingRewardLadder().coupon;
+// Founder decision 2026-12-13: the referral card says what referring earns,
+// each point marked by an icon that adds nothing a reader needs; the data
+// links fold into a disclosure inside "Leave the waitlist".
+test('what referring earns is readable without colour, and the data links open from a keyboard, in both themes and in forced colours', async () => {
   for (const theme of designThemes)
     for (const forced of [false, true]) {
       const { context, page } = await openPage({
@@ -910,66 +902,153 @@ test('a held coupon is readable without colour: word, icon and a real outline, i
       });
       try {
         if (forced) await page.emulateMedia({ forcedColors: 'active' });
-        const chart = page.locator('.member-coupon-chart');
-        const steps = chart.locator('[data-coupon-step]');
-        assert.equal(await steps.count(), firstSteps.length, 'labelled steps');
-        for (const label of [firstName, landingCopy.rewards.couponScale]) {
-          assert.ok(await chart.getByText(label, { exact: true }).isVisible());
-        }
-        for (const [index, { count, percent }] of firstSteps.entries()) {
-          const step = steps.nth(index);
-          assert.ok(await step.getByText(percent, { exact: true }).isVisible());
-          assert.ok(
-            await step.getByText(String(count), { exact: true }).isVisible(),
-          );
-          assert.equal(
-            await step.getAttribute('aria-label'),
-            landingCopy.rewards.couponStep(count, percent),
-          );
-        }
-        const unlocks = chart.locator('[data-coupon-unlock]');
-        assert.equal(await unlocks.count(), laterCoupons.length);
-        for (const [index, { name, count }] of laterCoupons.entries()) {
-          const unlock = unlocks.nth(index);
-          assert.ok(await unlock.getByText(name, { exact: true }).isVisible());
-          assert.ok(await unlock.getByText(count, { exact: true }).isVisible());
-        }
-        const shapes = await page
-          .locator('.member-reward__state')
-          .evaluateAll((badges) =>
-            badges.map((badge) => {
-              const style = globalThis.getComputedStyle(badge);
-              const path = badge.querySelector('svg path');
+        const incentives = page.locator('[data-referral-incentives]');
+        assert.ok(
+          await incentives
+            .getByRole('heading', { name: referralLadderCopy.member.heading })
+            .isVisible(),
+        );
+        const marks = await incentives
+          .locator('[data-incentive], [data-held-condition]')
+          .evaluateAll((points) =>
+            points.map((point) => {
+              const icon = point.querySelector('svg');
+              const path = icon.querySelector('path');
               return {
-                text: badge.textContent.trim(),
-                hidden: badge.querySelector('svg').getAttribute('aria-hidden'),
+                hidden: icon.getAttribute('aria-hidden'),
                 paint: [path.getAttribute('fill'), path.getAttribute('stroke')],
-                filled: style.backgroundColor !== 'rgba(0, 0, 0, 0)',
-                outline:
-                  style.borderTopStyle !== 'none' &&
-                  Number.parseFloat(style.borderTopWidth) > 0,
-                why: badge
-                  .closest('.member-reward')
-                  .querySelector('.member-reward__why')
-                  .textContent.trim(),
+                text: point.textContent.trim().length > 0,
+                ink: globalThis.getComputedStyle(point).color,
               };
             }),
           );
-        // Four confirmed referrals hold coupon 1, and only coupon 1.
-        assert.equal(shapes.length, 1);
-        for (const shape of shapes) {
-          assert.equal(shape.text, referralLadderCopy.heldState);
-          assert.equal(shape.why, referralLadderCopy.heldShort);
-          assert.equal(shape.hidden, 'true');
-          assert.ok(shape.paint.includes('currentColor'));
-          // Held is an outline, which forced colours keep.
-          assert.equal(shape.outline, true, `${theme} forced ${forced}`);
-          if (!forced) assert.equal(shape.filled, false);
+        // Four confirmed referrals: three points, the entry point while
+        // entries are open, and the held line.
+        assert.ok(marks.length >= 4, `${marks.length} points`);
+        for (const mark of marks) {
+          assert.equal(mark.hidden, 'true');
+          assert.ok(mark.paint.includes('currentColor'));
+          assert.equal(mark.text, true);
+          assert.notEqual(mark.ink, 'rgba(0, 0, 0, 0)');
         }
+        assert.equal(
+          (await page.locator('[data-held-condition]').textContent()).trim(),
+          referralLadderCopy.held(5),
+        );
+
+        // The data links: folded, opened by the keyboard, every link shown.
+        const data = page.locator('details[data-member-card="data-rights"]');
+        assert.equal(await data.evaluate((element) => element.open), false);
+        const summary = data.locator('summary');
+        assert.equal(
+          (await summary.textContent()).trim(),
+          memberStatusCopy.dataRights.heading,
+        );
+        assert.ok((await summary.boundingBox()).height >= 44, 'summary target');
+        await summary.focus();
+        await page.keyboard.press('Enter');
+        assert.equal(await data.evaluate((element) => element.open), true);
+        const links = data.locator('a');
+        assert.ok((await links.count()) >= 2);
+        for (const link of await links.all()) assert.ok(await link.isVisible());
       } finally {
         await context.close();
       }
     }
+});
+
+// The season's snow (founder, 2026-12-13) falls only in the side gutters,
+// never over the content, behind a pause control, and rests under reduced
+// motion. The app reads its own clock, so this checks whichever the server's
+// date gives; `test/seasonal-snow.test.ts` pins the season with set dates.
+test('the snow, while the season lasts, stays out of the content, pauses, and rests under reduced motion', async () => {
+  for (const [width, motion] of [
+    [1440, true],
+    [1440, false],
+    [1024, true],
+    [390, true],
+  ]) {
+    const { context, page } = await openPage({
+      path: mePath(fixture.tokens.main),
+      width,
+      motion,
+      ready: '[data-member-dashboard]',
+    });
+    try {
+      const snow = await page.evaluate(() => {
+        const { document, getComputedStyle } = globalThis;
+        const layer = document.querySelector('[data-member-snow]');
+        if (layer === null) return null;
+        const container = document
+          .querySelector('.member-container')
+          .getBoundingClientRect();
+        const flakes = [...layer.querySelectorAll('.member-snow__flake')];
+        const shown = flakes.filter(
+          (flake) => flake.getClientRects().length > 0,
+        );
+        return {
+          hidden: layer.getAttribute('aria-hidden'),
+          pointer: getComputedStyle(layer).pointerEvents,
+          display: getComputedStyle(layer).display,
+          overContent: shown.filter((flake) => {
+            const box = flake.getBoundingClientRect();
+            return box.right > container.left && box.left < container.right;
+          }).length,
+          moving: shown.filter(
+            (flake) => getComputedStyle(flake).animationName !== 'none',
+          ).length,
+          count: flakes.length,
+        };
+      });
+      if (snow === null) {
+        assert.equal(await page.locator('#member-snow-pause').count(), 0);
+        continue;
+      }
+      assert.equal(snow.hidden, 'true');
+      assert.equal(snow.pointer, 'none');
+      assert.ok(snow.count > 0);
+      assert.equal(snow.overContent, 0, `${width} flakes over the content`);
+      // The visible control is the label; its checkbox is visually hidden.
+      const pause = page.locator('.member-snow-pause');
+      const pauseBox = page.locator('#member-snow-pause');
+      if (width < 1280) {
+        // No gutter wide enough: no snow, and no control to reach.
+        assert.equal(snow.display, 'none', `${width}`);
+        assert.equal(await pause.isVisible(), false);
+        continue;
+      }
+      if (!motion) {
+        assert.equal(snow.moving, 0, 'reduced motion rests');
+        assert.equal(await pause.isVisible(), false);
+        continue;
+      }
+      assert.ok(snow.moving > 0, 'the snow falls');
+      assert.ok(await pause.isVisible());
+      assert.equal(
+        (await pause.textContent()).trim(),
+        memberStatusCopy.snow.pause,
+      );
+      assert.ok((await pause.boundingBox()).height >= 44, 'pause target');
+      await pause.click();
+      assert.equal(await pauseBox.isChecked(), true);
+      assert.equal(
+        await page.evaluate(
+          () =>
+            [
+              ...globalThis.document.querySelectorAll('.member-snow__flake'),
+            ].filter(
+              (flake) =>
+                globalThis.getComputedStyle(flake).animationPlayState !==
+                'paused',
+            ).length,
+        ),
+        0,
+        'paused',
+      );
+    } finally {
+      await context.close();
+    }
+  }
 });
 
 test('the marketing switch is still the Turnstile form on the existing route, and only the current label is in the page', async () => {
@@ -1505,7 +1584,7 @@ test('the status card enters within 600ms and the meter shows its exact value fr
       }
       assert.equal(
         motion.meterText,
-        'Coupon 1: 5% · 2 more confirmed referrals to 10%.',
+        'You have 2 referral coupons. 2 more confirmed referrals to raise your level to 10%.',
       );
       assert.equal(motion.leave, 0, 'leaving has no motion');
     } finally {
@@ -1539,7 +1618,7 @@ test('the cards and meter are at rest at 70% of the viewport height and at the p
           )
             problems.push(`${element.className} ${where}`);
         };
-        const cards = ['referral', 'rewards', 'preferences', 'data-rights'].map(
+        const cards = ['referral', 'preferences', 'partner', 'data-rights'].map(
           (name) => {
             const card = document.querySelector(
               '[data-member-card="' + name + '"]',

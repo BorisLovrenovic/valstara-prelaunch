@@ -129,6 +129,14 @@ The count is confirmed, non-voided referrals (`docs/features/partner-programme.m
 - Configuration: `unlocks [3, 21, 39]`, `stepReferrals 3`, `stepPercent 5`, `maximumPercent 30`, `publicLaunchDate 2027-12-12` (founder, 2026-12-12; previously 2027-10-01, and 2027-09-01 before 2026-11-22), `expiryYears 5`.
 - Coupons are derived state, recomputed from the count in every confirmation, void and un-void transaction and by the daily repair, so a void lowers or voids a coupon and an un-void restores it. They are high-value and `held` (ADR-012, as amended).
 
+### Founder amendment (2026-12-13): one referral coupon per referral
+This supersedes the coupon table and its configuration above; the rest of this amendment stands.
+
+- **The member's own coupon** is 5% at 3 confirmed, non-voided referrals (`ownCouponAt 3`).
+- **Each later confirmed referral** gives the referrer one more coupon and the referred friend one coupon for their first order, both at the referrer's **level**: `couponLevel(count) = min(30, 5 × (1 + ⌊(count − 3) / 3⌋))` from 3 on, so referrals 4–6 give 5%, 7–9 give 10%, and so on to 30%. A referrer with `k ≥ 3` referrals holds `k − 2` coupons: coupon 1 at 5% and coupon `n ≥ 2` at `couponLevel(n + 1)`. The friend at position `p > 3`, in the order of confirmation (`confirmed_at`, then `id`), gets `couponLevel(p − 1)`. Partner referrals get no friend coupon (the partner welcome discount stands); erased friends get none.
+- **Configuration:** `ownCouponAt 3`, `stepReferrals 3`, `stepPercent 5`, `maximumPercent 30`, `publicLaunchDate 2027-12-12`, `expiryYears 5`. `unlocks` is retired. The same formulas run in TypeScript (`src/server/referral/config.ts`) and SQL (`src/server/db/referral-coupon.ts`), and a test holds them equal.
+- **Records:** `referral_coupon` keeps one row per owner and coupon number, with no upper bound, written in batches of 500; `referral_friend_coupon` (migration 0079) holds one row per friend and per edge. Both are derived state, recomputed in every confirmation, void and un-void transaction and by the daily repair, so a void re-ranks the friends after it.
+
 ### Waves
 1. **Verification-order window**, assigned once at verification from the bands above and recorded as `verification_order_window`: `≤ 1,000 → wave-1` · `≤ 5,000 → wave-2` · `≤ 15,000 → wave-3` · else `wave-4`. **The first 1,000 keep wave 1 whatever their referrals, and no void removes it** (founder D1).
 2. **Wave 1 by referrals:** a member with **3 or more confirmed, non-voided referrals** is in `wave-1` (`waveOneReferralThreshold`). This is recalculated, up to handoff, on every confirmation, void and un-void and by the daily repair: below 3, the member returns to their verification-order window. Every change is audited as `referral.access_window_recalculated`. Partner-based wave 1 is added by E11.7-07.

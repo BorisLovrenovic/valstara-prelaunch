@@ -4,33 +4,28 @@
 const referrals = (count: number) =>
   `${count} more confirmed ${count === 1 ? 'referral' : 'referrals'}`;
 
-/** "21 and 39", "21, 39 and 57". */
-const list = (values: readonly (number | string)[]) =>
-  values.length < 2
-    ? values.join('')
-    : `${values.slice(0, -1).join(', ')} and ${values.at(-1)}`;
-
 const earlyAccessOpens = 'Early access opens on 12 September 2027.';
 
 export const referralLadderCopy = {
   separator: ' · ',
-  coupon: (number: number, percent: number) => `Coupon ${number}: ${percent}%`,
-  couponName: (number: number) => `Coupon ${number}`,
   percent: (percent: number) => `${percent}%`,
-  /** The next step raises the coupon the member already holds. */
-  nextPercent: (remaining: number, percent: number) =>
-    `${referrals(remaining)} to ${percent}%`,
-  /** The next step unlocks a new coupon. */
-  nextCoupon: (remaining: number, number: number, percent: number) =>
-    `${referrals(remaining)} to Coupon ${number} at ${percent}%`,
-  complete: 'The ladder is complete',
+  /** How many coupons the member holds. */
+  holding: (count: number) =>
+    `You have ${count} referral ${count === 1 ? 'coupon' : 'coupons'}`,
+  /** The next step earns the member's own coupon. */
+  nextOwn: (remaining: number, percent: number) =>
+    `${referrals(remaining)} to your ${percent}% referral coupon`,
+  /** The next step raises the member's level. */
+  nextLevel: (remaining: number, percent: number) =>
+    `${referrals(remaining)} to raise your level to ${percent}%`,
+  complete: (percent: number) => `Your level is at its ${percent}% maximum`,
   /** ADR-012's messaging rule: what makes a coupon usable, and for how long. */
   held: (expiryYears: number) =>
-    `Coupons become usable once one of your referred friends places their first order, and last ${expiryYears} years after launch.`,
-  heldShort:
-    'Usable once one of your referred friends places their first order.',
-  heldState: 'Held',
+    `Coupons become usable one by one, as your referred friends place first orders, and last ${expiryYears} years after launch.`,
   nextAt: (target: number) => `At ${target} confirmed referrals`,
+  /** The /verify meter's reward at its next step. */
+  nextOwnPill: (percent: number) => `${percent}% referral coupon`,
+  nextLevelPill: (percent: number) => `${percent}% level`,
   earlyAccessPill: 'Early access',
   // The compact early-access value on the member page's fact tile and in
   // emails: the configured early-access date with a short month, so each word
@@ -56,7 +51,7 @@ export const referralLadderCopy = {
       `${referrals(remaining)} to get early access.`,
   },
   landing: {
-    /** Read by assistive technology; the drawn equation is aria-hidden. */
+    /** Read by assistive technology. */
     sentence: (
       threshold: number,
       percent: number,
@@ -66,20 +61,41 @@ export const referralLadderCopy = {
         ? `${threshold} confirmed referrals → a ${percent}% coupon`
         : `${threshold} confirmed referrals → early access and a ${percent}% coupon`,
     couponLabel: 'coupon',
+    /** After the own coupon, in the 45-word coupon question. */
     steps: (
       stepPercent: number,
       stepReferrals: number,
       maximumPercent: number,
     ) =>
-      `Each coupon rises ${stepPercent}% every ${stepReferrals} more confirmed referrals, up to ${maximumPercent}%.`,
-    moreCoupons: (numbers: readonly number[], unlocks: readonly number[]) =>
-      `Coupon${numbers.length === 1 ? '' : 's'} ${list(numbers)} ${numbers.length === 1 ? 'starts' : 'start'} at ${list(unlocks)}.`,
+      `Then each friend gets a first-order coupon at your level, and so do you. Levels rise ${stepPercent}% every ${stepReferrals} referrals, to ${maximumPercent}%.`,
     /** The card's own, shorter statement of ADR-012's condition. */
     condition: 'Coupons unlock after your referral places their first order.',
     /** The condition and the expiry, in the questions. */
     held: (expiryYears: number) =>
-      `Coupons apply once a referred friend places a first order, for ${expiryYears} years after launch.`,
+      `Your coupons unlock one per friend's first order, for ${expiryYears} years after launch.`,
     waveOne: (threshold: number) =>
       `${threshold} confirmed referrals also get you early access.`,
+  },
+  /** The member page's referral card (founder, 2026-12-13). */
+  member: {
+    heading: 'What you get for referring',
+    offerWithEarlyAccess: (threshold: number, percent: number, date: string) =>
+      `Refer ${threshold} friends who join and confirm: early access on ${date} and a ${percent}% referral coupon.`,
+    offer: (threshold: number, percent: number) =>
+      `Refer ${threshold} friends who join and confirm, and you get a ${percent}% referral coupon.`,
+    levelNow: (percent: number) =>
+      `Your referral coupons are now at ${percent}%: each new friend gets a ${percent}% coupon, and so do you.`,
+    ownCoupon: (percent: number) =>
+      `Your first referral coupon takes an extra ${percent}% off one order.`,
+    friendCoupons: (threshold: number) =>
+      `After your first ${threshold}, each new friend who confirms gets a first-order coupon at your level, and so do you.`,
+    levels: (
+      stepPercent: number,
+      stepReferrals: number,
+      maximumPercent: number,
+    ) =>
+      `Your level starts at ${stepPercent}% and rises ${stepPercent}% every ${stepReferrals} confirmed referrals, up to ${maximumPercent}%.`,
+    giveawayEntry:
+      'Each friend who joins through your link and confirms also gives you 1 more giveaway entry.',
   },
 } as const;

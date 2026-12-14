@@ -361,8 +361,8 @@ test('the copy check catches each planted problem, and passes the site’s own f
   // named programmes keep their capitals.
   for (const line of [
     'Early access from September 2027',
-    'Coupon 1: 30% · Coupon 2: 10% · 2 more confirmed referrals to 15%.',
-    '3 more confirmed referrals to Coupon 1 at 5%.',
+    'You have 5 referral coupons. 2 more confirmed referrals to raise your level to 15%.',
+    'See Section 4 of the rules.',
     'You joined through MAYASTUDIO',
     'Share it on TikTok or YouTube',
     'Join the programme. Share your link.',

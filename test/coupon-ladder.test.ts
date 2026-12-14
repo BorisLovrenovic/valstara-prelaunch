@@ -10,11 +10,24 @@ import fc from 'fast-check';
 
 import { runMigrations } from '../src/server/db/migration.ts';
 import { createPool, type DatabasePool } from '../src/server/db/pool.ts';
+import { withTransaction } from '../src/server/db/transaction.ts';
+import {
+  couponLevelSql,
+  couponPercentSql,
+  friendCouponPercentSql,
+  createReferralCouponRepository,
+  referralCouponInsertBatch,
+} from '../src/server/db/referral-coupon.ts';
 import {
   computeCouponLadder,
+  couponCount,
   couponExpiresAt,
   couponLadder,
+  couponLevel,
+  couponPercent,
+  friendCouponPercent,
   type AccessWindow,
+  type CouponLadder,
 } from '../src/server/referral/config.ts';
 import {
   couponTransition,
@@ -25,9 +38,11 @@ import type { ReferralRewardConfiguration } from '../src/server/referral/rewards
 import { createReferralService } from '../src/server/referral/service.ts';
 import { createReferralVoidService } from '../src/server/referral/void.ts';
 
-// E11.7-03: the coupon ladder and wave 1 replace the milestone tiers. Every
-// database test runs against a real, freshly migrated database, with runtime
-// calls made as the least-privilege application role.
+// E11.7-03: the coupon ladder and wave 1 replace the milestone tiers; the
+// founder's decision of 2026-12-13 turns the ladder into one referral coupon
+// per referral, with one for the friend. Every database test runs against a
+// real, freshly migrated database, with runtime calls made as the
+// least-privilege application role.
 
 const defaultDatabaseUrl =
   'postgresql://valstara:valstara-local-only@127.0.0.1:5434/postgres';
@@ -37,8 +52,13 @@ const ladderMigration = '0061-coupon-ladder.sql';
 const migrationDirectory = fileURLToPath(
   new URL('../src/server/db/migrations/', import.meta.url),
 );
+const perReferralMigration = '0079-referral-coupon-per-referral.sql';
 const now = new Date('2026-11-21T12:00:00.000Z');
 const founder = 'admin.operator';
+// Confirmations get increasing times, so a referrer's friends rank in the
+// order they confirmed (a friend's coupon depends on that order).
+let clock = 0;
+const tick = () => new Date(now.getTime() + (clock += 1) * 1_000);
 
 interface Fixture {
   readonly app: DatabasePool;
@@ -48,6 +68,7 @@ interface Fixture {
 
 async function createFixture(
   beforeLadder?: (owner: DatabasePool) => Promise<void>,
+  beforeMigration: string = ladderMigration,
 ): Promise<Fixture> {
   const databaseName = `valstara_e11703_${randomUUID().replaceAll('-', '')}`;
   const adminUrl = new URL(process.env.TEST_DATABASE_URL ?? defaultDatabaseUrl);
@@ -65,7 +86,7 @@ async function createFixture(
       await cp(migrationDirectory, directory, {
         filter: (source) => {
           const name = basename(source);
-          return !name.endsWith('.sql') || name < ladderMigration;
+          return !name.endsWith('.sql') || name < beforeMigration;
         },
         recursive: true,
       });
@@ -147,7 +168,7 @@ async function confirmFriends(
   const friends: string[] = [];
   for (let index = 0; index < count; index += 1) {
     const friendId = await pendingFriend(f.owner, referrerId);
-    await service.confirm(friendId, now);
+    await service.confirm(friendId, tick());
     friends.push(friendId);
   }
   return friends;
@@ -185,7 +206,7 @@ async function stored(
              ORDER BY coupon_number`,
       values: [subscriberId],
     },
-    10,
+    200,
   );
   return {
     confirmed: row?.confirmed_referrals ?? -1,
@@ -200,6 +221,38 @@ function held(...percents: number[]) {
     percent,
     state: 'held',
   }));
+}
+
+/** The held coupons the configured ladder gives a count. */
+function earned(count: number, ladder: CouponLadder = couponLadder) {
+  return held(
+    ...computeCouponLadder(count, ladder).map((coupon) => coupon.percent),
+  );
+}
+
+/** The coupons a referrer's friends hold, keyed by friend. */
+async function friendCoupons(
+  database: DatabasePool,
+  referrerId: string,
+): Promise<Record<string, { percent: number | null; state: string }>> {
+  const rows = await database.list<{
+    friend: string;
+    percent: number | null;
+    state: string;
+  }>(
+    {
+      text: `SELECT coupon.subscriber_id::text AS friend, coupon.percent, coupon.state
+             FROM referral_friend_coupon coupon
+             JOIN referral_edge edge ON edge.id = coupon.edge_id
+             WHERE edge.referrer_id = $1
+             ORDER BY edge.confirmed_at, edge.id`,
+      values: [referrerId],
+    },
+    200,
+  );
+  return Object.fromEntries(
+    rows.map(({ friend, percent, state }) => [friend, { percent, state }]),
+  );
 }
 
 test('the transition enumeration: no coupon transition reaches settled, and the database refuses one', async () => {
@@ -236,8 +289,8 @@ test('the transition enumeration: no coupon transition reaches settled, and the 
     ],
   );
 
-  // In the application, only the coupon repository writes coupon state;
-  // erasure deletes rows.
+  // In the application, only the coupon repository writes coupon state, the
+  // member's and the friends' alike; erasure deletes rows.
   const sources: string[] = [];
   async function collect(directory: string): Promise<void> {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -250,7 +303,7 @@ test('the transition enumeration: no coupon transition reaches settled, and the 
   const writers: string[] = [];
   for (const path of sources) {
     const text = await readFile(path, 'utf8');
-    if (/(?:INSERT INTO|UPDATE)\s+referral_coupon\b/u.test(text)) {
+    if (/(?:INSERT INTO|UPDATE)\s+referral_(?:friend_)?coupon\b/u.test(text)) {
       writers.push(path.slice(path.lastIndexOf('/src/') + 1));
     }
   }
@@ -307,6 +360,31 @@ test('the transition enumeration: no coupon transition reaches settled, and the 
       /permission denied/u,
     );
     assert.deepEqual((await stored(f.owner, referrerId)).coupons, held(5));
+
+    // A friend's coupon is held the same way: never settled, and never moved
+    // to another friend or edge.
+    const [fourth] = await confirmFriends(f, referrerId, 1);
+    assert.deepEqual(await friendCoupons(f.owner, referrerId), {
+      [fourth!]: { percent: 5, state: 'held' },
+    });
+    await assert.rejects(
+      f.app.execute({
+        text: `UPDATE referral_friend_coupon SET state = 'settled', percent = NULL
+               WHERE subscriber_id = $1`,
+        values: [fourth],
+      }),
+      /violates check constraint "referral_friend_coupon_state_check"/u,
+    );
+    for (const column of ['subscriber_id', 'edge_id']) {
+      await assert.rejects(
+        f.app.execute({
+          text: `UPDATE referral_friend_coupon SET ${column} = ${column}
+                 WHERE subscriber_id = $1`,
+          values: [fourth],
+        }),
+        /permission denied/u,
+      );
+    }
   } finally {
     await f.dispose();
   }
@@ -315,37 +393,122 @@ test('the transition enumeration: no coupon transition reaches settled, and the 
 test("the founder's table cases", () => {
   const percents = (count: number) =>
     computeCouponLadder(count).map((coupon) => coupon.percent);
+  // Nothing below 3; the member's own 5% coupon at 3.
   assert.deepEqual(percents(0), []);
   assert.deepEqual(percents(2), []);
   assert.deepEqual(percents(3), [5]);
-  assert.deepEqual(percents(5), [5]);
-  assert.deepEqual(percents(6), [10]);
-  assert.deepEqual(percents(18), [30]);
-  assert.deepEqual(percents(20), [30]);
-  assert.deepEqual(percents(21), [30, 5]);
-  assert.deepEqual(percents(36), [30, 30]);
-  assert.deepEqual(percents(38), [30, 30]);
-  assert.deepEqual(percents(39), [30, 30, 5]);
-  assert.deepEqual(percents(54), [30, 30, 30]);
-  // The ladder ends after coupon 3 reaches 30%.
-  assert.deepEqual(computeCouponLadder(60), computeCouponLadder(54));
-  assert.deepEqual(computeCouponLadder(39), [
-    { number: 1, percent: 30 },
-    { number: 2, percent: 30 },
+  // Referrals 4 to 6 each add a 5% coupon; 7 to 9 add 10%; and so on.
+  assert.deepEqual(percents(4), [5, 5]);
+  assert.deepEqual(percents(6), [5, 5, 5, 5]);
+  assert.deepEqual(percents(7), [5, 5, 5, 5, 10]);
+  assert.deepEqual(percents(12), [5, 5, 5, 5, 10, 10, 10, 15, 15, 15]);
+  assert.equal(couponCount(12), 10);
+  // The level reaches 30% at 18 and stays there.
+  assert.equal(couponLevel(17), 25);
+  assert.equal(couponLevel(18), 30);
+  assert.equal(couponLevel(100), 30);
+  assert.deepEqual(percents(21).slice(-4), [25, 30, 30, 30]);
+  assert.equal(couponCount(100), 98);
+  assert.equal(couponPercent(98), 30);
+  // Every coupon is numbered in the order earned.
+  assert.deepEqual(computeCouponLadder(5), [
+    { number: 1, percent: 5 },
+    { number: 2, percent: 5 },
     { number: 3, percent: 5 },
   ]);
+  // A friend's coupon: none for the first 3, then the referrer's level
+  // before them, the percent of the coupon the referrer earns with them.
+  assert.deepEqual(
+    [1, 2, 3, 4, 6, 7, 9, 10, 19, 50].map((position) =>
+      friendCouponPercent(position),
+    ),
+    [null, null, null, 5, 5, 10, 10, 15, 30, 30],
+  );
+  for (let position = 4; position <= 40; position += 1) {
+    assert.equal(
+      friendCouponPercent(position),
+      couponPercent(position - 2),
+      `friend ${position} and the referrer's coupon for them`,
+    );
+  }
   // Five years after the configured public launch, 2027-12-12 (founder,
   // 2026-12-12).
   assert.equal(couponLadder.publicLaunchDate, '2027-12-12');
   assert.equal(couponExpiresAt().toISOString(), '2032-12-12T00:00:00.000Z');
   assert.throws(() => computeCouponLadder(-1), /non-negative/u);
+  assert.throws(() => couponPercent(0), /positive/u);
+  assert.throws(() => friendCouponPercent(0), /positive/u);
   assert.throws(
-    () => computeCouponLadder(3, { ...couponLadder, unlocks: [21, 3] }),
-    /increasing/u,
+    () => computeCouponLadder(3, { ...couponLadder, ownCouponAt: 0 }),
+    /own coupon/u,
+  );
+  assert.throws(
+    () => computeCouponLadder(3, { ...couponLadder, maximumPercent: 101 }),
+    /at most 100/u,
   );
 });
 
-test('the seeded property test: coupons and wave always equal the ladder from the current non-voided count', async () => {
+test('the SQL coupon figures equal the TypeScript rule for every count and ladder', async () => {
+  const f = await createFixture();
+  try {
+    const ladders: readonly CouponLadder[] = [
+      couponLadder,
+      {
+        ...couponLadder,
+        ownCouponAt: 2,
+        stepReferrals: 1,
+        stepPercent: 10,
+        maximumPercent: 20,
+      },
+      {
+        ...couponLadder,
+        ownCouponAt: 5,
+        stepReferrals: 4,
+        stepPercent: 3,
+        maximumPercent: 100,
+      },
+    ];
+    for (const ladder of ladders) {
+      const rows = await f.app.list<{
+        n: number;
+        level: number;
+        coupon: number;
+        friend: number;
+      }>(
+        {
+          text: `SELECT n, ${couponLevelSql('n')} AS level,
+                   ${couponPercentSql('n')} AS coupon,
+                   ${friendCouponPercentSql('n')} AS friend
+                 FROM generate_series(1, $1::int) AS n ORDER BY n`,
+          values: [
+            150,
+            ladder.ownCouponAt,
+            ladder.stepReferrals,
+            ladder.stepPercent,
+            ladder.maximumPercent,
+          ],
+        },
+        150,
+      );
+      assert.equal(rows.length, 150);
+      for (const { n, level, coupon, friend } of rows) {
+        assert.equal(level, couponLevel(n, ladder), `level at ${n}`);
+        assert.equal(coupon, couponPercent(n, ladder), `coupon ${n}`);
+        // The repository writes a friend's coupon only past the own coupon,
+        // where the SQL level of the count before is 0 below it.
+        assert.equal(
+          friend,
+          friendCouponPercent(n, ladder) ?? 0,
+          `friend at ${n}`,
+        );
+      }
+    }
+  } finally {
+    await f.dispose();
+  }
+});
+
+test("the seeded property test: coupons, friends' coupons and wave always equal the rule from the current non-voided referrals", async () => {
   const f = await createFixture();
   try {
     const referral = createReferralService(f.app);
@@ -372,14 +535,19 @@ test('the seeded property test: coupons and wave always equal the ladder from th
     await fc.assert(
       fc.asyncProperty(
         fc.constantFrom<AccessWindow>('wave-1', 'wave-2', 'wave-4'),
-        // A run starts from any count up to coupon 3's unlock, so every
-        // threshold — 3 for coupon 1 and wave 1, 21 and 39 — is crossed.
-        fc.integer({ min: 0, max: 42 }),
+        // A run starts from any count up to past the 30% level, so the own
+        // coupon and wave 1 at 3, every level step and the maximum are crossed.
+        fc.integer({ min: 0, max: 21 }),
         fc.array(command, { minLength: 1, maxLength: 30 }),
         async (window, start, generated) => {
           const referrerId = await member(f.owner, window);
           const active: string[] = [];
           const voided: string[] = [];
+          // Each friend's confirmation order, and the friends who ever held a
+          // coupon: a coupon row is never deleted, so one no longer earned
+          // stays as void.
+          const order = new Map<string, number>();
+          const everHeld = new Set<string>();
           let highestUnlocked = 0;
           const commands = [
             ...Array.from({ length: start }, () => ({
@@ -390,7 +558,8 @@ test('the seeded property test: coupons and wave always equal the ladder from th
           for (const step of commands) {
             if (step.kind === 'confirm') {
               const friendId = await pendingFriend(f.owner, referrerId);
-              await referral.confirm(friendId, now);
+              await referral.confirm(friendId, tick());
+              order.set(friendId, order.size);
               active.push(friendId);
             } else if (step.kind === 'void' && active.length > 0) {
               const [friendId] = active.splice(step.pick % active.length, 1);
@@ -424,6 +593,26 @@ test('the seeded property test: coupons and wave always equal the ladder from th
               actual.window,
               window === 'wave-1' || count >= 3 ? 'wave-1' : window,
             );
+
+            const ranked = [...active].sort(
+              (left, right) => order.get(left)! - order.get(right)!,
+            );
+            const expected: Record<
+              string,
+              { percent: number | null; state: string }
+            > = {};
+            for (const friendId of order.keys()) {
+              const position = ranked.indexOf(friendId) + 1;
+              const percent =
+                position === 0 ? null : friendCouponPercent(position);
+              if (percent !== null) {
+                expected[friendId] = { percent, state: 'held' };
+                everHeld.add(friendId);
+              } else if (everHeld.has(friendId)) {
+                expected[friendId] = { percent: null, state: 'void' };
+              }
+            }
+            assert.deepEqual(await friendCoupons(f.app, referrerId), expected);
           }
         },
       ),
@@ -434,7 +623,7 @@ test('the seeded property test: coupons and wave always equal the ladder from th
   }
 });
 
-test('void-driven decrease and restore: a void lowers or voids a coupon and drops wave 1 below 3; an un-void restores both', async () => {
+test('void-driven decrease and restore: a void voids the latest coupon, re-ranks the friends after it and drops wave 1 below 3; an un-void restores all', async () => {
   const f = await createFixture();
   try {
     const voids = createReferralVoidService(f.app, () => now);
@@ -499,25 +688,44 @@ test('void-driven decrease and restore: a void lowers or voids a coupon and drop
       },
     ]);
 
-    // At 6: a void lowers coupon 1 a step, and an un-void raises it back.
-    const six = await member(f.owner, 'wave-2');
-    const sixFriends = await confirmFriends(f, six, 6);
-    assert.deepEqual((await stored(f.owner, six)).coupons, held(10));
-    await voids.voidReferral(sixFriends[5]!, 'Bulk signups', founder);
-    assert.deepEqual((await stored(f.owner, six)).coupons, held(5));
-    await voids.unvoidReferral(sixFriends[5]!, 'Cleared on appeal', founder);
-    assert.deepEqual((await stored(f.owner, six)).coupons, held(10));
-
-    // At 21: a void takes coupon 2 back to void; coupon 1 stays at 30%. The
-    // void's audit records the referrer's ladder before and after.
-    const many = await member(f.owner, 'wave-4');
-    const manyFriends = await confirmFriends(f, many, 21);
-    assert.deepEqual((await stored(f.owner, many)).coupons, held(30, 5));
-    await voids.voidReferral(manyFriends[0]!, 'Duplicate person', founder);
-    assert.deepEqual((await stored(f.owner, many)).coupons, [
-      { number: 1, percent: 30, state: 'held' },
-      { number: 2, percent: null, state: 'void' },
+    // At 7: coupons 5, 5, 5, 5 and 10, and friends 4 to 7 hold 5, 5, 5 and
+    // 10. Voiding the first friend voids the latest coupon and moves every
+    // later friend up one place: friend 4 is now third and loses their
+    // coupon, and friend 7 drops to 5%. The void's audit records both
+    // summaries before and after.
+    const seven = await member(f.owner, 'wave-2');
+    const sevenFriends = await confirmFriends(f, seven, 7);
+    const friendState = (...states: ({ percent: number } | null)[]) =>
+      Object.fromEntries(
+        states.map((coupon, index) => [
+          sevenFriends[index + 3],
+          coupon === null
+            ? { percent: null, state: 'void' }
+            : { percent: coupon.percent, state: 'held' },
+        ]),
+      );
+    assert.deepEqual(
+      (await stored(f.owner, seven)).coupons,
+      held(5, 5, 5, 5, 10),
+    );
+    assert.deepEqual(
+      await friendCoupons(f.owner, seven),
+      friendState(
+        { percent: 5 },
+        { percent: 5 },
+        { percent: 5 },
+        { percent: 10 },
+      ),
+    );
+    await voids.voidReferral(sevenFriends[0]!, 'Duplicate person', founder);
+    assert.deepEqual((await stored(f.owner, seven)).coupons, [
+      ...held(5, 5, 5, 5),
+      { number: 5, percent: null, state: 'void' },
     ]);
+    assert.deepEqual(
+      await friendCoupons(f.owner, seven),
+      friendState(null, { percent: 5 }, { percent: 5 }, { percent: 5 }),
+    );
     const voidAudit = await f.owner.readOne<{
       detail: {
         before: Record<string, unknown>;
@@ -526,21 +734,48 @@ test('void-driven decrease and restore: a void lowers or voids a coupon and drop
     }>({
       text: `SELECT detail FROM audit_log WHERE action = 'referral.voided'
              AND detail->>'referred_id' = $1`,
-      values: [manyFriends[0]],
+      values: [sevenFriends[0]],
     });
-    assert.deepEqual(voidAudit?.detail.before.referrer_coupons, held(30, 5));
-    assert.deepEqual(voidAudit?.detail.after.referrer_coupons, [
-      { number: 1, percent: 30, state: 'held' },
-      { number: 2, percent: null, state: 'void' },
-    ]);
+    assert.deepEqual(voidAudit?.detail.before.referrer_coupons, {
+      held: [
+        { percent: 5, count: 4 },
+        { percent: 10, count: 1 },
+      ],
+      void: 0,
+    });
+    assert.deepEqual(voidAudit?.detail.after.referrer_coupons, {
+      held: [{ percent: 5, count: 4 }],
+      void: 1,
+    });
+    assert.deepEqual(voidAudit?.detail.before.referrer_friend_coupons, {
+      held: [
+        { percent: 5, count: 3 },
+        { percent: 10, count: 1 },
+      ],
+      void: 0,
+    });
+    assert.deepEqual(voidAudit?.detail.after.referrer_friend_coupons, {
+      held: [{ percent: 5, count: 3 }],
+      void: 1,
+    });
     assert.equal(voidAudit?.detail.before.referrer_access_window, 'wave-1');
     assert.equal(voidAudit?.detail.after.referrer_access_window, 'wave-1');
-    await voids.unvoidReferral(manyFriends[0]!, 'Cleared on appeal', founder);
-    assert.deepEqual(await stored(f.owner, many), {
-      confirmed: 21,
+    // The un-void restores the friend's place, both coupons and the ranking.
+    await voids.unvoidReferral(sevenFriends[0]!, 'Cleared on appeal', founder);
+    assert.deepEqual(await stored(f.owner, seven), {
+      confirmed: 7,
       window: 'wave-1',
-      coupons: held(30, 5),
+      coupons: held(5, 5, 5, 5, 10),
     });
+    assert.deepEqual(
+      await friendCoupons(f.owner, seven),
+      friendState(
+        { percent: 5 },
+        { percent: 5 },
+        { percent: 5 },
+        { percent: 10 },
+      ),
+    );
   } finally {
     await f.dispose();
   }
@@ -583,7 +818,7 @@ test('wave 1 at the threshold, and the first-1,000 place is never lost', async (
   }
 });
 
-test('concurrent confirmations for one referrer recompute one consistent ladder', async () => {
+test('concurrent confirmations for one referrer recompute one consistent set of coupons', async () => {
   const f = await createFixture();
   try {
     const referrerId = await member(f.owner, 'wave-3');
@@ -599,8 +834,18 @@ test('concurrent confirmations for one referrer recompute one consistent ladder'
     assert.deepEqual(await stored(f.owner, referrerId), {
       confirmed: 21,
       window: 'wave-1',
-      coupons: held(30, 5),
+      coupons: earned(21),
     });
+    // Every friend past the third holds one coupon, one per place.
+    const friendPercents = Object.values(
+      await friendCoupons(f.owner, referrerId),
+    ).map((coupon) => (assert.equal(coupon.state, 'held'), coupon.percent));
+    assert.deepEqual(
+      friendPercents,
+      Array.from({ length: 18 }, (_value, index) =>
+        friendCouponPercent(index + 4),
+      ),
+    );
   } finally {
     await f.dispose();
   }
@@ -619,6 +864,11 @@ test('the daily repair recomputes drifted coupons and wave, and reports each cor
       values: [referrerId],
     });
     await f.owner.execute({
+      text: `UPDATE referral_friend_coupon SET percent = 25
+             WHERE edge_id IN (SELECT id FROM referral_edge WHERE referrer_id = $1)`,
+      values: [referrerId],
+    });
+    await f.owner.execute({
       text: `UPDATE subscriber SET access_window = 'wave-3' WHERE id = $1`,
       values: [referrerId],
     });
@@ -629,9 +879,27 @@ test('the daily repair recomputes drifted coupons and wave, and reports each cor
     assert.deepEqual(await stored(f.owner, referrerId), {
       confirmed: 6,
       window: 'wave-1',
-      coupons: held(10),
+      coupons: held(5, 5, 5, 5),
     });
+    assert.deepEqual(
+      Object.values(await friendCoupons(f.owner, referrerId)),
+      [5, 5, 5].map((percent) => ({ percent, state: 'held' })),
+    );
     assert.equal((await repair.recomputeCounters(1_000)).corrected, 0);
+
+    // A friend coupon's drift alone is a correction too.
+    await f.owner.execute({
+      text: `UPDATE referral_friend_coupon SET state = 'void', percent = NULL
+             WHERE edge_id IN (SELECT id FROM referral_edge WHERE referrer_id = $1)`,
+      values: [referrerId],
+    });
+    assert.equal((await repair.recomputeCounters(1_000)).corrected, 1);
+    assert.equal(
+      Object.values(await friendCoupons(f.owner, referrerId)).filter(
+        (coupon) => coupon.state === 'held',
+      ).length,
+      3,
+    );
   } finally {
     await f.dispose();
   }
@@ -830,7 +1098,7 @@ test('configuration change without migration: a different ladder applies through
     const tuned: ReferralRewardConfiguration = {
       ladder: {
         ...couponLadder,
-        unlocks: [2, 4],
+        ownCouponAt: 2,
         stepReferrals: 1,
         stepPercent: 10,
         maximumPercent: 20,
@@ -845,26 +1113,220 @@ test('configuration change without migration: a different ladder applies through
       coupons: held(10),
     });
     friends.push(...(await confirmFriends(f, referrerId, 3, tuned)));
-    assert.deepEqual((await stored(f.owner, referrerId)).coupons, held(20, 20));
+    assert.deepEqual(
+      (await stored(f.owner, referrerId)).coupons,
+      held(10, 10, 20, 20),
+    );
+    // Under the tuned ladder friends 3 to 5 hold 10, 20 and 20.
+    assert.deepEqual(
+      Object.values(await friendCoupons(f.owner, referrerId)),
+      [10, 20, 20].map((percent) => ({ percent, state: 'held' })),
+    );
     await createReferralVoidService(f.app, () => now, tuned).voidReferral(
       friends[0]!,
       'Bulk signups',
       founder,
     );
-    assert.deepEqual((await stored(f.owner, referrerId)).coupons, held(20, 10));
+    assert.deepEqual((await stored(f.owner, referrerId)).coupons, [
+      ...held(10, 10, 20),
+      { number: 4, percent: null, state: 'void' },
+    ]);
 
-    // The configured ladder, restored, recomputes the same rows.
+    // The configured ladder, restored, recomputes the same rows: 4 confirmed
+    // referrals hold the own coupon and one more at 5%, and the 4th friend
+    // alone holds a coupon.
     await createReferralService(f.app).recomputeCounters(1_000);
     assert.deepEqual(await stored(f.owner, referrerId), {
       confirmed: 4,
       window: 'wave-1',
       coupons: [
-        { number: 1, percent: 5, state: 'held' },
-        { number: 2, percent: null, state: 'void' },
+        ...held(5, 5),
+        { number: 3, percent: null, state: 'void' },
+        { number: 4, percent: null, state: 'void' },
       ],
+    });
+    assert.deepEqual(await friendCoupons(f.owner, referrerId), {
+      [friends[2]!]: { percent: null, state: 'void' },
+      [friends[3]!]: { percent: null, state: 'void' },
+      [friends[4]!]: { percent: 5, state: 'held' },
     });
     assert.equal(await ledger(), migrations);
   } finally {
     await f.dispose();
+  }
+});
+
+test("friends' coupons: member referrals past the third, at the level before them; partner referrals and erasure subjects get none", async () => {
+  const f = await createFixture();
+  try {
+    const referrerId = await member(f.owner, 'wave-3');
+    await confirmFriends(f, referrerId, 3);
+
+    // The referrer is also a partner, and their 4th referral came through
+    // the partner code: it counts for the referrer's coupons, but the friend
+    // carries the partner welcome discount instead of a coupon.
+    const partnerId = randomUUID();
+    await f.owner.execute({
+      text: `INSERT INTO partner (id, subscriber_id, status, status_changed_at,
+               submitted_at, applied_at, full_name, country_of_residence,
+               partner_type, channels, handles, audience_size, promotion_plan,
+               requested_code, age_confirmed, programme_terms_agreed,
+               contract_sent_at, contract_signed_at, contract_version)
+             VALUES ($1, $2, 'active', $3, $3, $3, 'Test partner', 'SE',
+               'standard', ARRAY['other'], ARRAY['@x'], 'under_1k', 'Plan',
+               'TESTCODE', true, true, $3, '2026-11-21', 'v1')`,
+      values: [partnerId, referrerId, now],
+    });
+    const partnerFriend = await member(f.owner, 'wave-4');
+    await f.owner.execute({
+      text: `INSERT INTO referral_edge (id, referrer_id, referred_id, state,
+               reward_state, partner_id, welcome_discount_pct)
+             VALUES ($1, $2, $3, 'attributed', 'none', $4, 10)`,
+      values: [randomUUID(), referrerId, partnerFriend, partnerId],
+    });
+    await createReferralService(f.app).confirm(partnerFriend, tick());
+    assert.deepEqual((await stored(f.owner, referrerId)).coupons, held(5, 5));
+    assert.deepEqual(await friendCoupons(f.owner, referrerId), {});
+
+    // The 5th, a member referral, holds 5%.
+    const [fifth] = await confirmFriends(f, referrerId, 1);
+    assert.deepEqual(await friendCoupons(f.owner, referrerId), {
+      [fifth!]: { percent: 5, state: 'held' },
+    });
+
+    // A friend whose erasure is requested keeps no coupon: erasure deletes
+    // it, and a later recompute neither restores it nor skips their place.
+    await withTransaction(f.owner, async (connection) => {
+      await connection.execute({
+        text: `INSERT INTO dsr_erasure (subscriber_id, requested_at, next_attempt_at)
+               VALUES ($1, $2, $2)`,
+        values: [fifth, now],
+      });
+      await connection.execute({
+        text: `UPDATE subscriber SET status = 'erasure_pending' WHERE id = $1`,
+        values: [fifth],
+      });
+    });
+    await f.owner.execute({
+      text: 'DELETE FROM referral_friend_coupon WHERE subscriber_id = $1',
+      values: [fifth],
+    });
+    const [sixth, seventh] = await confirmFriends(f, referrerId, 2);
+    assert.deepEqual(await friendCoupons(f.owner, referrerId), {
+      [sixth!]: { percent: 5, state: 'held' },
+      [seventh!]: { percent: 10, state: 'held' },
+    });
+    assert.deepEqual(
+      (await stored(f.owner, referrerId)).coupons,
+      held(5, 5, 5, 5, 10),
+    );
+
+    // The database refuses one for an erasure subject on its own.
+    const edge = await f.owner.readOne<{ id: string }>({
+      text: 'SELECT id::text FROM referral_edge WHERE referred_id = $1',
+      values: [fifth],
+    });
+    await assert.rejects(
+      f.app.execute({
+        text: `INSERT INTO referral_friend_coupon
+                 (id, subscriber_id, edge_id, percent, state, created_at, updated_at)
+               VALUES ($1, $2, $3, 5, 'held', $4, $4)`,
+        values: [randomUUID(), fifth, edge?.id, now],
+      }),
+      /an erasure subject cannot receive a friend coupon/u,
+    );
+  } finally {
+    await f.dispose();
+  }
+});
+
+test('migration 0079 recomputes the existing coupons and gives the friends theirs', async () => {
+  const referrerId = randomUUID();
+  const friendIds: string[] = [];
+  const fixture = await createFixture(async (owner) => {
+    // Under the three-coupon ladder: 8 confirmed referrals held coupon 1 at
+    // 10%, and nothing else.
+    await owner.execute({
+      text: `INSERT INTO subscriber (id, email, email_normalised, email_domain, status,
+               verified_at, verification_order_window, access_window, confirmed_referrals)
+             VALUES ($1, $2, $2, 'example.test', 'verified', $3, 'wave-3', 'wave-1', 8)`,
+      values: [referrerId, `${referrerId}@example.test`, now],
+    });
+    for (let index = 0; index < 8; index += 1) {
+      const friendId = randomUUID();
+      friendIds.push(friendId);
+      await owner.execute({
+        text: `INSERT INTO subscriber (id, email, email_normalised, email_domain, status, verified_at)
+               VALUES ($1, $2, $2, 'example.test', 'verified', $3)`,
+        values: [friendId, `${friendId}@example.test`, now],
+      });
+      await owner.execute({
+        text: `INSERT INTO referral_edge (id, referrer_id, referred_id, state,
+                 reward_state, confirmed_at)
+               VALUES ($1, $2, $3, 'confirmed', 'settled', $4)`,
+        values: [
+          randomUUID(),
+          referrerId,
+          friendId,
+          new Date(now.getTime() + index * 1_000),
+        ],
+      });
+    }
+    await owner.execute({
+      text: `INSERT INTO referral_coupon (id, subscriber_id, coupon_number, percent,
+               state, created_at, updated_at)
+             VALUES ($1, $2, 1, 10, 'held', $3, $3)`,
+      values: [randomUUID(), referrerId, now],
+    });
+  }, perReferralMigration);
+  try {
+    // 8 referrals: the own coupon and one for each of referrals 4 to 8.
+    assert.deepEqual(
+      (await stored(fixture.owner, referrerId)).coupons,
+      earned(8),
+    );
+    assert.deepEqual(
+      Object.values(await friendCoupons(fixture.owner, referrerId)),
+      [4, 5, 6, 7, 8].map((position) => ({
+        percent: friendCouponPercent(position),
+        state: 'held',
+      })),
+    );
+    // The migration equals the recompute, so the first repair corrects nothing.
+    assert.equal(
+      (await createReferralService(fixture.app).recomputeCounters(1_000))
+        .corrected,
+      0,
+    );
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+// Standing rule 13: each coupon write covers at most one batch of coupon
+// numbers or friend positions; the recompute loops over the batches.
+test('member and friend coupon writes refuse a range past one batch', () => {
+  const unreachable = {
+    execute: () => {
+      throw new Error('no statement may run');
+    },
+  } as unknown as Parameters<typeof createReferralCouponRepository>[0];
+  const coupons = createReferralCouponRepository(unreachable);
+  const now = new Date('2027-01-01T00:00:00.000Z');
+  for (const [from, to] of [
+    [1, referralCouponInsertBatch + 1],
+    [0, 1],
+    [5, 4],
+    [1.5, 2],
+  ]) {
+    assert.throws(
+      () => coupons.holdCoupons(randomUUID(), from!, to!, couponLadder, now),
+      RangeError,
+    );
+    assert.throws(
+      () =>
+        coupons.holdFriendCoupons(randomUUID(), from!, to!, couponLadder, now),
+      RangeError,
+    );
   }
 });

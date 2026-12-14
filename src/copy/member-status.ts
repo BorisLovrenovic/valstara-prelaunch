@@ -30,11 +30,6 @@ export const memberStatusCopy = {
     linkLabel: 'Referral link',
     share: 'Share link',
   },
-  rewards: {
-    heading: 'Your coupons',
-    empty: (threshold: number) =>
-      `No coupons yet. Your first unlocks at ${threshold} confirmed referrals.`,
-  },
   preferences: {
     heading: 'Preferences',
   },
@@ -96,8 +91,20 @@ export const memberStatusCopy = {
     javaScriptRequired:
       'JavaScript is required to complete the security check.',
   },
+  // Founder decision 2026-12-13: the data links fold into a small
+  // disclosure by "Leave the waitlist", and the partner programme takes the
+  // card. Its other lines come from the programme's own content and copy.
   dataRights: {
     heading: 'Your data',
+  },
+  partner: {
+    perk: (percent: number) =>
+      `People who join with your code get early access and at least ${percent}% off their first order.`,
+  },
+  // The season's snow falls in the side gutters (founder, 2026-12-13); this
+  // stops it for anyone who would rather it did not move.
+  snow: {
+    pause: 'Pause the snow',
   },
   leave: {
     heading: 'Leave the waitlist',

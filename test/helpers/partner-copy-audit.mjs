@@ -120,7 +120,7 @@ const programmeNames = ['Triple Guarantee', 'Trust Ledger'];
 /**
  * Title-case words in a heading, button or label: a word after the first
  * that starts with a capital and is not a name, a month, an acronym, a code
- * or a numbered label ("Coupon 1", the founder's ladder form). Each part of
+ * or a numbered label ("Section 4", "Wave 1"). Each part of
  * a line split by "·" and each sentence start a new phrase. This also
  * separates list markers ("I.", "2.") from the text that follows them.
  * Sentence case everywhere (copy rules: voice).

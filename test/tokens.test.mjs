@@ -147,6 +147,8 @@ const foundationTokens = {
   '--icon-lg': '2.5rem',
   '--layer-dock': '20',
   '--layer-skip': '30',
+  // The seasonal snow sits behind the member page's content.
+  '--layer-behind': '-1',
 };
 
 // E11.5-11a: the wireframe roles, component values, layout and sizes, light
@@ -281,6 +283,15 @@ const motionTokens = {
   '--duration-drift': '5s',
   '--ease-drift': 'cubic-bezier(0.45, 0, 0.55, 1)',
   '--drift-distance': '3rem',
+  // Founder decision 2026-12-13: /me's seasonal snow in the side gutters.
+  // Each flake falls the viewport's height in about twelve seconds, behind
+  // a pause control because it moves for longer than five.
+  '--snow-flake': '0.5rem',
+  '--snow-reach': '100vh',
+  '--snow-sway': '0.75rem',
+  '--duration-snow': '12s',
+  '--snow-colour': 'var(--ink-300)',
+  '--snow-opacity': '0.7',
   // E11.5-11l: the hero star's entrance turns from -45deg and scales from 0.6.
   '--star-turn': '-45deg',
   '--star-scale': '0.6',

@@ -6,16 +6,21 @@ export interface AccessWindowBand {
 }
 
 /**
- * The referrer coupon ladder (founder, 2026-11-17; ADR-025 as amended by
- * E11.7-03). This is configuration, not schema: changing a threshold, the step,
- * the maximum, the number of coupons or the launch date needs no migration.
+ * The referral coupons (founder, 2026-12-13, replacing the three-coupon ladder
+ * of 2026-11-17; ADR-025 as amended). At `ownCouponAt` confirmed referrals a
+ * member earns their own coupon at the first level. Each later confirmed
+ * referral earns one more coupon for the member and one for the friend, both
+ * at the member's level when that friend confirmed. The level starts at
+ * `stepPercent` and rises by it every `stepReferrals` confirmed referrals, up
+ * to `maximumPercent`. This is configuration, not schema: changing a figure or
+ * the launch date needs no migration.
  */
 export interface CouponLadder {
-  /** The confirmed-referral count at which each coupon unlocks, in coupon order. */
-  readonly unlocks: readonly number[];
-  /** Confirmed referrals between one step and the next. */
+  /** Confirmed referrals that earn the member's own coupon. */
+  readonly ownCouponAt: number;
+  /** Confirmed referrals between one level and the next. */
   readonly stepReferrals: number;
-  /** The percent a coupon starts at, and adds at every step. */
+  /** The first level, and what every step adds. */
   readonly stepPercent: number;
   readonly maximumPercent: number;
   /** The configured public-launch date, `YYYY-MM-DD` in UTC. */
@@ -25,7 +30,7 @@ export interface CouponLadder {
 }
 
 export const couponLadder: CouponLadder = Object.freeze({
-  unlocks: Object.freeze([3, 21, 39]),
+  ownCouponAt: 3,
   stepReferrals: 3,
   stepPercent: 5,
   maximumPercent: 30,
@@ -40,43 +45,95 @@ export const couponLadder: CouponLadder = Object.freeze({
  */
 export const earlyAccessDate = '2027-09-12';
 
-/** One coupon the count earns: its number on the ladder and its percent. */
+/** One coupon a member holds: its place in the order earned, and its percent. */
 export interface LadderCoupon {
   readonly number: number;
   readonly percent: number;
 }
 
+function assertCount(count: number, name: string): void {
+  if (!Number.isInteger(count) || count < 0) {
+    throw new RangeError(`A ${name} must be a non-negative integer.`);
+  }
+}
+
 /**
- * Every coupon a confirmed, non-voided referral count earns, in coupon order.
- * A coupon that has not unlocked is absent. The count is the only input, so a
- * void that lowers it lowers or removes the coupons, and an un-void restores
- * them exactly.
+ * The member's coupon level at a confirmed, non-voided referral count: 0 below
+ * `ownCouponAt`, then the first level, rising every `stepReferrals`.
+ */
+export function couponLevel(
+  confirmedReferrals: number,
+  ladder: CouponLadder = couponLadder,
+): number {
+  assertCount(confirmedReferrals, 'confirmed referral count');
+  assertCouponLadder(ladder);
+  if (confirmedReferrals < ladder.ownCouponAt) return 0;
+  const steps = Math.floor(
+    (confirmedReferrals - ladder.ownCouponAt) / ladder.stepReferrals,
+  );
+  return Math.min(ladder.maximumPercent, ladder.stepPercent * (steps + 1));
+}
+
+/** How many coupons a member holds at a confirmed, non-voided count. */
+export function couponCount(
+  confirmedReferrals: number,
+  ladder: CouponLadder = couponLadder,
+): number {
+  assertCount(confirmedReferrals, 'confirmed referral count');
+  assertCouponLadder(ladder);
+  return Math.max(0, confirmedReferrals - ladder.ownCouponAt + 1);
+}
+
+/**
+ * The percent of a member's coupon by its number. Coupon 1 is their own, at
+ * the first level; coupon n after it was earned by their referral number
+ * `ownCouponAt + n - 1`, at the level they held before that referral.
+ */
+export function couponPercent(
+  number: number,
+  ladder: CouponLadder = couponLadder,
+): number {
+  if (!Number.isInteger(number) || number < 1) {
+    throw new RangeError('A coupon number must be a positive integer.');
+  }
+  return couponLevel(ladder.ownCouponAt + Math.max(number - 2, 0), ladder);
+}
+
+/**
+ * Every coupon a confirmed, non-voided referral count earns the member, in the
+ * order earned. The count is the only input, so a void that lowers it voids
+ * the latest coupons, and an un-void restores them exactly.
  */
 export function computeCouponLadder(
   confirmedReferrals: number,
   ladder: CouponLadder = couponLadder,
 ): readonly LadderCoupon[] {
-  if (!Number.isInteger(confirmedReferrals) || confirmedReferrals < 0) {
-    throw new RangeError(
-      'A confirmed referral count must be a non-negative integer.',
-    );
+  return Array.from(
+    { length: couponCount(confirmedReferrals, ladder) },
+    (_, index) => ({
+      number: index + 1,
+      percent: couponPercent(index + 1, ladder),
+    }),
+  );
+}
+
+/**
+ * The coupon a referred friend gets, by their place in the member's confirmed,
+ * non-voided referrals in confirmation order: none up to `ownCouponAt`, then
+ * the member's level before them, which is the percent of the coupon the
+ * member earns for them.
+ */
+export function friendCouponPercent(
+  position: number,
+  ladder: CouponLadder = couponLadder,
+): number | null {
+  if (!Number.isInteger(position) || position < 1) {
+    throw new RangeError('A referral position must be a positive integer.');
   }
   assertCouponLadder(ladder);
-  return ladder.unlocks.flatMap((unlock, index) => {
-    if (confirmedReferrals < unlock) return [];
-    const steps = Math.floor(
-      (confirmedReferrals - unlock) / ladder.stepReferrals,
-    );
-    return [
-      {
-        number: index + 1,
-        percent: Math.min(
-          ladder.maximumPercent,
-          ladder.stepPercent * (steps + 1),
-        ),
-      },
-    ];
-  });
+  return position <= ladder.ownCouponAt
+    ? null
+    : couponLevel(position - 1, ladder);
 }
 
 /**
@@ -91,17 +148,10 @@ export function couponExpiresAt(ladder: CouponLadder = couponLadder): Date {
 }
 
 export function assertCouponLadder(ladder: CouponLadder): void {
-  if (ladder.unlocks.length === 0) {
-    throw new RangeError('The coupon ladder must hold at least one coupon.');
-  }
-  let previous = 0;
-  for (const unlock of ladder.unlocks) {
-    if (!Number.isInteger(unlock) || unlock <= previous) {
-      throw new RangeError(
-        'Coupon unlocks must be increasing positive integers.',
-      );
-    }
-    previous = unlock;
+  if (!Number.isInteger(ladder.ownCouponAt) || ladder.ownCouponAt < 1) {
+    throw new RangeError(
+      'The own coupon must need a positive whole number of referrals.',
+    );
   }
   if (!Number.isInteger(ladder.stepReferrals) || ladder.stepReferrals < 1) {
     throw new RangeError(

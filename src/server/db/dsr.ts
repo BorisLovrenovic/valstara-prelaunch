@@ -188,6 +188,7 @@ export function createDsrRepository(db: DatabaseConnection) {
         'survey_response',
         'milestone_award',
         'referral_coupon',
+        'referral_friend_coupon',
       ] as const) {
         await bounded(
           `DELETE FROM ${table} WHERE id IN (SELECT id FROM ${table} WHERE subscriber_id=$1 LIMIT 100)`,

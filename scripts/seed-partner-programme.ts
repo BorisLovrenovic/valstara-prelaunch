@@ -509,21 +509,26 @@ export async function seedPartnerProgramme(
   const memberStages: readonly [string, string, number, boolean][] = [
     ['no-referrals', 'No referrals, not in wave 1', 0, false],
     ['two-referrals', '2 confirmed referrals: one more to wave 1', 2, false],
-    ['three-referrals', '3 confirmed referrals: coupon 1 at 5%', 3, false],
-    ['seven-referrals', '7 confirmed and 1 pending: coupon 1 at 10%', 7, false],
+    [
+      'three-referrals',
+      '3 confirmed referrals: their own 5% referral coupon',
+      3,
+      false,
+    ],
+    [
+      'seven-referrals',
+      '7 confirmed and 1 pending: 5 coupons, level 10%',
+      7,
+      false,
+    ],
     [
       'ten-referrals',
       '10 confirmed with marketing consent: auto-invite candidate',
       10,
       true,
     ],
-    [
-      'twenty-one-referrals',
-      '21 confirmed: coupon 1 at 30%, coupon 2 at 5%',
-      21,
-      false,
-    ],
-    ['thirty-nine-referrals', '39 confirmed: three coupons', 39, false],
+    ['twenty-one-referrals', '21 confirmed: 19 coupons, level 30%', 21, false],
+    ['thirty-nine-referrals', '39 confirmed: 37 coupons, level 30%', 39, false],
   ];
   for (const [key, label, count, marketing] of memberStages) {
     const referrer = await member('member', marketing);
@@ -533,14 +538,14 @@ export async function seedPartnerProgramme(
     recordMember(key, label, referrer);
   }
 
-  // Voids: 5 confirmed, 3 voided, so coupon 1 is void and wave 1 is lost.
+  // Voids: 5 confirmed, 3 voided, so the coupons are void and wave 1 is lost.
   const voided = await member('member');
   const voidedFriends = await friends(voided.code, 5);
   for (const made of voidedFriends.slice(0, 3))
     await voidReferral(made.id, 'Sample void: one household');
   recordMember(
     'voided-below-threshold',
-    '5 confirmed, 3 voided: coupon 1 void, below wave 1',
+    '5 confirmed, 3 voided: coupons void, below wave 1',
     voided,
   );
   // An un-void restores: 4 confirmed, 2 voided, 1 restored, back to 3.
@@ -555,7 +560,7 @@ export async function seedPartnerProgramme(
   );
   recordMember(
     'unvoided-restored',
-    '4 confirmed, 2 voided, 1 restored: coupon 1 back at 5%',
+    '4 confirmed, 2 voided, 1 restored: own coupon back at 5%',
     restored,
   );
 

@@ -3,6 +3,7 @@ import {
   attributionExportBatchSize,
   openAttributionExportSnapshot,
   type AttributionCouponRow,
+  type AttributionFriendCouponRow,
   type AttributionExportCounts,
   type AttributionExportSnapshot,
   type AttributionPartnerRow,
@@ -26,7 +27,7 @@ import { partnerTypes, type PartnerType } from './config.ts';
 // database write byte-identical files.
 
 export const attributionExportFormat = 'valstara-attribution-export';
-export const attributionExportVersion = 1;
+export const attributionExportVersion = 2;
 
 /** The record fields, in the schema's order: the JSON key order and the CSV columns. */
 export const attributionExportFields = {
@@ -77,6 +78,14 @@ export const attributionExportFields = {
     'state',
     'expires_at',
   ],
+  friend_coupon: [
+    'coupon_id',
+    'subscriber_id',
+    'email_normalised',
+    'percent',
+    'state',
+    'expires_at',
+  ],
   welcome_discount: [
     'subscriber_id',
     'email',
@@ -94,6 +103,7 @@ export const attributionExportSections = {
   partner: { json: 'partners', csv: 'partners.csv' },
   referral: { json: 'referrals', csv: 'referrals.csv' },
   coupon: { json: 'coupons', csv: 'coupons.csv' },
+  friend_coupon: { json: 'friend_coupons', csv: 'friend_coupons.csv' },
   welcome_discount: { json: 'welcome_discounts', csv: 'welcome_discounts.csv' },
 } as const satisfies Record<
   AttributionRecordKind,
@@ -165,6 +175,15 @@ export interface AttributionCoupon {
   readonly expires_at: string;
 }
 
+export interface AttributionFriendCoupon {
+  readonly coupon_id: string;
+  readonly subscriber_id: string;
+  readonly email_normalised: string;
+  readonly percent: number;
+  readonly state: 'held';
+  readonly expires_at: string;
+}
+
 export interface AttributionWelcomeDiscount {
   readonly subscriber_id: string;
   readonly email: string;
@@ -178,6 +197,7 @@ type AttributionRecord =
   | AttributionPartner
   | AttributionReferral
   | AttributionCoupon
+  | AttributionFriendCoupon
   | AttributionWelcomeDiscount;
 
 /** The export refuses rather than write a record that breaks its schema. */
@@ -316,6 +336,20 @@ export function couponRecord(
   };
 }
 
+export function friendCouponRecord(
+  row: AttributionFriendCouponRow,
+  expiresAt: string,
+): AttributionFriendCoupon {
+  return {
+    coupon_id: row.id,
+    subscriber_id: row.subscriber_id,
+    email_normalised: row.email_normalised,
+    percent: row.percent,
+    state: 'held',
+    expires_at: expiresAt,
+  };
+}
+
 export function welcomeDiscountRecord(
   row: AttributionWelcomeDiscountRow,
   expiresAt: string,
@@ -419,6 +453,7 @@ export async function exportAttribution(
         partner_count: counts.partners,
         referral_count: counts.referrals,
         coupon_count: counts.coupons,
+        friend_coupon_count: counts.friend_coupons,
         welcome_discount_count: counts.welcome_discounts,
         expires_at: expiresAt,
         page_size: attributionExportBatchSize,
@@ -482,6 +517,12 @@ export async function exportAttribution(
     );
     await section('coupon', counts.coupons, snapshot.coupons, (row) =>
       couponRecord(row, expiresAt),
+    );
+    await section(
+      'friend_coupon',
+      counts.friend_coupons,
+      snapshot.friendCoupons,
+      (row) => friendCouponRecord(row, expiresAt),
     );
     await section(
       'welcome_discount',

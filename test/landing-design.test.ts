@@ -15,6 +15,7 @@ import {
   landingFaq,
   landingEarlyAccessLine,
   landingHeroNote,
+  landingLadder,
   landingLaunchLine,
   landingRewardLadder,
 } from '../src/server/referral/ladder-presentation.ts';
@@ -89,17 +90,6 @@ function landingCards(): ReadonlyArray<readonly [key: string, text: string]> {
     ),
     [shareLineKey, landingCopy.how.shareLine(3, '1,000')],
     ...Object.entries(rewardLines),
-    ['Rewards coupon scale', rewards.couponScale],
-    ...rewardLadder.coupon.firstSteps.map(
-      ({ count, percent }) =>
-        [
-          `Rewards coupon step ${count}`,
-          rewards.couponStep(count, percent),
-        ] as const,
-    ),
-    ...rewardLadder.coupon.laterCoupons.map(
-      ({ name, count }) => [name, `${name} ${count}`] as const,
-    ),
     ['Rewards draw date', rewards.draw('1 September 2027')],
     // E11.9-11 named rewrite (founder-authorised 2026-12-01, D-119 Q2 A):
     // the support card's response-time line, with no exception.
@@ -295,27 +285,25 @@ test('the signup copy-budget exception is narrow: without it the success body fa
 });
 
 test('referral and prize copy derives its figures from injected source values', () => {
-  assert.equal(rewardLadder.coupon.firstSteps[0]?.count, 3);
-  assert.equal(rewardLadder.coupon.firstSteps[0]?.percent, '5%');
-  const changed = landingRewardLadder({
+  assert.equal(rewardLadder.coupon.heading, 'Up to 30% extra off');
+  const changedConfiguration = {
     ...ladderPresentationConfiguration,
     ladder: {
       ...couponLadder,
-      unlocks: [4, 25, 46],
+      ownCouponAt: 4,
       stepPercent: 6,
       stepReferrals: 4,
       maximumPercent: 24,
       expiryYears: 6,
     },
     waveOneReferrals: 7,
-  });
+  };
+  const changed = landingRewardLadder(changedConfiguration);
   assert.equal(changed.access.referrals, 'Refer 7 friends');
-  assert.equal(changed.coupon.firstSteps[0]?.count, 4);
-  assert.equal(changed.coupon.firstSteps[0]?.percent, '6%');
   assert.equal(changed.coupon.heading, 'Up to 24% extra off');
-  assert.deepEqual(
-    changed.coupon.laterCoupons.map(({ count }) => count),
-    ['25 referrals', '46 referrals'],
+  assert.equal(
+    landingLadder(changedConfiguration).sentence,
+    '4 confirmed referrals → a 6% coupon',
   );
   assert.match(changed.coupon.condition, /their first order/u);
   const policy = {

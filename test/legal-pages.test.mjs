@@ -160,6 +160,18 @@ const relatedPolicyFields = {
       'updated_at',
     ],
   },
+  referral_friend_coupon: {
+    'Referral code': [
+      'id',
+      'subscriber_id',
+      'edge_id',
+      'percent',
+      'state',
+      'expiry_basis',
+      'created_at',
+      'updated_at',
+    ],
+  },
   retained_partner_entitlement: {
     'Earned partner referral benefits kept': [
       'subscriber_id',

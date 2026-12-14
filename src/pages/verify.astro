@@ -420,13 +420,16 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                               </Pill>
                             </li>
                           )}
-                          {meter.coupon === null ? null : (
+                          {meter.reward === null ? null : (
                             <li>
                               <Pill variant="coral">
-                                {referralLadderCopy.coupon(
-                                  meter.coupon.number,
-                                  meter.coupon.percent,
-                                )}
+                                {meter.reward.ownCoupon
+                                  ? referralLadderCopy.nextOwnPill(
+                                      meter.reward.percent,
+                                    )
+                                  : referralLadderCopy.nextLevelPill(
+                                      meter.reward.percent,
+                                    )}
                               </Pill>
                             </li>
                           )}

@@ -1,26 +1,25 @@
-import { randomUUID } from 'node:crypto';
-
 import { createAuditService } from '../audit/service.ts';
 import type { DatabaseConnection } from '../db/pool.ts';
 import { createReferralRepository } from '../db/referral.ts';
 import { createPartnerAttributionRepository } from '../db/partner-attribution.ts';
 import {
   createReferralCouponRepository,
-  type ReferralCouponRow,
+  referralCouponInsertBatch,
+  type CouponSummary,
 } from '../db/referral-coupon.ts';
 
 import {
   accessWindowForReferrals,
-  computeCouponLadder,
+  assertCouponLadder,
+  couponCount,
   couponLadder,
   waveOneReferralThreshold,
   type AccessWindow,
   type CouponLadder,
 } from './config.ts';
-import { couponTransition, type CouponState } from './reward-state.ts';
 
-// E11.7-03: the coupon ladder and wave 1 replace ADR-025's milestone tiers.
-// Both are derived state. This is their one recompute, called inside the
+// E11.7-03, as amended by the founder on 2026-12-13: the referral coupons (the
+// member's and their friends') and wave 1 are derived state. This is their one recompute, called inside the
 // transaction of every confirmation (ReferralService.confirm), every void and
 // un-void (ReferralVoidService), the daily repair (recomputeCounters) and the
 // handoff's recompute of every verified subscriber (exportHandoff, D-047), so
@@ -40,15 +39,12 @@ export const referralRewardConfiguration: ReferralRewardConfiguration =
     waveOneReferrals: waveOneReferralThreshold,
   });
 
-export interface RecomputedCoupon {
-  readonly number: number;
-  readonly percent: number | null;
-  readonly state: CouponState;
-}
-
 export interface ReferralRewardRecompute {
   readonly confirmedReferrals: number;
-  readonly coupons: readonly RecomputedCoupon[];
+  /** The member's own coupons after the recompute. */
+  readonly coupons: CouponSummary;
+  /** The coupons their friends hold through their referrals, after it. */
+  readonly friendCoupons: CouponSummary;
   /** The access window after the recompute; null before verification. */
   readonly accessWindow: AccessWindow | null;
   /** True when any stored value differed and was rewritten. */
@@ -63,14 +59,16 @@ export interface ReferralRewardRecomputeOptions {
 }
 
 /**
- * Recomputes one referrer's confirmed count, tier cache, coupons and access
- * window from their confirmed, non-voided edges. The caller holds the
- * referrer's row lock in the same transaction, so concurrent confirmations and
- * voids for one referrer serialise and each recompute sees the others.
+ * Recomputes one referrer's confirmed count, tier cache, coupons, their
+ * friends' coupons and their access window from their confirmed, non-voided
+ * edges. The caller holds the referrer's row lock in the same transaction, so
+ * concurrent confirmations and voids for one referrer serialise and each
+ * recompute sees the others.
  *
  * Coupons only ever move along `couponTransitions`: a coupon is created held,
- * changes its percent, falls to void below its unlock, and returns to held. No
- * path here, or anywhere in this repository, makes one `settled` (ADR-012).
+ * changes its percent when the configuration does, falls to void when the
+ * count falls below it, and returns to held. The SQL writes no other state,
+ * and the database refuses `settled` (ADR-012).
  */
 export async function recomputeReferralRewards(
   connection: DatabaseConnection,
@@ -78,6 +76,8 @@ export async function recomputeReferralRewards(
   options: ReferralRewardRecomputeOptions,
 ): Promise<ReferralRewardRecompute> {
   const configuration = options.configuration ?? referralRewardConfiguration;
+  const { ladder } = configuration;
+  assertCouponLadder(ladder);
   const referrals = createReferralRepository(connection);
   const coupons = createReferralCouponRepository(connection);
 
@@ -89,48 +89,51 @@ export async function recomputeReferralRewards(
     tier,
   );
 
-  const target = computeCouponLadder(confirmedReferrals, configuration.ladder);
-  const stored = await coupons.listCoupons(subscriberId);
-  const storedByNumber = new Map<number, ReferralCouponRow>(
-    stored.map((row) => [row.coupon_number, row]),
-  );
-  const highest = Math.max(
-    configuration.ladder.unlocks.length,
-    ...stored.map((row) => row.coupon_number),
-  );
-  const result: RecomputedCoupon[] = [];
-  for (let number = 1; number <= highest; number += 1) {
-    const earned = target.find((coupon) => coupon.number === number);
-    const row = storedByNumber.get(number);
-    if (earned !== undefined) {
-      if (row === undefined) {
-        couponTransition('none', 'held');
-        await coupons.insertCoupon(
-          randomUUID(),
-          subscriberId,
-          number,
-          earned.percent,
-          options.now,
-        );
-        changed = true;
-      } else if (row.state !== 'held' || row.percent !== earned.percent) {
-        couponTransition(row.state, 'held');
-        await requireOne(
-          coupons.updateCoupon(row.id, 'held', earned.percent, options.now),
-        );
-        changed = true;
-      }
-      result.push({ number, percent: earned.percent, state: 'held' });
-    } else if (row !== undefined) {
-      if (row.state !== 'void') {
-        couponTransition(row.state, 'void');
-        await requireOne(
-          coupons.updateCoupon(row.id, 'void', null, options.now),
-        );
-        changed = true;
-      }
-      result.push({ number, percent: null, state: 'void' });
+  const target = couponCount(confirmedReferrals, ladder);
+  if ((await coupons.voidCouponsAbove(subscriberId, target, options.now)) > 0) {
+    changed = true;
+  }
+  // Every held coupon is checked, so a drifted percent or a configuration
+  // change is corrected too; one statement per bounded batch.
+  for (let start = 1; start <= target;) {
+    const end = Math.min(target, start + referralCouponInsertBatch - 1);
+    if (
+      (await coupons.holdCoupons(
+        subscriberId,
+        start,
+        end,
+        ladder,
+        options.now,
+      )) > 0
+    ) {
+      changed = true;
     }
+    start = end + 1;
+  }
+  // The friends' coupons by position, after the member's own: voids first,
+  // then one statement per bounded batch of positions.
+  if (
+    (await coupons.voidFriendCoupons(subscriberId, ladder, options.now)) > 0
+  ) {
+    changed = true;
+  }
+  for (let start = ladder.ownCouponAt + 1; start <= confirmedReferrals;) {
+    const end = Math.min(
+      confirmedReferrals,
+      start + referralCouponInsertBatch - 1,
+    );
+    if (
+      (await coupons.holdFriendCoupons(
+        subscriberId,
+        start,
+        end,
+        ladder,
+        options.now,
+      )) > 0
+    ) {
+      changed = true;
+    }
+    start = end + 1;
   }
 
   const waves = await coupons.findWaves(subscriberId);
@@ -172,7 +175,13 @@ export async function recomputeReferralRewards(
     }
   }
 
-  return { accessWindow, changed, confirmedReferrals, coupons: result };
+  return {
+    accessWindow,
+    changed,
+    confirmedReferrals,
+    coupons: await coupons.summariseCoupons(subscriberId),
+    friendCoupons: await coupons.summariseFriendCoupons(subscriberId),
+  };
 }
 
 async function requireOne(write: Promise<number>): Promise<void> {

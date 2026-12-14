@@ -146,6 +146,8 @@ These replace the brief's perks and the repository's current reward rules (ADR-0
 
 ### The referrer coupon ladder (members and partners)
 
+> **Superseded by the founder on 2026-12-13: one referral coupon per referral.** A member gets their own 5% referral coupon at 3 confirmed, non-voided referrals. Each later confirmed referral gives the referrer one more coupon and gives the referred friend a coupon for their first order, both at the referrer's level, which is 5% from the 3rd referral and rises 5% every 3 confirmed referrals up to 30% (referrals 4–6 give 5%, 7–9 give 10%, and so on). Partner referrals keep the welcome discount below and give no friend coupon. Coupons are all `held`; the main platform makes a referrer's coupons usable one at a time, in coupon-number order, as each referred friend places a first order, and a friend's coupon applies to the friend's own first order. Both expire five years after public launch. The handoff carries friends' coupons as `friend_coupon` records and the attribution export, version 2, as `friend_coupons`. The table and bullets below are the 2026-11-17 ladder, kept as history; the welcome-discount bands of 21 and 39 partner referrals still apply. See ADR-025 and ADR-012 (amendments of 2026-12-13).
+
 The count is confirmed, non-voided referrals, including retroactive partner attribution.
 
 | Coupon | Unlocks at | Steps (5% each, every 3 referrals) |

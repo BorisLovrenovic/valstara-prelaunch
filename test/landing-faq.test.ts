@@ -217,7 +217,7 @@ test('every figure is derived: the ladder, wave 1, the launch date, the rules re
   const baseline = landingFaq(on);
   assert.equal(
     answerTo(baseline, coupons),
-    '3 confirmed referrals earn Coupon 1: 5% extra off. Each coupon rises 5% every 3 more confirmed referrals, up to 30%. Coupons 2 and 3 start at 21 and 39. Coupons apply once a referred friend places a first order, for 5 years after launch.',
+    "3 confirmed referrals earn a referral coupon: 5% extra off. Then each friend gets a first-order coupon at your level, and so do you. Levels rise 5% every 3 referrals, to 30%. Your coupons unlock one per friend's first order, for 5 years after launch.",
   );
   assert.equal(
     answerTo(baseline, giveaway),
@@ -237,7 +237,7 @@ test('every figure is derived: the ladder, wave 1, the launch date, the rules re
     ...ladderPresentationConfiguration,
     ladder: {
       ...ladderPresentationConfiguration.ladder,
-      unlocks: [4, 20],
+      ownCouponAt: 4,
       stepReferrals: 2,
       stepPercent: 10,
       maximumPercent: 40,
@@ -257,7 +257,7 @@ test('every figure is derived: the ladder, wave 1, the launch date, the rules re
   );
   assert.equal(
     answerTo(revised, coupons),
-    '4 confirmed referrals earn Coupon 1: 10% extra off. Each coupon rises 10% every 2 more confirmed referrals, up to 40%. Coupon 2 starts at 20. Coupons apply once a referred friend places a first order, for 3 years after launch.',
+    "4 confirmed referrals earn a referral coupon: 10% extra off. Then each friend gets a first-order coupon at your level, and so do you. Levels rise 10% every 2 referrals, to 40%. Your coupons unlock one per friend's first order, for 3 years after launch.",
   );
   assert.equal(
     answerTo(revised, 'Who gets early access?'),
@@ -283,7 +283,7 @@ test('every coupon answer carries the first-order condition', () => {
     }),
     coupons,
   );
-  assert.match(answer ?? '', /once a referred friend places a first order/u);
+  assert.match(answer ?? '', /unlock one per friend's first order/u);
 });
 
 test('the support photograph resolves to one same-origin image with its size, or to none', () => {

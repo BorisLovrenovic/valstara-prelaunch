@@ -10,12 +10,12 @@ import {
   assertCouponLadder,
   computeCouponLadder,
   couponLadder,
+  couponLevel,
   earlyAccessDate,
   waveOneReferralThreshold,
   type AccessWindow,
   type AccessWindowBand,
   type CouponLadder,
-  type LadderCoupon,
 } from './config.ts';
 import type { RulesRevision } from '../giveaway/rules.ts';
 import type { GiveawayBoxPolicy } from '../giveaway/age-policy.ts';
@@ -123,17 +123,17 @@ function waveOneMembers(
   );
 }
 
-/** Every count at which the ladder changes, ascending. */
+/**
+ * Every count at which the member's coupons change level, ascending: the own
+ * coupon, then each step until the maximum.
+ */
 function ladderMarks(ladder: CouponLadder): readonly number[] {
   assertCouponLadder(ladder);
   const levels = Math.ceil(ladder.maximumPercent / ladder.stepPercent);
-  const marks = ladder.unlocks.flatMap((unlock) =>
-    Array.from(
-      { length: levels },
-      (_, level) => unlock + level * ladder.stepReferrals,
-    ),
+  return Array.from(
+    { length: levels },
+    (_, level) => ladder.ownCouponAt + level * ladder.stepReferrals,
   );
-  return [...new Set(marks)].sort((left, right) => left - right);
 }
 
 export interface LadderNextStep {
@@ -142,16 +142,27 @@ export interface LadderNextStep {
   /** The count of the next step. */
   readonly target: number;
   readonly remaining: number;
-  readonly coupon: LadderCoupon;
-  /** True when the next step unlocks a coupon rather than raising one. */
-  readonly unlocksCoupon: boolean;
+  /** The level the step brings. */
+  readonly percent: number;
+  /** True when the step earns the member's own coupon, not a higher level. */
+  readonly ownCoupon: boolean;
+}
+
+/** Held coupons of one percent. */
+export interface LadderCouponGroup {
+  readonly percent: number;
+  readonly count: number;
 }
 
 export interface LadderProgress {
   readonly confirmedReferrals: number;
-  readonly coupons: readonly LadderCoupon[];
+  /** The member's level: the percent of their friends' next coupons; 0 before their own. */
+  readonly level: number;
+  readonly couponCount: number;
+  /** The coupons the count earns, grouped by percent, lowest first. */
+  readonly coupons: readonly LadderCouponGroup[];
   readonly next: LadderNextStep | null;
-  /** The founder's form: "Coupon 1: 30% · Coupon 2: 10% · 2 more confirmed referrals to 15%." */
+  /** "You have 5 referral coupons. 2 more confirmed referrals to raise your level to 15%." */
   readonly line: string;
   readonly held: string;
 }
@@ -166,47 +177,44 @@ export function ladderProgress(
     { referralLadderCopy: englishReferralLadderCopy },
   );
   const { ladder } = configuration;
-  const coupons = computeCouponLadder(confirmedReferrals, ladder);
+  const earned = computeCouponLadder(confirmedReferrals, ladder);
+  const coupons: LadderCouponGroup[] = [];
+  for (const { percent } of earned) {
+    const group = coupons.at(-1);
+    if (group?.percent === percent) {
+      coupons[coupons.length - 1] = { percent, count: group.count + 1 };
+    } else {
+      coupons.push({ percent, count: 1 });
+    }
+  }
   const marks = ladderMarks(ladder);
   const target = marks.find((mark) => mark > confirmedReferrals);
-  let next: LadderNextStep | null = null;
-  if (target !== undefined) {
-    const reached = computeCouponLadder(target, ladder);
-    const coupon = reached.find(
-      (candidate) =>
-        coupons.find(({ number }) => number === candidate.number)?.percent !==
-        candidate.percent,
-    );
-    if (coupon === undefined) {
-      throw new Error('A ladder step must change one coupon.');
-    }
-    next = {
-      from: marks.filter((mark) => mark <= confirmedReferrals).at(-1) ?? 0,
-      target,
-      remaining: target - confirmedReferrals,
-      coupon,
-      unlocksCoupon: !coupons.some(({ number }) => number === coupon.number),
-    };
-  }
-  const parts = [
-    ...coupons.map(({ number, percent }) =>
-      referralLadderCopy.coupon(number, percent),
-    ),
+  const next: LadderNextStep | null =
+    target === undefined
+      ? null
+      : {
+          from: marks.filter((mark) => mark <= confirmedReferrals).at(-1) ?? 0,
+          target,
+          remaining: target - confirmedReferrals,
+          percent: couponLevel(target, ladder),
+          ownCoupon: target === ladder.ownCouponAt,
+        };
+  const nextLine =
     next === null
-      ? referralLadderCopy.complete
-      : next.unlocksCoupon
-        ? referralLadderCopy.nextCoupon(
-            next.remaining,
-            next.coupon.number,
-            next.coupon.percent,
-          )
-        : referralLadderCopy.nextPercent(next.remaining, next.coupon.percent),
-  ];
+      ? referralLadderCopy.complete(ladder.maximumPercent)
+      : next.ownCoupon
+        ? referralLadderCopy.nextOwn(next.remaining, next.percent)
+        : referralLadderCopy.nextLevel(next.remaining, next.percent);
   return {
     confirmedReferrals,
+    level: couponLevel(confirmedReferrals, ladder),
+    couponCount: earned.length,
     coupons,
     next,
-    line: `${parts.join(referralLadderCopy.separator)}.`,
+    line:
+      earned.length === 0
+        ? `${nextLine}.`
+        : `${referralLadderCopy.holding(earned.length)}. ${nextLine}.`,
     held: referralLadderCopy.held(ladder.expiryYears),
   };
 }
@@ -289,20 +297,20 @@ export function earlyAccess(
 export interface LandingLadder {
   readonly threshold: number;
   readonly percent: number;
-  /** Set when the first coupon's unlock also puts a member in wave 1. */
+  /** Set when the own coupon's count also puts a member in wave 1. */
   readonly qualifiesForWaveOne: boolean;
   readonly sentence: string;
+  /** How friends' coupons and the level work, in two sentences. */
   readonly steps: string;
-  readonly moreCoupons: string | null;
   /**
    * When early access opens or, when wave 1's threshold differs from the
-   * first unlock, what earns it.
+   * own coupon's, what earns it.
    */
   readonly waveOne: string;
   readonly held: string;
 }
 
-/** The landing page's referral card, from configuration alone. */
+/** The referral coupons in words, from configuration alone. */
 export function landingLadder(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ): LandingLadder {
@@ -313,29 +321,19 @@ export function landingLadder(
   );
   const { ladder } = configuration;
   assertCouponLadder(ladder);
-  const [threshold, ...later] = ladder.unlocks as [number, ...number[]];
+  const threshold = ladder.ownCouponAt;
+  const percent = couponLevel(threshold, ladder);
   const together = configuration.waveOneReferrals === threshold;
   return {
     threshold,
-    percent: ladder.stepPercent,
+    percent,
     qualifiesForWaveOne: together,
-    sentence: referralLadderCopy.landing.sentence(
-      threshold,
-      ladder.stepPercent,
-      together,
-    ),
+    sentence: referralLadderCopy.landing.sentence(threshold, percent, together),
     steps: referralLadderCopy.landing.steps(
       ladder.stepPercent,
       ladder.stepReferrals,
       ladder.maximumPercent,
     ),
-    moreCoupons:
-      later.length === 0
-        ? null
-        : referralLadderCopy.landing.moreCoupons(
-            later.map((_, index) => index + 2),
-            later,
-          ),
     waveOne: together
       ? referralLadderCopy.earlyAccessOpens
       : `${referralLadderCopy.landing.waveOne(configuration.waveOneReferrals)} ${referralLadderCopy.earlyAccessOpens}`,
@@ -343,7 +341,7 @@ export function landingLadder(
   };
 }
 
-/** The landing rewards, and the member page's coupon chart. */
+/** The landing rewards: early access and the referral coupons. */
 export function landingRewardLadder(
   configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
 ) {
@@ -357,7 +355,6 @@ export function landingRewardLadder(
   );
   const { ladder, waveOneReferrals } = configuration;
   const labels = landingCopy.rewards;
-  const presentation = landingLadder(configuration);
   return {
     access: {
       members: labels.firstMembers(waveOneMembers(configuration)),
@@ -368,27 +365,59 @@ export function landingRewardLadder(
       line: labels.couponLine,
       equation: labels.couponEquation.coupon(ladder.maximumPercent),
       condition: referralLadderCopy.landing.condition,
-      firstName: referralLadderCopy.couponName(1),
-      firstSteps: Array.from(
-        { length: Math.ceil(ladder.maximumPercent / ladder.stepPercent) },
-        (_, index) => {
-          const count = presentation.threshold + index * ladder.stepReferrals;
-          const percent = Math.min(
-            (index + 1) * ladder.stepPercent,
-            ladder.maximumPercent,
-          );
-          return {
-            count,
-            percent: referralLadderCopy.percent(percent),
-            fraction: percent / ladder.maximumPercent,
-          };
-        },
-      ),
-      laterCoupons: ladder.unlocks.slice(1).map((count, index) => ({
-        name: referralLadderCopy.couponName(index + 2),
-        count: labels.couponAt(count),
-      })),
     },
+  };
+}
+
+/**
+ * The member page's referral card (founder, 2026-12-13): what referring
+ * earns, in words, from configuration and the member's own state. Below the
+ * own coupon it offers that coupon, and early access with it while the member
+ * lacks it; from the own coupon on it states the member's level.
+ */
+export function memberReferralIncentives(
+  state: {
+    readonly confirmedReferrals: number;
+    readonly inWaveOne: boolean;
+    /** Whether a confirmed referral earns its referrer a giveaway entry now. */
+    readonly referralEarnsEntry: boolean;
+  },
+  configuration: LadderPresentationConfiguration = ladderPresentationConfiguration,
+) {
+  const { referralLadderCopy } = pageCopy(
+    configuration.pageLanguage,
+    'referral-ladder',
+    { referralLadderCopy: englishReferralLadderCopy },
+  );
+  const copy = referralLadderCopy.member;
+  const { ladder } = configuration;
+  const presentation = landingLadder(configuration);
+  const level = couponLevel(state.confirmedReferrals, ladder);
+  const earlyAccessWithCoupon =
+    !state.inWaveOne && presentation.qualifiesForWaveOne;
+  return {
+    heading: copy.heading,
+    lead:
+      level > 0
+        ? copy.levelNow(level)
+        : earlyAccessWithCoupon
+          ? copy.offerWithEarlyAccess(
+              presentation.threshold,
+              presentation.percent,
+              launchDates(configuration).earlyAccess,
+            )
+          : copy.offer(presentation.threshold, presentation.percent),
+    points: [
+      copy.ownCoupon(presentation.percent),
+      copy.friendCoupons(presentation.threshold),
+      copy.levels(
+        ladder.stepPercent,
+        ladder.stepReferrals,
+        ladder.maximumPercent,
+      ),
+      ...(state.referralEarnsEntry ? [copy.giveawayEntry] : []),
+    ],
+    held: referralLadderCopy.held(ladder.expiryYears),
   };
 }
 
@@ -537,11 +566,8 @@ export function landingFaq(
             [
               answers.couponsFirst(ladder.threshold, ladder.percent),
               ladder.steps,
-              ladder.moreCoupons,
               ladder.held,
-            ]
-              .filter((sentence) => sentence !== null)
-              .join(' '),
+            ].join(' '),
           ),
         ]
       : []),

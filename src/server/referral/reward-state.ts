@@ -57,11 +57,13 @@ function transitionFor(
 }
 
 /**
- * The coupon ladder's states (E11.7-03). A coupon is an entitlement the main
- * platform makes usable once one of its holder's confirmed referred friends
- * places a first order (ADR-012), so this repository only ever holds it, or
- * voids it when the confirmed count falls below its unlock. There is no
- * `settled` state here, and the database refuses one.
+ * The referral coupons' states (E11.7-03, founder 2026-12-13). A referrer's
+ * coupon is an entitlement the main platform makes usable, one coupon at a
+ * time, as each of the holder's referred friends places a first order, and a
+ * friend's coupon applies to the friend's own first order (ADR-012). This
+ * repository only ever holds a coupon, or voids it when the confirmed count
+ * no longer earns it. There is no `settled` state here, and the database
+ * refuses one.
  */
 export type CouponState = 'held' | 'void';
 /** Every coupon write is the recompute from the non-voided confirmed count. */

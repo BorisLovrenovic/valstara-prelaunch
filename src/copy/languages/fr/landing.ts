@@ -117,10 +117,6 @@ export const landingCopy = {
         `Bon de réduction, jusqu'à ${maximum}\u00a0% en moins`,
       total: 'Vous payez encore moins',
     },
-    couponScale: 'Parrainages confirmés',
-    couponStep: (count: number, percent: string) =>
-      `${percent} dès ${count} parrainages confirmés`,
-    couponAt: (count: number) => `${count} parrainages`,
     prize: (
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
@@ -232,7 +228,7 @@ export const landingCopy = {
       earlyAccessReferrals: (threshold: number) =>
         `Vous pouvez aussi l'obtenir en parrainant ${threshold} amis qui confirment. Une seule des deux conditions suffit.`,
       couponsFirst: (threshold: number, percent: number) =>
-        `${threshold} parrainages confirmés vous donnent le bon de réduction 1\u00a0: ${percent}\u00a0% de réduction en plus.`,
+        `${threshold} parrainages confirmés vous donnent un bon de réduction de parrainage\u00a0: ${percent}\u00a0% de réduction en plus.`,
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} Il y a ${prizeCount} lots. Chacun est un ensemble de biens numériques d'une valeur d'environ ${valueEur.toLocaleString('fr-FR')}\u00a0€. Sans obligation d'achat, 18 ans et plus, un lot par personne. Consultez le règlement du jeu-concours.`,
       giveawayStoreCredit: (

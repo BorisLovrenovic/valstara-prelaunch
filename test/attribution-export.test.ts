@@ -132,6 +132,25 @@ async function edge(
   return id;
 }
 
+/** The coupon a referred friend holds for their own first order (founder, 2026-12-13). */
+async function friendCoupon(
+  f: PartnerFixture,
+  edgeId: string,
+  percent: number | null,
+): Promise<string> {
+  const id = randomUUID();
+  await f.owner.execute({
+    text: `INSERT INTO referral_friend_coupon (id, subscriber_id, edge_id, percent,
+        state, created_at, updated_at)
+      SELECT $1, referred_id, id, $3::smallint,
+        CASE WHEN $3::smallint IS NULL THEN 'void' ELSE 'held' END,
+        '2026-11-07T10:00:00Z', '2026-11-07T10:00:00Z'
+      FROM referral_edge WHERE id = $2`,
+    values: [id, edgeId, percent],
+  });
+  return id;
+}
+
 async function coupon(
   f: PartnerFixture,
   ownerId: string,
@@ -178,6 +197,8 @@ interface Graph {
   readonly memberId: string;
   readonly heldCoupons: readonly string[];
   readonly excludedCoupons: readonly string[];
+  readonly heldFriendCoupons: readonly string[];
+  readonly excludedFriendCoupons: readonly string[];
   readonly welcomeDiscounts: Readonly<Record<string, number>>;
   readonly outsideSet: readonly string[];
 }
@@ -327,6 +348,9 @@ async function seedGraph(f: PartnerFixture): Promise<Graph> {
     await coupon(f, memberId, 3, null),
     await coupon(f, unsubscribed, 1, 5),
   ];
+  // A void friend coupon is not exported.
+  const heldFriendCoupons = [await friendCoupon(f, memberEdge, 10)];
+  const excludedFriendCoupons = [await friendCoupon(f, memberVoided, null)];
 
   return {
     partners: {
@@ -354,6 +378,8 @@ async function seedGraph(f: PartnerFixture): Promise<Graph> {
     memberId,
     heldCoupons,
     excludedCoupons,
+    heldFriendCoupons,
+    excludedFriendCoupons,
     welcomeDiscounts: {
       [departedPartnerFriend]: 20,
       [disqualifiedFriend]: 10,
@@ -679,6 +705,7 @@ function fakeSnapshot(
       partners: partnersTotal,
       referrals: 0,
       coupons: 0,
+      friend_coupons: 0,
       welcome_discounts: 0,
     },
     async partners(_afterId: string | null, limit: number) {
@@ -704,6 +731,7 @@ function fakeSnapshot(
     },
     referrals: async () => [],
     coupons: async () => [],
+    friendCoupons: async () => [],
     welcomeDiscounts: async () => [],
     async close() {
       snapshot.closed = true;
@@ -829,6 +857,7 @@ test('idempotency: two exports of an unchanged database are byte-identical, and 
     partners: 4,
     referrals: 627,
     coupons: 3,
+    friend_coupons: 1,
     welcome_discounts: 3,
   });
   assert.deepEqual(
@@ -905,7 +934,7 @@ test('schema validation: every record matches docs/data/attribution-export.md, a
   );
   assert.deepEqual(Object.keys(document), topLevel);
   assert.equal(document.format, 'valstara-attribution-export');
-  assert.equal(document.version, 1);
+  assert.equal(document.version, 2);
   assert.equal(document.public_launch_date, couponLadder.publicLaunchDate);
 
   for (const kind of kinds) {
@@ -1105,6 +1134,23 @@ test('coupon and discount fields: held coupons with their expiry, welcome discou
     assert.equal(row.state, 'held');
     assert.equal(row.expires_at, expiry);
   }
+  // Each friend coupon of a friend in the set, held, with the same expiry.
+  const friendCoupons = records(document, 'friend_coupon');
+  assert.deepEqual(
+    friendCoupons.map((row) => row.coupon_id).sort(),
+    [...graph.heldFriendCoupons].sort(),
+  );
+  for (const id of graph.excludedFriendCoupons) {
+    assert.equal(
+      friendCoupons.some((row) => row.coupon_id === id),
+      false,
+    );
+  }
+  for (const row of friendCoupons) {
+    assert.equal(row.state, 'held');
+    assert.equal(row.percent, 10);
+    assert.equal(row.expires_at, expiry);
+  }
   assert.deepEqual(
     coupons
       .filter((row) => row.subscriber_id === graph.memberId)
@@ -1190,6 +1236,9 @@ test('coupon and discount fields: held coupons with their expiry, welcome discou
     assert.equal(row.expires_at, '2033-01-15T00:00:00.000Z');
   }
   for (const row of records(moved, 'welcome_discount')) {
+    assert.equal(row.expires_at, '2033-01-15T00:00:00.000Z');
+  }
+  for (const row of records(moved, 'friend_coupon')) {
     assert.equal(row.expires_at, '2033-01-15T00:00:00.000Z');
   }
 });

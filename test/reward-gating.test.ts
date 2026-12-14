@@ -8,6 +8,7 @@ import { runMigrations } from '../src/server/db/migration.ts';
 import { createPool, type DatabasePool } from '../src/server/db/pool.ts';
 import {
   computeCouponLadder,
+  couponCount,
   couponLadder,
 } from '../src/server/referral/config.ts';
 import {
@@ -145,12 +146,35 @@ test('confirmation settles only the cheap edge reward and holds every coupon', a
       state: string;
     }>(
       {
-        text: `SELECT percent, state FROM referral_coupon WHERE subscriber_id = $1`,
+        text: `SELECT percent, state FROM referral_coupon WHERE subscriber_id = $1
+          ORDER BY coupon_number`,
         values: [referrerId],
       },
-      5,
+      10,
     );
-    assert.deepEqual(coupons, [{ percent: 10, state: 'held' }]);
+    // Six confirmations: the member's own coupon and one per referral after
+    // the third, all held (founder, 2026-12-13).
+    assert.deepEqual(
+      coupons,
+      Array.from({ length: 4 }, () => ({ percent: 5, state: 'held' })),
+    );
+    // The fourth to sixth friends each hold their own coupon, held too.
+    const friendCoupons = await fixture.database.list<{
+      percent: number;
+      state: string;
+    }>(
+      {
+        text: `SELECT coupon.percent, coupon.state FROM referral_friend_coupon coupon
+          JOIN referral_edge edge ON edge.id = coupon.edge_id
+          WHERE edge.referrer_id = $1`,
+        values: [referrerId],
+      },
+      10,
+    );
+    assert.deepEqual(
+      friendCoupons,
+      Array.from({ length: 3 }, () => ({ percent: 5, state: 'held' })),
+    );
     const awards = await fixture.database.readOne<{ count: number }>({
       text: 'SELECT count(*)::int AS count FROM milestone_award WHERE subscriber_id = $1',
       values: [referrerId],
@@ -166,8 +190,8 @@ test('a seeded referral-graph property keeps every coupon held, never settled, w
   try {
     await fc.assert(
       fc.asyncProperty(
-        // Up to coupon 3's unlock at 39, so every coupon is generated.
-        fc.array(fc.integer({ min: 3, max: 42 }), {
+        // Past the 30% level at 18, so every level is generated.
+        fc.array(fc.integer({ min: 3, max: 24 }), {
           maxLength: 3,
           minLength: 1,
         }),
@@ -190,7 +214,10 @@ test('a seeded referral-graph property keeps every coupon held, never settled, w
               `,
               values: [referrerIds],
             },
-            confirmationCounts.length * couponLadder.unlocks.length,
+            confirmationCounts.reduce(
+              (total, count) => total + couponCount(count),
+              1,
+            ),
           );
           assert.equal(
             coupons.length,
@@ -200,6 +227,28 @@ test('a seeded referral-graph property keeps every coupon held, never settled, w
             ),
           );
           assert.ok(coupons.every((coupon) => coupon.state === 'held'));
+          // Every friend past the third holds a coupon, held too (founder,
+          // 2026-12-13).
+          const friendCoupons = await fixture.database.list<{ state: string }>(
+            {
+              text: `
+                SELECT coupon.state
+                FROM referral_friend_coupon coupon
+                JOIN referral_edge edge ON edge.id = coupon.edge_id
+                WHERE edge.referrer_id = ANY($1::uuid[])
+              `,
+              values: [referrerIds],
+            },
+            confirmationCounts.reduce((total, count) => total + count, 1),
+          );
+          assert.equal(
+            friendCoupons.length,
+            confirmationCounts.reduce(
+              (total, count) => total + Math.max(0, count - 3),
+              0,
+            ),
+          );
+          assert.ok(friendCoupons.every((coupon) => coupon.state === 'held'));
           const awards = await fixture.database.readOne<{ count: number }>({
             text: `SELECT count(*)::int AS count FROM milestone_award
                    WHERE subscriber_id = ANY($1::uuid[])`,

@@ -100,7 +100,7 @@ const recordedContent = new Map([
   ],
   [
     'src/content/privacy.md',
-    '86a46352595bf1bc95a31247180cbdfdcc882615b41620dd5ec287e41107b740',
+    'a0e2f2f8789f0c4c7af5937a5a822ed3a9eb18bfcb432d26530a94ac10842fcb',
   ],
   [
     'src/content/terms.md',

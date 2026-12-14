@@ -31,11 +31,6 @@ export const memberStatusCopy = {
     linkLabel: 'Link polecający',
     share: 'Udostępnij link',
   },
-  rewards: {
-    heading: 'Twoje kupony',
-    empty: (threshold: number) =>
-      `Nie masz jeszcze kuponów. Pierwszy odblokujesz przy ${threshold} potwierdzonych poleceniach.`,
-  },
   preferences: {
     heading: 'Preferencje',
   },
@@ -92,6 +87,13 @@ export const memberStatusCopy = {
   },
   dataRights: {
     heading: 'Twoje dane',
+  },
+  partner: {
+    perk: (percent: number) =>
+      `Osoby, które dołączą z twoim kodem, dostają wcześniejszy dostęp i co najmniej ${percent}% rabatu na pierwsze zamówienie.`,
+  },
+  snow: {
+    pause: 'Zatrzymaj śnieg',
   },
   leave: {
     heading: 'Wypisz się z listy oczekujących',

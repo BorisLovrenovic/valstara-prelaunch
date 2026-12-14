@@ -118,10 +118,6 @@ export const landingCopy = {
       coupon: (maximum: number) => `Gutschein, bis zu ${maximum}\u00a0% Rabatt`,
       total: 'Du zahlst noch weniger',
     },
-    couponScale: 'Bestätigte Empfehlungen',
-    couponStep: (count: number, percent: string) =>
-      `${percent} bei ${count} bestätigten Empfehlungen`,
-    couponAt: (count: number) => `${count} Empfehlungen`,
     prize: (
       rules: Pick<RulesRevision, 'prizeCount' | 'prizeApproxRetailValueEur'>,
     ) =>
@@ -237,7 +233,7 @@ export const landingCopy = {
       earlyAccessReferrals: (threshold: number) =>
         `Du kannst auch Vorabzugang erhalten, indem du ${threshold} Freunde einlädst, die bestätigen. Einer der beiden Wege reicht.`,
       couponsFirst: (threshold: number, percent: number) =>
-        `${threshold} bestätigte Empfehlungen bringen dir Gutschein 1: ${percent}\u00a0% zusätzlicher Rabatt.`,
+        `${threshold} bestätigte Empfehlungen bringen dir einen Empfehlungsgutschein: ${percent}\u00a0% zusätzlicher Rabatt.`,
       giveaway: (entry: string, prizeCount: number, valueEur: number) =>
         `${entry} Es gibt ${prizeCount} Gewinne, jeweils ein Paket digitaler Waren im Wert von etwa ${valueEur.toLocaleString('de-DE')}\u00a0€. Kein Kauf erforderlich, ab 18 Jahren, ein Gewinn pro Person. Details stehen in den Teilnahmebedingungen.`,
       giveawayStoreCredit: (

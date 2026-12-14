@@ -17,6 +17,17 @@ export interface HeldCouponRow {
   readonly percent: number;
 }
 
+/**
+ * A held friend coupon whose friend is in the customer export set (founder,
+ * 2026-12-13).
+ */
+export interface HeldFriendCouponRow {
+  readonly id: string;
+  readonly subscriber_id: string;
+  readonly email_normalised: string;
+  readonly percent: number;
+}
+
 export interface ConfirmedReferralRow {
   readonly id: string;
   readonly referrer_email_normalised: string;
@@ -35,9 +46,13 @@ export interface LegacyBonusRow {
 export interface HandoffSnapshot {
   readonly customerCount: number;
   readonly couponCount: number;
+  readonly friendCouponCount: number;
   readonly referralCount: number;
   customers(afterId: string | null): Promise<readonly HandoffCustomerRow[]>;
   coupons(afterId: string | null): Promise<readonly HeldCouponRow[]>;
+  friendCoupons(
+    afterId: string | null,
+  ): Promise<readonly HeldFriendCouponRow[]>;
   referrals(afterId: string | null): Promise<readonly ConfirmedReferralRow[]>;
   close(): Promise<void>;
 }
@@ -275,6 +290,7 @@ export async function openHandoffSnapshot(
     const counts = await connection.readOne<{
       customer_count: number;
       coupon_count: number;
+      friend_coupon_count: number;
       referral_count: number;
     }>({
       text: `SELECT
@@ -283,6 +299,9 @@ export async function openHandoffSnapshot(
         (SELECT count(*)::int FROM referral_coupon c JOIN subscriber s ON s.id = c.subscriber_id
           WHERE c.state = 'held' AND s.status = 'verified'
           AND NOT EXISTS (SELECT 1 FROM suppression p WHERE p.email_normalised = s.email_normalised)) AS coupon_count,
+        (SELECT count(*)::int FROM referral_friend_coupon c JOIN subscriber s ON s.id = c.subscriber_id
+          WHERE c.state = 'held' AND s.status = 'verified'
+          AND NOT EXISTS (SELECT 1 FROM suppression p WHERE p.email_normalised = s.email_normalised)) AS friend_coupon_count,
         (SELECT count(*)::int FROM referral_edge e
           JOIN subscriber r ON r.id = e.referrer_id JOIN subscriber d ON d.id = e.referred_id
           WHERE e.state = 'confirmed' AND e.voided_at IS NULL AND r.status = 'verified' AND d.status = 'verified'
@@ -293,6 +312,7 @@ export async function openHandoffSnapshot(
     return {
       customerCount: counts.customer_count,
       couponCount: counts.coupon_count,
+      friendCouponCount: counts.friend_coupon_count,
       referralCount: counts.referral_count,
       async customers(afterId) {
         if (closed) throw new Error('Handoff snapshot is closed.');
@@ -318,6 +338,22 @@ export async function openHandoffSnapshot(
           {
             text: `SELECT c.id, c.subscriber_id, s.email_normalised, c.coupon_number, c.percent
             FROM referral_coupon c JOIN subscriber s ON s.id = c.subscriber_id
+            WHERE c.state = 'held'
+              AND s.status = 'verified'
+              AND NOT EXISTS (SELECT 1 FROM suppression p WHERE p.email_normalised = s.email_normalised)
+              AND ($1::uuid IS NULL OR c.id > $1::uuid)
+            ORDER BY c.id`,
+            values: [afterId],
+          },
+          handoffBatchSize,
+        );
+      },
+      async friendCoupons(afterId) {
+        if (closed) throw new Error('Handoff snapshot is closed.');
+        return connection.list<HeldFriendCouponRow>(
+          {
+            text: `SELECT c.id, c.subscriber_id, s.email_normalised, c.percent
+            FROM referral_friend_coupon c JOIN subscriber s ON s.id = c.subscriber_id
             WHERE c.state = 'held'
               AND s.status = 'verified'
               AND NOT EXISTS (SELECT 1 FROM suppression p WHERE p.email_normalised = s.email_normalised)
