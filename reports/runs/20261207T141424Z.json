@@ -1,0 +1,122 @@
+{
+  "run_id": "20261207T141424Z",
+  "source": "scraper:youfundceo.com",
+  "fetch_status": "completed",
+  "market_scope": null,
+  "observed_at": "2026-12-07T14:14:24.000Z",
+  "built_at": "2026-12-20T17:25:06.931Z",
+  "snapshot": "2026-12-20.json",
+  "coverage_percent": 94.7,
+  "counts": {
+    "fetched": 0,
+    "matched": 0,
+    "unmatched": 0,
+    "records_by_status": {
+      "ok": 155,
+      "missing": 25,
+      "not_offered": 0,
+      "needs_review": 0,
+      "manual_override": 300,
+      "stale": 0,
+      "conflict": 0
+    },
+    "failed_markets": 20,
+    "changed": 3
+  },
+  "failed_markets": [
+    {
+      "market": "AT",
+      "failed_records": 23
+    },
+    {
+      "market": "AU",
+      "failed_records": 23
+    },
+    {
+      "market": "CA",
+      "failed_records": 23
+    },
+    {
+      "market": "CH",
+      "failed_records": 23
+    },
+    {
+      "market": "DE",
+      "failed_records": 23
+    },
+    {
+      "market": "DK",
+      "failed_records": 23
+    },
+    {
+      "market": "ES",
+      "failed_records": 23
+    },
+    {
+      "market": "FI",
+      "failed_records": 23
+    },
+    {
+      "market": "FR",
+      "failed_records": 23
+    },
+    {
+      "market": "GB",
+      "failed_records": 23
+    },
+    {
+      "market": "HR",
+      "failed_records": 23
+    },
+    {
+      "market": "IE",
+      "failed_records": 23
+    },
+    {
+      "market": "IT",
+      "failed_records": 23
+    },
+    {
+      "market": "NL",
+      "failed_records": 23
+    },
+    {
+      "market": "NO",
+      "failed_records": 23
+    },
+    {
+      "market": "PL",
+      "failed_records": 23
+    },
+    {
+      "market": "PT",
+      "failed_records": 23
+    },
+    {
+      "market": "RO",
+      "failed_records": 23
+    },
+    {
+      "market": "SE",
+      "failed_records": 23
+    },
+    {
+      "market": "US",
+      "failed_records": 23
+    }
+  ],
+  "failures": [
+    {
+      "url": "https://www.youfundceo.com/price-moves",
+      "market": null,
+      "reason": "market_failed",
+      "detail": "the page did not load (http_error: HTTP 402)"
+    },
+    {
+      "url": "https://www.youfundceo.com/services",
+      "market": null,
+      "reason": "market_failed",
+      "detail": "the page did not load (http_error: HTTP 402)"
+    }
+  ]
+}

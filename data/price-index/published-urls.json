@@ -1023,6 +1023,2022 @@
       "service_name": "YouTube Premium",
       "market_name": "the United States",
       "first_published_on": "2026-11-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/australia",
+      "service_id": "adobe-creative-cloud",
+      "market": "AU",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/austria",
+      "service_id": "adobe-creative-cloud",
+      "market": "AT",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/canada",
+      "service_id": "adobe-creative-cloud",
+      "market": "CA",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/croatia",
+      "service_id": "adobe-creative-cloud",
+      "market": "HR",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/denmark",
+      "service_id": "adobe-creative-cloud",
+      "market": "DK",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/finland",
+      "service_id": "adobe-creative-cloud",
+      "market": "FI",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/france",
+      "service_id": "adobe-creative-cloud",
+      "market": "FR",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/germany",
+      "service_id": "adobe-creative-cloud",
+      "market": "DE",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/ireland",
+      "service_id": "adobe-creative-cloud",
+      "market": "IE",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/italy",
+      "service_id": "adobe-creative-cloud",
+      "market": "IT",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/netherlands",
+      "service_id": "adobe-creative-cloud",
+      "market": "NL",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/norway",
+      "service_id": "adobe-creative-cloud",
+      "market": "NO",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/poland",
+      "service_id": "adobe-creative-cloud",
+      "market": "PL",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/portugal",
+      "service_id": "adobe-creative-cloud",
+      "market": "PT",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/romania",
+      "service_id": "adobe-creative-cloud",
+      "market": "RO",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/spain",
+      "service_id": "adobe-creative-cloud",
+      "market": "ES",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/sweden",
+      "service_id": "adobe-creative-cloud",
+      "market": "SE",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/switzerland",
+      "service_id": "adobe-creative-cloud",
+      "market": "CH",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/united-kingdom",
+      "service_id": "adobe-creative-cloud",
+      "market": "GB",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/adobe-creative-cloud/united-states",
+      "service_id": "adobe-creative-cloud",
+      "market": "US",
+      "service_name": "Adobe Creative Cloud",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/amazon-prime/croatia",
+      "service_id": "amazon-prime",
+      "market": "HR",
+      "service_name": "Amazon Prime / Prime Video",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/amazon-prime/denmark",
+      "service_id": "amazon-prime",
+      "market": "DK",
+      "service_name": "Amazon Prime / Prime Video",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/amazon-prime/finland",
+      "service_id": "amazon-prime",
+      "market": "FI",
+      "service_name": "Amazon Prime / Prime Video",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/amazon-prime/norway",
+      "service_id": "amazon-prime",
+      "market": "NO",
+      "service_name": "Amazon Prime / Prime Video",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/amazon-prime/portugal",
+      "service_id": "amazon-prime",
+      "market": "PT",
+      "service_name": "Amazon Prime / Prime Video",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/amazon-prime/romania",
+      "service_id": "amazon-prime",
+      "market": "RO",
+      "service_name": "Amazon Prime / Prime Video",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/amazon-prime/switzerland",
+      "service_id": "amazon-prime",
+      "market": "CH",
+      "service_name": "Amazon Prime / Prime Video",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/apple-music/croatia",
+      "service_id": "apple-music",
+      "market": "HR",
+      "service_name": "Apple Music",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/apple-music/romania",
+      "service_id": "apple-music",
+      "market": "RO",
+      "service_name": "Apple Music",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/australia",
+      "service_id": "bolt-new",
+      "market": "AU",
+      "service_name": "Bolt.new",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/austria",
+      "service_id": "bolt-new",
+      "market": "AT",
+      "service_name": "Bolt.new",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/canada",
+      "service_id": "bolt-new",
+      "market": "CA",
+      "service_name": "Bolt.new",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/croatia",
+      "service_id": "bolt-new",
+      "market": "HR",
+      "service_name": "Bolt.new",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/denmark",
+      "service_id": "bolt-new",
+      "market": "DK",
+      "service_name": "Bolt.new",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/finland",
+      "service_id": "bolt-new",
+      "market": "FI",
+      "service_name": "Bolt.new",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/france",
+      "service_id": "bolt-new",
+      "market": "FR",
+      "service_name": "Bolt.new",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/germany",
+      "service_id": "bolt-new",
+      "market": "DE",
+      "service_name": "Bolt.new",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/ireland",
+      "service_id": "bolt-new",
+      "market": "IE",
+      "service_name": "Bolt.new",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/italy",
+      "service_id": "bolt-new",
+      "market": "IT",
+      "service_name": "Bolt.new",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/netherlands",
+      "service_id": "bolt-new",
+      "market": "NL",
+      "service_name": "Bolt.new",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/norway",
+      "service_id": "bolt-new",
+      "market": "NO",
+      "service_name": "Bolt.new",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/poland",
+      "service_id": "bolt-new",
+      "market": "PL",
+      "service_name": "Bolt.new",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/portugal",
+      "service_id": "bolt-new",
+      "market": "PT",
+      "service_name": "Bolt.new",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/romania",
+      "service_id": "bolt-new",
+      "market": "RO",
+      "service_name": "Bolt.new",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/spain",
+      "service_id": "bolt-new",
+      "market": "ES",
+      "service_name": "Bolt.new",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/sweden",
+      "service_id": "bolt-new",
+      "market": "SE",
+      "service_name": "Bolt.new",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/switzerland",
+      "service_id": "bolt-new",
+      "market": "CH",
+      "service_name": "Bolt.new",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/united-kingdom",
+      "service_id": "bolt-new",
+      "market": "GB",
+      "service_name": "Bolt.new",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/bolt-new/united-states",
+      "service_id": "bolt-new",
+      "market": "US",
+      "service_name": "Bolt.new",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/australia",
+      "service_id": "canva",
+      "market": "AU",
+      "service_name": "Canva",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/austria",
+      "service_id": "canva",
+      "market": "AT",
+      "service_name": "Canva",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/canada",
+      "service_id": "canva",
+      "market": "CA",
+      "service_name": "Canva",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/croatia",
+      "service_id": "canva",
+      "market": "HR",
+      "service_name": "Canva",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/denmark",
+      "service_id": "canva",
+      "market": "DK",
+      "service_name": "Canva",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/finland",
+      "service_id": "canva",
+      "market": "FI",
+      "service_name": "Canva",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/france",
+      "service_id": "canva",
+      "market": "FR",
+      "service_name": "Canva",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/germany",
+      "service_id": "canva",
+      "market": "DE",
+      "service_name": "Canva",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/ireland",
+      "service_id": "canva",
+      "market": "IE",
+      "service_name": "Canva",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/italy",
+      "service_id": "canva",
+      "market": "IT",
+      "service_name": "Canva",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/netherlands",
+      "service_id": "canva",
+      "market": "NL",
+      "service_name": "Canva",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/norway",
+      "service_id": "canva",
+      "market": "NO",
+      "service_name": "Canva",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/poland",
+      "service_id": "canva",
+      "market": "PL",
+      "service_name": "Canva",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/portugal",
+      "service_id": "canva",
+      "market": "PT",
+      "service_name": "Canva",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/romania",
+      "service_id": "canva",
+      "market": "RO",
+      "service_name": "Canva",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/spain",
+      "service_id": "canva",
+      "market": "ES",
+      "service_name": "Canva",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/sweden",
+      "service_id": "canva",
+      "market": "SE",
+      "service_name": "Canva",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/switzerland",
+      "service_id": "canva",
+      "market": "CH",
+      "service_name": "Canva",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/united-kingdom",
+      "service_id": "canva",
+      "market": "GB",
+      "service_name": "Canva",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/canva/united-states",
+      "service_id": "canva",
+      "market": "US",
+      "service_name": "Canva",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/australia",
+      "service_id": "crunchyroll",
+      "market": "AU",
+      "service_name": "Crunchyroll",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/austria",
+      "service_id": "crunchyroll",
+      "market": "AT",
+      "service_name": "Crunchyroll",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/canada",
+      "service_id": "crunchyroll",
+      "market": "CA",
+      "service_name": "Crunchyroll",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/croatia",
+      "service_id": "crunchyroll",
+      "market": "HR",
+      "service_name": "Crunchyroll",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/denmark",
+      "service_id": "crunchyroll",
+      "market": "DK",
+      "service_name": "Crunchyroll",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/finland",
+      "service_id": "crunchyroll",
+      "market": "FI",
+      "service_name": "Crunchyroll",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/france",
+      "service_id": "crunchyroll",
+      "market": "FR",
+      "service_name": "Crunchyroll",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/germany",
+      "service_id": "crunchyroll",
+      "market": "DE",
+      "service_name": "Crunchyroll",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/ireland",
+      "service_id": "crunchyroll",
+      "market": "IE",
+      "service_name": "Crunchyroll",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/italy",
+      "service_id": "crunchyroll",
+      "market": "IT",
+      "service_name": "Crunchyroll",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/netherlands",
+      "service_id": "crunchyroll",
+      "market": "NL",
+      "service_name": "Crunchyroll",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/norway",
+      "service_id": "crunchyroll",
+      "market": "NO",
+      "service_name": "Crunchyroll",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/poland",
+      "service_id": "crunchyroll",
+      "market": "PL",
+      "service_name": "Crunchyroll",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/portugal",
+      "service_id": "crunchyroll",
+      "market": "PT",
+      "service_name": "Crunchyroll",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/romania",
+      "service_id": "crunchyroll",
+      "market": "RO",
+      "service_name": "Crunchyroll",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/spain",
+      "service_id": "crunchyroll",
+      "market": "ES",
+      "service_name": "Crunchyroll",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/sweden",
+      "service_id": "crunchyroll",
+      "market": "SE",
+      "service_name": "Crunchyroll",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/switzerland",
+      "service_id": "crunchyroll",
+      "market": "CH",
+      "service_name": "Crunchyroll",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/united-kingdom",
+      "service_id": "crunchyroll",
+      "market": "GB",
+      "service_name": "Crunchyroll",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/crunchyroll/united-states",
+      "service_id": "crunchyroll",
+      "market": "US",
+      "service_name": "Crunchyroll",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/australia",
+      "service_id": "duolingo",
+      "market": "AU",
+      "service_name": "Duolingo",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/austria",
+      "service_id": "duolingo",
+      "market": "AT",
+      "service_name": "Duolingo",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/canada",
+      "service_id": "duolingo",
+      "market": "CA",
+      "service_name": "Duolingo",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/croatia",
+      "service_id": "duolingo",
+      "market": "HR",
+      "service_name": "Duolingo",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/denmark",
+      "service_id": "duolingo",
+      "market": "DK",
+      "service_name": "Duolingo",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/finland",
+      "service_id": "duolingo",
+      "market": "FI",
+      "service_name": "Duolingo",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/france",
+      "service_id": "duolingo",
+      "market": "FR",
+      "service_name": "Duolingo",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/germany",
+      "service_id": "duolingo",
+      "market": "DE",
+      "service_name": "Duolingo",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/ireland",
+      "service_id": "duolingo",
+      "market": "IE",
+      "service_name": "Duolingo",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/italy",
+      "service_id": "duolingo",
+      "market": "IT",
+      "service_name": "Duolingo",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/netherlands",
+      "service_id": "duolingo",
+      "market": "NL",
+      "service_name": "Duolingo",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/norway",
+      "service_id": "duolingo",
+      "market": "NO",
+      "service_name": "Duolingo",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/poland",
+      "service_id": "duolingo",
+      "market": "PL",
+      "service_name": "Duolingo",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/portugal",
+      "service_id": "duolingo",
+      "market": "PT",
+      "service_name": "Duolingo",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/romania",
+      "service_id": "duolingo",
+      "market": "RO",
+      "service_name": "Duolingo",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/spain",
+      "service_id": "duolingo",
+      "market": "ES",
+      "service_name": "Duolingo",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/sweden",
+      "service_id": "duolingo",
+      "market": "SE",
+      "service_name": "Duolingo",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/switzerland",
+      "service_id": "duolingo",
+      "market": "CH",
+      "service_name": "Duolingo",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/united-kingdom",
+      "service_id": "duolingo",
+      "market": "GB",
+      "service_name": "Duolingo",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/duolingo/united-states",
+      "service_id": "duolingo",
+      "market": "US",
+      "service_name": "Duolingo",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/australia",
+      "service_id": "figma",
+      "market": "AU",
+      "service_name": "Figma",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/austria",
+      "service_id": "figma",
+      "market": "AT",
+      "service_name": "Figma",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/canada",
+      "service_id": "figma",
+      "market": "CA",
+      "service_name": "Figma",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/croatia",
+      "service_id": "figma",
+      "market": "HR",
+      "service_name": "Figma",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/denmark",
+      "service_id": "figma",
+      "market": "DK",
+      "service_name": "Figma",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/finland",
+      "service_id": "figma",
+      "market": "FI",
+      "service_name": "Figma",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/france",
+      "service_id": "figma",
+      "market": "FR",
+      "service_name": "Figma",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/germany",
+      "service_id": "figma",
+      "market": "DE",
+      "service_name": "Figma",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/ireland",
+      "service_id": "figma",
+      "market": "IE",
+      "service_name": "Figma",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/italy",
+      "service_id": "figma",
+      "market": "IT",
+      "service_name": "Figma",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/netherlands",
+      "service_id": "figma",
+      "market": "NL",
+      "service_name": "Figma",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/norway",
+      "service_id": "figma",
+      "market": "NO",
+      "service_name": "Figma",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/poland",
+      "service_id": "figma",
+      "market": "PL",
+      "service_name": "Figma",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/portugal",
+      "service_id": "figma",
+      "market": "PT",
+      "service_name": "Figma",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/romania",
+      "service_id": "figma",
+      "market": "RO",
+      "service_name": "Figma",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/spain",
+      "service_id": "figma",
+      "market": "ES",
+      "service_name": "Figma",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/sweden",
+      "service_id": "figma",
+      "market": "SE",
+      "service_name": "Figma",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/switzerland",
+      "service_id": "figma",
+      "market": "CH",
+      "service_name": "Figma",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/united-kingdom",
+      "service_id": "figma",
+      "market": "GB",
+      "service_name": "Figma",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/figma/united-states",
+      "service_id": "figma",
+      "market": "US",
+      "service_name": "Figma",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/australia",
+      "service_id": "linkedin-premium",
+      "market": "AU",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/austria",
+      "service_id": "linkedin-premium",
+      "market": "AT",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/canada",
+      "service_id": "linkedin-premium",
+      "market": "CA",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/croatia",
+      "service_id": "linkedin-premium",
+      "market": "HR",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/denmark",
+      "service_id": "linkedin-premium",
+      "market": "DK",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/finland",
+      "service_id": "linkedin-premium",
+      "market": "FI",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/france",
+      "service_id": "linkedin-premium",
+      "market": "FR",
+      "service_name": "LinkedIn Premium",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/germany",
+      "service_id": "linkedin-premium",
+      "market": "DE",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/ireland",
+      "service_id": "linkedin-premium",
+      "market": "IE",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/italy",
+      "service_id": "linkedin-premium",
+      "market": "IT",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/netherlands",
+      "service_id": "linkedin-premium",
+      "market": "NL",
+      "service_name": "LinkedIn Premium",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/norway",
+      "service_id": "linkedin-premium",
+      "market": "NO",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/poland",
+      "service_id": "linkedin-premium",
+      "market": "PL",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/portugal",
+      "service_id": "linkedin-premium",
+      "market": "PT",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/romania",
+      "service_id": "linkedin-premium",
+      "market": "RO",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/spain",
+      "service_id": "linkedin-premium",
+      "market": "ES",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/sweden",
+      "service_id": "linkedin-premium",
+      "market": "SE",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/switzerland",
+      "service_id": "linkedin-premium",
+      "market": "CH",
+      "service_name": "LinkedIn Premium",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/united-kingdom",
+      "service_id": "linkedin-premium",
+      "market": "GB",
+      "service_name": "LinkedIn Premium",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/linkedin-premium/united-states",
+      "service_id": "linkedin-premium",
+      "market": "US",
+      "service_name": "LinkedIn Premium",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/australia",
+      "service_id": "lovable",
+      "market": "AU",
+      "service_name": "Lovable",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/austria",
+      "service_id": "lovable",
+      "market": "AT",
+      "service_name": "Lovable",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/canada",
+      "service_id": "lovable",
+      "market": "CA",
+      "service_name": "Lovable",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/croatia",
+      "service_id": "lovable",
+      "market": "HR",
+      "service_name": "Lovable",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/denmark",
+      "service_id": "lovable",
+      "market": "DK",
+      "service_name": "Lovable",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/finland",
+      "service_id": "lovable",
+      "market": "FI",
+      "service_name": "Lovable",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/france",
+      "service_id": "lovable",
+      "market": "FR",
+      "service_name": "Lovable",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/germany",
+      "service_id": "lovable",
+      "market": "DE",
+      "service_name": "Lovable",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/ireland",
+      "service_id": "lovable",
+      "market": "IE",
+      "service_name": "Lovable",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/italy",
+      "service_id": "lovable",
+      "market": "IT",
+      "service_name": "Lovable",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/netherlands",
+      "service_id": "lovable",
+      "market": "NL",
+      "service_name": "Lovable",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/norway",
+      "service_id": "lovable",
+      "market": "NO",
+      "service_name": "Lovable",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/poland",
+      "service_id": "lovable",
+      "market": "PL",
+      "service_name": "Lovable",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/portugal",
+      "service_id": "lovable",
+      "market": "PT",
+      "service_name": "Lovable",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/romania",
+      "service_id": "lovable",
+      "market": "RO",
+      "service_name": "Lovable",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/spain",
+      "service_id": "lovable",
+      "market": "ES",
+      "service_name": "Lovable",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/sweden",
+      "service_id": "lovable",
+      "market": "SE",
+      "service_name": "Lovable",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/switzerland",
+      "service_id": "lovable",
+      "market": "CH",
+      "service_name": "Lovable",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/united-kingdom",
+      "service_id": "lovable",
+      "market": "GB",
+      "service_name": "Lovable",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/lovable/united-states",
+      "service_id": "lovable",
+      "market": "US",
+      "service_name": "Lovable",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/australia",
+      "service_id": "myfitnesspal",
+      "market": "AU",
+      "service_name": "MyFitnessPal",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/austria",
+      "service_id": "myfitnesspal",
+      "market": "AT",
+      "service_name": "MyFitnessPal",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/canada",
+      "service_id": "myfitnesspal",
+      "market": "CA",
+      "service_name": "MyFitnessPal",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/croatia",
+      "service_id": "myfitnesspal",
+      "market": "HR",
+      "service_name": "MyFitnessPal",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/denmark",
+      "service_id": "myfitnesspal",
+      "market": "DK",
+      "service_name": "MyFitnessPal",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/finland",
+      "service_id": "myfitnesspal",
+      "market": "FI",
+      "service_name": "MyFitnessPal",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/france",
+      "service_id": "myfitnesspal",
+      "market": "FR",
+      "service_name": "MyFitnessPal",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/germany",
+      "service_id": "myfitnesspal",
+      "market": "DE",
+      "service_name": "MyFitnessPal",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/ireland",
+      "service_id": "myfitnesspal",
+      "market": "IE",
+      "service_name": "MyFitnessPal",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/italy",
+      "service_id": "myfitnesspal",
+      "market": "IT",
+      "service_name": "MyFitnessPal",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/netherlands",
+      "service_id": "myfitnesspal",
+      "market": "NL",
+      "service_name": "MyFitnessPal",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/norway",
+      "service_id": "myfitnesspal",
+      "market": "NO",
+      "service_name": "MyFitnessPal",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/poland",
+      "service_id": "myfitnesspal",
+      "market": "PL",
+      "service_name": "MyFitnessPal",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/portugal",
+      "service_id": "myfitnesspal",
+      "market": "PT",
+      "service_name": "MyFitnessPal",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/romania",
+      "service_id": "myfitnesspal",
+      "market": "RO",
+      "service_name": "MyFitnessPal",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/spain",
+      "service_id": "myfitnesspal",
+      "market": "ES",
+      "service_name": "MyFitnessPal",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/sweden",
+      "service_id": "myfitnesspal",
+      "market": "SE",
+      "service_name": "MyFitnessPal",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/switzerland",
+      "service_id": "myfitnesspal",
+      "market": "CH",
+      "service_name": "MyFitnessPal",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/united-kingdom",
+      "service_id": "myfitnesspal",
+      "market": "GB",
+      "service_name": "MyFitnessPal",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/myfitnesspal/united-states",
+      "service_id": "myfitnesspal",
+      "market": "US",
+      "service_name": "MyFitnessPal",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/australia",
+      "service_id": "n8n",
+      "market": "AU",
+      "service_name": "n8n",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/austria",
+      "service_id": "n8n",
+      "market": "AT",
+      "service_name": "n8n",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/canada",
+      "service_id": "n8n",
+      "market": "CA",
+      "service_name": "n8n",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/croatia",
+      "service_id": "n8n",
+      "market": "HR",
+      "service_name": "n8n",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/denmark",
+      "service_id": "n8n",
+      "market": "DK",
+      "service_name": "n8n",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/finland",
+      "service_id": "n8n",
+      "market": "FI",
+      "service_name": "n8n",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/france",
+      "service_id": "n8n",
+      "market": "FR",
+      "service_name": "n8n",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/germany",
+      "service_id": "n8n",
+      "market": "DE",
+      "service_name": "n8n",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/ireland",
+      "service_id": "n8n",
+      "market": "IE",
+      "service_name": "n8n",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/italy",
+      "service_id": "n8n",
+      "market": "IT",
+      "service_name": "n8n",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/netherlands",
+      "service_id": "n8n",
+      "market": "NL",
+      "service_name": "n8n",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/norway",
+      "service_id": "n8n",
+      "market": "NO",
+      "service_name": "n8n",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/poland",
+      "service_id": "n8n",
+      "market": "PL",
+      "service_name": "n8n",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/portugal",
+      "service_id": "n8n",
+      "market": "PT",
+      "service_name": "n8n",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/romania",
+      "service_id": "n8n",
+      "market": "RO",
+      "service_name": "n8n",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/spain",
+      "service_id": "n8n",
+      "market": "ES",
+      "service_name": "n8n",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/sweden",
+      "service_id": "n8n",
+      "market": "SE",
+      "service_name": "n8n",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/switzerland",
+      "service_id": "n8n",
+      "market": "CH",
+      "service_name": "n8n",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/united-kingdom",
+      "service_id": "n8n",
+      "market": "GB",
+      "service_name": "n8n",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/n8n/united-states",
+      "service_id": "n8n",
+      "market": "US",
+      "service_name": "n8n",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/netflix/romania",
+      "service_id": "netflix",
+      "market": "RO",
+      "service_name": "Netflix",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/australia",
+      "service_id": "notion",
+      "market": "AU",
+      "service_name": "Notion",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/austria",
+      "service_id": "notion",
+      "market": "AT",
+      "service_name": "Notion",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/canada",
+      "service_id": "notion",
+      "market": "CA",
+      "service_name": "Notion",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/croatia",
+      "service_id": "notion",
+      "market": "HR",
+      "service_name": "Notion",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/denmark",
+      "service_id": "notion",
+      "market": "DK",
+      "service_name": "Notion",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/finland",
+      "service_id": "notion",
+      "market": "FI",
+      "service_name": "Notion",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/france",
+      "service_id": "notion",
+      "market": "FR",
+      "service_name": "Notion",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/germany",
+      "service_id": "notion",
+      "market": "DE",
+      "service_name": "Notion",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/ireland",
+      "service_id": "notion",
+      "market": "IE",
+      "service_name": "Notion",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/italy",
+      "service_id": "notion",
+      "market": "IT",
+      "service_name": "Notion",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/netherlands",
+      "service_id": "notion",
+      "market": "NL",
+      "service_name": "Notion",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/norway",
+      "service_id": "notion",
+      "market": "NO",
+      "service_name": "Notion",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/poland",
+      "service_id": "notion",
+      "market": "PL",
+      "service_name": "Notion",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/portugal",
+      "service_id": "notion",
+      "market": "PT",
+      "service_name": "Notion",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/romania",
+      "service_id": "notion",
+      "market": "RO",
+      "service_name": "Notion",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/spain",
+      "service_id": "notion",
+      "market": "ES",
+      "service_name": "Notion",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/sweden",
+      "service_id": "notion",
+      "market": "SE",
+      "service_name": "Notion",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/switzerland",
+      "service_id": "notion",
+      "market": "CH",
+      "service_name": "Notion",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/united-kingdom",
+      "service_id": "notion",
+      "market": "GB",
+      "service_name": "Notion",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/notion/united-states",
+      "service_id": "notion",
+      "market": "US",
+      "service_name": "Notion",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/australia",
+      "service_id": "perplexity",
+      "market": "AU",
+      "service_name": "Perplexity",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/austria",
+      "service_id": "perplexity",
+      "market": "AT",
+      "service_name": "Perplexity",
+      "market_name": "Austria",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/canada",
+      "service_id": "perplexity",
+      "market": "CA",
+      "service_name": "Perplexity",
+      "market_name": "Canada",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/croatia",
+      "service_id": "perplexity",
+      "market": "HR",
+      "service_name": "Perplexity",
+      "market_name": "Croatia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/denmark",
+      "service_id": "perplexity",
+      "market": "DK",
+      "service_name": "Perplexity",
+      "market_name": "Denmark",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/finland",
+      "service_id": "perplexity",
+      "market": "FI",
+      "service_name": "Perplexity",
+      "market_name": "Finland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/france",
+      "service_id": "perplexity",
+      "market": "FR",
+      "service_name": "Perplexity",
+      "market_name": "France",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/germany",
+      "service_id": "perplexity",
+      "market": "DE",
+      "service_name": "Perplexity",
+      "market_name": "Germany",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/ireland",
+      "service_id": "perplexity",
+      "market": "IE",
+      "service_name": "Perplexity",
+      "market_name": "Ireland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/italy",
+      "service_id": "perplexity",
+      "market": "IT",
+      "service_name": "Perplexity",
+      "market_name": "Italy",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/netherlands",
+      "service_id": "perplexity",
+      "market": "NL",
+      "service_name": "Perplexity",
+      "market_name": "the Netherlands",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/norway",
+      "service_id": "perplexity",
+      "market": "NO",
+      "service_name": "Perplexity",
+      "market_name": "Norway",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/poland",
+      "service_id": "perplexity",
+      "market": "PL",
+      "service_name": "Perplexity",
+      "market_name": "Poland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/portugal",
+      "service_id": "perplexity",
+      "market": "PT",
+      "service_name": "Perplexity",
+      "market_name": "Portugal",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/romania",
+      "service_id": "perplexity",
+      "market": "RO",
+      "service_name": "Perplexity",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/spain",
+      "service_id": "perplexity",
+      "market": "ES",
+      "service_name": "Perplexity",
+      "market_name": "Spain",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/sweden",
+      "service_id": "perplexity",
+      "market": "SE",
+      "service_name": "Perplexity",
+      "market_name": "Sweden",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/switzerland",
+      "service_id": "perplexity",
+      "market": "CH",
+      "service_name": "Perplexity",
+      "market_name": "Switzerland",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/united-kingdom",
+      "service_id": "perplexity",
+      "market": "GB",
+      "service_name": "Perplexity",
+      "market_name": "the United Kingdom",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/perplexity/united-states",
+      "service_id": "perplexity",
+      "market": "US",
+      "service_name": "Perplexity",
+      "market_name": "the United States",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/youtube-premium/australia",
+      "service_id": "youtube-premium",
+      "market": "AU",
+      "service_name": "YouTube Premium",
+      "market_name": "Australia",
+      "first_published_on": "2026-12-20"
+    },
+    {
+      "path": "/prices/youtube-premium/romania",
+      "service_id": "youtube-premium",
+      "market": "RO",
+      "service_name": "YouTube Premium",
+      "market_name": "Romania",
+      "first_published_on": "2026-12-20"
     }
   ]
 }

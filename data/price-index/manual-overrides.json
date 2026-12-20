@@ -1367,10 +1367,10 @@
       "source_url": "https://bolt.new/pricing",
       "verified_at": "2026-12-16",
       "verified_by": "Boris Lovrenovic",
-      "note": null,
-      "price_local": "25.00",
+      "note": "Charged in USD (USD 25.00); converted at the ECB reference rates of 2026-12-18 (1 EUR = 1.0704 USD, 1.5453 CAD).",
+      "price_local": "36.09",
       "currency": "CAD",
-      "price_usd_source": "17.32"
+      "price_usd_source": "25.00"
     },
     {
       "kind": "price",
@@ -1395,10 +1395,10 @@
       "source_url": "https://bolt.new/pricing",
       "verified_at": "2026-12-16",
       "verified_by": "Boris Lovrenovic",
-      "note": null,
-      "price_local": "25.00",
+      "note": "Charged in USD (USD 25.00); converted at the ECB reference rates of 2026-12-18 (1 EUR = 1.0704 USD, 1.6548 AUD).",
+      "price_local": "38.65",
       "currency": "AUD",
-      "price_usd_source": "16.17"
+      "price_usd_source": "25.00"
     },
     {
       "kind": "price",
@@ -2837,10 +2837,10 @@
       "source_url": "https://www.figma.com/pricing/",
       "verified_at": "2026-12-16",
       "verified_by": "Boris Lovrenovic",
-      "note": null,
-      "price_local": "20.00",
+      "note": "Charged in USD (USD 20.00); converted at the ECB reference rates of 2026-12-18 (1 EUR = 1.0704 USD, 1.6548 AUD).",
+      "price_local": "30.92",
       "currency": "AUD",
-      "price_usd_source": "12.94"
+      "price_usd_source": "20.00"
     },
     {
       "kind": "price",
@@ -3649,10 +3649,10 @@
       "source_url": "https://lovable.dev/pricing",
       "verified_at": "2026-12-16",
       "verified_by": "Boris Lovrenovic",
-      "note": null,
-      "price_local": "25.00",
+      "note": "Charged in USD (USD 25.00); converted at the ECB reference rates of 2026-12-18 (1 EUR = 1.0704 USD, 1.5453 CAD).",
+      "price_local": "36.09",
       "currency": "CAD",
-      "price_usd_source": "17.32"
+      "price_usd_source": "25.00"
     },
     {
       "kind": "price",
@@ -3677,10 +3677,10 @@
       "source_url": "https://lovable.dev/pricing",
       "verified_at": "2026-12-16",
       "verified_by": "Boris Lovrenovic",
-      "note": null,
-      "price_local": "25.00",
+      "note": "Charged in USD (USD 25.00); converted at the ECB reference rates of 2026-12-18 (1 EUR = 1.0704 USD, 1.6548 AUD).",
+      "price_local": "38.65",
       "currency": "AUD",
-      "price_usd_source": "16.17"
+      "price_usd_source": "25.00"
     },
     {
       "kind": "price",
@@ -5217,10 +5217,10 @@
       "source_url": "https://www.notion.com/pricing",
       "verified_at": "2026-12-16",
       "verified_by": "Boris Lovrenovic",
-      "note": null,
-      "price_local": "12.00",
+      "note": "Charged in USD (USD 12.00); converted at the ECB reference rates of 2026-12-18 (1 EUR = 1.0704 USD, 1.5453 CAD).",
+      "price_local": "17.32",
       "currency": "CAD",
-      "price_usd_source": "8.31"
+      "price_usd_source": "12.00"
     },
     {
       "kind": "price",
@@ -5245,10 +5245,10 @@
       "source_url": "https://www.notion.com/pricing",
       "verified_at": "2026-12-16",
       "verified_by": "Boris Lovrenovic",
-      "note": null,
-      "price_local": "12.00",
+      "note": "Charged in USD (USD 12.00); converted at the ECB reference rates of 2026-12-18 (1 EUR = 1.0704 USD, 1.6548 AUD).",
+      "price_local": "18.55",
       "currency": "AUD",
-      "price_usd_source": "7.76"
+      "price_usd_source": "12.00"
     },
     {
       "kind": "price",

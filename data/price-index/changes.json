@@ -1,3 +1,40 @@
 {
-  "changes": []
+  "changes": [
+    {
+      "market": "AU",
+      "service_id": "amazon-prime",
+      "plan_id": "prime",
+      "billing_period": "month",
+      "old_price_local": "12.99",
+      "new_price_local": "9.99",
+      "currency": "AUD",
+      "change_percent": "-23.1",
+      "detected_on": "2026-12-21",
+      "source": "manual"
+    },
+    {
+      "market": "IT",
+      "service_id": "netflix",
+      "plan_id": "premium",
+      "billing_period": "month",
+      "old_price_local": "19.99",
+      "new_price_local": "21.99",
+      "currency": "EUR",
+      "change_percent": "10.0",
+      "detected_on": "2026-12-20",
+      "source": "manual"
+    },
+    {
+      "market": "IT",
+      "service_id": "netflix",
+      "plan_id": "standard",
+      "billing_period": "month",
+      "old_price_local": "13.99",
+      "new_price_local": "14.99",
+      "currency": "EUR",
+      "change_percent": "7.1",
+      "detected_on": "2026-12-20",
+      "source": "manual"
+    }
+  ]
 }
