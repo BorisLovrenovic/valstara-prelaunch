@@ -58,7 +58,7 @@ export function marketFlag(
 export function serviceMark(
   serviceId: string,
   logos: Readonly<Record<string, string>>,
-  providers: readonly Provider[],
+  providers: readonly Pick<Provider, 'name' | 'logo' | 'chipTone'>[],
   logoSize: (logo: string) => { width: number; height: number } | null,
 ): ServiceMark | null {
   const showcaseName = Object.hasOwn(logos, serviceId)
@@ -75,4 +75,29 @@ export function serviceMark(
     height: size.height,
     ink: provider.chipTone === 'dark',
   };
+}
+
+/**
+ * VAL-2: the logo map and logo list a price page draws from, the landing's
+ * plus the price pages' own marks (src/server/prices/price-marks.json) for
+ * services the landing does not show. A landing logo always wins.
+ */
+export function withPriceMarks(
+  logos: Readonly<Record<string, string>>,
+  providers: readonly Pick<Provider, 'name' | 'logo' | 'chipTone'>[],
+  priceMarks: readonly { service_id: string; name: string; logo: string }[],
+): {
+  logos: Record<string, string>;
+  providers: Pick<Provider, 'name' | 'logo' | 'chipTone'>[];
+} {
+  const merged: Record<string, string> = { ...logos };
+  const extra: Pick<Provider, 'name' | 'logo' | 'chipTone'>[] = [];
+  for (const mark of priceMarks) {
+    if (Object.hasOwn(merged, mark.service_id)) continue;
+    // Its own key, so a price mark never shadows a showcase name.
+    const key = `price-mark:${mark.service_id}`;
+    merged[mark.service_id] = key;
+    extra.push({ name: key, logo: mark.logo });
+  }
+  return { logos: merged, providers: [...providers, ...extra] };
 }

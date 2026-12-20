@@ -1,9 +1,10 @@
 ---
 import landingHeroContent from '../content/landing-hero.json';
+import priceMarks from '../server/prices/price-marks.json';
 import providerData from '../content/provider-showcase.json';
 import type { Provider } from '../content/provider-showcase.ts';
 import { svgIntrinsicSize } from './provider-banner.ts';
-import { serviceMark } from '../server/prices/marks.ts';
+import { serviceMark, withPriceMarks } from '../server/prices/marks.ts';
 
 // S-02: a service's provider logo on the light chip the landing's hero cards
 // draw (the ink chip for a white-only mark), or nothing when the service has
@@ -15,15 +16,21 @@ interface Props {
 }
 
 const { serviceId, size = 'small' } = Astro.props;
-const logoSources = import.meta.glob<string>('/public/images/providers/*.svg', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
-const mark = serviceMark(
-  serviceId,
+const logoSources = import.meta.glob<string>(
+  ['/public/images/providers/*.svg', '/public/images/price-marks/*.svg'],
+  { query: '?raw', import: 'default', eager: true },
+);
+// VAL-2: the landing's logos, plus the price pages' own marks for services
+// the landing does not show (Perplexity).
+const sources = withPriceMarks(
   landingHeroContent.logos as Record<string, string>,
   providerData as Provider[],
+  priceMarks,
+);
+const mark = serviceMark(
+  serviceId,
+  sources.logos,
+  sources.providers,
   (logo) => {
     const source = logoSources[`/public${logo}`];
     return source === undefined ? null : svgIntrinsicSize(source);

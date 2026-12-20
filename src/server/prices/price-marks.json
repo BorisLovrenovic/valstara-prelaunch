@@ -1,0 +1,9 @@
+[
+  {
+    "service_id": "perplexity",
+    "name": "Perplexity",
+    "logo": "/images/price-marks/perplexity.svg",
+    "confirmation": { "name": "Boris Lovrenovic", "date": "2026-12-21" },
+    "source": { "kind": "founder-supplied", "date": "2026-12-21" }
+  }
+]

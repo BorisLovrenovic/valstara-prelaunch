@@ -40,6 +40,34 @@ function requiredText(value: unknown, label: string): string {
   return value;
 }
 
+/**
+ * A logo file the site serves: at most 12 KB, an SVG with a declared width
+ * and height, and nothing that runs or loads (no script, event handler,
+ * remote URL or foreign object). The price pages' own marks meet the same
+ * rules (src/server/prices/price-marks.ts).
+ */
+export async function checkSvgLogo(file: string, name: string): Promise<void> {
+  let asset: Buffer;
+  try {
+    if ((await stat(file)).size > maxBytes)
+      throw new Error(`Oversized logo: ${name}`);
+    asset = await readFile(file);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+      throw new Error(`Missing logo: ${name}`, { cause: error });
+    throw error;
+  }
+  const svg = asset.toString('utf8');
+  if (!/<svg\b[^>]*\bwidth="[^"]+"[^>]*\bheight="[^"]+"/u.test(svg))
+    throw new Error(`Logo lacks intrinsic dimensions: ${name}`);
+  if (
+    /<script\b|\bon\w+=|https?:\/\/|<foreignObject\b/iu.test(
+      svg.replace(/xmlns(?::\w+)?="[^"]*"/gu, ''),
+    )
+  )
+    throw new Error(`Unsafe SVG logo: ${name}`);
+}
+
 export async function validateProviderShowcase(
   input: unknown,
   directory = logoDirectory,
@@ -96,26 +124,10 @@ export async function validateProviderShowcase(
       if (key === 'logoDark' && entry[key] === undefined) continue;
       const logo = requiredText(entry[key], key);
       if (!logoPath.test(logo)) throw new Error(`Invalid logo path: ${name}`);
-      const file = join(directory, logo.slice('/images/providers/'.length));
-      let asset: Buffer;
-      try {
-        if ((await stat(file)).size > maxBytes)
-          throw new Error(`Oversized logo: ${name}`);
-        asset = await readFile(file);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-          throw new Error(`Missing logo: ${name}`, { cause: error });
-        throw error;
-      }
-      const svg = asset.toString('utf8');
-      if (!/<svg\b[^>]*\bwidth="[^"]+"[^>]*\bheight="[^"]+"/u.test(svg))
-        throw new Error(`Logo lacks intrinsic dimensions: ${name}`);
-      if (
-        /<script\b|\bon\w+=|https?:\/\/|<foreignObject\b/iu.test(
-          svg.replace(/xmlns(?::\w+)?="[^"]*"/gu, ''),
-        )
-      )
-        throw new Error(`Unsafe SVG logo: ${name}`);
+      await checkSvgLogo(
+        join(directory, logo.slice('/images/providers/'.length)),
+        name,
+      );
     }
     result.push(entry as unknown as Provider);
   }
