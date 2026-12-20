@@ -173,7 +173,12 @@ test('/prices shows every service by its logo and every country by its flag, sid
       serviceId,
       `${path} shows its logo`,
     );
-    assert.match(link, /<img [^>]*src="\/images\/providers\/[a-z0-9-]+\.svg"/u);
+    // A showcase logo, or a price mark for a service the landing does not
+    // show (VAL-2): either way a same-origin SVG.
+    assert.match(
+      link,
+      /<img [^>]*src="\/images\/(?:providers|price-marks)\/[a-z0-9-]+\.svg"/u,
+    );
     assert.match(link, /alt=""/u, `${path}'s logo is decorative`);
     assert.match(link, /class="price-tile__name[^"]*"[^>]*>[^<]+</u);
   }

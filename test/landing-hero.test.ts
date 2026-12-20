@@ -172,6 +172,12 @@ test('the prebuild check fails the build on a mapped name the showcase lacks', a
     await cp('public/images/providers', join(root, 'public/images/providers'), {
       recursive: true,
     });
+    // VAL-2: the prebuild check also reads the price pages' own marks.
+    await cp(
+      'public/images/price-marks',
+      join(root, 'public/images/price-marks'),
+      { recursive: true },
+    );
     const check = join(process.cwd(), 'scripts/ci/provider-showcase-check.ts');
     const tsx = join(process.cwd(), 'node_modules/.bin/tsx');
     await executeFile(tsx, [check], { cwd: root });
@@ -369,6 +375,12 @@ test('the prebuild check fails the build on a hero lead provider the showcase la
     await cp('public/images/providers', join(root, 'public/images/providers'), {
       recursive: true,
     });
+    // VAL-2: the prebuild check also reads the price pages' own marks.
+    await cp(
+      'public/images/price-marks',
+      join(root, 'public/images/price-marks'),
+      { recursive: true },
+    );
     const check = join(process.cwd(), 'scripts/ci/provider-showcase-check.ts');
     const tsx = join(process.cwd(), 'node_modules/.bin/tsx');
     await executeFile(tsx, [check], { cwd: root });

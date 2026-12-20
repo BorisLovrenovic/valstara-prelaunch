@@ -85,6 +85,9 @@ export const priceFixtureFiles = {
   // catalogue. The real defaults name plans the fixture data does not
   // publish, which would fail the build's hero check.
   'landing-hero.json': 'src/content/landing-hero.json',
+  // VAL-2: the price pages' own logos. The fixture catalogue has no service
+  // that needs one, and the build refuses a mark for a service it lacks.
+  'price-marks.json': 'src/server/prices/price-marks.json',
 };
 
 async function exists(path) {
