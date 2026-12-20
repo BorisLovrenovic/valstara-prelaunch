@@ -86,6 +86,8 @@ Each service has a `service_id` (slug), display name, category (`ai`, `streaming
 
 **Perplexity Pro (E11.8-08, D-086, 2026-11-27).** The catalogue tracks it as `planned` after its withdrawal from the launch list on 25 November. Verified local list prices remain eligible under the existing publish gate. With `prices.pages` on, an unlisted market without publishable data answers 404. When qualifying data arrives, the usual publication workflow generates the page and records the URL in the ledger. The ledger's rules for previously published URLs still apply.
 
+**Perplexity in December 2026 (VAL-2).** The founder supplied Pro ($20 a month) and Max ($200 a month), converted at the ECB rates like the other USD-billed tools. No manual entry is committed for either yet: S-02 shows every published service's logo, and the showcase has no Perplexity mark (logos are founder-supplied, ADR-032). Once the mark is added to `src/content/provider-showcase.json` and the landing hero's logo map, the entries are added and the pages publish through the usual workflow.
+
 **Adding or removing a service or plan is a data change, never a code change.** Every layer reads the catalogue: matching, merge, coverage, the change log, reports and pages. Every E11.6 ticket that consumes the catalogue tests both an addition and a removal against its own layer.
 
 - **Added:** the new combinations appear as `missing` until data arrives. No page exists for them until a plan passes the publish gate.

@@ -1,10 +1,10 @@
 {
-  "kind": "final",
+  "kind": "preview",
   "run_id": "20261207T141424Z",
   "source": "scraper:youfundceo.com",
   "fetch_status": "completed",
   "market_scope": null,
-  "built_at": "2026-12-20T17:25:06.931Z",
+  "built_at": "2026-12-20T18:21:02.765Z",
   "markets": [
     "GB",
     "DE",
@@ -29,130 +29,130 @@
   ],
   "coverage": {
     "overall": {
-      "publishable": 455,
+      "publishable": 415,
       "records": 480,
-      "percent": 94.7
+      "percent": 86.4
     },
     "by_market": [
       {
         "market": "GB",
-        "publishable": 22,
+        "publishable": 20,
         "records": 24,
-        "percent": 91.6
+        "percent": 83.3
       },
       {
         "market": "DE",
-        "publishable": 22,
+        "publishable": 20,
         "records": 24,
-        "percent": 91.6
+        "percent": 83.3
       },
       {
         "market": "ES",
-        "publishable": 22,
+        "publishable": 20,
         "records": 24,
-        "percent": 91.6
+        "percent": 83.3
       },
       {
         "market": "FR",
-        "publishable": 22,
+        "publishable": 20,
         "records": 24,
-        "percent": 91.6
+        "percent": 83.3
       },
       {
         "market": "IT",
-        "publishable": 22,
+        "publishable": 20,
         "records": 24,
-        "percent": 91.6
+        "percent": 83.3
       },
       {
         "market": "PL",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "RO",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "SE",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "NO",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "DK",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "FI",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "CH",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "NL",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "HR",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "IE",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "AT",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "PT",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "CA",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "US",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       },
       {
         "market": "AU",
-        "publishable": 23,
+        "publishable": 21,
         "records": 24,
-        "percent": 95.8
+        "percent": 87.5
       }
     ],
     "by_service": [
@@ -254,9 +254,9 @@
       },
       {
         "service_id": "perplexity",
-        "publishable": 40,
+        "publishable": 0,
         "records": 40,
-        "percent": 100
+        "percent": 0
       },
       {
         "service_id": "spotify",
@@ -2420,103 +2420,103 @@
       "cells": [
         {
           "market": "GB",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "DE",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "ES",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "FR",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "IT",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "PL",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "RO",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "SE",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "NO",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "DK",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "FI",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "CH",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "NL",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "HR",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "IE",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "AT",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "PT",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "CA",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "US",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "AU",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         }
       ]
     },
@@ -2527,103 +2527,103 @@
       "cells": [
         {
           "market": "GB",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "DE",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "ES",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "FR",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "IT",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "PL",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "RO",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "SE",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "NO",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "DK",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "FI",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "CH",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "NL",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "HR",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "IE",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "AT",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "PT",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "CA",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "US",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         },
         {
           "market": "AU",
-          "status": "manual_override",
-          "missing_reason": null
+          "status": "missing",
+          "missing_reason": "market_failed"
         }
       ]
     },
@@ -3005,6 +3005,254 @@
           "market": "US",
           "currency": "USD",
           "plan_id": "basic",
+          "billing_period": "month"
+        }
+      ]
+    },
+    {
+      "reason": "market_failed",
+      "service_id": "perplexity",
+      "service_name": "Perplexity",
+      "website_url": "https://www.perplexity.ai/",
+      "combinations": [
+        {
+          "market": "AT",
+          "currency": "EUR",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "AU",
+          "currency": "AUD",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "CA",
+          "currency": "CAD",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "CH",
+          "currency": "CHF",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "DE",
+          "currency": "EUR",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "DK",
+          "currency": "DKK",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "ES",
+          "currency": "EUR",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "FI",
+          "currency": "EUR",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "FR",
+          "currency": "EUR",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "GB",
+          "currency": "GBP",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "HR",
+          "currency": "EUR",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "IE",
+          "currency": "EUR",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "IT",
+          "currency": "EUR",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "NL",
+          "currency": "EUR",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "NO",
+          "currency": "NOK",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "PL",
+          "currency": "PLN",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "PT",
+          "currency": "EUR",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "RO",
+          "currency": "RON",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "SE",
+          "currency": "SEK",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "US",
+          "currency": "USD",
+          "plan_id": "max",
+          "billing_period": "month"
+        },
+        {
+          "market": "AT",
+          "currency": "EUR",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "AU",
+          "currency": "AUD",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "CA",
+          "currency": "CAD",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "CH",
+          "currency": "CHF",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "DE",
+          "currency": "EUR",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "DK",
+          "currency": "DKK",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "ES",
+          "currency": "EUR",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "FI",
+          "currency": "EUR",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "FR",
+          "currency": "EUR",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "GB",
+          "currency": "GBP",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "HR",
+          "currency": "EUR",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "IE",
+          "currency": "EUR",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "IT",
+          "currency": "EUR",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "NL",
+          "currency": "EUR",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "NO",
+          "currency": "NOK",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "PL",
+          "currency": "PLN",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "PT",
+          "currency": "EUR",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "RO",
+          "currency": "RON",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "SE",
+          "currency": "SEK",
+          "plan_id": "pro",
+          "billing_period": "month"
+        },
+        {
+          "market": "US",
+          "currency": "USD",
+          "plan_id": "pro",
           "billing_period": "month"
         }
       ]

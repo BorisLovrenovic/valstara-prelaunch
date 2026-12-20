@@ -4,19 +4,19 @@
   "fetch_status": "completed",
   "market_scope": null,
   "observed_at": "2026-12-07T14:14:24.000Z",
-  "built_at": "2026-12-20T17:25:06.931Z",
+  "built_at": "2026-12-20T18:16:58.154Z",
   "snapshot": "2026-12-20.json",
-  "coverage_percent": 94.7,
+  "coverage_percent": 86.4,
   "counts": {
     "fetched": 0,
     "matched": 0,
     "unmatched": 0,
     "records_by_status": {
       "ok": 155,
-      "missing": 25,
+      "missing": 65,
       "not_offered": 0,
       "needs_review": 0,
-      "manual_override": 300,
+      "manual_override": 260,
       "stale": 0,
       "conflict": 0
     },

@@ -1,7 +1,7 @@
 {
   "month": "2026-12",
   "snapshot": "2026-12-20.json",
-  "built_at": "2026-12-20T17:25:06.931Z",
+  "built_at": "2026-12-20T18:16:58.154Z",
   "markets": 20,
   "changes": [
     {
@@ -436,46 +436,6 @@
         "currency": "AUD"
       },
       "spread_ratio": "1.1",
-      "rose_in": 0,
-      "fell_in": 0
-    },
-    {
-      "service_id": "perplexity",
-      "plan_id": "max",
-      "billing_period": "month",
-      "published_markets": 20,
-      "ranked_markets": 20,
-      "most_expensive": {
-        "market": "AT",
-        "price_local": "186.85",
-        "currency": "EUR"
-      },
-      "least_expensive": {
-        "market": "AT",
-        "price_local": "186.85",
-        "currency": "EUR"
-      },
-      "spread_ratio": "1.0",
-      "rose_in": 0,
-      "fell_in": 0
-    },
-    {
-      "service_id": "perplexity",
-      "plan_id": "pro",
-      "billing_period": "month",
-      "published_markets": 20,
-      "ranked_markets": 20,
-      "most_expensive": {
-        "market": "AT",
-        "price_local": "18.68",
-        "currency": "EUR"
-      },
-      "least_expensive": {
-        "market": "AT",
-        "price_local": "18.68",
-        "currency": "EUR"
-      },
-      "spread_ratio": "1.0",
       "rose_in": 0,
       "fell_in": 0
     },
