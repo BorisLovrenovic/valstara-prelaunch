@@ -604,14 +604,25 @@ const priceIndexConfig = JSON.parse(
   await readFile(join(projectRoot, 'config/price-index.json'), 'utf8'),
 );
 // The data source, however a page might name it: its host, its bare name,
-// every record's source and source URL host.
+// every record's source and source URL host. A manual entry's source URL is
+// the provider's own official page (E11.6-08, D-031), and every page names its
+// provider as the catalogue does, so a service's official hosts and the
+// `manual` source are not a source credit.
+const officialHosts = (serviceId) => {
+  const service = serviceById.get(serviceId);
+  return new Set([
+    new URL(service.website_url).host,
+    ...(service.official_hosts ?? []),
+  ]);
+};
 const sourceNames = (() => {
   const hosts = new Set([
     new URL(priceIndexConfig.fetcher.source_origin).host,
     ...latest.records
-      .map((record) => record.source_url)
-      .filter((url) => url !== null)
-      .map((url) => new URL(url).host),
+      .filter((record) => record.source_url !== null)
+      .map((record) => ({ record, host: new URL(record.source_url).host }))
+      .filter(({ record, host }) => !officialHosts(record.service_id).has(host))
+      .map(({ host }) => host),
   ]);
   const names = new Set();
   for (const host of hosts) {
@@ -619,7 +630,8 @@ const sourceNames = (() => {
     names.add(host.replace(/^www\./u, ''));
     names.add(host.replace(/^www\./u, '').split('.')[0]);
   }
-  for (const record of latest.records) names.add(record.source);
+  for (const record of latest.records)
+    if (record.source !== 'manual') names.add(record.source);
   return [...names];
 })();
 
@@ -800,6 +812,28 @@ const unpublished = latest.records.filter(
 );
 
 /**
+ * A value the gate holds back, for the red paths when the committed data
+ * holds none back: a published record's plan in its market's currency, at a
+ * price no published record of that currency holds.
+ */
+function syntheticHeldBack() {
+  const base = pages[0].records[0];
+  const taken = new Set(
+    latest.records
+      .filter((record) => isPublishable(record))
+      .map((record) => money(record)),
+  );
+  const decimals = base.price_local.split('.')[1]?.length ?? 0;
+  let amount = Number(base.price_local);
+  let candidate;
+  do {
+    amount += 0.37;
+    candidate = { ...base, price_local: amount.toFixed(decimals) };
+  } while (taken.has(money(candidate)));
+  return { ...candidate, status: 'needs_review' };
+}
+
+/**
  * The sweep of one service × market page: its plan table is its published
  * records exactly, its comparisons are rankMarkets()'s, its history is
  * changes.json's, every amount and number traces to one of those, and no
@@ -839,15 +873,18 @@ function assertServiceMarketTrace(item, document) {
       marketsByCode.get(item.market).currency,
       `${path} is in its market's own currency`,
     );
-  const newest = item.records.map(verifiedOn).sort().at(-1);
+  const dates = item.records.map(verifiedOn).sort();
+  const [oldest, newest] = [dates[0], dates.at(-1)];
   assert.equal(
     readableText(
       elements(main, (element) =>
         Object.hasOwn(element.attribs, 'data-verified-line'),
       )[0],
     ),
-    `Prices verified on ${longDate(newest)}.`,
-    `${path} is dated by its newest verification`,
+    oldest === newest
+      ? `Prices verified on ${longDate(newest)}.`
+      : `Prices verified between ${longDate(oldest)} and ${longDate(newest)}.`,
+    `${path} is dated by its verifications`,
   );
 
   const permitted = allowed();
@@ -949,7 +986,8 @@ function assertServiceMarketTrace(item, document) {
 
 test('number trace: every price on every service × market page is its published record, exactly, and nothing unpublished shows', () => {
   let traced = 0;
-  assert.ok(unpublished.length > 0, 'the run has values the gate holds back');
+  // Whether or not this month's data holds a value back, the red paths
+  // below plant one and prove the sweep refuses it.
   for (const item of pages)
     traced += assertServiceMarketTrace(item, page(item.path));
   // A pair whose every value is held back has no page at all.
@@ -1250,7 +1288,10 @@ test('number trace: every monthly report figure is its file’s, and each traces
     for (const record of snapshot.records)
       if (record.price_usd_source !== null && record.currency !== 'USD')
         assert.ok(
-          !text.includes(`${record.price_usd_source} USD`),
+          !new RegExp(
+            `(?<![\\d.,])${escape(record.price_usd_source)} USD`,
+            'u',
+          ).test(text),
           `${report.path} shows the USD figure of ${recordKey(record)}`,
         );
   }
@@ -1328,18 +1369,26 @@ test('red paths: the sweep fails a mismatched price, a converted figure, a held-
       ),
     /shows a converted figure/u,
   );
+  // An untraced number: one the page does not already carry.
+  const untraced = [20, 97, 83, 71].find(
+    (number) =>
+      !new RegExp(`\\b${number}\\b`, 'u').test(mainText(page(item.path))),
+  );
+  assert.ok(untraced, `a number ${item.path} does not carry`);
   assert.throws(
     () =>
       assertServiceMarketTrace(
         item,
-        documentOf(planted(item.path, '<p>Save 20% today.</p>')),
+        documentOf(planted(item.path, `<p>Save ${untraced}% today.</p>`)),
       ),
-    /shows the number 20,/u,
+    new RegExp(`shows the number ${untraced},`, 'u'),
   );
 
   // A value the gate held back (needs_review), planted on a page in its
   // currency where no published record holds it.
-  const held = unpublished.find((candidate) => candidate.currency !== null);
+  const held =
+    unpublished.find((candidate) => candidate.currency !== null) ??
+    syntheticHeldBack();
   const host = pages.find(
     (candidate) =>
       marketsByCode.get(candidate.market).currency === held.currency &&
@@ -1358,12 +1407,22 @@ test('red paths: the sweep fails a mismatched price, a converted figure, a held-
 
 test('red paths: the link graph fails a link to an ungenerated pair, and the copy check a source credit', () => {
   const item = pages[0];
-  const ungenerated = unpublished
-    .map((record) =>
-      servicePagePath(record.service_id, marketsByCode.get(record.market).slug),
-    )
-    .find((path) => !priceRouteSet.has(path));
-  assert.ok(ungenerated, 'a held-back pair with no page');
+  const ungenerated =
+    [
+      ...unpublished.map((record) =>
+        servicePagePath(
+          record.service_id,
+          marketsByCode.get(record.market).slug,
+        ),
+      ),
+      ...inputs.catalogue.services.flatMap((service) =>
+        enabledMarkets.map((market) =>
+          servicePagePath(service.service_id, market.slug),
+        ),
+      ),
+    ].find((path) => !priceRouteSet.has(path)) ??
+    servicePagePath(inputs.catalogue.services[0].service_id, 'no-such-market');
+  assert.ok(ungenerated, 'a pair with no page');
   assertLinksResolve(item.path, page(item.path));
   assert.throws(
     () =>
