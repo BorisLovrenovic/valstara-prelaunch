@@ -11,6 +11,7 @@ import {
   removeOrphanedContainers,
 } from './helpers/container-owner.mjs';
 import { publishedPort } from './helpers/listen-port.mjs';
+import { rankMarkets } from '../packages/price-index/src/publish/gate.ts';
 import {
   committedPriceData,
   startPriceAuditServer,
@@ -382,16 +383,34 @@ test('a service × market page shows its logo and flag in the head, its breadcru
   // assistive technology, and it marks this market's rank alone.
   for (const scale of tags(body, 'data-rank-scale'))
     assert.match(scale, /aria-hidden="true"/u);
+  // Sweden's Basic rank among the markets that publish Basic, read from the
+  // committed data (November: 4th of 11).
+  const basic = rankMarkets(data.inputs.latest, {
+    service_id: 'netflix',
+    plan_id: 'basic',
+    billing_period: 'month',
+  });
+  const sweden = basic.find((entry) => entry.market === 'SE');
+  assert.ok(sweden, 'Netflix Basic is ranked in Sweden');
+  const nth = (rank) =>
+    rank === 1
+      ? ''
+      : `${rank}${rank % 100 >= 11 && rank % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[rank % 10] ?? 'th')} `;
   const sentence = /data-rank-sentence[^>]*>([^<]+)</u.exec(body)?.[1];
-  assert.match(sentence, /4th most expensive of our 11 markets/u);
+  assert.ok(
+    sentence.includes(
+      `${nth(sweden.rank)}most expensive of our ${basic.length} markets`,
+    ),
+    sentence,
+  );
   const firstScale = body.slice(body.indexOf('data-rank-scale'));
   const marks = [
     ...firstScale
       .slice(0, firstScale.indexOf('</ol>'))
       .matchAll(/class="rank-scale__mark( rank-scale__mark--here)?(?=[\s"])/gu),
   ].map((match) => match[1] !== undefined);
-  assert.equal(marks.length, 11);
-  assert.equal(marks.indexOf(true), 3);
+  assert.equal(marks.length, basic.length);
+  assert.equal(marks.indexOf(true), sweden.rank - 1);
   assert.equal(marks.filter(Boolean).length, 1);
   assert.doesNotMatch(body, /data-related-service|data-price-related/u);
 });

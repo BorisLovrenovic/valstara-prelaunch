@@ -98,6 +98,8 @@ const expectedDarkTokens = {
   '--error-text': 'var(--ink)',
   // E11.5-11j: the token delta's dark values, and the dark success icon.
   '--success-icon': 'var(--ink)',
+  // VAL-2: a price fall's text, ink in dark like --error-text.
+  '--success-text': 'var(--ink)',
   // E11.5-11m: the recessed fill for the echoed address.
   '--well': 'var(--midnight-deep)',
   '--on-midnight-600': 'rgba(240,240,238,.74)',
@@ -327,6 +329,7 @@ const finalDesignTokens = {
   '--banner-ring-ink': 'rgba(16,16,20,.14)',
   '--banner-sheen': 'rgba(255,255,255,.14)',
   '--success-icon': 'var(--success)',
+  '--success-text': 'var(--success)',
   '--well': 'var(--paper)',
   '--ring-focus-error': '0 0 0 2px var(--surface), 0 0 0 4px var(--error)',
   '--inset-error': 'inset 0 0 0 1.5px var(--error)',
@@ -1062,6 +1065,9 @@ test('every text pairing on the component sheet clears its WCAG threshold in bot
       // Field error message.
       ['--error-text', '--surface', null, 4.5],
       ['--error-text', '--paper', null, 4.5],
+      // A price fall in the monthly report's change table.
+      ['--success-text', '--surface', null, 4.5],
+      ['--success-text', '--paper', null, 4.5],
       // Reward pill text on coral-tint, over a card and over the page.
       ['--ink', '--coral-tint', '--surface', 4.5],
       ['--ink', '--coral-tint', '--paper', 4.5],

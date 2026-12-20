@@ -172,12 +172,48 @@ test('the scan has markers for every tool directory, and finds tool code planted
   }
 });
 
+/**
+ * The markers less any the site's bundled price data carries as data: a
+ * record's notes keep the tool's own failure text (VAL-2, December 2026:
+ * "the page did not load (http_error: HTTP 402)"), which is a value the
+ * build reads, not code. Every other literal still marks its directory.
+ */
+async function markersOutsideBundledData(): Promise<Map<string, string[]>> {
+  const bundled = (
+    await Promise.all(
+      [
+        'data/price-index/latest.json',
+        'data/price-index/changes.json',
+        'data/price-index/published-urls.json',
+        ...(
+          await readdir(join(projectRoot, 'data/price-index/monthly')).catch(
+            () => [],
+          )
+        ).map((name) => `data/price-index/monthly/${name}`),
+      ].map((file) =>
+        readFile(join(projectRoot, file), 'utf8').catch(() => ''),
+      ),
+    )
+  ).join('\n');
+  const byDirectory = new Map<string, string[]>();
+  for (const [directory, literals] of await allMarkers()) {
+    byDirectory.set(
+      directory,
+      literals.filter((literal) => !bundled.includes(literal)),
+    );
+  }
+  return byDirectory;
+}
+
 test('the built site contains no code from src/http, src/sources, src/cli or src/reports', async () => {
   await ensureAppBuild();
-  const findings = await toolCodeIn(
-    join(projectRoot, 'dist'),
-    await allMarkers(),
-  );
+  const byDirectory = await markersOutsideBundledData();
+  for (const [directory, literals] of byDirectory)
+    assert.ok(
+      literals.length >= 4,
+      `${directory} keeps too few markers outside the bundled data`,
+    );
+  const findings = await toolCodeIn(join(projectRoot, 'dist'), byDirectory);
   assert.deepEqual(findings, []);
 });
 
