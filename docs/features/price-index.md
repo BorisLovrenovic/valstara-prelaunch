@@ -78,7 +78,7 @@ Each service has a `service_id` (slug), display name, category (`ai`, `streaming
 | n8n | Starter |
 | Netflix | Basic, Standard, Premium (4K) |
 | Notion | Plus |
-| Perplexity | Pro |
+| Perplexity | Pro, Max (added 2026-12-20, founder) |
 | Spotify Premium | Individual |
 | YouTube Premium | Individual |
 

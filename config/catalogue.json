@@ -389,6 +389,13 @@
           "billing_period": "month",
           "is_student": false,
           "is_family": false
+        },
+        {
+          "plan_id": "max",
+          "name": "Max",
+          "billing_period": "month",
+          "is_student": false,
+          "is_family": false
         }
       ],
       "source_aliases": {
