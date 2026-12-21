@@ -189,7 +189,7 @@ The count is confirmed, non-voided referrals, including retroactive partner attr
   | 39 or more (coupon 3 unlocked) | **20%** |
 
 - **Friends of a student ambassador get the higher of 15% and the ladder value.**
-- **A retroactively attributed friend's discount** uses the confirmed count when the friend originally signed up. Catch-up checks confirmed, non-voided edges from before approval and uses their immutable signup count if present. Legacy edges use the [recorded event-time rule](../modules/referral.md#partner-attribution-and-signup-counts). The ambassador floor applies in both cases.
+- **A retroactively attributed friend's discount** uses the confirmed count when the friend originally signed up. Catch-up checks confirmed, non-voided edges from before approval and uses their immutable signup count if present. Legacy edges use the [recorded event-time rule](../modules/referral.md#partner-attribution-and-signup-counts). The ambassador floor applies in both cases. The catch-up recomputes the referrer as well as the friend, in the same transaction: a partner referral earns the friend a welcome discount instead of a friend's coupon, so a coupon the friend held through that referral is voided at once.
 - **Erasure of the partner preserves the surviving friend's earned discount and wave-1 place** as a friend-owned entitlement, while the edge loses both endpoints and its partner attribution (D-058). The entitlement is included in the friend's data-subject export and removed by their own erasure.
 - Friends keep their earned discount and wave-1 place if their partner is disqualified. **A friend whose own referral is voided loses both partner perks.**
 - It expires five years after public launch.

@@ -684,6 +684,49 @@ test('retroactive attribution and a void of the same friend serialise: the void 
   assert.equal(await job.run(100), 0);
 });
 
+test("retroactive attribution recomputes the referrer at once: a friend's coupon on an edge that becomes a partner referral is voided", async (t) => {
+  const f = await createPartnerFixture(
+    'partner-attribution-retro-friend-coupon',
+  );
+  t.after(() => f.dispose());
+  const partner = await startPartner(f);
+  // From the fourth confirmed member referral the friend holds a coupon.
+  const friends = await retroactiveFriends(f, partner.subscriberId, 4);
+  await createPartnerReviewService(f.app, clock).contractSigned(
+    partner.id,
+    contract,
+    actor,
+  );
+  const friendCoupons = () =>
+    f.app.list<{ subscriber_id: string; state: string }>(
+      {
+        text: `SELECT coupon.subscriber_id::text, coupon.state
+               FROM referral_friend_coupon coupon
+               JOIN referral_edge edge ON edge.id = coupon.edge_id
+               WHERE edge.referrer_id = $1`,
+        values: [partner.subscriberId],
+      },
+      10,
+    );
+  assert.deepEqual(await friendCoupons(), [
+    { subscriber_id: friends[3], state: 'held' },
+  ]);
+
+  // Every friend joined before approval, so each becomes a partner referral,
+  // which earns a welcome discount instead of a friend's coupon.
+  assert.equal(
+    await createPartnerActivationJob(f.app, clock).run(100),
+    friends.length,
+  );
+  assert.deepEqual(await friendCoupons(), [
+    { subscriber_id: friends[3], state: 'void' },
+  ]);
+  assert.equal(
+    (await createReferralService(f.app).recomputeCounters(1_000)).corrected,
+    0,
+  );
+});
+
 test('a real concurrent confirmation and signup snapshot agree on both sides of the serial order', async (t) => {
   const f = await createPartnerFixture('partner-attribution-concurrency');
   t.after(() => f.dispose());

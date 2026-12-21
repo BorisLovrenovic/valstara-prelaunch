@@ -110,9 +110,17 @@ export function createPartnerActivationJob(
           ) {
             throw new Error('The retroactive referral could not be recorded.');
           }
+          // A partner referral earns the friend a welcome discount instead of
+          // a friend's coupon, so the referrer is recomputed too, first, in
+          // a confirmation's order.
+          const now = clock();
+          await recomputeReferralRewards(connection, edge.referrer_id, {
+            actor,
+            now,
+          });
           await recomputeReferralRewards(connection, edge.referred_id, {
             actor,
-            now: clock(),
+            now,
           });
           return true;
         });
