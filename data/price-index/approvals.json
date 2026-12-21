@@ -1,3 +1,88 @@
 {
-  "approvals": []
+  "approvals": [
+    {
+      "decision": "approve",
+      "market": "RO",
+      "service_id": "netflix",
+      "plan_id": "basic",
+      "billing_period": "month",
+      "price_local": "32.04",
+      "currency": "RON",
+      "source": "manual",
+      "actor": "Boris Lovrenovic",
+      "decided_at": "2026-12-20T17:24:22.972Z"
+    },
+    {
+      "decision": "approve",
+      "market": "RO",
+      "service_id": "netflix",
+      "plan_id": "standard",
+      "billing_period": "month",
+      "price_local": "58.79",
+      "currency": "RON",
+      "source": "manual",
+      "actor": "Boris Lovrenovic",
+      "decided_at": "2026-12-20T17:24:23.700Z"
+    },
+    {
+      "decision": "approve",
+      "market": "RO",
+      "service_id": "netflix",
+      "plan_id": "premium",
+      "billing_period": "month",
+      "price_local": "74.84",
+      "currency": "RON",
+      "source": "manual",
+      "actor": "Boris Lovrenovic",
+      "decided_at": "2026-12-20T17:24:24.430Z"
+    },
+    {
+      "decision": "reject",
+      "market": "IT",
+      "service_id": "netflix",
+      "plan_id": "standard",
+      "billing_period": "month",
+      "price_local": "13.99",
+      "currency": "EUR",
+      "source": "scraper:youfundceo.com",
+      "actor": "Boris Lovrenovic",
+      "decided_at": "2026-12-20T17:24:25.160Z"
+    },
+    {
+      "decision": "reject",
+      "market": "IT",
+      "service_id": "netflix",
+      "plan_id": "premium",
+      "billing_period": "month",
+      "price_local": "19.99",
+      "currency": "EUR",
+      "source": "scraper:youfundceo.com",
+      "actor": "Boris Lovrenovic",
+      "decided_at": "2026-12-20T17:24:25.886Z"
+    },
+    {
+      "decision": "approve",
+      "market": "RO",
+      "service_id": "apple-tv",
+      "plan_id": "individual",
+      "billing_period": "month",
+      "price_local": "39.99",
+      "currency": "RON",
+      "source": "scraper:youfundceo.com",
+      "actor": "Boris Lovrenovic",
+      "decided_at": "2026-12-20T17:24:26.637Z"
+    },
+    {
+      "decision": "reject",
+      "market": "AU",
+      "service_id": "amazon-prime",
+      "plan_id": "prime",
+      "billing_period": "month",
+      "price_local": "12.99",
+      "currency": "AUD",
+      "source": "scraper:youfundceo.com",
+      "actor": "Boris Lovrenovic",
+      "decided_at": "2026-12-20T17:24:27.371Z"
+    }
+  ]
 }

@@ -1,17 +1,22 @@
 import assert from 'node:assert/strict';
-import { readdir, readFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 
 import catalogue from '../config/catalogue.json' with { type: 'json' };
 import markets from '../config/markets.json' with { type: 'json' };
 import { svgIntrinsicSize } from '../src/components/provider-banner.ts';
 import landingHero from '../src/content/landing-hero.json' with { type: 'json' };
+import priceMarkData from '../src/server/prices/price-marks.json' with { type: 'json' };
+import { validatePriceMarks } from '../src/server/prices/price-marks.ts';
 import providerData from '../src/content/provider-showcase.json' with { type: 'json' };
 import type { Provider } from '../src/content/provider-showcase.ts';
 import {
   flagCodes,
   marketFlag,
   serviceMark,
+  withPriceMarks,
 } from '../src/server/prices/marks.ts';
 
 // S-02: the marks the price pages show beside a name. A service's mark is
@@ -114,4 +119,79 @@ test('a market with no flag file, or a code that is not one, shows no flag', () 
   assert.equal(marketFlag('DE', codes), null);
   assert.equal(marketFlag('se', codes), null);
   assert.equal(marketFlag('../SE', codes), null);
+});
+
+// VAL-2: a tracked service off the launch list (Perplexity since 25 November)
+// shows its founder-supplied logo on its price pages through
+// src/server/prices/price-marks.json; the landing's logos stay the launch showcase.
+test('a price mark gives a service the landing does not show its logo, and never replaces a landing logo', async () => {
+  const committed = await validatePriceMarks(priceMarkData, {
+    serviceIds: catalogue.services.map((service) => service.service_id),
+    landingLogos: logos,
+  });
+  assert.deepEqual(
+    committed.map((mark) => mark.service_id),
+    ['perplexity'],
+  );
+  const sources = withPriceMarks(logos, providers, committed);
+  const size = async (logo: string) => logoSize(logo);
+  const perplexityLogo = '/images/price-marks/perplexity.svg';
+  const perplexitySize = await size(perplexityLogo);
+  assert.ok(perplexitySize && perplexitySize.width > 0);
+  assert.deepEqual(
+    serviceMark('perplexity', sources.logos, sources.providers, (logo) =>
+      logo === perplexityLogo ? perplexitySize : null,
+    ),
+    { src: perplexityLogo, ...perplexitySize, ink: false },
+  );
+  // A landing logo wins over a price mark for the same service.
+  const netflixSize = await size('/images/providers/netflix.svg');
+  const clash = withPriceMarks(logos, providers, [
+    { service_id: 'netflix', name: 'Other', logo: perplexityLogo },
+  ]);
+  assert.equal(
+    serviceMark('netflix', clash.logos, clash.providers, () => netflixSize)
+      ?.src,
+    '/images/providers/netflix.svg',
+  );
+  // The showcase is unchanged: Perplexity is still off the launch list.
+  assert.equal(
+    serviceMark('perplexity', logos, providers, () => null),
+    null,
+  );
+});
+
+test('a price mark is refused for an unknown service, a landing service, an off-folder path or an unsafe file', async () => {
+  const base = (priceMarkData as Record<string, unknown>[])[0];
+  const options = {
+    serviceIds: catalogue.services.map((service) => service.service_id),
+    landingLogos: logos,
+  };
+  for (const [change, message] of [
+    [{ service_id: 'nobody' }, /catalogue lacks/u],
+    [{ service_id: 'netflix' }, /landing already shows/u],
+    [{ logo: '/images/providers/netflix.svg' }, /Invalid price mark path/u],
+    [{ source: { kind: 'guess' } }, /Invalid logo source/u],
+  ] as const)
+    await assert.rejects(
+      validatePriceMarks([{ ...base, ...change }], options),
+      message,
+    );
+  await assert.rejects(
+    validatePriceMarks([base, base], options),
+    /Duplicate price mark/u,
+  );
+  const directory = await mkdtemp(join(tmpdir(), 'valstara-price-marks-'));
+  try {
+    await writeFile(
+      join(directory, 'perplexity.svg'),
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>1</script></svg>',
+    );
+    await assert.rejects(
+      validatePriceMarks([base], { ...options, directory }),
+      /Unsafe SVG logo/u,
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });

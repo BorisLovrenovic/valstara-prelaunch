@@ -1,0 +1,523 @@
+{
+  "month": "2026-12",
+  "snapshot": "2026-12-20.json",
+  "built_at": "2026-12-20T19:11:03.859Z",
+  "markets": 20,
+  "changes": [
+    {
+      "market": "AU",
+      "service_id": "amazon-prime",
+      "plan_id": "prime",
+      "billing_period": "month",
+      "old_price_local": "12.99",
+      "new_price_local": "9.99",
+      "currency": "AUD",
+      "change_percent": "-23.1",
+      "detected_on": "2026-12-21"
+    },
+    {
+      "market": "IT",
+      "service_id": "netflix",
+      "plan_id": "premium",
+      "billing_period": "month",
+      "old_price_local": "19.99",
+      "new_price_local": "21.99",
+      "currency": "EUR",
+      "change_percent": "10.0",
+      "detected_on": "2026-12-20"
+    },
+    {
+      "market": "IT",
+      "service_id": "netflix",
+      "plan_id": "standard",
+      "billing_period": "month",
+      "old_price_local": "13.99",
+      "new_price_local": "14.99",
+      "currency": "EUR",
+      "change_percent": "7.1",
+      "detected_on": "2026-12-20"
+    }
+  ],
+  "plans": [
+    {
+      "service_id": "adobe-creative-cloud",
+      "plan_id": "individual",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "NO",
+        "price_local": "961.25",
+        "currency": "NOK"
+      },
+      "least_expensive": {
+        "market": "CA",
+        "price_local": "91.99",
+        "currency": "CAD"
+      },
+      "spread_ratio": "1.5",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "amazon-prime",
+      "plan_id": "prime",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "US",
+        "price_local": "14.99",
+        "currency": "USD"
+      },
+      "least_expensive": {
+        "market": "PL",
+        "price_local": "15.50",
+        "currency": "PLN"
+      },
+      "spread_ratio": "3.9",
+      "rose_in": 0,
+      "fell_in": 1
+    },
+    {
+      "service_id": "apple-music",
+      "plan_id": "individual",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "CH",
+        "price_local": "14.90",
+        "currency": "CHF"
+      },
+      "least_expensive": {
+        "market": "PL",
+        "price_local": "26.99",
+        "currency": "PLN"
+      },
+      "spread_ratio": "2.6",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "apple-tv",
+      "plan_id": "individual",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "US",
+        "price_local": "14.99",
+        "currency": "USD"
+      },
+      "least_expensive": {
+        "market": "RO",
+        "price_local": "39.99",
+        "currency": "RON"
+      },
+      "spread_ratio": "1.8",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "bolt-new",
+      "plan_id": "pro",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "AT",
+        "price_local": "23.36",
+        "currency": "EUR"
+      },
+      "least_expensive": {
+        "market": "CH",
+        "price_local": "21.70",
+        "currency": "CHF"
+      },
+      "spread_ratio": "1.0",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "canva",
+      "plan_id": "pro",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "NO",
+        "price_local": "200.00",
+        "currency": "NOK"
+      },
+      "least_expensive": {
+        "market": "RO",
+        "price_local": "60.00",
+        "currency": "RON"
+      },
+      "spread_ratio": "1.7",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "chatgpt",
+      "plan_id": "plus",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "GB",
+        "price_local": "20.00",
+        "currency": "GBP"
+      },
+      "least_expensive": {
+        "market": "CA",
+        "price_local": "25.00",
+        "currency": "CAD"
+      },
+      "spread_ratio": "1.5",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "crunchyroll",
+      "plan_id": "mega-fan",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "US",
+        "price_local": "13.99",
+        "currency": "USD"
+      },
+      "least_expensive": {
+        "market": "RO",
+        "price_local": "31.99",
+        "currency": "RON"
+      },
+      "spread_ratio": "2.2",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "duolingo",
+      "plan_id": "max",
+      "billing_period": "month",
+      "published_markets": 3,
+      "ranked_markets": 3,
+      "most_expensive": {
+        "market": "AU",
+        "price_local": "46.36",
+        "currency": "AUD"
+      },
+      "least_expensive": {
+        "market": "AU",
+        "price_local": "46.36",
+        "currency": "AUD"
+      },
+      "spread_ratio": "1.0",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "duolingo",
+      "plan_id": "super",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "AT",
+        "price_local": "14.93",
+        "currency": "EUR"
+      },
+      "least_expensive": {
+        "market": "PL",
+        "price_local": "34.99",
+        "currency": "PLN"
+      },
+      "spread_ratio": "1.9",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "figma",
+      "plan_id": "professional",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "GB",
+        "price_local": "18.00",
+        "currency": "GBP"
+      },
+      "least_expensive": {
+        "market": "CA",
+        "price_local": "27.00",
+        "currency": "CAD"
+      },
+      "spread_ratio": "1.2",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "linkedin-premium",
+      "plan_id": "business",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "DK",
+        "price_local": "559.00",
+        "currency": "DKK"
+      },
+      "least_expensive": {
+        "market": "AU",
+        "price_local": "74.99",
+        "currency": "AUD"
+      },
+      "spread_ratio": "1.6",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "linkedin-premium",
+      "plan_id": "career",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "US",
+        "price_local": "39.99",
+        "currency": "USD"
+      },
+      "least_expensive": {
+        "market": "PL",
+        "price_local": "89.99",
+        "currency": "PLN"
+      },
+      "spread_ratio": "1.8",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "lovable",
+      "plan_id": "pro",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "GB",
+        "price_local": "22.00",
+        "currency": "GBP"
+      },
+      "least_expensive": {
+        "market": "AU",
+        "price_local": "38.65",
+        "currency": "AUD"
+      },
+      "spread_ratio": "1.1",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "myfitnesspal",
+      "plan_id": "premium",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "DK",
+        "price_local": "169.00",
+        "currency": "DKK"
+      },
+      "least_expensive": {
+        "market": "RO",
+        "price_local": "39.99",
+        "currency": "RON"
+      },
+      "spread_ratio": "3.0",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "n8n",
+      "plan_id": "starter",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "GB",
+        "price_local": "24.00",
+        "currency": "GBP"
+      },
+      "least_expensive": {
+        "market": "US",
+        "price_local": "24.00",
+        "currency": "USD"
+      },
+      "spread_ratio": "1.3",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "netflix",
+      "plan_id": "basic",
+      "billing_period": "month",
+      "published_markets": 12,
+      "ranked_markets": 12,
+      "most_expensive": {
+        "market": "CH",
+        "price_local": "14.90",
+        "currency": "CHF"
+      },
+      "least_expensive": {
+        "market": "RO",
+        "price_local": "32.04",
+        "currency": "RON"
+      },
+      "spread_ratio": "2.8",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "netflix",
+      "plan_id": "premium",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "CH",
+        "price_local": "29.90",
+        "currency": "CHF"
+      },
+      "least_expensive": {
+        "market": "RO",
+        "price_local": "74.84",
+        "currency": "RON"
+      },
+      "spread_ratio": "2.4",
+      "rose_in": 1,
+      "fell_in": 0
+    },
+    {
+      "service_id": "netflix",
+      "plan_id": "standard",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "CH",
+        "price_local": "22.90",
+        "currency": "CHF"
+      },
+      "least_expensive": {
+        "market": "RO",
+        "price_local": "58.79",
+        "currency": "RON"
+      },
+      "spread_ratio": "2.3",
+      "rose_in": 1,
+      "fell_in": 0
+    },
+    {
+      "service_id": "notion",
+      "plan_id": "plus",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "GB",
+        "price_local": "10.00",
+        "currency": "GBP"
+      },
+      "least_expensive": {
+        "market": "AU",
+        "price_local": "18.55",
+        "currency": "AUD"
+      },
+      "spread_ratio": "1.1",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "perplexity",
+      "plan_id": "max",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "AT",
+        "price_local": "186.85",
+        "currency": "EUR"
+      },
+      "least_expensive": {
+        "market": "AT",
+        "price_local": "186.85",
+        "currency": "EUR"
+      },
+      "spread_ratio": "1.0",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "perplexity",
+      "plan_id": "pro",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "AT",
+        "price_local": "18.68",
+        "currency": "EUR"
+      },
+      "least_expensive": {
+        "market": "AT",
+        "price_local": "18.68",
+        "currency": "EUR"
+      },
+      "spread_ratio": "1.0",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "spotify",
+      "plan_id": "individual",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "DK",
+        "price_local": "129.00",
+        "currency": "DKK"
+      },
+      "least_expensive": {
+        "market": "RO",
+        "price_local": "26.00",
+        "currency": "RON"
+      },
+      "spread_ratio": "3.6",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "youtube-premium",
+      "plan_id": "individual",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "DK",
+        "price_local": "159.00",
+        "currency": "DKK"
+      },
+      "least_expensive": {
+        "market": "RO",
+        "price_local": "32.00",
+        "currency": "RON"
+      },
+      "spread_ratio": "3.7",
+      "rose_in": 0,
+      "fell_in": 0
+    }
+  ]
+}

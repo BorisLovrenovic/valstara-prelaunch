@@ -1,6 +1,6 @@
 # P8 — Launch provider list and logo files
 
-> **Status:** the founder confirmed 34 providers on 2026-10-25 and withdrew Perplexity Pro on 2026-11-25. The founder then withdrew World of Warcraft and AION2 on 2026-12-03, because in-game currency is not part of the pre-launch. The current launch list has **31 providers**. This is the source record for `src/content/provider-showcase.json`. The requirement itself is P8 in `docs/plan/development-plan.md` §2 and `docs/prerequisites/founder-prerequisites.md#p8`.
+> **Status:** the founder confirmed 34 providers on 2026-10-25 and withdrew Perplexity Pro on 2026-11-25. The founder then withdrew World of Warcraft and AION2 on 2026-12-03, because in-game currency is not part of the pre-launch. The current launch list has **31 providers**. This is the source record for `src/content/provider-showcase.json`. Perplexity's price pages carry a founder-supplied logo of 2026-12-21 as a price mark (`src/server/prices/price-marks.json`, ADR-032's VAL-2 amendment). It is not a showcase entry, and Perplexity stays withdrawn here. The requirement itself is P8 in `docs/plan/development-plan.md` §2 and `docs/prerequisites/founder-prerequisites.md#p8`.
 >
 > The logo files are in `docs/prerequisites/p8-logos/`, byte-identical to the files the founder supplied, renamed to the slugs below. All are SVG (see [Founder decisions on four logos](#founder-decisions-on-four-logos-2026-10-25)). They are source files, not site assets. E11.5-04 optimises them into `public/images/providers/` and enforces the 12 KB limit there.
 

@@ -205,31 +205,50 @@ const monthly = pricesCopy.monthly;
               </p>
             ) : (
               <div class="price-card">
-                <table class="price-table">
+                <table
+                  class="price-table changes-table"
+                  role="table"
+                  data-changes-table
+                >
                   <caption>{view.changesCaption}</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">{monthly.columns.plan}</th>
-                      <th scope="col">{monthly.columns.market}</th>
-                      <th scope="col">{monthly.columns.was}</th>
-                      <th scope="col">{monthly.columns.now}</th>
-                      <th scope="col">{monthly.columns.change}</th>
+                  <thead role="rowgroup">
+                    <tr role="row">
+                      <th scope="col" role="columnheader">
+                        {monthly.columns.plan}
+                      </th>
+                      <th scope="col" role="columnheader">
+                        {monthly.columns.market}
+                      </th>
+                      <th scope="col" role="columnheader">
+                        {monthly.columns.was}
+                      </th>
+                      <th scope="col" role="columnheader">
+                        {monthly.columns.now}
+                      </th>
+                      <th scope="col" role="columnheader">
+                        {monthly.columns.change}
+                      </th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody role="rowgroup">
                     {view.changes.map((row) => (
                       <tr
+                        role="row"
                         data-change-service={row.serviceId}
                         data-change-plan={row.planId}
                         data-change-market={row.market}
                       >
-                        <th scope="row">
+                        <th scope="row" role="rowheader">
                           <span class="price-table__name">
                             <ServiceMark serviceId={row.serviceId} />
                             <span>{row.planLabel}</span>
                           </span>
                         </th>
-                        <td class="price-table__link-cell">
+                        <td
+                          role="cell"
+                          data-label={monthly.columns.market}
+                          class="price-table__link-cell"
+                        >
                           <span class="price-table__name">
                             <MarketFlag market={row.market} />
                             {row.marketPart.href === null ? (
@@ -247,7 +266,7 @@ const monthly = pricesCopy.monthly;
                             )}
                           </span>
                         </td>
-                        <td>
+                        <td role="cell" data-label={monthly.columns.was}>
                           <span
                             class="price-table__amount price-table__was"
                             data-price-amount={row.oldAmount}
@@ -256,7 +275,7 @@ const monthly = pricesCopy.monthly;
                             {row.oldText}
                           </span>
                         </td>
-                        <td>
+                        <td role="cell" data-label={monthly.columns.now}>
                           <span
                             class="price-table__amount"
                             data-price-amount={row.newAmount}
@@ -265,7 +284,7 @@ const monthly = pricesCopy.monthly;
                             {row.newText}
                           </span>
                         </td>
-                        <td>
+                        <td role="cell" data-label={monthly.columns.change}>
                           <span
                             class:list={[
                               'price-table__amount',
@@ -568,16 +587,23 @@ const monthly = pricesCopy.monthly;
     inline-size: 34%;
   }
 
+  /* The change table takes the same small-card layout below 48rem: the
+     plan across the top, then market, was, now and change in a 2 × 2 grid,
+     each under its column's name (VAL-2: the first month with a change
+     showed the five columns overflowing a phone). */
+
   /* Below 48rem a row is a small card: the plan across the top, the two
      markets side by side under it, each under its column's name. The
      table keeps its roles in the markup, so it stays a table to assistive
      technology, and the visible labels carry empty alternative text. */
   @media (width < 48rem) {
-    .extremes-table {
+    .extremes-table,
+    .changes-table {
       position: relative;
     }
 
-    .extremes-table thead {
+    .extremes-table thead,
+    .changes-table thead {
       position: absolute;
       inset: var(--space-0);
       overflow: hidden;
@@ -585,7 +611,8 @@ const monthly = pricesCopy.monthly;
       white-space: nowrap;
     }
 
-    .extremes-table tbody tr {
+    .extremes-table tbody tr,
+    .changes-table tbody tr {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: var(--space-2);
@@ -594,26 +621,31 @@ const monthly = pricesCopy.monthly;
       border-block-end: var(--border-thin) solid var(--line);
     }
 
-    .extremes-table tbody tr:first-child {
+    .extremes-table tbody tr:first-child,
+    .changes-table tbody tr:first-child {
       padding-block-start: var(--space-0);
     }
 
-    .extremes-table tbody tr:last-child {
+    .extremes-table tbody tr:last-child,
+    .changes-table tbody tr:last-child {
       padding-block-end: var(--space-0);
       border-block-end: none;
     }
 
-    .extremes-table tbody :is(th, td) {
+    .extremes-table tbody :is(th, td),
+    .changes-table tbody :is(th, td) {
       display: block;
       padding: var(--space-0);
       border-block-end: none;
     }
 
-    .extremes-table tbody th {
+    .extremes-table tbody th,
+    .changes-table tbody th {
       grid-column: 1 / -1;
     }
 
-    .extremes-table tbody td::before {
+    .extremes-table tbody td::before,
+    .changes-table tbody td::before {
       display: block;
       margin-block-end: var(--space-0-5);
       color: var(--ink-600);
@@ -634,7 +666,7 @@ const monthly = pricesCopy.monthly;
   }
 
   .price-table__change--down {
-    color: var(--success);
+    color: var(--success-text);
   }
 
   /* E11.9-04's card style, for every block's data. */

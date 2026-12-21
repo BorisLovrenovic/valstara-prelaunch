@@ -132,6 +132,7 @@ The primitives need these values beyond the delta, under final-design rule 6:
 | Token | Value | Use |
 |---|---|---|
 | `--success-icon` | `var(--success)`, dark `var(--ink)` | A success icon on a card or notice. `#2E7D57` on the dark surface is below 3:1 |
+| `--success-text` | `var(--success)`, dark `var(--ink)` | A price fall in a price table (VAL-2, December 2026). `#2E7D57` on the dark surface is below 4.5:1, so dark uses ink, like `--error-text` |
 | `--ring-focus-error` | `0 0 0 2px var(--surface), 0 0 0 4px var(--error)` | The focus ring of an invalid input |
 | `--inset-error` | `inset 0 0 0 1.5px var(--error)` | An error notice's rule |
 | `--radius-link` | `2px` | A text link's focus outline |

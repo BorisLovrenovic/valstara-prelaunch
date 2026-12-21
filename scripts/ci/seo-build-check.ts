@@ -10,7 +10,7 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { createServer, type RequestListener } from 'node:http';
 import { once } from 'node:events';
 import { join } from 'node:path';
@@ -988,6 +988,8 @@ interface SocialCardManifest {
  * and is git-ignored and Docker-ignored, so CI and the image build are cold.
  */
 export const socialCardCacheDirectory = '.cache/social-cards';
+/** At most this many cards render at once (hard rule 13: a capped batch). */
+const socialCardRenderPool = Math.max(1, Math.min(4, availableParallelism()));
 export const socialCardManifestFile = 'manifest.json';
 
 async function readSocialCardManifest(
@@ -1074,38 +1076,64 @@ export async function renderSocialCards(
   const previous = await readSocialCardManifest(cacheDirectory);
   const images: Record<string, string> = {};
   const placed: SocialCardManifest['cards'] = {};
-  let fontsRegistered = false;
+  // VAL-2 (December 2026): the cards render a few at a time. One at a time,
+  // a cold build of 400-odd price pages spent over two minutes here, past
+  // the red-path gate's limit. The pool is capped (hard rule 13), each card
+  // still renders once per content key, and cards are placed in order.
+  let fonts: Promise<void> | null = null;
+  const registerFonts = () =>
+    (fonts ??= (async () => {
+      await registerSocialCardFont(sans);
+      if (monoFont !== undefined) await registerSocialCardFont(monoFont);
+    })());
   let rendered = 0;
-  let reused = 0;
-  for (const card of cards) {
-    const key = keyOf(card);
-    const cachedPath = join(cacheDirectory, `${key}.png`);
-    let image: Buffer | null = null;
-    const expected = images[key] ?? previous.images[key];
-    if (expected !== undefined) {
-      try {
-        const cached = await readFile(cachedPath);
-        if (sha256(cached) === expected) image = cached;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      }
+  const imageByKey = new Map<string, Promise<Buffer>>();
+  const imageOf = (card: SocialCard, key: string): Promise<Buffer> => {
+    let image = imageByKey.get(key);
+    if (image === undefined) {
+      image = (async () => {
+        const cachedPath = join(cacheDirectory, `${key}.png`);
+        const expected = previous.images[key];
+        if (expected !== undefined) {
+          try {
+            const cached = await readFile(cachedPath);
+            if (sha256(cached) === expected) return cached;
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+          }
+        }
+        await registerFonts();
+        const drawn = await sharp(
+          Buffer.from(drawSocialCard(card, { ...tokens, mono })),
+        )
+          .png({ compressionLevel: 9 })
+          .toBuffer();
+        await writeFile(cachedPath, drawn);
+        rendered += 1;
+        return drawn;
+      })();
+      imageByKey.set(key, image);
     }
-    if (image === null) {
-      if (!fontsRegistered) {
-        await registerSocialCardFont(sans);
-        if (monoFont !== undefined) await registerSocialCardFont(monoFont);
-        fontsRegistered = true;
-      }
-      image = await sharp(
-        Buffer.from(drawSocialCard(card, { ...tokens, mono })),
-      )
-        .png({ compressionLevel: 9 })
-        .toBuffer();
-      await writeFile(cachedPath, image);
-      rendered += 1;
-    } else {
-      reused += 1;
-    }
+    return image;
+  };
+  const keys = cards.map(keyOf);
+  const renderedImages: Buffer[] = new Array(cards.length);
+  let next = 0;
+  await Promise.all(
+    Array.from(
+      { length: Math.min(socialCardRenderPool, cards.length) },
+      async () => {
+        while (next < cards.length) {
+          const index = next;
+          next += 1;
+          renderedImages[index] = await imageOf(cards[index], keys[index]);
+        }
+      },
+    ),
+  );
+  for (const [index, card] of cards.entries()) {
+    const key = keys[index];
+    const image = renderedImages[index];
     images[key] = sha256(image);
     placed[card.output] = {
       key,
@@ -1128,7 +1156,7 @@ export async function renderSocialCards(
       await rm(join(cacheDirectory, file), { force: true });
     }
   }
-  return { rendered, reused };
+  return { rendered, reused: cards.length - rendered };
 }
 
 /** Keep localized cards out of the Node adapter's static directory. */

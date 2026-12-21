@@ -78,13 +78,17 @@ Each service has a `service_id` (slug), display name, category (`ai`, `streaming
 | n8n | Starter |
 | Netflix | Basic, Standard, Premium (4K) |
 | Notion | Plus |
-| Perplexity | Pro |
+| Perplexity | Pro, Max (added 2026-12-20, founder) |
 | Spotify Premium | Individual |
 | YouTube Premium | Individual |
 
 **No student plans, and no plan not listed here.** Where the mapping of a product or plan to the source's names is uncertain, E11.6-01 lists it in its findings for the founder to confirm. Nothing is guessed.
 
 **Perplexity Pro (E11.8-08, D-086, 2026-11-27).** The catalogue tracks it as `planned` after its withdrawal from the launch list on 25 November. Verified local list prices remain eligible under the existing publish gate. With `prices.pages` on, an unlisted market without publishable data answers 404. When qualifying data arrives, the usual publication workflow generates the page and records the URL in the ledger. The ledger's rules for previously published URLs still apply.
+
+**December 2026 (VAL-2, founder 2026-12-20 and 2026-12-21).** Perplexity Pro ($20 a month) and Max ($200 a month) are manual entries, converted at the ECB rates like the other USD-billed tools. Perplexity stays off the launch list, so its logo is a price mark (`src/server/prices/price-marks.json`, below), not a showcase entry. Duolingo Max is `not_offered` in every market without a Max price of its own, because Duolingo is moving Max's features into Super. Netflix Basic is `not_offered` in the markets where Netflix discontinued it. A `not_offered` cell publishes nothing and leaves the coverage gaps.
+
+**Price marks (VAL-2).** A price page shows a service's landing logo. A tracked service the landing does not show gets its logo from `src/server/prices/price-marks.json`, with the file under `public/images/price-marks/`. Each entry names a catalogue service with no landing logo, and is founder-supplied and confirmed. Its SVG meets the showcase's file rules: at most 12 KB, a declared size, and nothing that runs or loads. The prebuild check validates the list, and a landing logo always wins. Perplexity's mark was traced to SVG from the founder's PNG of 2026-12-21.
 
 **Adding or removing a service or plan is a data change, never a code change.** Every layer reads the catalogue: matching, merge, coverage, the change log, reports and pages. Every E11.6 ticket that consumes the catalogue tests both an addition and a removal against its own layer.
 

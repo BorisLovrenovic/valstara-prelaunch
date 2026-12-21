@@ -206,7 +206,7 @@ const notOnSource: [string, string[]][] = [
   ['myfitnesspal', ['premium']],
   ['n8n', ['starter']],
   ['notion', ['plus']],
-  ['perplexity', ['pro']],
+  ['perplexity', ['max', 'pro']],
 ];
 
 const swedenAndUs = [
@@ -497,7 +497,9 @@ test('not_on_source in every enabled market for a product the source lacks; sour
   // Every other tracked plan is priced on the source, and its page was not
   // fetched here, so it is a failed page, never a quiet "no price".
   const expected = {
-    not_on_source: 20 * 14 + 7,
+    // 15 plans the source never lists (Perplexity Max since VAL-2), in 20
+    // markets, and 7 cells the listed products miss.
+    not_on_source: 20 * 15 + 7,
     source_no_price: 4,
     market_failed: 129 + 20 * 2,
   };

@@ -1,3 +1,4 @@
+import { validatePriceMarks } from '../../src/server/prices/price-marks.ts';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { validateLandingFinal } from '../../src/content/landing-final.ts';
@@ -36,6 +37,16 @@ checkHeroLogoMap(
       services: { service_id: string; status: string }[];
     }
   ).services,
+);
+// VAL-2: the price pages' own marks, for services the landing does not show.
+await validatePriceMarks(
+  JSON.parse(await readFile('src/server/prices/price-marks.json', 'utf8')),
+  {
+    serviceIds: (
+      priceInputs.catalogue as { services: { service_id: string }[] }
+    ).services.map((service) => service.service_id),
+    landingLogos: hero.logos,
+  },
 );
 // Each product is a launch product inside the founder's discount range, with
 // the offers on or off.

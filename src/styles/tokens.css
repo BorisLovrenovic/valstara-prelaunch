@@ -93,6 +93,9 @@
   /* E11.5-11j: a success icon on a card or notice. Dark ink, because #2E7D57 on
      #171733 is below 3:1. */
   --success-icon: var(--success);
+  /* A fall in a price table (VAL-2, December 2026). Ink in dark, like
+     --error-text, because #2E7D57 on the dark surface fails 4.5:1. */
+  --success-text: var(--success);
   /* E11.5-11m: a recessed fill inside a card, such as the echoed address.
      Paper in light, midnight-deep in dark, as the canvas draws it. */
   --well: var(--paper);
@@ -400,6 +403,7 @@
   --coral-tint: rgba(255, 138, 102, 0.16);
   --error-text: var(--ink);
   --success-icon: var(--ink);
+  --success-text: var(--ink);
   --well: var(--midnight-deep);
   --text-display-1: clamp(
     2.375rem,

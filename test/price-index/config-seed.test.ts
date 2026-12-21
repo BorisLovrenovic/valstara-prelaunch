@@ -98,7 +98,7 @@ test('config/catalogue.json tracks exactly the founder’s products and monthly 
       ['n8n', ['Starter']],
       ['Netflix', ['Basic', 'Standard', 'Premium (4K)']],
       ['Notion', ['Plus']],
-      ['Perplexity', ['Pro']],
+      ['Perplexity', ['Pro', 'Max']],
       ['Spotify Premium', ['Individual']],
       ['YouTube Premium', ['Individual']],
     ],

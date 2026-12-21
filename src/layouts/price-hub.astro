@@ -669,6 +669,16 @@ const href = (path: string) => localPageHref(Astro.locals.pageLanguage, path);
     padding-inline-end: var(--space-0);
   }
 
+  /* D-041 (finding V2), VAL-2: on a screen narrower than 22.5rem the
+     columns sit --space-0-5 apart, padding on one side only, so a table of
+     four-figure prices (Perplexity Max in NOK and SEK) still fits 320px. */
+  @media not (min-width: 22.5rem) {
+    .price-table th,
+    .price-table td {
+      padding-inline-end: var(--space-0);
+    }
+  }
+
   .price-table thead th {
     color: var(--ink-600);
     font-weight: var(--weight-medium);

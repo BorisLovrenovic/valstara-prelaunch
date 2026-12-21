@@ -37,17 +37,14 @@ async function json(path: string): Promise<unknown> {
   return JSON.parse(await readFile(join(projectRoot, path), 'utf8'));
 }
 
-test('the committed manual-overrides.json and approvals.json are valid and empty', async () => {
-  assert.deepEqual(
-    manualOverridesFileSchema.parse(
-      await json('data/price-index/manual-overrides.json'),
-    ),
-    { overrides: [] },
-  );
-  assert.deepEqual(
-    approvalsFileSchema.parse(await json('data/price-index/approvals.json')),
-    { approvals: [] },
-  );
+// E11.6-06 seeded both files empty. Since December 2026 (VAL-2) they hold
+// the founder's manual entries and decisions, so the committed files must
+// parse whole, and parse to themselves: nothing unknown is stripped.
+test('the committed manual-overrides.json and approvals.json are valid', async () => {
+  const overrides = await json('data/price-index/manual-overrides.json');
+  assert.deepEqual(manualOverridesFileSchema.parse(overrides), overrides);
+  const approvals = await json('data/price-index/approvals.json');
+  assert.deepEqual(approvalsFileSchema.parse(approvals), approvals);
 });
 
 test('the committed settings hold the merge defaults: 40%, 45 days and 90 days', async () => {
