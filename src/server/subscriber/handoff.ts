@@ -2,11 +2,12 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { createAuditService } from '../audit/service.ts';
 import {
+  findVerifiedSubscribersForRecompute,
   handoffBatchSize,
   handoffRecomputeBatchSize,
   ineligibleDiscountVoidBatchSize,
   legacyBonusVoidBatchSize,
-  lockVerifiedSubscribersForRecompute,
+  lockVerifiedSubscriberForRecompute,
   openHandoffSnapshot,
   openUnsubscribeTokenSnapshot,
   voidIneligibleDiscountBatch,
@@ -232,24 +233,31 @@ export async function exportHandoff(
 
   // D-047: the daily repair reaches at most 1,000 subscribers a run, so before
   // the snapshot every verified subscriber's coupons and wave are recomputed
-  // under the configured ladder, in keyset-paged batches of at most 1,000.
+  // under the configured ladder, read in keyset pages of at most 1,000. Each
+  // subscriber is locked and recomputed in its own transaction: a recompute
+  // share-locks the subscriber's confirmed friends, so a transaction that held
+  // one subscriber while it waited for the next could hold a friend that a
+  // confirmation's recompute needs while waiting for that confirmation's
+  // referrer, and deadlock with it.
   let recomputedRewards = 0;
   let recomputeAfter: string | null = null;
   for (;;) {
-    const after = recomputeAfter;
-    const batch = await withTransaction(database, async (connection) => {
-      const ids = await lockVerifiedSubscribersForRecompute(connection, after);
-      const now = clock();
-      let changed = 0;
-      for (const id of ids) {
-        if (await recomputeForHandoff(connection, id, actor, rewards, now))
-          changed += 1;
-      }
-      return { ids, changed };
-    });
-    recomputedRewards += batch.changed;
-    if (batch.ids.length < handoffRecomputeBatchSize) break;
-    recomputeAfter = batch.ids[batch.ids.length - 1]!;
+    const ids = await findVerifiedSubscribersForRecompute(
+      database,
+      recomputeAfter,
+    );
+    const now = clock();
+    for (const id of ids) {
+      const changed = await withTransaction(
+        database,
+        async (connection) =>
+          (await lockVerifiedSubscriberForRecompute(connection, id)) &&
+          recomputeForHandoff(connection, id, actor, rewards, now),
+      );
+      if (changed) recomputedRewards += 1;
+    }
+    if (ids.length < handoffRecomputeBatchSize) break;
+    recomputeAfter = ids[ids.length - 1]!;
   }
 
   const snapshot = await openHandoffSnapshot(database);

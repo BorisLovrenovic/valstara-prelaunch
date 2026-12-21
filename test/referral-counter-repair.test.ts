@@ -6,7 +6,10 @@ import fc from 'fast-check';
 
 import { runMigrations } from '../src/server/db/migration.ts';
 import { createPool, type DatabasePool } from '../src/server/db/pool.ts';
+import { createReferralRepository } from '../src/server/db/referral.ts';
+import { withTransaction } from '../src/server/db/transaction.ts';
 import { createReferralCounterRepairJob } from '../src/server/referral/counter-repair.ts';
+import { recomputeReferralRewards } from '../src/server/referral/rewards.ts';
 import { createReferralService } from '../src/server/referral/service.ts';
 import { createSignupService } from '../src/server/subscriber/signup.ts';
 
@@ -315,6 +318,120 @@ test('a real database signup can attribute a referral while counter repair runs'
       }),
       { referrer_id: referrerId },
     );
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+async function confirmedEdge(
+  database: DatabasePool,
+  referrerId: string,
+  referredId: string,
+  confirmedAt: Date,
+): Promise<void> {
+  await database.execute({
+    text: `
+      INSERT INTO referral_edge (
+        id, referrer_id, referred_id, state, reward_state, confirmed_at
+      ) VALUES ($1, $2, $3, 'confirmed', 'settled', $4)
+    `,
+    values: [randomUUID(), referrerId, referredId, confirmedAt],
+  });
+}
+
+async function waitForLockWaits(
+  database: DatabasePool,
+  count: number,
+): Promise<void> {
+  for (let attempt = 0; attempt < 500; attempt += 1) {
+    const row = await database.readOne<{ waiting: number }>({
+      text: `SELECT count(*)::int AS waiting FROM pg_stat_activity
+             WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+    });
+    if ((row?.waiting ?? 0) >= count) return;
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 10);
+    });
+  }
+  assert.fail(`${count} transaction(s) did not wait on a row lock`);
+}
+
+test('counter repair waiting for a referrer cannot deadlock with a confirmation recompute that holds the referrer and locks its friends', async () => {
+  const fixture = await createDatabaseFixture();
+  try {
+    // From the fourth confirmed referral a recompute holds friends' coupons,
+    // and it share-locks every confirmed friend's row to do so. The referrer
+    // has four friends, and is itself the fourth friend of the member who
+    // referred them, so the repair's recompute of that member needs the
+    // referrer the confirmation holds.
+    const referrerId = await insertVerifiedSubscriber(fixture.database);
+    const friendIds: string[] = [];
+    for (let index = 0; index < 4; index += 1) {
+      const friendId = await insertVerifiedSubscriber(fixture.database);
+      await confirmedEdge(
+        fixture.database,
+        referrerId,
+        friendId,
+        new Date(now.getTime() + index * 1_000),
+      );
+      friendIds.push(friendId);
+    }
+    const upstreamId = await insertVerifiedSubscriber(fixture.database);
+    for (let index = 0; index < 3; index += 1) {
+      await confirmedEdge(
+        fixture.database,
+        upstreamId,
+        await insertVerifiedSubscriber(fixture.database),
+        new Date(now.getTime() + index * 1_000),
+      );
+    }
+    await confirmedEdge(
+      fixture.database,
+      upstreamId,
+      referrerId,
+      new Date(now.getTime() + 3_000),
+    );
+    const service = createReferralService(fixture.applicationDatabase, {
+      clock: () => now,
+    });
+
+    // A confirmation's order: the referrer's row, then its recompute. The
+    // repair starts while the referrer is held, so it waits for the referrer
+    // while the recompute locks the referrer's friends.
+    let referrerHeld!: () => void;
+    const held = new Promise<void>((resolve) => {
+      referrerHeld = resolve;
+    });
+    const confirmation = withTransaction(
+      fixture.applicationDatabase,
+      async (connection) => {
+        await createReferralRepository(connection).lockSubscriber(referrerId);
+        referrerHeld();
+        await waitForLockWaits(fixture.database, 1);
+        await recomputeReferralRewards(connection, referrerId, {
+          actor: 'system:referral-confirmation',
+          now,
+        });
+      },
+    );
+    const repaired = held.then(() => service.recomputeCounters(1_000));
+    for (const outcome of await Promise.allSettled([confirmation, repaired])) {
+      if (outcome.status === 'rejected') throw outcome.reason;
+    }
+
+    // Every verified subscriber is checked, the held referrer included.
+    assert.equal((await repaired).checked, 2 + friendIds.length + 3);
+    for (const [subscriberId, confirmed] of [
+      [referrerId, 4],
+      [upstreamId, 4],
+    ] as const) {
+      assert.equal(
+        (await counterAndTier(fixture.database, subscriberId))
+          .confirmed_referrals,
+        confirmed,
+      );
+    }
+    assert.equal((await service.recomputeCounters(1_000)).corrected, 0);
   } finally {
     await fixture.dispose();
   }

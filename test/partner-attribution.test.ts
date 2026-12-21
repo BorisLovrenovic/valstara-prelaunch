@@ -18,6 +18,7 @@ import { partnerShortLink } from '../src/server/partner/short-link.ts';
 import { createReferralCaptureService } from '../src/server/referral/capture.ts';
 import { earlyAccess } from '../src/server/referral/ladder-presentation.ts';
 import { partnerWelcomeDiscount } from '../src/server/referral/partner-perks.ts';
+import { recomputeReferralRewards } from '../src/server/referral/rewards.ts';
 import { createReferralService } from '../src/server/referral/service.ts';
 import { createReferralVoidService } from '../src/server/referral/void.ts';
 import { createVerificationMaintenanceScheduler } from '../src/server/subscriber/maintenance.ts';
@@ -517,6 +518,170 @@ test('legacy catch-up uses strict confirmation times and inclusive recorded void
     await Promise.all(targets.map(({ id }) => edge(f, id))),
     snapshot,
   );
+});
+
+async function waitForLockWaits(f: PartnerFixture, count: number) {
+  for (let attempt = 0; attempt < 500; attempt += 1) {
+    const row = await f.owner.readOne<{ waiting: number }>({
+      text: `SELECT count(*)::int AS waiting FROM pg_stat_activity
+             WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+    });
+    if ((row?.waiting ?? 0) >= count) return;
+    await setTimeout(10);
+  }
+  assert.fail(`${count} transaction(s) did not wait on a lock`);
+}
+
+/** Verified friends who joined before approval, with confirmed member edges. */
+async function retroactiveFriends(
+  f: PartnerFixture,
+  referrerId: string,
+  count: number,
+): Promise<string[]> {
+  const friends: string[] = [];
+  for (let index = 0; index < count; index += 1) {
+    const friend = await insertMember(f);
+    await createReferralCouponRepository(f.app).assignVerificationOrderWindow(
+      friend.id,
+      'wave-2',
+    );
+    await f.owner.execute({
+      text: `INSERT INTO referral_edge(id,referrer_id,referred_id,state,reward_state,confirmed_at)
+        VALUES(gen_random_uuid(),$1,$2,'confirmed','settled',$3)`,
+      values: [
+        referrerId,
+        friend.id,
+        new Date(Date.parse('2026-11-11T00:00:00Z') + index * 1_000),
+      ],
+    });
+    friends.push(friend.id);
+  }
+  return friends;
+}
+
+/** A transaction that holds the referrer's row until released. */
+function holdReferrer(
+  f: PartnerFixture,
+  referrerId: string,
+  whileHeld: (connection: DatabaseConnection) => Promise<void>,
+) {
+  let referrerHeld!: () => void;
+  const held = new Promise<void>((resolve) => {
+    referrerHeld = resolve;
+  });
+  const done = withTransaction(f.app, async (connection) => {
+    await createReferralRepository(connection).lockSubscriber(referrerId);
+    referrerHeld();
+    await whileHeld(connection);
+  });
+  return { held, done };
+}
+
+test('retroactive attribution waiting for the referrer cannot deadlock with a confirmation recompute that holds the referrer and locks its friends', async (t) => {
+  const f = await createPartnerFixture('partner-attribution-retro-lock');
+  t.after(() => f.dispose());
+  const partner = await startPartner(f);
+  // From the fourth confirmed referral a recompute holds friends' coupons,
+  // and it share-locks every confirmed friend's row to do so.
+  const friends = await retroactiveFriends(f, partner.subscriberId, 4);
+  await createPartnerReviewService(f.app, clock).contractSigned(
+    partner.id,
+    contract,
+    actor,
+  );
+  const job = createPartnerActivationJob(f.app, clock);
+
+  // A confirmation's order: the referrer's row, then its recompute. The
+  // catch-up starts while the referrer is held, so it holds a friend and
+  // waits for the referrer while the recompute locks that same friend.
+  const confirmation = holdReferrer(
+    f,
+    partner.subscriberId,
+    async (connection) => {
+      await waitForLockWaits(f, 1);
+      await recomputeReferralRewards(connection, partner.subscriberId, {
+        actor: 'system:referral-confirmation',
+        now: clock(),
+      });
+    },
+  );
+  const applied = confirmation.held.then(() => job.run(1));
+  for (const outcome of await Promise.allSettled([
+    confirmation.done,
+    applied,
+  ])) {
+    if (outcome.status === 'rejected') throw outcome.reason;
+  }
+
+  assert.equal(await applied, 1);
+  assert.equal(await job.run(100), friends.length - 1);
+  for (const friendId of friends) {
+    assert.equal((await edge(f, friendId)).attribution_method, 'retroactive');
+    const row = await f.app.readOne<{ access_window: string }>({
+      text: 'SELECT access_window FROM subscriber WHERE id=$1',
+      values: [friendId],
+    });
+    assert.equal(row?.access_window, 'wave-1');
+  }
+});
+
+test('retroactive attribution and a void of the same friend serialise: the void waits for the catch-up and voids its partner referral', async (t) => {
+  const f = await createPartnerFixture('partner-attribution-retro-void');
+  t.after(() => f.dispose());
+  const partner = await startPartner(f);
+  const [friendId] = await retroactiveFriends(f, partner.subscriberId, 1);
+  assert.ok(friendId);
+  await createPartnerReviewService(f.app, clock).contractSigned(
+    partner.id,
+    contract,
+    actor,
+  );
+  const job = createPartnerActivationJob(f.app, clock);
+  const voids = createReferralVoidService(f.app, clock);
+
+  // The catch-up takes the friend and waits for the held referrer; the void
+  // of that friend starts next, so it waits behind the catch-up.
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const referrer = holdReferrer(f, partner.subscriberId, () => released);
+  const applied = referrer.held.then(() => job.run(1));
+  await referrer.held;
+  await waitForLockWaits(f, 1);
+  const voided = voids.voidReferral(friendId, 'Bulk signups', actor);
+  await waitForLockWaits(f, 2);
+  release();
+  for (const outcome of await Promise.allSettled([
+    referrer.done,
+    applied,
+    voided,
+  ])) {
+    if (outcome.status === 'rejected') throw outcome.reason;
+  }
+
+  assert.equal(await applied, 1);
+  const voidedEdge = await f.app.readOne<{
+    attribution_method: string;
+    partner_id: string | null;
+    voided: boolean;
+  }>({
+    text: `SELECT attribution_method, partner_id, voided_at IS NOT NULL AS voided
+           FROM referral_edge WHERE referred_id=$1`,
+    values: [friendId],
+  });
+  assert.deepEqual(voidedEdge, {
+    attribution_method: 'retroactive',
+    partner_id: partner.id,
+    voided: true,
+  });
+  // The void recomputed the friend after the catch-up gave them wave 1.
+  const row = await f.app.readOne<{ access_window: string }>({
+    text: 'SELECT access_window FROM subscriber WHERE id=$1',
+    values: [friendId],
+  });
+  assert.equal(row?.access_window, 'wave-2');
+  assert.equal(await job.run(100), 0);
 });
 
 test('a real concurrent confirmation and signup snapshot agree on both sides of the serial order', async (t) => {

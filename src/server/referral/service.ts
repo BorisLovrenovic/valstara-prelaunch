@@ -355,37 +355,45 @@ function createReferralServiceWithRepository(
 
     async recomputeCounters(limit) {
       assertCounterRepairLimit(limit);
-      return runTransaction(async (connection) => {
-        const transactionalRepository = createReferralRepository(connection);
-        const subscriberIds =
-          await transactionalRepository.findSubscriberIdsForCounterRepair(
-            limit,
-          );
-        let corrected = 0;
-        const now = clock();
-        for (const subscriberId of subscriberIds) {
-          const recomputed = await recomputeReferralRewards(
-            connection,
-            subscriberId,
-            {
-              actor: 'system:referral-counter-repair',
-              configuration: rewards,
-              now,
-            },
-          );
-          if (recomputed.changed) {
-            corrected += 1;
-          }
+      const subscriberIds =
+        await repository.findSubscriberIdsForCounterRepair(limit);
+      let checked = 0;
+      let corrected = 0;
+      const now = clock();
+      // One transaction per subscriber. A recompute holds its subscriber and
+      // then share-locks every confirmed friend, so a transaction that held
+      // one subscriber while it waited for another could hold the friend a
+      // confirmation's recompute needs while waiting for that confirmation's
+      // referrer, and deadlock with it.
+      for (const subscriberId of subscriberIds) {
+        const recomputed = await runTransaction(async (connection) => {
+          const subscriber =
+            await createReferralRepository(connection).lockSubscriber(
+              subscriberId,
+            );
+          if (subscriber?.status !== 'verified') return null;
+          return recomputeReferralRewards(connection, subscriberId, {
+            actor: 'system:referral-counter-repair',
+            configuration: rewards,
+            now,
+          });
+        });
+        if (recomputed === null) continue;
+        checked += 1;
+        if (recomputed.changed) {
+          corrected += 1;
         }
-        await createAuditService(connection).record({
+      }
+      await runTransaction((connection) =>
+        createAuditService(connection).record({
           action: 'referral.counters_repaired',
           actor: 'system:referral-counter-repair',
-          detail: { checked: subscriberIds.length, corrected, limit },
+          detail: { checked, corrected, limit },
           subjectId: 'daily',
           subjectType: 'referral_counter_repair',
-        });
-        return { checked: subscriberIds.length, corrected };
-      });
+        }),
+      );
+      return { checked, corrected };
     },
 
     async status(subscriberId) {

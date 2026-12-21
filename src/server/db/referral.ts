@@ -45,6 +45,7 @@ export interface ReferralRepository {
   ): Promise<ReferralEdgeForConfirmation | null>;
   findSubscriber(subscriberId: string): Promise<ReferralSubscriber | null>;
   findSettledReferralTier(subscriberId: string): Promise<number>;
+  /** The lowest verified IDs, unlocked: the repair locks each on its own. */
   findSubscriberIdsForCounterRepair(limit: number): Promise<readonly string[]>;
   findStrandedVerifiedReferralIds(limit: number): Promise<readonly string[]>;
   insertAttributedEdge(
@@ -239,7 +240,6 @@ export function createReferralRepository(
             FROM subscriber
             WHERE status = 'verified'
             ORDER BY id
-            FOR UPDATE SKIP LOCKED
           `,
         },
         limit,

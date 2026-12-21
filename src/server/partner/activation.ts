@@ -1,6 +1,7 @@
 import { createPartnerAttributionRepository } from '../db/partner-attribution.ts';
 import type { DatabaseConnection, DatabasePool } from '../db/pool.ts';
 import { createReferralRepository } from '../db/referral.ts';
+import { createReferralVoidRepository } from '../db/referral-void.ts';
 import { withTransaction } from '../db/transaction.ts';
 import {
   partnerAttributionEnabled,
@@ -74,10 +75,17 @@ export function createPartnerActivationJob(
       for (const edge of await repository.findRetroactiveEdges(remaining)) {
         const applied = await withTransaction(database, async (connection) => {
           const referrals = createReferralRepository(connection);
+          const voids = createReferralVoidRepository(connection);
           // Confirmation and voids use the same friend, referrer, edge order.
+          // A confirmation's recompute holds the referrer and then
+          // share-locks every confirmed friend, as this friend is, so the
+          // friend is share-locked here: an exclusive lock taken before the
+          // referrer would deadlock with it. The friend's recompute below
+          // writes the friend's row, which two holders of that share would
+          // deadlock on, so this queues with voids first.
+          await voids.lockVoids();
           if (
-            (await referrals.lockSubscriber(edge.referred_id))?.status !==
-            'verified'
+            (await voids.shareFriend(edge.referred_id))?.status !== 'verified'
           )
             return false;
           await referrals.lockSubscriber(edge.referrer_id);
