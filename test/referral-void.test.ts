@@ -18,6 +18,7 @@ import { createTopTwentyReviewGate } from '../src/server/fraud/top-twenty-review
 import { createDrawService } from '../src/server/giveaway/draw.ts';
 import { createSharedLeaderboardSnapshotStore } from '../src/server/leaderboard/persisted.ts';
 import { createRankingIntegrityService } from '../src/server/referral/ranking.ts';
+import { recomputeReferralRewards } from '../src/server/referral/rewards.ts';
 import { createReferralService } from '../src/server/referral/service.ts';
 import {
   createReferralVoidService,
@@ -1075,4 +1076,129 @@ test('concurrent voids of one referral record exactly one void, and a void racin
     (await createReferralService(f.app).recomputeCounters(1_000)).corrected,
     0,
   );
+});
+
+async function waitForLockWaits(
+  database: DatabasePool,
+  count: number,
+): Promise<void> {
+  for (let attempt = 0; attempt < 500; attempt += 1) {
+    const row = await database.readOne<{ waiting: number }>({
+      text: `SELECT count(*)::int AS waiting FROM pg_stat_activity
+             WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+    });
+    if ((row?.waiting ?? 0) >= count) return;
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 10);
+    });
+  }
+  assert.fail(`${count} transaction(s) did not wait on a row lock`);
+}
+
+test('a void waiting for the referrer cannot deadlock with a confirmation recompute that holds the referrer and locks the friends', async (t) => {
+  const f = await fixture();
+  t.after(() => f.close());
+  // From the fourth confirmed referral the recompute holds friends' coupons,
+  // and it locks every confirmed friend's row to do so.
+  const a = await referrerWith(f.owner, 4);
+  await createReferralService(f.app).recomputeCounters(1_000);
+  const service = createReferralVoidService(f.app, () => now);
+
+  // A confirmation's order: the referrer's row, then its recompute. The void
+  // starts while the referrer is held, so it holds the friend it voids and
+  // waits for the referrer while the recompute locks that same friend.
+  let referrerHeld!: () => void;
+  const held = new Promise<void>((resolve) => {
+    referrerHeld = resolve;
+  });
+  const confirmation = withTransaction(f.app, async (connection) => {
+    await createReferralRepository(connection).lockSubscriber(a.referrerId);
+    referrerHeld();
+    await waitForLockWaits(f.owner, 1);
+    await recomputeReferralRewards(connection, a.referrerId, {
+      actor: 'system:referral-confirmation',
+      now,
+    });
+  });
+  const voided = held.then(() =>
+    service.voidReferral(a.referredIds[0]!, 'Bulk signups', actor),
+  );
+  for (const outcome of await Promise.allSettled([confirmation, voided])) {
+    if (outcome.status === 'rejected') throw outcome.reason;
+  }
+
+  assert.equal((await voided).referrerConfirmedReferrals, 3);
+  const counts = await f.owner.readOne<{ cached: number; edges: number }>({
+    text: `SELECT
+             (SELECT confirmed_referrals FROM subscriber WHERE id = $1) AS cached,
+             (SELECT count(*)::int FROM referral_edge WHERE referrer_id = $1
+                AND state = 'confirmed' AND voided_at IS NULL) AS edges`,
+    values: [a.referrerId],
+  });
+  assert.deepEqual(counts, { cached: 3, edges: 3 });
+  assert.equal(
+    (await createReferralService(f.app).recomputeCounters(1_000)).corrected,
+    0,
+  );
+});
+
+test('concurrent voids of a partner referral, which also recompute the friend, record exactly one void', async (t) => {
+  const f = await fixture();
+  t.after(() => f.close());
+  const referrerId = await subscriber(f.owner, { code: true });
+  const partnerId = randomUUID();
+  await f.owner.execute({
+    text: `INSERT INTO partner (id, subscriber_id, status, status_changed_at,
+             submitted_at, applied_at, full_name, country_of_residence,
+             partner_type, channels, handles, audience_size, promotion_plan,
+             requested_code, age_confirmed, programme_terms_agreed,
+             contract_sent_at, contract_signed_at, contract_version)
+           VALUES ($1, $2, 'active', $3, $3, $3, 'Test partner', 'SE',
+             'standard', ARRAY['other'], ARRAY['@x'], 'under_1k', 'Plan',
+             'TESTCODE', true, true, $3, '2026-11-21', 'v1')`,
+    values: [partnerId, referrerId, now],
+  });
+  // The partner referral gives the friend wave 1, so each void also rewrites
+  // the friend's own row when it recomputes them.
+  const friendId = await subscriber(f.owner);
+  await f.owner.execute({
+    text: `UPDATE subscriber
+           SET verification_order_window = 'wave-2', access_window = 'wave-1'
+           WHERE id = $1`,
+    values: [friendId],
+  });
+  await f.owner.execute({
+    text: `INSERT INTO referral_edge (id, referrer_id, referred_id, state,
+             reward_state, confirmed_at, partner_id, welcome_discount_pct)
+           VALUES ($1, $2, $3, 'confirmed', 'settled', $4, $5, 10)`,
+    values: [randomUUID(), referrerId, friendId, now, partnerId],
+  });
+  const service = createReferralVoidService(f.app, () => now);
+
+  const outcomes = await Promise.allSettled(
+    Array.from({ length: 6 }, () =>
+      service.voidReferral(friendId, 'Bulk signups', actor),
+    ),
+  );
+  for (const outcome of outcomes) {
+    if (outcome.status === 'rejected') {
+      if (!(outcome.reason instanceof ReferralVoidRefusedError)) {
+        throw outcome.reason;
+      }
+      assert.equal(outcome.reason.refusal, 'already_voided');
+    }
+  }
+  assert.equal(
+    outcomes.filter((outcome) => outcome.status === 'fulfilled').length,
+    1,
+  );
+  const friend = await f.owner.readOne<{ access_window: string }>({
+    text: 'SELECT access_window FROM subscriber WHERE id = $1',
+    values: [friendId],
+  });
+  assert.equal(friend?.access_window, 'wave-2');
+  const audits = await f.owner.readOne<{ count: number }>({
+    text: `SELECT count(*)::int AS count FROM audit_log WHERE action = 'referral.voided'`,
+  });
+  assert.equal(audits?.count, 1);
 });
