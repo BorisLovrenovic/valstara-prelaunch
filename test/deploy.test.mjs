@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -199,6 +199,7 @@ async function createFixture(options = {}) {
   const dockerPath = join(directory, 'docker');
   const statePath = join(directory, 'state');
   const workerStatePath = join(directory, 'worker-state');
+  const appDownPath = join(directory, 'app-down');
   const composeFile = join(directory, 'compose.yml');
   const checksumMismatchPath = join(directory, 'checksum-mismatch.mjs');
   const currentImage = options.currentImage ?? oldImage;
@@ -206,6 +207,19 @@ async function createFixture(options = {}) {
   await writeFile(composeFile, 'services: {}\n');
   await writeFile(statePath, currentImage);
   await writeFile(workerStatePath, options.workerImage ?? currentImage);
+  if (options.appStopped) await writeFile(appDownPath, '');
+  if (options.history) {
+    await mkdir(join(directory, 'audit'));
+    await writeFile(
+      auditFile,
+      options.history
+        .map(
+          ([image, outcome]) =>
+            `${JSON.stringify({ image, previous_image: null, migrations: [], outcome })}\n`,
+        )
+        .join(''),
+    );
+  }
   await writeFile(checksumMismatchPath, checksumMismatchProgram);
   await writeFile(
     dockerPath,
@@ -232,12 +246,26 @@ case "$*" in
     printf '%s\\n' "$VALSTARA_IMAGE" > "$FAKE_DOCKER_WORKER_STATE"
     ;;
   *'compose '*" ps -q app")
-    if [ "${options.noServingContainer ? '1' : '0'}" = 0 ]; then
+    if [ "${options.noServingContainer ? '1' : '0'}" = 0 ] && [ ! -e "$FAKE_DOCKER_APP_DOWN" ]; then
       printf '%s\\n' app-container
     fi
     ;;
+  *'compose '*" ps --all -q app")
+    if [ "${options.noServingContainer ? '1' : '0'}" = 0 ]; then
+      printf '%s\\n' app-container one-off-container
+    fi
+    ;;
+  *'inspect --format {{index .Config.Labels'*one-off-container) printf '%s\\n' True ;;
+  *'inspect --format {{index .Config.Labels'*) printf '%s\\n' False ;;
+  *'inspect --format {{.Config.Image}} one-off-container') printf '%s\\n' 'ghcr.io/example/one-off:9' ;;
   *'inspect --format {{.Config.Image}}'*) printf '%s\\n' "$state" ;;
   *'inspect --format {{.State.Health.Status}}'*candidate*) printf '%s\\n' "${options.candidateHealth ?? 'healthy'}" ;;
+  *'inspect --format {{.State.Health.Status}} app-container')
+    case " ${(options.appUnhealthyOn ?? []).join(' ')} " in
+      *" $state "*) printf '%s\\n' unhealthy ;;
+      *) printf '%s\\n' "${options.currentHealth ?? options.restartHealth ?? 'healthy'}" ;;
+    esac
+    ;;
   *'inspect --format {{.State.Health.Status}}'*) printf '%s\\n' "${options.currentHealth ?? options.restartHealth ?? 'healthy'}" ;;
   *'compose '*" pull app migrate"*)
     if [ "${options.pullFails ? '1' : '0'}" = 1 ]; then exit 1; fi
@@ -253,6 +281,11 @@ case "$*" in
   *'compose '*" exec -T postgres psql"*) printf '%s\\n' '["0004-deployment-audit.sql"]' ;;
   *'compose '*" up -d --no-deps --force-recreate app"*)
     image=$(printf '%s' "$VALSTARA_IMAGE")
+    if [ "$image" = "${options.restartCommandFailsOn ?? 'none'}" ]; then
+      : > "$FAKE_DOCKER_APP_DOWN"
+      exit 1
+    fi
+    rm -f "$FAKE_DOCKER_APP_DOWN"
     printf '%s\\n' "$image" > "$FAKE_DOCKER_STATE"
     ;;
 esac
@@ -269,6 +302,7 @@ esac
     FAKE_DOCKER_LOG: commandLog,
     FAKE_DOCKER_STATE: statePath,
     FAKE_DOCKER_WORKER_STATE: workerStatePath,
+    FAKE_DOCKER_APP_DOWN: appDownPath,
     FAKE_CHECKSUM_MISMATCH_FIXTURE: checksumMismatchPath,
     PATH: `${directory}:${process.env.PATH}`,
     VALSTARA_DB_USER: 'valstara',
@@ -279,6 +313,12 @@ esac
     commandLog,
     directory,
     environment,
+    async outcomes() {
+      return (await readFile(auditFile, 'utf8'))
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line).outcome);
+    },
     async images() {
       return {
         app: (await readFile(statePath, 'utf8')).trim(),
@@ -352,6 +392,7 @@ test(
     const initialDockerfile = join(directory, 'Dockerfile.initial');
     const deployedDockerfile = join(directory, 'Dockerfile.deployed');
     const unhealthyDockerfile = join(directory, 'Dockerfile.unhealthy');
+    const brokenLiveDockerfile = join(directory, 'Dockerfile.broken-live');
     const suffix = `${process.pid}-${Date.now()}`;
     const project = `valstara-e107-drill-${suffix}`;
     const registry = `valstara-e107-registry-${suffix}`;
@@ -360,10 +401,12 @@ test(
     const initialRelease = '1111111111111111111111111111111111111111';
     const deployedRelease = '2222222222222222222222222222222222222222';
     const unhealthyRelease = '3333333333333333333333333333333333333333';
+    const brokenLiveRelease = '4444444444444444444444444444444444444444';
     const sourceImage = `${repository}:source`;
     const initialImage = `${repository}:${initialRelease}`;
     const deployedImage = `${repository}:${deployedRelease}`;
     const unhealthyImage = `${repository}:${unhealthyRelease}`;
+    const brokenLiveImage = `${repository}:${brokenLiveRelease}`;
     const environment = {
       ...process.env,
       ADMIN_CREDENTIAL: 'production-drill-admin-credential-32-chars',
@@ -497,13 +540,47 @@ test(
         { timeoutMs: drillImageBuildTimeoutMs },
       );
 
-      for (const image of [initialImage, deployedImage, unhealthyImage]) {
+      // Healthy as a candidate, unhealthy once it serves: only the serving
+      // container answers to the name `app`.
+      await writeFile(
+        join(directory, 'broken-live.mjs'),
+        `import { lookup } from 'node:dns/promises';
+import { networkInterfaces } from 'node:os';
+const app = await lookup('app', { all: true }).catch(() => []);
+const own = Object.values(networkInterfaces()).flat().map(({ address }) => address);
+process.exit(app.some(({ address }) => own.includes(address)) ? 1 : 0);
+`,
+      );
+      await writeFile(
+        brokenLiveDockerfile,
+        `FROM ${deployedImage}\nCOPY broken-live.mjs /tmp/broken-live.mjs\nHEALTHCHECK --interval=1s --timeout=1s --start-period=0s --retries=1 CMD ["node", "/tmp/broken-live.mjs"]\n`,
+      );
+      await runChecked(
+        'docker',
+        [
+          'build',
+          '--file',
+          brokenLiveDockerfile,
+          '--tag',
+          brokenLiveImage,
+          directory,
+        ],
+        { timeoutMs: drillImageBuildTimeoutMs },
+      );
+
+      for (const image of [
+        initialImage,
+        deployedImage,
+        unhealthyImage,
+        brokenLiveImage,
+      ]) {
         await runChecked('docker', ['push', image]);
       }
       await runChecked('docker', [
         'image',
         'rm',
         sourceImage,
+        brokenLiveImage,
         unhealthyImage,
         deployedImage,
         initialImage,
@@ -525,6 +602,21 @@ test(
         return inspected.stdout.trim();
       };
 
+      // `up` builds the database image when the machine has none. That is a
+      // cold image build, so it gets the build deadline, not the command's.
+      await runChecked(
+        'docker',
+        [
+          'compose',
+          '-p',
+          project,
+          '-f',
+          productionComposeUrl.pathname,
+          'build',
+          'postgres',
+        ],
+        { env: environment, timeoutMs: drillImageBuildTimeoutMs },
+      );
       await compose(project, environment, [
         'up',
         '--detach',
@@ -595,6 +687,55 @@ test(
       assert.equal(servingImage.stdout.trim(), deployedImage);
       assert.equal(await workerImage(), `${deployedImage} healthy`);
 
+      // The image and health of the app Compose serves.
+      const appImage = async () => {
+        const container = await compose(project, environment, [
+          'ps',
+          '--quiet',
+          'app',
+        ]);
+        const inspected = await runChecked('docker', [
+          'inspect',
+          '--format',
+          '{{.Config.Image}} {{.State.Health.Status}}',
+          container.stdout.trim(),
+        ]);
+        return inspected.stdout.trim();
+      };
+      const outcomesFor = async (image) =>
+        (await readFile(auditFile, 'utf8'))
+          .trim()
+          .split('\n')
+          .map((line) => JSON.parse(line))
+          .filter((record) => record.image === image)
+          .map((record) => record.outcome);
+
+      // A release that passes as a candidate and fails once it serves. The
+      // command is a deploy, a full health timeout and a rollback.
+      const brokenLive = await run(
+        'sh',
+        [deployUrl.pathname, brokenLiveImage],
+        {
+          env: environment,
+          timeoutMs: 2 * drillCommandTimeoutMs,
+        },
+      );
+      assert.equal(brokenLive.timedOut, false, brokenLive.stderr);
+      assert.equal(brokenLive.code, 1);
+      assert.match(
+        brokenLive.stderr,
+        /Restart health check failed\. The site was rolled back/,
+      );
+      assert.deepEqual(await outcomesFor(brokenLiveImage), [
+        'restart_health_failed',
+      ]);
+      assert.equal(
+        (await outcomesFor(deployedImage)).at(-1),
+        'rollback_succeeded',
+      );
+      assert.equal(await appImage(), `${deployedImage} healthy`);
+      assert.equal(await workerImage(), `${deployedImage} healthy`);
+
       // E12-03: the host's settings name no image or release; only
       // deploy.sh exports them. The host also sets no COMPOSE_PROJECT_NAME,
       // so Compose reads the project name from the file and interpolates it
@@ -638,6 +779,11 @@ test(
       assert.equal(restoredImage.stdout.trim(), initialImage);
       assert.equal(await workerImage(), `${initialImage} healthy`);
 
+      // By hand with the app stopped: `ps` no longer lists its container.
+      await compose(project, environment, ['stop', 'app']);
+      await runChecked('sh', [rollbackUrl.pathname], { env: hostEnvironment });
+      assert.equal(await appImage(), `${deployedImage} healthy`);
+
       const records = (await readFile(auditFile, 'utf8'))
         .trim()
         .split('\n')
@@ -679,6 +825,7 @@ test(
         'rm',
         '--force',
         sourceImage,
+        brokenLiveImage,
         unhealthyImage,
         deployedImage,
         initialImage,
@@ -845,6 +992,146 @@ test('a rollback moves the app and the maintenance worker back together', async 
       worker: oldImage,
     });
     assert.match(records, /"outcome":"rollback_succeeded"\}\n$/);
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+// A rollback runs through deploy.sh, which once refused to start while the
+// current app was unhealthy: the one time a rollback is needed (2026-12-23).
+test('a release that fails once it is live is rolled back to the release before it', async () => {
+  const fixture = await createFixture({
+    appUnhealthyOn: [newImage],
+    history: [[oldImage, 'succeeded']],
+  });
+
+  try {
+    const result = await run('sh', [deployUrl.pathname, newImage], {
+      env: fixture.environment,
+    });
+
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /rolled back to the last good release/);
+    assert.deepEqual(await fixture.images(), {
+      app: oldImage,
+      worker: oldImage,
+    });
+    assert.deepEqual(await fixture.outcomes(), [
+      'succeeded',
+      'restart_health_failed',
+      'rollback_succeeded',
+    ]);
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('a restart that leaves no app container is rolled back too', async () => {
+  const fixture = await createFixture({
+    history: [[oldImage, 'succeeded']],
+    restartCommandFailsOn: newImage,
+  });
+
+  try {
+    const result = await run('sh', [deployUrl.pathname, newImage], {
+      env: fixture.environment,
+    });
+
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /rolled back to the last good release/);
+    assert.equal((await fixture.images()).app, oldImage);
+    assert.deepEqual(await fixture.outcomes(), [
+      'succeeded',
+      'restart_command_failed',
+      'rollback_succeeded',
+    ]);
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('a rollback that fails does not start another one', async () => {
+  const olderImage =
+    'ghcr.io/example/valstara-prelaunch:0000000000000000000000000000000000000000';
+  const fixture = await createFixture({
+    appUnhealthyOn: [newImage, oldImage],
+    currentImage: olderImage,
+    history: [
+      [olderImage, 'succeeded'],
+      [oldImage, 'succeeded'],
+    ],
+  });
+
+  try {
+    const result = await run('sh', [deployUrl.pathname, newImage], {
+      env: fixture.environment,
+      timeoutMs: 20_000,
+    });
+
+    assert.equal(result.timedOut, false);
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /This was already a rollback/);
+    assert.match(result.stderr, /The rollback failed too/);
+    assert.doesNotMatch(result.stderr, /was rolled back to/);
+    assert.deepEqual(await fixture.outcomes(), [
+      'succeeded',
+      'succeeded',
+      'restart_health_failed',
+      'restart_health_failed',
+    ]);
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+for (const [state, options] of [
+  ['unhealthy', { appUnhealthyOn: [newImage] }],
+  ['stopped', { appStopped: true }],
+]) {
+  test(`rollback.sh by hand works while the app is ${state}`, async () => {
+    const fixture = await createFixture({
+      ...options,
+      currentImage: newImage,
+      history: [
+        [oldImage, 'succeeded'],
+        [newImage, 'succeeded'],
+      ],
+    });
+
+    try {
+      const result = await run('sh', [rollbackUrl.pathname], {
+        env: fixture.environment,
+      });
+
+      assert.equal(result.code, 0, result.stderr);
+      assert.equal((await fixture.images()).app, oldImage);
+      assert.equal((await fixture.outcomes()).at(-1), 'rollback_succeeded');
+    } finally {
+      await fixture.dispose();
+    }
+  });
+}
+
+test('a rollback does not return to a release that was itself rolled back', async () => {
+  const rejectedImage =
+    'ghcr.io/example/valstara-prelaunch:3333333333333333333333333333333333333333';
+  const fixture = await createFixture({
+    currentImage: newImage,
+    history: [
+      [oldImage, 'succeeded'],
+      [rejectedImage, 'succeeded'],
+      [oldImage, 'rollback_succeeded'],
+      [newImage, 'succeeded'],
+    ],
+  });
+
+  try {
+    const result = await run('sh', [rollbackUrl.pathname], {
+      env: fixture.environment,
+    });
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.equal((await fixture.images()).app, oldImage);
   } finally {
     await fixture.dispose();
   }
