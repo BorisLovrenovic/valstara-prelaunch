@@ -365,6 +365,108 @@ test('the tabs switch by click and by the arrow keys with scripts turned off, an
   }
 });
 
+/**
+ * Selects each tab of the page's card in turn, the first one last, so that
+ * every panel arrives once, and reads every panel straight after. Reading
+ * the animations in the same task as the click makes the browser start any
+ * transition there and then, so a fade can't be missed or caught by chance.
+ */
+function panelMotion(page) {
+  return page.evaluate(() => {
+    const { document, getComputedStyle } = globalThis;
+    const panels = [...document.querySelectorAll('.price-tabs__panel')];
+    const radios = [...document.querySelectorAll('.price-tabs__input')];
+    const read = (selected) =>
+      panels.map((panel, index) => {
+        const style = getComputedStyle(panel);
+        return {
+          selected: index === selected,
+          visible: style.visibility === 'visible',
+          property: style.transitionProperty,
+          duration: style.transitionDuration,
+          running: panel
+            .getAnimations()
+            .map((animation) => animation.transitionProperty),
+        };
+      });
+    if (radios.length === 0) return [read(0)];
+    return [...radios.keys(), 0].slice(1).map((index) => {
+      radios[index].click();
+      return read(index);
+    });
+  });
+}
+
+test('with motion allowed only the arriving panel fades in; under reduced motion no panel or tab has a transition', async () => {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const context = await browser.newContext({
+      reducedMotion,
+      viewport: { width: 1440, height: 900 },
+    });
+    await context.route('https://challenges.cloudflare.com/**', (route) =>
+      route.abort(),
+    );
+    try {
+      const page = await context.newPage();
+      // A service hub, a market hub, a comparison, and a card whose one
+      // panel has no tab row (`:only-child`).
+      for (const [path, tabbed] of [
+        ['/prices/netflix', true],
+        ['/prices/countries/sweden', true],
+        ['/prices/netflix/sweden', true],
+        ['/prices/spotify', false],
+      ]) {
+        const label = `${path} (${reducedMotion})`;
+        await page.goto(`${origin}${path}`, { waitUntil: 'load' });
+        const steps = await panelMotion(page);
+        if (tabbed) assert.ok(steps.length > 1, `${label} has tabs`);
+        for (const panels of steps) {
+          assert.equal(
+            panels.filter((panel) => panel.selected).length,
+            1,
+            `${label} has the selected panel`,
+          );
+          for (const { selected, visible, ...motion } of panels) {
+            assert.equal(visible, selected, label);
+            if (reducedMotion === 'reduce') {
+              assert.equal(motion.property, 'none', label);
+              assert.deepEqual(motion.running, [], label);
+            } else if (selected) {
+              assert.equal(motion.property, 'opacity', label);
+              assert.equal(motion.duration, '0.2s', label);
+              assert.deepEqual(
+                motion.running,
+                tabbed ? ['opacity'] : [],
+                label,
+              );
+            } else {
+              assert.equal(motion.duration, '0s', label);
+              assert.deepEqual(motion.running, [], label);
+            }
+          }
+        }
+        assert.deepEqual(
+          await page.evaluate(() => [
+            ...new Set(
+              [...globalThis.document.querySelectorAll('.price-tabs__tab')].map(
+                (tab) => globalThis.getComputedStyle(tab).transitionProperty,
+              ),
+            ),
+          ]),
+          !tabbed
+            ? []
+            : reducedMotion === 'reduce'
+              ? ['none']
+              : ['background-color, color, transform'],
+          `${label}: the tabs`,
+        );
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 // Founder pass (2026-12-08): the hub links and the related services are not
 // rendered; the breadcrumb runs through /prices and the service hub.
 test('a service × market page shows its logo and flag in the head, its breadcrumb runs through its service hub, and the More prices and related blocks are gone', async () => {
