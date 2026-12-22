@@ -1,5 +1,7 @@
 # E11-08 — Campaign launch readiness gate
 
+**Production re-check (E12-07, 2026-12-12):** every line below was checked again on the production host; the results are in [the E12-07 readiness record](../testing/e12-07-production-readiness.md). This file stays the local inventory of 2026-10-18.
+
 Evidence checked 2026-10-18 (Asia/Bangkok; across the 2026-10-17/18 UTC boundary) against the local Compose stack and this repository; counts refreshed 2026-11-13 for QA gate 7. **This is the complete local launch-readiness inventory, not a pass.** P5 is RED, and its closure is carried by E12-07; **the campaign-open gate is E12-07** (founder decision 2026-11-13, D-007). `GREEN` means the stated local check passed; `AMBER` means the implementation or prior evidence exists but the named operational check is still due; `RED` means founder evidence or a founder decision is outstanding. None of these local results substitutes for the E12-07 production-host recheck. No campaign-open approval is recorded here.
 
 | E11-08 item | Status | Evidence and remaining check |

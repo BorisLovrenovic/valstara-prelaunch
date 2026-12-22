@@ -73,6 +73,41 @@ in both provider accounts, inspect the affected mailbox and sending domain,
 then allow the next hourly check to record a clean delivery. The first live
 Brevo seed is E12-07's; local tests use injected messages.
 
+**Production status (founder decision 2026-12-12, E12-07):** the seed mailboxes
+are checked by hand. `SEED_TEST_CONFIG_PATH` stays unset on the host, so the
+weekly seed test, its Brevo probe and the Outlook rotation hook do not run;
+the founder reads placement in each seed mailbox after every proof run below.
+
+### Template proofs to the seed mailboxes
+
+`scripts/send-template-proofs.ts` sends every email template, rendered from
+the contact-sheet fixtures, to up to four seed addresses: transactional
+templates through Resend, broadcast-domain templates through Brevo. It reads
+no database and creates no subscriber; links carry fixture tokens and do not
+work. It refuses to run unless `NODE_ENV=production`, `RESEND_KEY_MODE=live`
+and no `RESEND_TEST_RECIPIENT` is set, and it sends nothing if a template's
+provider is not configured. Reusing a `--run` ID within the providers' replay
+windows (Resend 24 hours, Brevo 15 minutes) sends nothing twice. Run it on the
+host from a checkout at the deployed release, in a one-shot container of the
+deployed image with the checkout's `src` and `scripts` mounted over the
+image's. `valstara-run` loads the production settings and the container takes
+only the email ones by name: Docker's `--env-file` keeps a value's quotes, so
+a quoted value such as `RESEND_KEY_MODE` would reach the script wrong
+(E12-07, 2026-12-12):
+
+```sh
+sudo valstara-run sh -c 'release=$(git rev-parse HEAD) && \
+  docker run --rm $(env | grep -E "^(RESEND|BREVO|EMAIL)_" | cut -d= -f1 | sed "s/^/-e /") \
+  -e NODE_ENV=production \
+  -v "$PWD/src:/app/src:ro" -v "$PWD/scripts:/app/scripts:ro" -w /app \
+  "ghcr.io/borislovrenovic/valstara-prelaunch:$release" \
+  node scripts/send-template-proofs.ts --run <id> \
+  --to <gmail seed> --to <outlook seed> --to <gmx seed> --to <web.de seed>'
+```
+
+It prints one line per send with the template, provider, recipient position
+and provider message ID, never an address.
+
 `brevo_contact_sync_failed` is P2. Check Brevo availability and list
 configuration, then leave the job to resume its bounded batches. PostgreSQL
 consent and suppression stay authoritative; dispatch rechecks both even if
@@ -444,15 +479,25 @@ Each lever is one command (see [Setting a campaign flag](#setting-a-campaign-fla
 Every incident lever above is a campaign flag, set with the audited flag CLI.
 It runs inside the production image, in a one-off container that reuses the
 maintenance service's database credentials and configuration, so no port is
-opened and no extra credential is issued. Run from the production checkout on
-the host, with the same environment the stack was started with:
+opened and no extra credential is issued. Run it on the host through
+`valstara-run`, which loads the production settings and enters the checkout.
+The Compose file needs `VALSTARA_IMAGE` and `VALSTARA_RELEASE`, which only
+the deploy script exports, so the command takes them from the running
+maintenance container. It also gives the one-off container 256 MB rather than
+the service's 128 MB: at 128 MB the CLI was killed (exit 137) after writing
+its change, so the change applied but the command reported a failure
+(E12-07, 2026-12-12). Never use `docker exec` into the running maintenance
+container for this; it shares that container's 128 MB.
 
 ```sh
-docker compose -f infra/compose/docker-compose.production.yml run --rm --no-deps \
-  maintenance node ./src/server/flags/cli.ts set leaderboard.public off --actor <operator>
-docker compose -f infra/compose/docker-compose.production.yml run --rm --no-deps \
-  maintenance node ./src/server/flags/cli.ts list
+sudo valstara-run sh -c 'image=$(docker inspect --format "{{.Config.Image}}" valstara-prelaunch-production-maintenance-1) && \
+  VALSTARA_IMAGE=$image VALSTARA_RELEASE=${image##*:} MAINTENANCE_MEM_LIMIT=256m \
+  docker compose -f infra/compose/docker-compose.production.yml run --rm --no-deps \
+  maintenance node ./src/server/flags/cli.ts set leaderboard.public off --actor <operator>'
 ```
+
+Replace the last line's arguments with `list` to read every flag. After a
+`set`, confirm it with `list` and the `flag.changed` audit record.
 
 `set <key> on|off --actor <operator>` refuses an unregistered key or a missing
 actor, and changes nothing. Every change goes through `FlagService.set()`,
