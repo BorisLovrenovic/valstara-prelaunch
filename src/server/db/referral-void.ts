@@ -14,6 +14,10 @@ export interface ReferralVoidEdgeRow {
   readonly voided_by: string | null;
 }
 
+export interface ReferralVoidFriendRow {
+  readonly status: string;
+}
+
 export interface ReferralVoidReferrerRow {
   readonly status: string;
   readonly confirmed_referrals: number;
@@ -22,6 +26,10 @@ export interface ReferralVoidReferrerRow {
 export interface ReferralVoidRepository {
   /** The one edge for a referred person, without a lock. */
   findEdgeByReferred(referredId: string): Promise<ReferralVoidEdgeRow | null>;
+  /** Voids and un-voids queue here, before any row lock. */
+  lockVoids(): Promise<void>;
+  /** The friend's status under a share lock, which a recompute shares. */
+  shareFriend(referredId: string): Promise<ReferralVoidFriendRow | null>;
   lockReferrer(referrerId: string): Promise<ReferralVoidReferrerRow | null>;
   lockEdge(edgeId: string): Promise<ReferralVoidEdgeRow | null>;
   markVoided(
@@ -49,6 +57,17 @@ export function createReferralVoidRepository(
     findEdgeByReferred(referredId) {
       return database.readOne<ReferralVoidEdgeRow>({
         text: `SELECT ${edgeColumns} FROM referral_edge WHERE referred_id = $1`,
+        values: [referredId],
+      });
+    },
+    async lockVoids() {
+      await database.readOne({
+        text: "SELECT pg_advisory_xact_lock(hashtext('valstara:referral-void'))",
+      });
+    },
+    shareFriend(referredId) {
+      return database.readOne<ReferralVoidFriendRow>({
+        text: `SELECT status FROM subscriber WHERE id = $1 FOR SHARE`,
         values: [referredId],
       });
     },

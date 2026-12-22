@@ -3,7 +3,6 @@ import { redactAuditDetail } from '../audit/redact-detail.ts';
 import type { AuditDetail } from '../audit/types.ts';
 import { createGiveawayDrawRepository } from '../db/giveaway-draw.ts';
 import type { DatabasePool } from '../db/pool.ts';
-import { createReferralRepository } from '../db/referral.ts';
 import { createReferralCouponRepository } from '../db/referral-coupon.ts';
 import {
   createReferralVoidRepository,
@@ -191,8 +190,13 @@ export function createReferralVoidService(
 
       // Match confirmation and signup: friend before referrer before edge.
       // The referrer lock serialises the count with concurrent signups.
-      const friend =
-        await createReferralRepository(connection).lockSubscriber(referredId);
+      // A confirmation's recompute holds the referrer and then share-locks
+      // every confirmed friend, so the friend is share-locked here too: an
+      // exclusive lock would deadlock with it. Two voids of one friend would
+      // both hold that share and deadlock when one writes the friend's row
+      // (a partner referral's own recompute), so voids queue first.
+      await voids.lockVoids();
+      const friend = await voids.shareFriend(referredId);
       const referrer = await voids.lockReferrer(referrerId);
       if (referrer === null) throw new ReferralVoidRefusedError('not_found');
       const edge = await voids.lockEdge(found.id);
