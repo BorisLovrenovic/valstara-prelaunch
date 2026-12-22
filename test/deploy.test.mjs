@@ -525,6 +525,21 @@ test(
         return inspected.stdout.trim();
       };
 
+      // `up` builds the database image when the machine has none. That is a
+      // cold image build, so it gets the build deadline, not the command's.
+      await runChecked(
+        'docker',
+        [
+          'compose',
+          '-p',
+          project,
+          '-f',
+          productionComposeUrl.pathname,
+          'build',
+          'postgres',
+        ],
+        { env: environment, timeoutMs: drillImageBuildTimeoutMs },
+      );
       await compose(project, environment, [
         'up',
         '--detach',
