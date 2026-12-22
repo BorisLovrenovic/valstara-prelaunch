@@ -59,6 +59,20 @@ export async function checkTranslationSources(root: string): Promise<void> {
 
 /** Load repository copy in Vite's build environment without serving HTTP. */
 async function loadCopyModules(root: string, files: readonly string[]) {
+  // Vite sets an unset NODE_ENV to "development" for the whole process and
+  // leaves it. NODE_ENV keys the build (scripts/ci/app-build.mjs), so a test
+  // that read copy here then rebuilt, in development mode, sites it already
+  // had. Calls do not overlap, so putting the value back is enough.
+  const nodeEnvironment = process.env.NODE_ENV;
+  try {
+    return await loadCopyModulesInVite(root, files);
+  } finally {
+    if (nodeEnvironment === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = nodeEnvironment;
+  }
+}
+
+async function loadCopyModulesInVite(root: string, files: readonly string[]) {
   const server = await createServer({
     root,
     configFile: false,

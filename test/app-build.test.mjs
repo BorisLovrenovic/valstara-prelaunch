@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 
 import { buildEnvironment, ensureAppBuild } from '../scripts/ci/app-build.mjs';
+import { readLanguageCopy } from '../scripts/ci/language-check.ts';
 
 // A stand-in project whose build copies src/page.txt into dist/ and counts
 // how many times it ran, so each reuse or rebuild is observable.
@@ -54,6 +55,34 @@ test('only NODE_ENV, COVERAGE_SOURCE_MAPS and PUBLIC_ variables key the build', 
       ['PUBLIC_SITE', 'https://valstara.com'],
     ],
   );
+});
+
+// Vite sets NODE_ENV while it loads the copy. Left set, every later build in
+// the process had another key, so finished builds were made again.
+test('reading installed copy leaves the build environment as it was', async (t) => {
+  const original = process.env.NODE_ENV;
+  t.after(() => {
+    if (original === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = original;
+  });
+  const root = await mkdtemp(join(tmpdir(), 'valstara-app-build-copy-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await mkdir(join(root, 'src/copy/languages'), { recursive: true });
+  const module = join(root, 'src/copy/languages/de.ts');
+
+  delete process.env.NODE_ENV;
+  await writeFile(module, "export default { title: 'Titel' };\n");
+  assert.deepEqual(await readLanguageCopy(root, 'de'), { title: 'Titel' });
+  assert.equal(Object.hasOwn(process.env, 'NODE_ENV'), false);
+
+  await writeFile(module, "throw new Error('unreadable copy');\n");
+  await assert.rejects(readLanguageCopy(root, 'de'), /unreadable copy/u);
+  assert.equal(Object.hasOwn(process.env, 'NODE_ENV'), false);
+
+  process.env.NODE_ENV = 'production';
+  await writeFile(module, "export default { title: 'Titel' };\n");
+  await readLanguageCopy(root, 'de');
+  assert.equal(process.env.NODE_ENV, 'production');
 });
 
 test('a build is reused only while its inputs, environment and output are unchanged', async () => {
