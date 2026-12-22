@@ -69,3 +69,13 @@ The claims audit compares all 31 launch records with P8, including their confirm
 ## Shell display amendment (E11.9-02)
 
 The rendered claims test checks the Products menu's existing marks against P8 and checks that every hero product (founder, 2026-12-03) names a confirmed provider. It also checks each hero figure: a product with a Valstara price compares it with the plan's published US list price for the same number of months, and its percentage follows from the two; every other percentage is the founder's, from `src/content/landing-hero.json`; no hero product shows a price (founder, 2026-12-04); and with `landing.offers` off no price or percentage renders in the hero. It requires the retired final card and its decorative banners to be absent. The Products section retains its exact 31 approved marks and four display groups. The current P8 comparison, provenance checks, negative cases and exclusions still apply.
+
+## Published languages (2026-12-23)
+
+"published language claims match the English rules, trust claims and exact source prices" compares the rules, trust pages and every generated price page of each language with the English text and the source prices. It serves three sites:
+
+- the language fixture, with its two negative cases;
+- the price fixture site with every published language in one build, as production has them. An installed language that is not published gets a fixture build of its own;
+- the repository's own build, with the committed price data.
+
+The test has a 180-second limit, which it reached in CI on 2026-12-22 (pull request #298). There were two causes. It built one fixture site per language, seven in all. Loading the language fixture's copy also left `NODE_ENV=development` set in the test process, so no later build matched a finished one, and the repository's own site was built again inside the test. `scripts/ci/language-check.ts` now puts `NODE_ENV` back, and `test/app-build.test.mjs` checks it. The pages, languages and assertions are unchanged, and so is the limit. Measured locally on 2026-12-23, with the app built and no fixture site built: 115 seconds before, 37 seconds after.

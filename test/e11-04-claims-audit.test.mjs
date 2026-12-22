@@ -935,6 +935,17 @@ function checkLocalizedClaims(path, language, english, localized) {
   }
 }
 
+// Every language with installed copy, and the fixture site that publishes it
+// alone (test/helpers/price-fixture-site.mjs).
+const installedLanguages = [
+  { code: 'de', fixture: 'german' },
+  { code: 'fr', fixture: 'french' },
+  { code: 'pl', fixture: 'polish' },
+  { code: 'sv', fixture: 'swedish' },
+  { code: 'it', fixture: 'italian' },
+  { code: 'es', fixture: 'spanish' },
+];
+
 test(
   'published language claims match the English rules, trust claims and exact source prices',
   { timeout: 180_000 },
@@ -1041,18 +1052,29 @@ test(
       }
     };
     await audit(fixture.root, [fixtureLanguage], fixtureSite);
-    const german = await priceFixtureSite({}, { languageFixture: 'german' });
-    await audit(german.root, ['de'], fixtureSite);
-    const french = await priceFixtureSite({}, { languageFixture: 'french' });
-    await audit(french.root, ['fr'], fixtureSite);
-    const polish = await priceFixtureSite({}, { languageFixture: 'polish' });
-    await audit(polish.root, ['pl'], fixtureSite);
-    const swedish = await priceFixtureSite({}, { languageFixture: 'swedish' });
-    await audit(swedish.root, ['sv'], fixtureSite);
-    const italian = await priceFixtureSite({}, { languageFixture: 'italian' });
-    await audit(italian.root, ['it'], fixtureSite);
-    const spanish = await priceFixtureSite({}, { languageFixture: 'spanish' });
-    await audit(spanish.root, ['es'], fixtureSite);
+    // One fixture site carries every published language, as production does,
+    // so they share one build. One build per language made seven builds and
+    // reached the time limit in CI (2026-12-22). A language that is installed
+    // but not published has no page in that site, so it gets its own build.
+    const published = installedLanguages.filter(({ code }) =>
+      publishedLanguages.includes(code),
+    );
+    if (published.length > 0) {
+      const { root: publishedRoot } = await priceFixtureSite();
+      await audit(
+        publishedRoot,
+        published.map(({ code }) => code),
+        fixtureSite,
+      );
+    }
+    for (const { code, fixture: languageFixture } of installedLanguages) {
+      if (publishedLanguages.includes(code)) continue;
+      const { root: installedRoot } = await priceFixtureSite(
+        {},
+        { languageFixture },
+      );
+      await audit(installedRoot, [code], fixtureSite);
+    }
     if (publishedLanguages.length > 0) {
       await audit(
         root,
