@@ -205,5 +205,42 @@ if ! wait_for_healthy "$current_container"; then
   fail 'Restart health check failed; rollback was attempted.'
 fi
 
+# The maintenance worker runs the same image, so it moves to the same release:
+# left behind, its jobs (mail dispatch, sweeps, counter repair, partner
+# activation) keep running old code. It moves after the app is serving, so it
+# never delays the switch or a rollback. A worker that is not running stays
+# stopped: someone stopped it, and starting it would send mail.
+if ! worker_container=$(compose ps -q maintenance); then
+  record maintenance_lookup_failed
+  fail 'The app is serving the new release, but the maintenance worker could not be identified; it was not updated.'
+fi
+
+if [ -n "$worker_container" ]; then
+  if ! worker_image=$(docker inspect --format '{{.Config.Image}}' "$worker_container") \
+    || [ -z "$worker_image" ]; then
+    record maintenance_lookup_failed
+    fail 'The app is serving the new release, but the maintenance worker image could not be identified; it was not updated.'
+  fi
+
+  if ! compose up -d --no-deps --force-recreate maintenance \
+    || ! worker_container=$(compose ps -q maintenance) \
+    || [ -z "$worker_container" ] \
+    || ! wait_for_healthy "$worker_container"; then
+    record maintenance_restart_failed
+    # Back to the image that was running, so queued mail keeps going out. The
+    # app stays: migrations are additive-first, so both releases run together.
+    if (
+      export VALSTARA_IMAGE="$worker_image"
+      compose up -d --no-deps --force-recreate maintenance
+    ); then
+      fail "The app is serving the new release, but the maintenance worker did not become healthy on it; the worker was put back on $worker_image."
+    fi
+    fail "The app is serving the new release, but the maintenance worker did not become healthy on it and could not be put back on $worker_image. Restart it by hand."
+  fi
+fi
+
 record "$success_outcome"
+if [ -z "$worker_container" ]; then
+  printf '%s\n' 'Warning: the maintenance worker is not running, so it was not started or updated.' >&2
+fi
 printf 'Deploy succeeded: %s\n' "$target_image"

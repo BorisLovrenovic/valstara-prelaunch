@@ -198,12 +198,14 @@ async function createFixture(options = {}) {
   const commandLog = join(directory, 'docker.log');
   const dockerPath = join(directory, 'docker');
   const statePath = join(directory, 'state');
+  const workerStatePath = join(directory, 'worker-state');
   const composeFile = join(directory, 'compose.yml');
   const checksumMismatchPath = join(directory, 'checksum-mismatch.mjs');
   const currentImage = options.currentImage ?? oldImage;
 
   await writeFile(composeFile, 'services: {}\n');
   await writeFile(statePath, currentImage);
+  await writeFile(workerStatePath, options.workerImage ?? currentImage);
   await writeFile(checksumMismatchPath, checksumMismatchProgram);
   await writeFile(
     dockerPath,
@@ -211,7 +213,24 @@ async function createFixture(options = {}) {
 set -eu
 printf '%s\\n' "$*" >> "$FAKE_DOCKER_LOG"
 state=$(cat "$FAKE_DOCKER_STATE")
+worker_state=$(cat "$FAKE_DOCKER_WORKER_STATE")
 case "$*" in
+  *'compose '*" ps -q maintenance")
+    if [ "${options.workerStopped ? '1' : '0'}" = 0 ]; then
+      printf '%s\\n' maintenance-container
+    fi
+    ;;
+  *'inspect --format {{.Config.Image}} maintenance-container') printf '%s\\n' "$worker_state" ;;
+  *'inspect --format {{.State.Health.Status}} maintenance-container')
+    if [ "$worker_state" = "${options.workerUnhealthyOn ?? 'none'}" ]; then
+      printf '%s\\n' unhealthy
+    else
+      printf '%s\\n' healthy
+    fi
+    ;;
+  *'compose '*" up -d --no-deps --force-recreate maintenance"*)
+    printf '%s\\n' "$VALSTARA_IMAGE" > "$FAKE_DOCKER_WORKER_STATE"
+    ;;
   *'compose '*" ps -q app")
     if [ "${options.noServingContainer ? '1' : '0'}" = 0 ]; then
       printf '%s\\n' app-container
@@ -249,6 +268,7 @@ esac
     DEPLOY_HEALTH_TIMEOUT_SECONDS: '1',
     FAKE_DOCKER_LOG: commandLog,
     FAKE_DOCKER_STATE: statePath,
+    FAKE_DOCKER_WORKER_STATE: workerStatePath,
     FAKE_CHECKSUM_MISMATCH_FIXTURE: checksumMismatchPath,
     PATH: `${directory}:${process.env.PATH}`,
     VALSTARA_DB_USER: 'valstara',
@@ -259,6 +279,12 @@ esac
     commandLog,
     directory,
     environment,
+    async images() {
+      return {
+        app: (await readFile(statePath, 'utf8')).trim(),
+        worker: (await readFile(workerStatePath, 'utf8')).trim(),
+      };
+    },
     async dispose() {
       await rm(directory, { force: true, recursive: true });
     },
@@ -366,6 +392,8 @@ test(
       RESEND_SENDING_DOMAIN: 'send.valstara.com',
       EMAIL_BASE_URL: 'https://valstara.com',
       EMAIL_TOKEN_SECRET: 'local-production-drill-email-token-secret-32-chars',
+      // The worker mounts it; the default is a path on the host.
+      SEED_TEST_SECRETS_HOST_DIR: directory,
       SITE_HOST: 'valstara.com',
       UMAMI_APP_SECRET: 'local-production-drill-umami-secret',
       UMAMI_DB_PASSWORD: 'local-production-drill-umami-password',
@@ -481,6 +509,22 @@ test(
         initialImage,
       ]);
 
+      // The worker's image, read from the container Compose runs for it.
+      const workerImage = async () => {
+        const container = await compose(project, environment, [
+          'ps',
+          '--quiet',
+          'maintenance',
+        ]);
+        const inspected = await runChecked('docker', [
+          'inspect',
+          '--format',
+          '{{.Config.Image}} {{.State.Health.Status}}',
+          container.stdout.trim(),
+        ]);
+        return inspected.stdout.trim();
+      };
+
       await compose(project, environment, [
         'up',
         '--detach',
@@ -488,6 +532,7 @@ test(
         'postgres',
         'migrate',
         'app',
+        'maintenance',
       ]);
       await runChecked('sh', [deployUrl.pathname, initialImage], {
         env: environment,
@@ -507,6 +552,7 @@ test(
         env: environment,
       });
       await runChecked('docker', ['image', 'inspect', deployedImage]);
+      assert.equal(await workerImage(), `${deployedImage} healthy`);
 
       const migrations = await compose(project, environment, [
         'exec',
@@ -547,6 +593,7 @@ test(
         servingCandidate.stdout.trim(),
       ]);
       assert.equal(servingImage.stdout.trim(), deployedImage);
+      assert.equal(await workerImage(), `${deployedImage} healthy`);
 
       // E12-03: the host's settings name no image or release; only
       // deploy.sh exports them. The host also sets no COMPOSE_PROJECT_NAME,
@@ -589,6 +636,7 @@ test(
         restoredContainer.stdout.trim(),
       ]);
       assert.equal(restoredImage.stdout.trim(), initialImage);
+      assert.equal(await workerImage(), `${initialImage} healthy`);
 
       const records = (await readFile(auditFile, 'utf8'))
         .trim()
@@ -693,6 +741,110 @@ test('an image pull failure is recorded before deployment aborts', async () => {
     assert.doesNotMatch(commands, /run --rm migrate/);
     assert.match(records, /"migrations":\[\]/);
     assert.match(records, /"outcome":"image_pull_failed"/);
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+// The maintenance worker runs the app's image. deploy.sh once recreated only
+// the app, so the worker's jobs kept running the release before (2026-12-22).
+test('a deploy moves the maintenance worker to the new release once the app is serving it', async () => {
+  const fixture = await createFixture();
+
+  try {
+    const result = await run('sh', [deployUrl.pathname, newImage], {
+      env: fixture.environment,
+    });
+    const commands = await readFile(fixture.commandLog, 'utf8');
+    const records = await readFile(fixture.auditFile, 'utf8');
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.deepEqual(await fixture.images(), {
+      app: newImage,
+      worker: newImage,
+    });
+    const appRestart = commands.indexOf('--force-recreate app');
+    const appHealth = commands.indexOf(
+      '{{.State.Health.Status}} app-container',
+      appRestart,
+    );
+    const workerRestart = commands.indexOf('--force-recreate maintenance');
+    assert.ok(appRestart !== -1 && appHealth > appRestart);
+    assert.ok(workerRestart > appHealth, 'the app is healthy first');
+    assert.match(records, /"outcome":"succeeded"/);
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('a worker that is not healthy on the new release goes back to its own image, and the deploy is not a success', async () => {
+  const lagging =
+    'ghcr.io/example/valstara-prelaunch:0000000000000000000000000000000000000000';
+  const fixture = await createFixture({
+    workerImage: lagging,
+    workerUnhealthyOn: newImage,
+  });
+
+  try {
+    const result = await run('sh', [deployUrl.pathname, newImage], {
+      env: fixture.environment,
+    });
+    const records = await readFile(fixture.auditFile, 'utf8');
+
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /The app is serving the new release/);
+    assert.match(result.stderr, /the worker was put back on/);
+    assert.deepEqual(await fixture.images(), {
+      app: newImage,
+      worker: lagging,
+    });
+    assert.match(records, /"outcome":"maintenance_restart_failed"/);
+    assert.doesNotMatch(records, /"outcome":"succeeded"/);
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('a deploy leaves a stopped maintenance worker stopped, and says so', async () => {
+  const fixture = await createFixture({ workerStopped: true });
+
+  try {
+    const result = await run('sh', [deployUrl.pathname, newImage], {
+      env: fixture.environment,
+    });
+    const commands = await readFile(fixture.commandLog, 'utf8');
+    const records = await readFile(fixture.auditFile, 'utf8');
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.match(result.stderr, /maintenance worker is not running/);
+    assert.doesNotMatch(commands, /--force-recreate maintenance/);
+    assert.match(records, /"outcome":"succeeded"/);
+  } finally {
+    await fixture.dispose();
+  }
+});
+
+test('a rollback moves the app and the maintenance worker back together', async () => {
+  const fixture = await createFixture();
+
+  try {
+    for (const image of [oldImage, newImage]) {
+      const deployed = await run('sh', [deployUrl.pathname, image], {
+        env: fixture.environment,
+      });
+      assert.equal(deployed.code, 0, deployed.stderr);
+    }
+    const result = await run('sh', [rollbackUrl.pathname], {
+      env: fixture.environment,
+    });
+    const records = await readFile(fixture.auditFile, 'utf8');
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.deepEqual(await fixture.images(), {
+      app: oldImage,
+      worker: oldImage,
+    });
+    assert.match(records, /"outcome":"rollback_succeeded"\}\n$/);
   } finally {
     await fixture.dispose();
   }
