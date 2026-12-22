@@ -16,8 +16,9 @@ set -eu
 require_settings BACKUP_R2_ACCESS_KEY_ID BACKUP_R2_BUCKET BACKUP_R2_ENDPOINT \
   BACKUP_R2_SECRET_ACCESS_KEY
 
-# The app container, because deploy.sh pulls and recreates only `app`:
-# `maintenance` can lag a release behind, and the export is release code.
+# The app container, because the export is release code and `app` is what a
+# deploy switches first: `maintenance` can lag a release behind when it was
+# stopped, or went back after a failed update (infra/deploy/deploy.sh).
 app_container=$(service_container app)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM

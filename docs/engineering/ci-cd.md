@@ -240,6 +240,22 @@ failure remain visible in the attempt record. Failures before the migration
 service starts record an empty migration list; if the ledger cannot be queried
 after a migration attempt, the record preserves that uncertainty as `null`.
 
+**The maintenance worker moves with the app.** It runs the same image, so once
+the new app is serving and healthy, the script recreates `maintenance` on the
+target image and waits for its heartbeat check. It comes last, so it delays
+neither the switch nor a rollback.
+
+- **It does not become healthy:** the worker goes back to the image it was
+  running, the app stays on the new release, and the script exits 1 with the
+  outcome `maintenance_restart_failed`. Migrations are additive-first, so the
+  two releases can run together until the next deploy.
+- **It is not running:** it stays stopped, because starting it would send mail.
+  The deploy succeeds and prints a warning. Start it on the serving release
+  when it is wanted: a plain `start` reuses its old image.
+
+Before 2026-12-23 the script recreated only the app, and the worker kept the
+release it was last started on.
+
 **On the production host (E12-02).** Run deploys as root with the production
 settings loaded, from the host checkout:
 
@@ -268,8 +284,9 @@ infra/deploy/rollback.sh
 
 `rollback.sh` selects the most recent successful image in the durable audit
 that differs from the currently serving image, then invokes the same
-health-gated deployment path. Its audit outcome is `rollback_succeeded` or the
-failure outcome from that path.
+health-gated deployment path, so the maintenance worker moves back with the
+app. Its audit outcome is `rollback_succeeded` or the failure outcome from that
+path.
 
 ### Two drills, and they prove different things
 
