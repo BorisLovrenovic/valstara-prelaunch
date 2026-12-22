@@ -282,11 +282,26 @@ migration that breaks this property is a blocking review finding.**
 infra/deploy/rollback.sh
 ```
 
-`rollback.sh` selects the most recent successful image in the durable audit
-that differs from the currently serving image, then invokes the same
+`rollback.sh` selects the most recent image in the durable audit whose outcome
+is `succeeded` or `rollback_succeeded` and that differs from the app's current
+image, then invokes the same
 health-gated deployment path, so the maintenance worker moves back with the
 app. Its audit outcome is `rollback_succeeded` or the failure outcome from that
 path.
+
+It works while the app is unhealthy, crash-looping or stopped. A normal deploy
+refuses to start then, but a rollback is what that state needs. The candidate
+must still pass its health check before anything is replaced.
+
+**`deploy.sh` starts it by itself** when a release passes as a candidate but
+does not come up once it is live. The audit then holds the failure
+(`restart_command_failed`, `restart_container_lookup_failed` or
+`restart_health_failed`) followed by the rollback's own outcome, and the script
+exits 1 with a last line that says whether the site was rolled back. A rollback
+that fails never starts another one.
+
+Before 2026-12-23 neither worked: `deploy.sh` required a healthy current app
+even when it was called to replace an unhealthy one.
 
 ### Two drills, and they prove different things
 
@@ -296,10 +311,12 @@ on and the other cannot.
 **The logic drill — E1-07, local.** Runs against the production Compose
 definition on a developer machine and proves the *path*: the script pulls,
 applies migrations, health-gates the candidate, and restores the previous
-release when the candidate fails. It is automated and runs unattended.
+release when the candidate fails, when a release fails only once it is live,
+and when the app is stopped. It is automated and runs unattended.
 The drill bounds cold image builds separately from deployment commands: image
 assembly may take up to five minutes, while pulls, migrations, and health-gated
-operations retain their 45-second command deadline. The build limit is a test
+operations retain their 45-second command deadline (twice that for the release
+that fails live, which is a deploy and a rollback in one). The build limit is a test
 harness guard, not a recovery-time target.
 
 **It does not produce an RTO.** Its duration is dominated by whatever the local
