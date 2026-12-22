@@ -337,9 +337,11 @@ For a disposable database, create a fresh local database and migrate it from the
 
 The PostgreSQL Compose health check probes the TCP listener on `127.0.0.1`, matching the connection type used by the migrator and app. A healthy database therefore means the final server accepts their connections, not just the temporary local socket used during first-time initialization.
 
+If a release passed its candidate check but failed once it was live, `deploy.sh` rolls back by itself and its last line says whether that worked. "The site was rolled back" means the last good release is serving: find out why the new one failed before deploying again. "The site may be down" means the rollback failed too: read the app's log (`docker compose -f infra/compose/docker-compose.production.yml logs --tail 100 app`), fix what it names, and run `rollback.sh` again.
+
 If the outcome is `maintenance_restart_failed`, the site is on the new release and the maintenance worker is back on the image it was running before (the script's last line names it, or says to restart it by hand). Read the worker's log (["The maintenance worker is stale"](#the-maintenance-worker-is-stale), step 2), fix the cause and deploy again. If the script warned that the worker is not running, it was left stopped on purpose.
 
-**Rollback:** redeploy the previous release identifier. The app and the maintenance worker both move back. One command: `sudo valstara-run sh infra/deploy/rollback.sh`. Confirm the release identity **through the proxy**, not from the deploy script's own claim. Every server response names its release in `X-Valstara-Release`.
+**Rollback:** redeploy the previous release identifier. The app and the maintenance worker both move back. It works while the app is unhealthy or stopped. One command: `sudo valstara-run sh infra/deploy/rollback.sh`. Confirm the release identity **through the proxy**, not from the deploy script's own claim. Every server response names its release in `X-Valstara-Release`.
 
 The measured RTO (E12-03, 2026-12-10) is 45 s with a warm image cache and at most 98 s cold, against a five-minute objective. See `docs/testing/e12-03-rollback-drill.md`.
 

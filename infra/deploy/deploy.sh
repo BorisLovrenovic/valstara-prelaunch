@@ -8,6 +8,12 @@ health_timeout=${DEPLOY_HEALTH_TIMEOUT_SECONDS:-60}
 health_poll=${DEPLOY_HEALTH_POLL_SECONDS:-2}
 success_outcome=${DEPLOY_AUDIT_SUCCESS_OUTCOME:-succeeded}
 
+# rollback.sh sets this outcome. A rollback replaces an app that may be
+# unhealthy or down, so it does not require a healthy one first, and it never
+# starts another rollback: two bad releases would otherwise alternate forever.
+rolling_back=false
+[ "$success_outcome" != rollback_succeeded ] || rolling_back=true
+
 usage() {
   printf '%s\n' "Usage: $0 <sha-tagged-image>" >&2
   exit 64
@@ -106,29 +112,41 @@ capture_migrations_for_release() {
   migrations=$recorded_migrations
 }
 
+# The new app did not come up. Records why, returns to the last good release,
+# and reports whether that worked. rollback.sh is told which image failed,
+# because a failed restart can leave no container to read it from.
+restart_failed() {
+  record "$1"
+  if [ "$rolling_back" = true ]; then
+    fail "$2 This was already a rollback, so no other release was tried. The site may be down."
+  fi
+  if "$project_root/infra/deploy/rollback.sh" "$target_image"; then
+    fail "$2 The site was rolled back to the last good release."
+  fi
+  fail "$2 The rollback failed too. The site may be down."
+}
+
 if ! current_container=$(compose ps -q app); then
   record current_container_lookup_failed
   fail 'The current app container could not be identified; deployment aborted.'
 fi
 
-if [ -z "$current_container" ]; then
+if [ -z "$current_container" ] && [ "$rolling_back" = false ]; then
   record no_serving_container
   fail 'No currently serving app container was found; deployment aborted.'
 fi
 
-if ! previous_image=$(docker inspect --format '{{.Config.Image}}' "$current_container"); then
-  record previous_image_lookup_failed
-  fail 'The current app image could not be identified; deployment aborted.'
+if [ -n "$current_container" ]; then
+  if ! previous_image=$(docker inspect --format '{{.Config.Image}}' "$current_container") \
+    || [ -z "$previous_image" ]; then
+    record previous_image_lookup_failed
+    fail 'The current app image could not be identified; deployment aborted.'
+  fi
 fi
 
-if [ -z "$previous_image" ]; then
-  record previous_image_lookup_failed
-  fail 'The current app image could not be identified; deployment aborted.'
-fi
-
-if ! wait_for_healthy "$current_container"; then
+if [ "$rolling_back" = false ] && ! wait_for_healthy "$current_container"; then
   record current_health_failed
-  fail 'The current app is not healthy; deployment aborted to preserve the serving release.'
+  fail 'The current app is not healthy; deployment aborted to preserve the serving release. To return to the last good release, run infra/deploy/rollback.sh.'
 fi
 
 candidate_name="valstara-deploy-candidate-$(date +%s)"
@@ -178,31 +196,15 @@ fi
 candidate_created=false
 
 if ! compose up -d --no-deps --force-recreate app; then
-  record restart_command_failed
-  DEPLOY_AUDIT_SUCCESS_OUTCOME=rollback_succeeded \
-    "$project_root/infra/deploy/rollback.sh" || true
-  fail 'App restart command failed; rollback was attempted.'
+  restart_failed restart_command_failed 'App restart command failed.'
 fi
 
-if ! current_container=$(compose ps -q app); then
-  record restart_container_lookup_failed
-  DEPLOY_AUDIT_SUCCESS_OUTCOME=rollback_succeeded \
-    "$project_root/infra/deploy/rollback.sh" || true
-  fail 'Restarted app container could not be identified; rollback was attempted.'
-fi
-
-if [ -z "$current_container" ]; then
-  record restart_container_lookup_failed
-  DEPLOY_AUDIT_SUCCESS_OUTCOME=rollback_succeeded \
-    "$project_root/infra/deploy/rollback.sh" || true
-  fail 'Restarted app container could not be identified; rollback was attempted.'
+if ! current_container=$(compose ps -q app) || [ -z "$current_container" ]; then
+  restart_failed restart_container_lookup_failed 'Restarted app container could not be identified.'
 fi
 
 if ! wait_for_healthy "$current_container"; then
-  record restart_health_failed
-  DEPLOY_AUDIT_SUCCESS_OUTCOME=rollback_succeeded \
-    "$project_root/infra/deploy/rollback.sh" || true
-  fail 'Restart health check failed; rollback was attempted.'
+  restart_failed restart_health_failed 'Restart health check failed.'
 fi
 
 # The maintenance worker runs the same image, so it moves to the same release:
