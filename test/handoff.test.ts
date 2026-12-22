@@ -37,7 +37,11 @@ import {
   couponLadder,
   type AccessWindow,
 } from '../src/server/referral/config.ts';
-import type { ReferralRewardConfiguration } from '../src/server/referral/rewards.ts';
+import { createReferralRepository } from '../src/server/db/referral.ts';
+import {
+  recomputeReferralRewards,
+  type ReferralRewardConfiguration,
+} from '../src/server/referral/rewards.ts';
 import { createReferralService } from '../src/server/referral/service.ts';
 import { createReferralVoidService } from '../src/server/referral/void.ts';
 import {
@@ -1532,38 +1536,34 @@ test('handoff pages over more than one capped batch', async () => {
 });
 
 /**
- * The pool, passed through, recording each batch the handoff recompute locks:
- * the limit it asked for and the rows it got.
+ * The pool, passed through, recording each batch of subscribers the handoff
+ * recompute reads, on the pool or on a transaction's connection: the limit it
+ * asked for and the rows it got.
  */
 function observeRecomputeBatches(
   database: DatabasePool,
   batches: { limit: number; rows: number }[],
 ): DatabasePool {
-  const recomputeLock =
-    /FROM subscriber\s+WHERE status = 'verified'[\s\S]*FOR UPDATE/u;
-  return new Proxy(database, {
-    get(target, key) {
-      if (key === 'connect')
-        return async () => {
-          const client = await target.connect();
-          return new Proxy(client, {
-            get(inner, innerKey) {
-              if (innerKey === 'list')
-                return async (statement: SqlStatement, limit: number) => {
-                  const rows = await inner.list(statement, limit);
-                  if (recomputeLock.test(statement.text))
-                    batches.push({ limit, rows: rows.length });
-                  return rows;
-                };
-              const value: unknown = Reflect.get(inner, innerKey, inner);
-              return typeof value === 'function' ? value.bind(inner) : value;
-            },
-          });
-        };
-      const value: unknown = Reflect.get(target, key, target);
-      return typeof value === 'function' ? value.bind(target) : value;
-    },
-  });
+  const recomputeBatch =
+    /FROM subscriber\s+WHERE status = 'verified' AND \(\$1::uuid IS NULL OR id > \$1::uuid\)/u;
+  function observed<Target extends object>(target: Target): Target {
+    return new Proxy(target, {
+      get(inner, key) {
+        if (key === 'list')
+          return async (statement: SqlStatement, limit: number) => {
+            const rows = await (inner as DatabasePool).list(statement, limit);
+            if (recomputeBatch.test(statement.text))
+              batches.push({ limit, rows: rows.length });
+            return rows;
+          };
+        if (key === 'connect')
+          return async () => observed(await (inner as DatabasePool).connect());
+        const value: unknown = Reflect.get(inner, key, inner);
+        return typeof value === 'function' ? value.bind(inner) : value;
+      },
+    });
+  }
+  return observed(database);
 }
 
 test('the handoff recompute: a changed ladder reaches every verified subscriber before export, in audited batches of at most 1,000', async () => {
@@ -1812,6 +1812,112 @@ test('the handoff recompute: a changed ladder reaches every verified subscriber 
         },
       },
     ]);
+  } finally {
+    await f.dispose();
+  }
+});
+
+async function waitForLockWaits(
+  database: DatabasePool,
+  count: number,
+): Promise<void> {
+  for (let attempt = 0; attempt < 500; attempt += 1) {
+    const row = await database.readOne<{ waiting: number }>({
+      text: `SELECT count(*)::int AS waiting FROM pg_stat_activity
+             WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+    });
+    if ((row?.waiting ?? 0) >= count) return;
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 10);
+    });
+  }
+  assert.fail(`${count} transaction(s) did not wait on a row lock`);
+}
+
+test('the handoff recompute waiting for a referrer cannot deadlock with a confirmation recompute that holds the referrer and locks its friends', async () => {
+  const f = await fixture();
+  try {
+    // The friends' IDs sort before the referrer's, so a recompute that walks
+    // the subscribers by ID reaches them before it reaches the referrer.
+    const referrerId = '00000000-0000-4000-8000-000000000010';
+    const friendIds = [1, 2, 3, 4].map(
+      (n) => `00000000-0000-4000-8000-00000000000${n}`,
+    );
+    for (const id of [...friendIds, referrerId]) {
+      await f.owner.execute({
+        text: `INSERT INTO subscriber(id,email,email_normalised,email_domain,status,
+            verified_at,verification_order_window,access_window)
+          VALUES ($1,$2,$2,'example.test','verified',$3,'wave-4','wave-4')`,
+        values: [id, `${id}@example.test`, launch],
+      });
+    }
+    // From the fourth confirmed referral a recompute holds friends' coupons,
+    // and it share-locks every confirmed friend's row to do so.
+    for (const [index, friendId] of friendIds.entries()) {
+      await f.owner.execute({
+        text: `INSERT INTO referral_edge(id,referrer_id,referred_id,state,reward_state,confirmed_at)
+          VALUES ($1,$2,$3,'confirmed','settled',$4)`,
+        values: [
+          randomUUID(),
+          referrerId,
+          friendId,
+          new Date(launch.getTime() + index * 1_000),
+        ],
+      });
+    }
+
+    // A confirmation's order: the referrer's row, then its recompute. The
+    // handoff starts while the referrer is held, so it waits for the referrer
+    // while the recompute locks the referrer's friends.
+    let referrerHeld!: () => void;
+    const held = new Promise<void>((resolve) => {
+      referrerHeld = resolve;
+    });
+    const confirmation = withTransaction(f.app, async (connection) => {
+      await createReferralRepository(connection).lockSubscriber(referrerId);
+      referrerHeld();
+      await waitForLockWaits(f.owner, 1);
+      await recomputeReferralRewards(connection, referrerId, {
+        actor: 'system:referral-confirmation',
+        now: launch,
+      });
+    });
+    const records: HandoffRecord[] = [];
+    const exported = held.then(() =>
+      exportHandoff(
+        f.app,
+        'operator',
+        async (record) => {
+          records.push(record);
+        },
+        async () => {},
+        () => launch,
+      ),
+    );
+    for (const outcome of await Promise.allSettled([confirmation, exported])) {
+      if (outcome.status === 'rejected') throw outcome.reason;
+    }
+
+    // The confirmation's recompute committed first, so the handoff found
+    // nothing to change, and the export carries what it wrote.
+    assert.equal((await exported).recomputedRewards, 0);
+    assert.deepEqual(
+      records
+        .flatMap((record) =>
+          record.type === 'held_coupon' && record.subscriber_id === referrerId
+            ? [{ number: record.coupon_number, percent: record.percent }]
+            : [],
+        )
+        .sort((left, right) => left.number - right.number),
+      [
+        { number: 1, percent: 5 },
+        { number: 2, percent: 5 },
+      ],
+    );
+    assert.equal(
+      records.filter((record) => record.type === 'friend_coupon').length,
+      1,
+    );
   } finally {
     await f.dispose();
   }

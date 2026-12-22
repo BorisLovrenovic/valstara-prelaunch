@@ -5,7 +5,7 @@ import { withTransaction } from './transaction.ts';
 export const handoffBatchSize = 500;
 export const legacyBonusVoidBatchSize = 100;
 export const ineligibleDiscountVoidBatchSize = 100;
-/** Verified subscribers recomputed per transaction before the export (D-047). */
+/** Verified subscribers read per page for the recompute before the export (D-047). */
 export const handoffRecomputeBatchSize = 1_000;
 
 /** A held coupon whose owner is in the customer export set (E11.7-03). */
@@ -248,25 +248,43 @@ export async function voidLegacyBonusBatch(
 }
 
 /**
- * Locks the next verified subscribers after `afterId`, in ID order, for the
- * handoff's reward recompute (D-047), inside the caller's transaction. It waits
- * for a row that concurrent work holds instead of skipping it, because every
- * verified subscriber must be recomputed before the export.
+ * The next verified subscribers after `afterId`, in ID order and without a
+ * lock, for the handoff's reward recompute (D-047). The recompute locks each
+ * one in its own transaction (`lockVerifiedSubscriberForRecompute`).
  */
-export async function lockVerifiedSubscribersForRecompute(
-  connection: DatabaseConnection,
+export async function findVerifiedSubscribersForRecompute(
+  database: DatabaseConnection,
   afterId: string | null,
 ): Promise<readonly string[]> {
-  const rows = await connection.list<{ id: string }>(
+  const rows = await database.list<{ id: string }>(
     {
       text: `SELECT id FROM subscriber
         WHERE status = 'verified' AND ($1::uuid IS NULL OR id > $1::uuid)
-        ORDER BY id FOR UPDATE`,
+        ORDER BY id`,
       values: [afterId],
     },
     handoffRecomputeBatchSize,
   );
   return rows.map((row) => row.id);
+}
+
+/**
+ * Locks one subscriber for the handoff's reward recompute, inside the caller's
+ * transaction. It waits for a row that concurrent work holds instead of
+ * skipping it, because every verified subscriber must be recomputed before the
+ * export, and it is false when the subscriber is no longer verified.
+ */
+export async function lockVerifiedSubscriberForRecompute(
+  connection: DatabaseConnection,
+  subscriberId: string,
+): Promise<boolean> {
+  const row = await connection.readOne<{ id: string }>({
+    text: `SELECT id FROM subscriber
+      WHERE id = $1 AND status = 'verified'
+      FOR UPDATE`,
+    values: [subscriberId],
+  });
+  return row !== null;
 }
 
 export async function openHandoffSnapshot(
