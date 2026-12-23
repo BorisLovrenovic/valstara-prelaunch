@@ -82,6 +82,11 @@ The E11-05 privacy crawl creates its owner-labelled Playwright container before
 starting the browser readiness timer. Docker can pull a cold image during
 creation, and each crawl starts and cleans up its own container by ID.
 
+The other browser suites start the image with `docker run` and allow 60 seconds
+for both the download and the start. In CI, each shard therefore pulls the image
+the suites pin before it runs them (added 2026-12-23, after a slow download used
+up the 60 seconds and failed a whole suite on PR #307).
+
 **Reproducing a CI failure.** Run the failing file with `npm test -- <file>`, prefixed with `COVERAGE_SOURCE_MAPS=1` to match the CI build exactly. For a coverage-gate failure, rerun the gate on CI's own reports in seconds:
 
 ```sh
