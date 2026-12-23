@@ -272,6 +272,65 @@ test('a Yes on the confirmation page records the question version, and needs the
   }
 });
 
+// Founder decision 2026-12-24: a No is recorded too, and a member who has said
+// no, there or by turning updates off, is not asked again.
+test('a No on the confirmation page is recorded with the words shown, changes no preference, and is not asked again', async () => {
+  const f = await ageFixture('updates-question-no');
+  try {
+    const flags = f.flags();
+    const { marketing, send } = route(f, flags);
+    const no = { marketing: 'off', prompt: 'confirmation' };
+
+    const adult = await insertMember(f.owner, { admission: '18_plus' });
+    const adultToken = await insertToken(f.owner, adult, 'status');
+    assert.equal(await marketing.hasDeclined(adult), false);
+    // The switch on /me, already off, is not an answer to the question.
+    assert.deepEqual(await send({ t: adultToken, marketing: 'off' }), saved);
+    assert.deepEqual(await grants(f.owner, adult), []);
+    assert.deepEqual(await send({ t: adultToken, ...no }), saved);
+    assert.deepEqual(await grants(f.owner, adult), [
+      {
+        action: 'consent.marketing_declined',
+        detail: { source: 'member_status', version: 'v6' },
+      },
+    ]);
+    assert.deepEqual(await consent(f.owner, adult), {
+      marketing_consent_version: null,
+      marketing_consent_source: null,
+    });
+    assert.equal(await marketing.hasDeclined(adult), true);
+
+    // Another member is unaffected, and the 16+ words record their version.
+    await flags.set('waitlist.age_13', true, 'updates-question-test');
+    const member = await insertMember(f.owner, { admission: '13_plus' });
+    const token = await insertToken(f.owner, member, 'status');
+    assert.equal(await marketing.hasDeclined(member), false);
+    assert.deepEqual(await send({ t: token, ...no }, '203.0.113.70'), saved);
+    assert.deepEqual(await grants(f.owner, member), [
+      {
+        action: 'consent.marketing_declined',
+        detail: { source: 'member_status', version: 'v7' },
+      },
+    ]);
+
+    // Turning updates off later is a no as well.
+    const leaver = await insertMember(f.owner, { admission: '18_plus' });
+    const leaverToken = await insertToken(f.owner, leaver, 'status');
+    const affirmed = { marketing_age_affirmed: 'yes' };
+    for (const change of [
+      { marketing: 'on', ...affirmed },
+      { marketing: 'off' },
+    ])
+      assert.deepEqual(
+        await send({ t: leaverToken, ...change }, '203.0.113.71'),
+        saved,
+      );
+    assert.equal(await marketing.hasDeclined(leaver), true);
+  } finally {
+    await f.dispose();
+  }
+});
+
 test('the question versions hold the words shown, and the signup form cannot submit them', () => {
   const { heading, note, ageStatement, yes } = marketingQuestionCopy;
   assert.equal(

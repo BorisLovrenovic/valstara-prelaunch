@@ -428,6 +428,8 @@ E8-06 adds `email_webhook_event`, whose sole column is an opaque idempotency key
 
 **Append-only, enforced by database permissions** — the application role holds `INSERT` and `SELECT` only. Records: disqualifications, flag decisions, exports, draw execution, flag changes, DSR requests and their fulfilment, and the handoff freeze. **`detail` never contains a token, a secret or a full IP address**; a redaction test asserts this over every call site.
 
+A No to the email updates question on `/verify` records `consent.marketing_declined` with source `member_status` and the wording version (founder decision 2026-12-24); the question is not put again to a subject with that action or `consent.marketing_withdrawn`.
+
 E6-06 also records `consent.marketing_withdrawn` or `subscriber.unsubscribed` with the originating `email_send` ID and server-resolved template for email links, or source `member_status` for the `/me` leave action. Token consumption, preference or suppression write, an explicit leave's `status = 'unsubscribed'` and `unsubscribed_at` stamp, and the audit insert share one transaction.
 
 E11.8-06 records `giveaway.opted_in` for a member's first `/me` entry action, with source `member_status`. The opt-in, audit and eligible entry writes commit together.

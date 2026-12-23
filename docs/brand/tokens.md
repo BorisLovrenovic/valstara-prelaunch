@@ -145,6 +145,7 @@ The primitives need these values beyond the delta, under final-design rule 6:
 | `--star-turn`, `--star-scale` | `-45deg`, `0.6` | Where the hero's coral star starts its first-paint entrance: it turns to 0° and scales to 1 as it fades in (E11.5-11l) |
 | `--enter-scale` | `0.9` | Where the success panel's mail tile starts as the panel enters, scaling to 1 (E11.5-11m) |
 | `--well` | `var(--paper)`, dark `var(--midnight-deep)` | A recessed fill inside a card, such as the echoed address in the success panel (E11.5-11m). No new hue: it names two locked colours |
+| `--backdrop` | `midnight-deep` at 64%, both themes | The page behind a pop-up window, such as the email updates question on `/verify` (founder, 2026-12-24). No new hue |
 | `--ring-badge` | `0 0 0 3px var(--surface)` | The "How it works" step badge's ring of the panel's surface (E11.5-11n) |
 | `--connector-dash` | `6px 6px` | The dash of the "How it works" connector into the optional step, as Chromium draws the canvas's 2px dashed border (E11.5-11n) |
 | `--tone-shift` | `4%` | How far a catalogue banner's tonal layer shifts on hover: 4% of its own size (E11.5-11n) |

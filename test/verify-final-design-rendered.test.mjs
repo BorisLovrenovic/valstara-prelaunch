@@ -22,6 +22,7 @@ import { deriveEmailToken } from '../src/server/verification/token-derivation.ts
 import { ensureAppBuild } from '../scripts/ci/app-build.mjs';
 import {
   checkPageLayout,
+  checkRegionLayout,
   designThemes,
   designWidths,
   enforcedPages,
@@ -84,7 +85,7 @@ async function createFixture() {
     },
   );
   const subscribers = {};
-  for (const label of ['main', 'figures', 'saved', 'notYet']) {
+  for (const label of ['main', 'figures', 'saved', 'notYet', 'asked']) {
     const subscriberId = randomUUID();
     const tokenId = randomUUID();
     const token = deriveEmailToken(tokenId, process.env.EMAIL_TOKEN_SECRET);
@@ -96,6 +97,13 @@ async function createFixture() {
       "INSERT INTO verification_token (id,subscriber_id,token_hash,purpose,expires_at) VALUES ($1,$2,$3,'verify','2099-01-01T00:00:00Z')",
       [tokenId, subscriberId, createHash('sha256').update(token).digest()],
     );
+    // Everyone but `asked` has answered the email updates question, so its
+    // window does not cover the page the other tests read.
+    if (label !== 'asked')
+      await database.query(
+        "INSERT INTO audit_log (id,actor,action,subject_type,subject_id,detail) VALUES ($1,'subscriber','consent.marketing_declined','subscriber',$2,'{}')",
+        [randomUUID(), subscriberId],
+      );
     subscribers[label] = { subscriberId, token };
   }
   return {
@@ -273,7 +281,8 @@ const withoutScrollTimelines = (text) =>
 // animations; `frozen` stops the animation clock before the page loads.
 async function openVerify({
   state = 'success',
-  token = fixture.subscribers.main.token,
+  subscriber = 'main',
+  token = fixture.subscribers[subscriber].token,
   width = 1440,
   height = 900,
   theme = 'light',
@@ -395,8 +404,23 @@ const acceptedResponse = {
   body: { status: 'pending', message: resendVerificationCopy.accepted },
 };
 
+// The email updates window, once it is open and at rest.
+async function questionOpen(page) {
+  const dialog = page.locator('[data-updates-dialog][open]');
+  await dialog.waitFor();
+  await dialog.evaluate((element) =>
+    Promise.all(
+      element
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    ),
+  );
+  return dialog;
+}
+
 // Drives an opened page into one of the canvas's states.
 async function enterState(page, state) {
+  if (state === 'question') await questionOpen(page);
   if (state === 'copied-saved') {
     await page.locator('[data-copy-referral]').click();
     await page
@@ -430,6 +454,7 @@ async function enterState(page, state) {
 const stateOptions = {
   confirm: { state: 'confirm' },
   success: {},
+  question: { subscriber: 'asked' },
   'copied-saved': { clipboard: 'ok', survey: savedResponse },
   'failed-skipped': { survey: skippedResponse },
   'survey-errors': {},
@@ -842,9 +867,9 @@ test('the flag-off matrix: referral off has no referral card or meter, survey of
   assert.deepEqual(issues, []);
 });
 
-// Founder decision 2026-12-23: after confirming, a member who has not opted in
-// is asked about email updates, with two answers of equal weight.
-test('the email updates question: equal answers, No sends nothing, Yes posts the consent, a refusal can be retried', async () => {
+// Founder decisions 2026-12-23 and 2026-12-24: after confirming, a member who
+// has not answered yet is asked about email updates in a window over the page.
+test('the email updates window: it opens over the page, both answers are posted and close it, and a refused Yes can be retried', async () => {
   // Stands in for Cloudflare's script: it finishes a moment after it loads.
   const checkScript = `
     const slot = document.querySelector('[data-updates-form] .cf-turnstile');
@@ -860,94 +885,184 @@ test('the email updates question: equal answers, No sends nothing, Yes posts the
     globalThis.turnstile = { reset: run };
     run();
   `;
-  for (const width of verifyWidths) {
-    const { context, page } = await openVerify({ width });
-    try {
-      const posts = [];
-      let checksLoaded = 0;
-      let blocked = true;
-      await context.route('https://challenges.cloudflare.com/**', (route) => {
-        checksLoaded += 1;
-        return blocked
-          ? route.abort()
-          : route.fulfill({
-              contentType: 'application/javascript',
-              body: checkScript,
-            });
+  const sentFields = (post, fields) => {
+    for (const [name, value] of fields)
+      assert.match(
+        post,
+        new RegExp(`name="${name}"\\r\\n\\r\\n${value}\\r`, 'u'),
+      );
+  };
+  for (const width of verifyWidths)
+    for (const theme of designThemes) {
+      const label = `${width} ${theme}`;
+      const { context, page } = await openVerify({
+        subscriber: 'asked',
+        width,
+        theme,
       });
-      let answer = { status: 503, body: { error: { message: 'Not now.' } } };
-      await context.route(`${origin}/api/me/marketing`, (route) => {
-        posts.push(route.request().postData() ?? '');
-        return route.fulfill({
-          status: answer.status,
-          contentType: 'application/json; charset=utf-8',
-          body: JSON.stringify(answer.body),
+      try {
+        const posts = [];
+        let checksLoaded = 0;
+        let blocked = true;
+        await context.route('https://challenges.cloudflare.com/**', (route) => {
+          checksLoaded += 1;
+          return blocked
+            ? route.abort()
+            : route.fulfill({
+                contentType: 'application/javascript',
+                body: checkScript,
+              });
         });
-      });
-      const form = page.locator('[data-updates-form]');
-      const yes = form.getByRole('button', { name: marketingQuestionCopy.yes });
-      const no = form.getByRole('button', { name: marketingQuestionCopy.no });
-      const look = (button) =>
-        button.evaluate((element) => {
-          const style = globalThis.getComputedStyle(element);
-          const box = element.getBoundingClientRect();
-          return [
-            style.backgroundColor,
-            style.color,
-            style.boxShadow,
-            style.fontSize,
-            style.fontWeight,
-            Math.round(box.width),
-            Math.round(box.height),
-          ];
+        let answer = { status: 503, body: { error: { message: 'Not now.' } } };
+        await context.route(`${origin}/api/me/marketing`, (route) => {
+          posts.push(route.request().postData() ?? '');
+          return route.fulfill({
+            status: answer.status,
+            contentType: 'application/json; charset=utf-8',
+            body: JSON.stringify(answer.body),
+          });
         });
-      assert.deepEqual(await look(yes), await look(no), `${width} equal`);
+        const dialog = await questionOpen(page);
+        const yes = dialog.getByRole('button', {
+          name: marketingQuestionCopy.yes,
+        });
+        const no = dialog.getByRole('button', {
+          name: marketingQuestionCopy.no,
+        });
+        // Yes is the coral button and No the grey one, at the same size, and
+        // neither has focus, so a stray Enter answers nothing.
+        const look = await dialog.evaluate((element) => {
+          const { document, getComputedStyle } = globalThis;
+          const coral = document.createElement('i');
+          coral.style.color = 'var(--coral)';
+          element.append(coral);
+          const [yesButton, noButton] = element.querySelectorAll('button');
+          const size = (button) => {
+            const { width, height } = button.getBoundingClientRect();
+            return [Math.round(width), Math.round(height)];
+          };
+          const result = {
+            coral: getComputedStyle(coral).color,
+            yes: getComputedStyle(yesButton).backgroundColor,
+            no: getComputedStyle(noButton).backgroundColor,
+            yesSize: size(yesButton),
+            noSize: size(noButton),
+            focus: document.activeElement?.id,
+            covers: document.elementFromPoint(2, 2) === element,
+          };
+          coral.remove();
+          return result;
+        });
+        assert.equal(look.yes, look.coral, `${label} Yes is coral`);
+        assert.notEqual(look.no, look.coral, `${label} No is not`);
+        assert.deepEqual(look.yesSize, look.noSize, `${label} same size`);
+        assert.equal(look.focus, 'verification-updates-title');
+        assert.ok(look.covers, `${label} the page behind takes no clicks`);
 
-      // A blocked check says so and sends nothing; the next Yes loads it again.
-      assert.equal(checksLoaded, 0, `${width} nothing loads before an answer`);
-      await yes.click();
-      await form.getByText(memberStatusCopy.marketing.unavailable).waitFor();
-      assert.equal(posts.length, 0, `${width} no token, no request`);
-      blocked = false;
-
-      await yes.click();
-      await form.getByText('Not now.').waitFor();
-      assert.ok(await yes.isEnabled(), `${width} can retry`);
-      answer = { status: 200, body: { status: 'accepted' } };
-      await yes.click();
-      await form.getByText(marketingQuestionCopy.accepted).waitFor();
-      assert.equal(await yes.isVisible(), false, `${width} question gone`);
-      assert.equal(posts.length, 2);
-      for (const value of [
-        ['marketing', 'on'],
-        ['prompt', 'confirmation'],
-        ['turnstile_token', 'check-2'],
-      ])
-        assert.match(
-          posts[1],
-          new RegExp(`name="${value[0]}"\\r\\n\\r\\n${value[1]}\\r`, 'u'),
+        // A blocked check says so and sends nothing; the next Yes loads it
+        // again. The window stays until the Yes is saved.
+        assert.equal(checksLoaded, 0, `${label} nothing loads unanswered`);
+        await yes.click();
+        await dialog
+          .getByText(memberStatusCopy.marketing.unavailable)
+          .waitFor();
+        assert.equal(posts.length, 0, `${label} no token, no request`);
+        blocked = false;
+        await yes.click();
+        await dialog.getByText('Not now.').waitFor();
+        assert.ok(await yes.isEnabled(), `${label} can retry`);
+        answer = { status: 200, body: { status: 'accepted' } };
+        await yes.click();
+        await dialog.waitFor({ state: 'detached' });
+        assert.equal(posts.length, 2);
+        sentFields(posts[1], [
+          ['marketing', 'on'],
+          ['prompt', 'confirmation'],
+          ['turnstile_token', 'check-2'],
+        ]);
+        const announcement = page.locator('[data-updates-announcement]');
+        assert.equal(
+          await announcement.textContent(),
+          marketingQuestionCopy.accepted,
         );
+        // The page is usable again.
+        await page.locator('[data-copy-referral]').click();
 
-      const sent = posts.length;
-      const loaded = checksLoaded;
-      await page.reload();
-      await no.click();
-      await form.getByText(marketingQuestionCopy.declined).waitFor();
-      assert.equal(await no.isVisible(), false);
-      assert.equal(posts.length, sent, `${width} No sends nothing`);
-      assert.equal(checksLoaded, loaded, `${width} No loads nothing`);
-    } finally {
-      await context.close();
+        // No closes the window at once and is posted behind it.
+        await page.reload();
+        await questionOpen(page);
+        const posted = page.waitForRequest(`${origin}/api/me/marketing`);
+        await no.click();
+        assert.equal(
+          await page.locator('[data-updates-dialog]').isVisible(),
+          false,
+          `${label} No closes at once`,
+        );
+        assert.equal(
+          await announcement.textContent(),
+          marketingQuestionCopy.declined,
+        );
+        await posted;
+        await page.waitForTimeout(100);
+        assert.equal(posts.length, 3, `${label} No is posted once`);
+        sentFields(posts[2], [
+          ['marketing', 'off'],
+          ['prompt', 'confirmation'],
+          ['turnstile_token', 'check-1'],
+        ]);
+
+        // Escape closes it without an answer.
+        await page.reload();
+        await questionOpen(page);
+        const loaded = checksLoaded;
+        await page.keyboard.press('Escape');
+        assert.equal(
+          await page.locator('[data-updates-dialog]').isVisible(),
+          false,
+        );
+        assert.equal(posts.length, 3, `${label} Escape is no answer`);
+        assert.equal(checksLoaded, loaded);
+      } finally {
+        await context.close();
+      }
     }
+});
+
+test('the email updates window waits for the verified text to arrive, then opens', async () => {
+  const { context, page } = await openVerify({
+    subscriber: 'asked',
+    motion: true,
+    frozen: true,
+  });
+  try {
+    await page.locator('.verification-success__message').waitFor();
+    await page.waitForTimeout(800);
+    assert.equal(
+      await page.locator('[data-updates-dialog]').isVisible(),
+      false,
+      'closed while the entrance is held',
+    );
+    await page.evaluate(() => {
+      for (const animation of globalThis.document.getAnimations())
+        if (Number.isFinite(animation.effect?.getComputedTiming().endTime))
+          animation.finish();
+    });
+    await page.locator('[data-updates-dialog][open]').waitFor();
+  } finally {
+    await context.close();
   }
 });
 
-test('the email updates question is asked only where it can be answered: not once opted in, not with the member page off, not without JavaScript', async () => {
-  const { subscriberId, token } = fixture.subscribers.main;
-  const asked = async () =>
-    /<form[^>]*data-updates-form/u.test(await successHtml(token));
+test('the email updates question is asked only where it can be answered: not once answered, not with the member page off, not without JavaScript', async () => {
+  const { subscriberId, token } = fixture.subscribers.asked;
+  const asked = async (of = token) =>
+    /<form[^>]*data-updates-form/u.test(await successHtml(of));
   assert.equal(await asked(), true);
-  const { context, page } = await openVerify({ javaScriptEnabled: false });
+  assert.equal(await asked(fixture.subscribers.main.token), false, 'said no');
+  const { context, page } = await openVerify({
+    subscriber: 'asked',
+    javaScriptEnabled: false,
+  });
   try {
     assert.equal(
       await page.locator('[data-updates-form]').isVisible(),
@@ -2274,7 +2389,18 @@ test('/verify stays in the enforced layout-check set, and every state passes the
         });
         try {
           await enterState(page, state);
-          const found = await checkPageLayout(page);
+          // While the question is open the page behind it takes no focus and
+          // no clicks, so the window is checked; the page itself is checked
+          // in the success state.
+          const found =
+            state === 'question'
+              ? (
+                  await checkRegionLayout(page, ['[data-updates-dialog]'])
+                ).filter(
+                  // A window sits on the screen, not on the page's grid.
+                  (issue) => issue !== 'missing design container: dialog',
+                )
+              : await checkPageLayout(page);
           issues.push(
             ...found.map((issue) => `${state} ${width} ${theme}: ${issue}`),
           );

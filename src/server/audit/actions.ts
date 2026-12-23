@@ -27,6 +27,7 @@ export const auditActions = [
   'giveaway.substitution_cash',
   'consent.marketing_granted',
   'consent.marketing_withdrawn',
+  'consent.marketing_declined',
   'subscriber.unsubscribed',
   'dsr.requested',
   'dsr.fulfilled',
