@@ -834,12 +834,25 @@ test('the title and description take the first wording that fits, and drop the b
   const undated = routeNamed('N'.repeat(38));
   assert.match(undated.heading, /^N+ price in Sweden$/u);
   assert.equal(undated.meta.title, undated.heading);
-  // Too long to state both prices, so the description states none.
+  // The description shortens before it drops a price: first "List prices",
+  // then the question.
   assert.match(
     undated.meta.description,
+    /^How much is N+ in Sweden\? Basic 99\.00 SEK and Premium \(4K\) 229\.00 SEK per month\. Checked on 25 November 2026\.$/u,
+  );
+  const statement = routeNamed('N'.repeat(60));
+  assert.match(
+    statement.meta.description,
+    /^N+ in Sweden: Basic 99\.00 SEK and Premium \(4K\) 229\.00 SEK per month\. Checked on 25 November 2026\.$/u,
+  );
+  // Too long to state both prices, so the description states none.
+  const priceless = routeNamed('N'.repeat(75));
+  assert.match(
+    priceless.meta.description,
     /\? See 2 list prices, last checked on 25 November 2026\.$/u,
   );
-  assert.ok(undated.meta.description.length <= 155);
+  for (const page of [undated, statement, priceless])
+    assert.ok(page.meta.description.length <= 155);
 });
 
 test('every service the price copy words differently is in the catalogue under that name', async () => {

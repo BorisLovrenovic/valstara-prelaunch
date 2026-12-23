@@ -232,6 +232,8 @@ export const pricesCopy = {
       plans: readonly PlanPrice[],
     ) => [
       `Ile kosztuje ${service} ${inMarket(market)}? ${planPrices(plans)}. Cennik sprawdzony ${dayText(newest)}.`,
+      `Ile kosztuje ${service} ${inMarket(market)}? ${planPrices(plans)}. Sprawdzono ${dayText(newest)}.`,
+      `${service} ${inMarket(market)}: ${planPrices(plans)}. Sprawdzono ${dayText(newest)}.`,
       `Ile kosztuje ${service} ${inMarket(market)}? ${plans.length} ${plural(plans.length, 'oficjalna cena', 'oficjalne ceny', 'oficjalnych cen')}. Cennik sprawdzony ${dayText(newest)}.`,
     ],
     intro: (

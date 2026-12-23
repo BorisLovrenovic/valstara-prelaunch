@@ -394,8 +394,8 @@ test('an unknown market, service or plan, or a disabled market, is refused', asy
     );
     await assertRefusedUnwritten(
       space,
-      ['approve', ...flags('SE', 'spotify', 'family', 'Founder')],
-      /family is not a plan of spotify/,
+      ['approve', ...flags('SE', 'spotify', 'student', 'Founder')],
+      /student is not a plan of spotify/,
     );
 
     const marketsPath = join(space.root, 'config/markets.json');

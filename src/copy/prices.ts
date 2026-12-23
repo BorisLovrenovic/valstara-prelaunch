@@ -193,6 +193,8 @@ export const pricesCopy = {
     ) => [
       `How much is ${service} in ${searchName(market)}? ${planPrices(plans)}. List ${plans.length === 1 ? 'price' : 'prices'} last checked on ${dayText(newest)}.`,
       `How much is ${service} in ${searchName(market)}? ${planPrices(plans)}. List ${plans.length === 1 ? 'price' : 'prices'} checked on ${dayText(newest)}.`,
+      `How much is ${service} in ${searchName(market)}? ${planPrices(plans)}. Checked on ${dayText(newest)}.`,
+      `${service} in ${searchName(market)}: ${planPrices(plans)}. Checked on ${dayText(newest)}.`,
       `How much is ${service} in ${searchName(market)}? See ${count(plans.length, 'list price', 'list prices')}, last checked on ${dayText(newest)}.`,
     ],
     /** The opening under the H1; no recorded change, no sentence for it. */

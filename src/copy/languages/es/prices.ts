@@ -227,6 +227,7 @@ export const pricesCopy = {
       `¿Cuánto cuesta ${service} ${inMarket(market)}? ${planPrices(plans)}. ${plans.length === 1 ? 'Precio oficial comprobado' : 'Precios oficiales comprobados'} ${onDay(newest)}.`,
       `¿Cuánto cuesta ${service} ${inMarket(market)}? ${planPrices(plans)}. ${plans.length === 1 ? 'Precio comprobado' : 'Precios comprobados'} ${onDay(newest)}.`,
       `¿Cuánto cuesta ${service} ${inMarket(market)}? ${planPrices(plans)}. ${plans.length === 1 ? 'Comprobado' : 'Comprobados'} ${onDay(newest)}.`,
+      `${service} ${inMarket(market)}: ${planPrices(plans)}. ${plans.length === 1 ? 'Comprobado' : 'Comprobados'} ${onDay(newest)}.`,
       `¿Cuánto cuesta ${service} ${inMarket(market)}? ${count(plans.length, 'precio oficial, comprobado', 'precios oficiales, comprobados')} ${onDay(newest)}.`,
     ],
     intro: (

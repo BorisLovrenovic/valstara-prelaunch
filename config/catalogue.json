@@ -333,6 +333,13 @@
           "is_family": false
         },
         {
+          "plan_id": "standard-ads",
+          "name": "Standard with ads",
+          "billing_period": "month",
+          "is_student": false,
+          "is_family": false
+        },
+        {
           "plan_id": "standard",
           "name": "Standard",
           "billing_period": "month",
@@ -351,6 +358,7 @@
         "service": ["Netflix", "netflix"],
         "plans": {
           "basic": ["Basic", "basic"],
+          "standard-ads": ["Standard with ads", "standard-ads"],
           "standard": ["Standard", "standard"],
           "premium": ["Premium", "premium"]
         }
@@ -416,12 +424,28 @@
           "billing_period": "month",
           "is_student": false,
           "is_family": false
+        },
+        {
+          "plan_id": "duo",
+          "name": "Duo",
+          "billing_period": "month",
+          "is_student": false,
+          "is_family": false
+        },
+        {
+          "plan_id": "family",
+          "name": "Family",
+          "billing_period": "month",
+          "is_student": false,
+          "is_family": true
         }
       ],
       "source_aliases": {
         "service": ["Spotify Premium", "spotify"],
         "plans": {
-          "individual": ["Premium Individual", "individual"]
+          "individual": ["Premium Individual", "individual"],
+          "duo": ["Premium Duo", "duo"],
+          "family": ["Premium Family", "family"]
         }
       }
     },

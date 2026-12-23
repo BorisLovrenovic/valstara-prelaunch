@@ -259,14 +259,14 @@ test('a hub puts every plan in the HTML as a tab of one card, the first selected
   assert.ok(netflix, 'the committed data has a Netflix hub');
   const body = await html('/prices/netflix');
   const radios = radioTags(body, 'price-hub-plans');
-  assert.equal(radios.length, 3, 'one tab per plan');
+  assert.equal(radios.length, 4, 'one tab per plan');
   assert.deepEqual(
     radios.map((tag) => /\schecked\b/u.test(tag)),
-    [true, false, false],
+    [true, false, false, false],
   );
   assert.deepEqual(
     tags(body, 'data-hub-plan').map((tag) => attribute(tag, 'data-hub-plan')),
-    ['basic', 'standard', 'premium'],
+    ['basic', 'standard-ads', 'standard', 'premium'],
     'every plan panel is served',
   );
   assert.match(body, /role="radiogroup" aria-labelledby="price-hub-title"/u);
@@ -278,9 +278,9 @@ test('a hub puts every plan in the HTML as a tab of one card, the first selected
     'every market row shows its flag',
   );
 
-  const spotify = await html('/prices/spotify');
-  assert.equal(tags(spotify, 'data-hub-plan').length, 1);
-  assert.doesNotMatch(spotify, /role="radiogroup"|type="radio"/u);
+  const youtube = await html('/prices/youtube-premium');
+  assert.equal(tags(youtube, 'data-hub-plan').length, 1);
+  assert.doesNotMatch(youtube, /role="radiogroup"|type="radio"/u);
 
   const sweden = await html('/prices/countries/sweden');
   const categories = tags(sweden, 'data-hub-category');
@@ -317,7 +317,12 @@ test('the tabs switch by click and by the arrow keys with scripts turned off, an
     const page = await context.newPage();
     await page.goto(`${origin}/prices/netflix`, { waitUntil: 'load' });
     const panels = '[data-hub-plan]';
-    assert.deepEqual(await visiblePanels(page, panels), [true, false, false]);
+    assert.deepEqual(await visiblePanels(page, panels), [
+      true,
+      false,
+      false,
+      false,
+    ]);
     const cardHeight = () =>
       page.evaluate(
         () =>
@@ -327,11 +332,21 @@ test('the tabs switch by click and by the arrow keys with scripts turned off, an
       );
     const basicHeight = await cardHeight();
     await page.locator('[data-price-tab="standard-month"]').click();
-    assert.deepEqual(await visiblePanels(page, panels), [false, true, false]);
+    assert.deepEqual(await visiblePanels(page, panels), [
+      false,
+      false,
+      true,
+      false,
+    ]);
     // Standard lists more markets than Basic, and the card grows to it.
     assert.ok((await cardHeight()) > basicHeight);
     await page.keyboard.press('ArrowRight');
-    assert.deepEqual(await visiblePanels(page, panels), [false, false, true]);
+    assert.deepEqual(await visiblePanels(page, panels), [
+      false,
+      false,
+      false,
+      true,
+    ]);
     assert.equal(
       await page.evaluate(() => globalThis.document.activeElement?.value),
       'premium-month',
@@ -414,7 +429,7 @@ test('with motion allowed only the arriving panel fades in; under reduced motion
         ['/prices/netflix', true],
         ['/prices/countries/sweden', true],
         ['/prices/netflix/sweden', true],
-        ['/prices/spotify', false],
+        ['/prices/youtube-premium', false],
       ]) {
         const label = `${path} (${reducedMotion})`;
         await page.goto(`${origin}${path}`, { waitUntil: 'load' });

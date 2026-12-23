@@ -76,10 +76,10 @@ Each service has a `service_id` (slug), display name, category (`ai`, `streaming
 | Lovable | Pro (the founder, 2026-11-18) |
 | MyFitnessPal | Premium |
 | n8n | Starter |
-| Netflix | Basic, Standard, Premium (4K) |
+| Netflix | Basic, Standard with ads (added 2026-12-23, founder), Standard, Premium (4K) |
 | Notion | Plus |
 | Perplexity | Pro, Max (added 2026-12-20, founder) |
-| Spotify Premium | Individual |
+| Spotify Premium | Individual, Duo and Family (both added 2026-12-23, founder) |
 | YouTube Premium | Individual |
 
 **No student plans, and no plan not listed here.** Where the mapping of a product or plan to the source's names is uncertain, E11.6-01 lists it in its findings for the founder to confirm. Nothing is guessed.
@@ -87,6 +87,13 @@ Each service has a `service_id` (slug), display name, category (`ai`, `streaming
 **Perplexity Pro (E11.8-08, D-086, 2026-11-27).** The catalogue tracks it as `planned` after its withdrawal from the launch list on 25 November. Verified local list prices remain eligible under the existing publish gate. With `prices.pages` on, an unlisted market without publishable data answers 404. When qualifying data arrives, the usual publication workflow generates the page and records the URL in the ledger. The ledger's rules for previously published URLs still apply.
 
 **December 2026 (VAL-2, founder 2026-12-20 and 2026-12-21).** Perplexity Pro ($20 a month) and Max ($200 a month) are manual entries, converted at the ECB rates like the other USD-billed tools. Perplexity stays off the launch list, so its logo is a price mark (`src/server/prices/price-marks.json`, below), not a showcase entry. Duolingo Max is `not_offered` in every market without a Max price of its own, because Duolingo is moving Max's features into Super. Netflix Basic is `not_offered` in the markets where Netflix discontinued it. A `not_offered` cell publishes nothing and leaves the coverage gaps.
+
+**Netflix's ad plan, Spotify Duo and Spotify Family (founder, 2026-12-23).** All three are manual entries read from the providers' own pages on 2026-12-20. They replace the 2026-11-17 rule that left them out.
+
+- **Netflix — Standard with ads** is sold in 8 markets (UK, Germany, Spain, France, Italy, Canada, US, Australia), exactly those where Basic is discontinued. It is `not_offered` in the other 12. **A market without the plan never takes another market's price for it.** It is a plan of its own and is still never an alias of Basic.
+- **Spotify Premium — Duo and Family** are sold in all 20 markets.
+- **Portugal** sells two Family plans. The index tracks Family 6 (up to 6 accounts), and Family 4 is not tracked.
+- **Romania's** Family covers up to 4 accounts, not 6. Its price is published, but it carries no USD figure, so it is never ranked against the other markets.
 
 **Price marks (VAL-2).** A price page shows a service's landing logo. A tracked service the landing does not show gets its logo from `src/server/prices/price-marks.json`, with the file under `public/images/price-marks/`. Each entry names a catalogue service with no landing logo, and is founder-supplied and confirmed. Its SVG meets the showcase's file rules: at most 12 KB, a declared size, and nothing that runs or loads. The prebuild check validates the list, and a landing logo always wins. Perplexity's mark was traced to SVG from the founder's PNG of 2026-12-21.
 
@@ -255,7 +262,7 @@ A **real change** is a published value replaced by a different published value f
 
 **These URLs are permanent. They will be ported to the storefront at launch.** The slugs come from the catalogue and markets config, and a slug never changes once published (the ledger enforces it).
 
-E11.10-03 validates titles, descriptions and applicable H1s and intros against the [English price search copy rules](seo.md#edge-cases-and-error-states). The wording is the founder's pick of 2026-12-23, recorded on E11.10-03.
+E11.10-03 validates titles, descriptions and applicable H1s and intros against the [English price search copy rules](seo.md#edge-cases-and-error-states). The wording is the founder's pick of 2026-12-23, recorded on E11.10-03. A page with three long plan names does not fit it, so each language also has shorter wordings (founder, 2026-12-23) that end "Checked on …", and then drop the question. They keep every plan's price in the description before the last wording, which names none.
 
 **The service × market page** carries data specific to that page, so it is never thin content:
 

@@ -234,7 +234,10 @@ test('override add asks each question in order and writes the entry atomically, 
     // The next merge publishes it as a manual override.
     const merged = await mergedWith(space);
     const spotify = merged.records.find(
-      (record) => record.market === 'SE' && record.service_id === 'spotify',
+      (record) =>
+        record.market === 'SE' &&
+        record.service_id === 'spotify' &&
+        record.plan_id === 'individual',
     )!;
     assert.equal(spotify.status, 'manual_override');
     assert.equal(spotify.price_local, '149.00');
@@ -492,8 +495,8 @@ const refusals: [string, string[], string[], RegExp][] = [
   [
     'add: a plan not in the catalogue',
     ['add'],
-    addAnswers({ plan: 'duo' }),
-    /duo is not a plan of spotify/,
+    addAnswers({ plan: 'student' }),
+    /student is not a plan of spotify/,
   ],
   [
     'add: another billing period',

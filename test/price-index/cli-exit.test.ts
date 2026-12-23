@@ -346,7 +346,10 @@ test('scrape against the fake source exits 0, and leaves the site data untouched
   assert.equal(observations.fetch_status, 'completed');
   // Read from the page as real Chromium rendered it.
   const spotify = observations.observations.find(
-    (item) => item.market === 'SE' && item.service_id === 'spotify',
+    (item) =>
+      item.market === 'SE' &&
+      item.service_id === 'spotify' &&
+      item.plan_id === 'individual',
   );
   assert.equal(spotify?.price_local, '149.00');
   assert.ok(!source.seen.some((path) => path.startsWith('/api/')));

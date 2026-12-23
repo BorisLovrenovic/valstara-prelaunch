@@ -205,6 +205,11 @@ test('scrape writes the observations and a preview, and never touches latest.jso
         ['US', 'netflix', 'premium', '26.99', 'USD', '26.99', '2026-10-28'],
         ['SE', 'netflix', 'standard', '169.00', 'SEK', '16.78', '2026-11-04'],
         ['US', 'netflix', 'standard', '19.99', 'USD', '19.99', '2026-10-28'],
+        ['US', 'netflix', 'standard-ads', '8.99', 'USD', '8.99', '2026-10-28'],
+        ['SE', 'spotify', 'duo', '199.00', 'SEK', '19.76', '2026-11-04'],
+        ['US', 'spotify', 'duo', '18.99', 'USD', '18.99', '2026-11-16'],
+        ['SE', 'spotify', 'family', '249.00', 'SEK', '24.73', '2026-11-04'],
+        ['US', 'spotify', 'family', '21.99', 'USD', '21.99', '2026-11-16'],
         ['SE', 'spotify', 'individual', '149.00', 'SEK', '14.80', '2026-11-04'],
         ['US', 'spotify', 'individual', '12.99', 'USD', '12.99', '2026-11-16'],
         [
@@ -238,6 +243,7 @@ test('scrape writes the observations and a preview, and never touches latest.jso
         ['SE', 'lovable', 'pro', 'not_on_source'],
         ['US', 'lovable', 'pro', 'not_on_source'],
         ['US', 'netflix', 'basic', 'not_on_source'],
+        ['SE', 'netflix', 'standard-ads', 'not_on_source'],
       ],
     );
     assert.deepEqual(observations.failures, []);
@@ -248,7 +254,7 @@ test('scrape writes the observations and a preview, and never touches latest.jso
     const preview = latestFileSchema.parse(
       await readJson(join(space.rawRoot, firstRun, 'preview.json')),
     );
-    assert.equal(preview.records.length, 16);
+    assert.equal(preview.records.length, 22);
     const spotify = find(preview, 'SE', 'spotify', 'individual');
     assert.equal(spotify.status, 'ok');
     assert.equal(spotify.price_local, '149.00');
@@ -257,14 +263,14 @@ test('scrape writes the observations and a preview, and never touches latest.jso
     assert.match(result.out, /run 20261118T093000Z completed \(exit 0\)/);
     assert.match(
       result.out,
-      /Coverage: 81\.2% \(13 of 16 records publishable\)/,
+      /Coverage: 81\.8% \(18 of 22 records publishable\)/,
     );
     assert.match(
       result.out,
       // E11.6-09: Spotify SE 129 → 149 SEK is the build's one real change.
-      /Fetched 15 · matched 13 · unmatched 49 · changed 1/,
+      /Fetched 15 · matched 18 · unmatched 46 · changed 1/,
     );
-    assert.match(result.out, /ok 13 · missing 3 ·/);
+    assert.match(result.out, /ok 18 · missing 4 ·/);
     assert.match(result.out, /Failed markets: none/);
     for (const file of [
       'observations.json',
@@ -331,14 +337,14 @@ test('build-data writes latest.json, a snapshot and the run log of the latest ru
       observed_at: '2026-11-18T09:30:00.000Z',
       built_at: '2026-11-18T12:00:00.000Z',
       snapshot: '2026-11-18.json',
-      coverage_percent: 81.2,
+      coverage_percent: 81.8,
       counts: {
         fetched: 15,
-        matched: 13,
-        unmatched: 49,
+        matched: 18,
+        unmatched: 46,
         records_by_status: {
-          ok: 13,
-          missing: 3,
+          ok: 18,
+          missing: 4,
           not_offered: 0,
           needs_review: 0,
           manual_override: 0,
@@ -357,7 +363,7 @@ test('build-data writes latest.json, a snapshot and the run log of the latest ru
     assert.ok(await prettier.check(logText, { ...options, filepath: logPath }));
 
     assert.match(built.out, /built run 20261118T093000Z/);
-    assert.match(built.out, /Coverage: 81\.2%/);
+    assert.match(built.out, /Coverage: 81\.8%/);
     for (const path of [
       'data/price-index/latest.json',
       'data/price-index/snapshots/2026-11-18.json',
@@ -432,7 +438,7 @@ test('a run stopped by the source leaves the site data byte-identical, and build
       clock: { now: () => new Date('2026-12-18T12:00:00.000Z') },
     });
     assert.equal(built.status, 0, built.err);
-    assert.match(built.out, /Failed markets: US \(8\)/);
+    assert.match(built.out, /Failed markets: US \(11\)/);
     assert.match(built.out, /was partial \(stopped_by_source\)/);
     const latest = await latestOf(space);
     for (const [service, plan] of [
@@ -455,9 +461,11 @@ test('a run stopped by the source leaves the site data byte-identical, and build
       await readJson(join(space.root, 'reports/runs/20261218T093000Z.json')),
     );
     assert.equal(log.fetch_status, 'stopped_by_source');
-    assert.deepEqual(log.failed_markets, [{ market: 'US', failed_records: 8 }]);
+    assert.deepEqual(log.failed_markets, [
+      { market: 'US', failed_records: 11 },
+    ]);
     assert.equal(log.counts.failed_markets, 1);
-    assert.equal(log.counts.records_by_status.ok, 13);
+    assert.equal(log.counts.records_by_status.ok, 18);
   } finally {
     await space.dispose();
   }
@@ -494,7 +502,7 @@ test('a resumed run fetches only what is not checkpointed, and reads the rest fr
     assert.equal(observations.fetch_status, 'completed');
     assert.equal(observations.observed_at, '2026-11-18T09:30:00.000Z');
     assert.equal(observations.pages_fetched, 15);
-    assert.equal(observations.observations.length, 13);
+    assert.equal(observations.observations.length, 18);
     assert.deepEqual(observations.failures, []);
   } finally {
     await space.dispose();

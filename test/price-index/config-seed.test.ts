@@ -96,10 +96,10 @@ test('config/catalogue.json tracks exactly the founder’s products and monthly 
       ['Lovable', ['Pro']],
       ['MyFitnessPal', ['Premium']],
       ['n8n', ['Starter']],
-      ['Netflix', ['Basic', 'Standard', 'Premium (4K)']],
+      ['Netflix', ['Basic', 'Standard with ads', 'Standard', 'Premium (4K)']],
       ['Notion', ['Plus']],
       ['Perplexity', ['Pro', 'Max']],
-      ['Spotify Premium', ['Individual']],
+      ['Spotify Premium', ['Individual', 'Duo', 'Family']],
       ['YouTube Premium', ['Individual']],
     ],
   );
@@ -111,8 +111,8 @@ test('config/catalogue.json tracks exactly the founder’s products and monthly 
       service.service_id,
     );
     for (const plan of service.plans) {
-      // No student plans and no family plans (founder, 2026-11-17), each at
-      // the monthly price the source shows.
+      // No student plans (founder, 2026-11-17), and Spotify's is the only
+      // family plan (founder, 2026-12-23), each at the monthly price.
       assert.equal(
         plan.is_student,
         false,
@@ -120,7 +120,7 @@ test('config/catalogue.json tracks exactly the founder’s products and monthly 
       );
       assert.equal(
         plan.is_family,
-        false,
+        service.service_id === 'spotify' && plan.plan_id === 'family',
         `${service.service_id}/${plan.plan_id}`,
       );
       assert.equal(
@@ -193,18 +193,24 @@ test('source_aliases come only from the confirmed and founder-confirmed mappings
       service: ['ChatGPT', 'chatgpt'],
       plans: { plus: ['ChatGPT Plus', 'plus'] },
     },
-    // Netflix Basic is "Basic" only; "Standard with ads" is never an alias.
+    // Netflix Basic is "Basic" only; "Standard with ads" is its own plan
+    // (founder, 2026-12-23) and never an alias of another.
     netflix: {
       service: ['Netflix', 'netflix'],
       plans: {
         basic: ['Basic', 'basic'],
+        'standard-ads': ['Standard with ads', 'standard-ads'],
         standard: ['Standard', 'standard'],
         premium: ['Premium', 'premium'],
       },
     },
     spotify: {
       service: ['Spotify Premium', 'spotify'],
-      plans: { individual: ['Premium Individual', 'individual'] },
+      plans: {
+        individual: ['Premium Individual', 'individual'],
+        duo: ['Premium Duo', 'duo'],
+        family: ['Premium Family', 'family'],
+      },
     },
     'youtube-premium': {
       service: ['YouTube Premium', 'youtube-premium'],
@@ -224,7 +230,9 @@ test('source_aliases come only from the confirmed and founder-confirmed mappings
     perplexity: none,
   });
 
-  const netflixAliases = Object.values(aliases.netflix.plans).flat();
+  const netflixAliases = Object.entries(aliases.netflix.plans)
+    .filter(([plan]) => plan !== 'standard-ads')
+    .flatMap(([, names]) => names);
   assert.ok(
     !netflixAliases.some((alias) => /standard.?(with.?)?ads/i.test(alias)),
   );

@@ -153,6 +153,56 @@ const capturedObservations: Observation[] = [
     '2026-10-28',
   ),
   observation(
+    'US',
+    'netflix',
+    'standard-ads',
+    '8.99',
+    '$8.99 + tax',
+    '8.99',
+    'netflix/united-states',
+    '2026-10-28',
+  ),
+  observation(
+    'SE',
+    'spotify',
+    'duo',
+    '199.00',
+    `kr${NBSP}199`,
+    '19.76',
+    'spotify/sweden',
+    '2026-11-04',
+  ),
+  observation(
+    'US',
+    'spotify',
+    'duo',
+    '18.99',
+    '$18.99 + tax',
+    '18.99',
+    'spotify/united-states',
+    '2026-11-16',
+  ),
+  observation(
+    'SE',
+    'spotify',
+    'family',
+    '249.00',
+    `kr${NBSP}249`,
+    '24.73',
+    'spotify/sweden',
+    '2026-11-04',
+  ),
+  observation(
+    'US',
+    'spotify',
+    'family',
+    '21.99',
+    '$21.99 + tax',
+    '21.99',
+    'spotify/united-states',
+    '2026-11-16',
+  ),
+  observation(
     'SE',
     'spotify',
     'individual',
@@ -302,6 +352,10 @@ test('Sweden and the United States: the captured pages parse to the hand-written
   expected.add(
     `US netflix basic not_on_source ${origin}/services/netflix/united-states -`,
   );
+  // Sweden lists no "Standard with ads", which is never read from Basic.
+  expected.add(
+    `SE netflix standard-ads not_on_source ${origin}/services/netflix/sweden -`,
+  );
   assert.deepEqual([...gaps].sort(), [...expected].sort());
   assert.equal(result.gaps.length, expected.size);
 
@@ -402,9 +456,6 @@ test('untracked on source: every unmatched service and plan, each with a suggest
     ['chatgpt', 'pro-100', 'ChatGPT Pro 100', 'SE,US'],
     ['chatgpt', 'pro-200', 'ChatGPT Pro 200', 'SE,US'],
     ['chatgpt', 'pro-500', 'ChatGPT Pro 500', 'SE,US'],
-    ['netflix', 'standard-ads', 'Standard with ads', 'US'],
-    ['spotify', 'duo', 'Premium Duo', 'SE,US'],
-    ['spotify', 'family', 'Premium Family', 'SE,US'],
     ['spotify', 'student', 'Premium Student', 'SE,US'],
     ['youtube-premium', 'family', 'Family', 'SE,US'],
     ['youtube-premium', 'lite', 'Premium Lite', 'SE,US'],
@@ -501,7 +552,8 @@ test('not_on_source in every enabled market for a product the source lacks; sour
     // markets, and 7 cells the listed products miss.
     not_on_source: 20 * 15 + 7,
     source_no_price: 4,
-    market_failed: 129 + 20 * 2,
+    // Netflix's ad plan and Spotify Duo and Family since 2026-12-23.
+    market_failed: 129 + 20 * 5,
   };
   const counted: Record<string, number> = {};
   for (const gap of result.gaps) {
@@ -560,7 +612,7 @@ test('a restructured country × service page fails as parse_failed, never zero r
     );
     assert.deepEqual(
       netflix.map((gap) => [gap.plan_id, gap.reason, gap.source_url]),
-      ['basic', 'premium', 'standard'].map((plan) => [
+      ['basic', 'premium', 'standard', 'standard-ads'].map((plan) => [
         plan,
         'parse_failed',
         `${origin}/services/netflix/sweden`,
@@ -698,48 +750,48 @@ test('a new alias in the catalogue matches with no code change', () => {
     (service) => service.service_id === 'spotify',
   );
   assert.ok(spotify);
-  const duo = withAliases(
+  const student = withAliases(
     committedCatalogue(),
     'spotify',
     {
       ...spotify.source_aliases,
-      plans: { ...spotify.source_aliases.plans, duo: ['Premium Duo'] },
+      plans: { ...spotify.source_aliases.plans, student: ['Premium Student'] },
     },
     [
       ...spotify.plans,
       {
-        plan_id: 'duo',
-        name: 'Duo',
+        plan_id: 'student',
+        name: 'Student',
         billing_period: 'month',
-        is_student: false,
+        is_student: true,
         is_family: false,
       },
     ],
   );
-  const withDuo = parse(
-    contextWithMarkets(['SE', 'US'], duo),
+  const withStudent = parse(
+    contextWithMarkets(['SE', 'US'], student),
     capturedPages(swedenAndUs),
   );
   assert.deepEqual(
-    withDuo.observations.filter((entry) => entry.plan_id === 'duo'),
+    withStudent.observations.filter((entry) => entry.plan_id === 'student'),
     [
       observation(
         'SE',
         'spotify',
-        'duo',
-        '199.00',
-        `kr${NBSP}199`,
-        '19.76',
+        'student',
+        '70.00',
+        `kr${NBSP}70`,
+        '6.95',
         'spotify/sweden',
         '2026-11-04',
       ),
       observation(
         'US',
         'spotify',
-        'duo',
-        '18.99',
-        '$18.99 + tax',
-        '18.99',
+        'student',
+        '6.99',
+        '$6.99 + tax',
+        '6.99',
         'spotify/united-states',
         '2026-11-16',
       ),
@@ -890,6 +942,22 @@ test('an ambiguous alias fails as parse_failed and is never resolved by picking 
         `${origin}/services`,
         detail,
       ],
+      [
+        'SE',
+        'netflix',
+        'standard-ads',
+        'parse_failed',
+        `${origin}/services`,
+        detail,
+      ],
+      [
+        'US',
+        'netflix',
+        'standard-ads',
+        'parse_failed',
+        `${origin}/services`,
+        detail,
+      ],
     ]);
     assertFailures(
       result,
@@ -950,6 +1018,8 @@ test('an ambiguous alias fails as parse_failed and is never resolved by picking 
       ['US', 'netflix', 'premium', 'parse_failed', services, detail],
       ['SE', 'netflix', 'standard', 'parse_failed', services, detail],
       ['US', 'netflix', 'standard', 'parse_failed', services, detail],
+      ['SE', 'netflix', 'standard-ads', 'parse_failed', services, detail],
+      ['US', 'netflix', 'standard-ads', 'parse_failed', services, detail],
     ]);
     assertFailures(
       result,
@@ -1015,6 +1085,7 @@ test('an ambiguous alias fails as parse_failed and is never resolved by picking 
         ['SE', 'netflix', 'basic', 'parse_failed', sweden, detail],
         ['SE', 'netflix', 'premium', 'parse_failed', sweden, detail],
         ['SE', 'netflix', 'standard', 'parse_failed', sweden, detail],
+        ['SE', 'netflix', 'standard-ads', 'parse_failed', sweden, detail],
       ],
       what,
     );
@@ -1036,7 +1107,17 @@ test('an ambiguous alias fails as parse_failed and is never resolved by picking 
 
 test('no suggestion is ever written to the catalogue or applied to a match', () => {
   const catalogueFile = readFileSync('config/catalogue.json');
-  const context = deepFrozen(contextWithMarkets(['SE', 'US']));
+  // Without the ad plan in the catalogue, the source's row for it is untracked.
+  const catalogue = committedCatalogue();
+  const netflix = catalogue.services.find(
+    (service) => service.service_id === 'netflix',
+  );
+  assert.ok(netflix);
+  netflix.plans = netflix.plans.filter(
+    (plan) => plan.plan_id !== 'standard-ads',
+  );
+  delete netflix.source_aliases.plans['standard-ads'];
+  const context = deepFrozen(contextWithMarkets(['SE', 'US'], catalogue));
   const before = structuredClone(context);
   // A frozen context makes any write throw (ES modules are strict).
   const result = parse(context, capturedPages(swedenAndUs));
@@ -1111,7 +1192,14 @@ test('price moves are kept as their own list and never alter an observation', ()
     (move) => move.source_service === 'spotify' && move.source_plan === 'duo',
   );
   assert.equal(spotifyDuo?.service_id, 'spotify');
-  assert.equal(spotifyDuo?.plan_id, null);
+  assert.equal(spotifyDuo?.plan_id, 'duo');
+  // A move of a plan the catalogue does not track keeps no plan.
+  const netflixMobile = baseline.priceMoves?.find(
+    (move) =>
+      move.source_service === 'netflix' && move.source_plan === 'mobile',
+  );
+  assert.equal(netflixMobile?.service_id, 'netflix');
+  assert.equal(netflixMobile?.plan_id, null);
 
   // Without the page: no list, a failure, and the same observations.
   const without = capturedPages(swedenAndUs);
