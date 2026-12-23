@@ -17,7 +17,7 @@ The founder decided on 2026-10-01 that Valstara will not appoint EU or UK Articl
 | Data | Purpose | Basis | Retention |
 |---|---|---|---|
 | Email address | Operating the waitlist the person joined: verification, status, referral and milestone updates, giveaway entry and winner notices, and the single launch-access notification the waitlist promises | **Contract** — providing the service requested, under the waitlist terms and giveaway rules (Art. 6(1)(b)) | Until handoff, erasure or leaving the waitlist |
-| Email address, for **marketing** | The weekly update, product news, other broadcasts, and storefront marketing after handoff | **Consent** — a separate, optional, unticked opt-in, confirmed by the verification click (ADR-027) | Until withdrawal; withdrawal is recorded and never affects the waitlist place or giveaway entries |
+| Email address, for **marketing** | Email updates, news, offers, other broadcasts, and storefront marketing after handoff | **Consent** — a separate, optional, unticked opt-in, confirmed by the verification click (ADR-027) | Until withdrawal; withdrawal is recorded and never affects the waitlist place or giveaway entries |
 | Marketing-consent record | Demonstrating consent | Legal obligation (Art. 7(1)) | While consent is relied on, plus the evidential period after withdrawal |
 | Category preference | Launch segmentation | Consent (the survey is optional and skippable) | Until handoff or withdrawal |
 | Referral edges, including the partner identifier, attribution method, immutable confirmed count at signup and fixed welcome-discount percentage (E11.7-07) | Attribute verified referrals, derive the friend's welcome discount and early-access place, and fulfil the partner agreement | Contract (Art. 6(1)(b)) | Until handoff or erasure. Partner and discount fields are cleared and the relationship is anonymised on erasure. |
@@ -40,7 +40,7 @@ The founder decided on 2026-10-01 that Valstara will not appoint EU or UK Articl
 
 **No country or region is collected at signup** (ADR-026). The giveaway collects country of residence from provisional winners at award time. The partner application separately collects country of residence for contracting.
 
-**Joining and entering never depend on marketing consent** (ADR-027, GDPR Art. 7(4)). The ICO states in terms that consenting to a prize draw is not consenting to marketing. The signup form therefore carries a **separate, optional, unticked** marketing opt-in with versioned wording.
+**Joining and entering never depend on marketing consent** (ADR-027, GDPR Art. 7(4)). The ICO states in terms that consenting to a prize draw is not consenting to marketing. The signup form therefore carries a **separate, optional, unticked** marketing opt-in with versioned wording. A member who leaves it unticked is asked once more on the confirmation page, with two answers of equal weight (founder decision 2026-12-23).
 
 **The double opt-in proves ownership of the address in every case, and confirms marketing consent where it was given.** A ticked signup stores the wording version in `marketing_opt_in_pending_version` until verification; a later ticked submission while pending replaces that version. Verification copies it into the consent record and clears the pending fields in the same audited transaction. Every later withdrawal or re-grant is audited. That is what makes consent demonstrable rather than asserted.
 

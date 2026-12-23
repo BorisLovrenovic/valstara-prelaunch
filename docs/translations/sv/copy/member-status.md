@@ -33,7 +33,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.marketing.heading` | Marketing email | Marknadsföringsmejl |
 | `memberStatusCopy.marketing.enabled` | On | På |
 | `memberStatusCopy.marketing.disabled` | Off | Av |
-| `memberStatusCopy.marketing.wording` (from `marketingOptInCopy.wording`) | Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime. | Ja, mejla mig veckovisa uppdateringar och produktnyheter från Valstara. Avregistrera dig när du vill. |
+| `memberStatusCopy.marketing.wording` (from `marketingOptInCopy.wording`) | Yes, send me email updates, news and offers from Valstara. Unsubscribe anytime. | Ja, mejla mig uppdateringar, nyheter och erbjudanden från Valstara. Avregistrera dig när du vill. |
 | `memberStatusCopy.marketing.turnOn` | Turn on marketing email | Slå på marknadsföringsmejl |
 | `memberStatusCopy.marketing.turnOff` | Turn off marketing email | Stäng av marknadsföringsmejl |
 | `memberStatusCopy.marketing.saved` | Your marketing email preference is updated. | Ditt val för marknadsföringsmejl är uppdaterat. |
@@ -43,7 +43,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.marketing.rateLimited` | Too many attempts — try again in a few minutes. | För många försök. Försök igen om några minuter. |
 | `memberStatusCopy.marketing.unavailable` | We could not save that preference right now. Please try again later. | Vi kunde inte spara inställningen just nu. Försök igen senare. |
 | `memberStatusCopy.marketing.javaScriptRequired` | JavaScript is required to complete the security check. | JavaScript krävs för att göra säkerhetskontrollen. |
-| `memberStatusCopy.marketing.sixteen.wording` (from `marketingOptInSixteenCopy.wording`) | Yes, email me weekly updates and product news from Valstara. I'm 16 or over, and I can switch this off at any time. | Ja, mejla mig veckovisa uppdateringar och produktnyheter från Valstara. Jag är 16 år eller äldre, och jag kan stänga av det när som helst. |
+| `memberStatusCopy.marketing.sixteen.wording` (from `marketingOptInSixteenCopy.wording`) | Yes, send me email updates, news and offers from Valstara. I'm 16 or over, and I can unsubscribe anytime. | Ja, mejla mig uppdateringar, nyheter och erbjudanden från Valstara. Jag är 16 år eller äldre, och jag kan avregistrera mig när som helst. |
 | `memberStatusCopy.marketing.sixteen.affirmation` | I'm 16 or over | Jag är 16 år eller äldre |
 | `memberStatusCopy.marketing.sixteen.required` | Confirm you are 16 or over to turn on marketing email. | Bekräfta att du är 16 år eller äldre för att slå på marknadsföringsmejl. |
 | `memberStatusCopy.marketing.grantPaused` | Marketing email cannot be turned on right now. | Marknadsföringsmejl går inte att slå på just nu. |

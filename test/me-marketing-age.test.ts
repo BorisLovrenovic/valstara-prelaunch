@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { marketingOptInCopy } from '../src/copy/marketing.ts';
+import {
+  marketingOptInCopy,
+  marketingOptInVersionsByAgePolicy,
+  marketingOptInWordingByVersion,
+  marketingQuestionCopy,
+} from '../src/copy/marketing.ts';
 import { memberStatusCopy } from '../src/copy/member-status.ts';
 import { createMarketingRoute } from '../src/pages/api/me/marketing.ts';
 import type { DatabasePool } from '../src/server/db/pool.ts';
@@ -124,13 +129,13 @@ test('with the flag on, a grant without the 16+ affirmation is refused, and one 
         saved,
       );
       assert.deepEqual(await consent(f.owner, member), {
-        marketing_consent_version: 'v2',
+        marketing_consent_version: 'v5',
         marketing_consent_source: 'member_status',
       });
       assert.deepEqual(await grants(f.owner, member), [
         {
           action: 'consent.marketing_granted',
-          detail: { source: 'member_status', version: 'v2' },
+          detail: { source: 'member_status', version: 'v5' },
         },
       ]);
       // Turning it off never asks for the affirmation.
@@ -215,4 +220,71 @@ test('after rollback, a member admitted at 13 cannot turn marketing on, can turn
   } finally {
     await f.dispose();
   }
+});
+
+// Founder decision 2026-12-23: the question on the confirmation page posts
+// the same route, and its consent record names the words shown there.
+test('a Yes on the confirmation page records the question version, and needs the 16+ statement while the waitlist is open at 13', async () => {
+  const f = await ageFixture('updates-question-grant');
+  try {
+    const flags = f.flags();
+    const { send } = route(f, flags);
+    const answer = { marketing: 'on', prompt: 'confirmation' };
+
+    const adult = await insertMember(f.owner, { admission: '18_plus' });
+    const adultToken = await insertToken(f.owner, adult, 'status');
+    assert.deepEqual(await send({ t: adultToken, ...answer }), saved);
+    assert.deepEqual(await consent(f.owner, adult), {
+      marketing_consent_version: 'v6',
+      marketing_consent_source: 'member_status',
+    });
+
+    await flags.set('waitlist.age_13', true, 'updates-question-test');
+    const member = await insertMember(f.owner, { admission: '13_plus' });
+    const token = await insertToken(f.owner, member, 'status');
+    const refused = await send({ t: token, ...answer }, '203.0.113.60');
+    assert.equal(refused.status, 400);
+    assert.equal(
+      (await consent(f.owner, member))?.marketing_consent_version,
+      null,
+    );
+    assert.deepEqual(
+      await send(
+        { t: token, ...answer, marketing_age_affirmed: 'yes' },
+        '203.0.113.60',
+      ),
+      saved,
+    );
+    assert.deepEqual(await grants(f.owner, member), [
+      {
+        action: 'consent.marketing_granted',
+        detail: { source: 'member_status', version: 'v7' },
+      },
+    ]);
+    // An unknown prompt is refused, so no record can name words not shown.
+    const unknown = await send(
+      { t: token, marketing: 'on', prompt: 'banner' },
+      '203.0.113.61',
+    );
+    assert.equal(unknown.status, 400);
+  } finally {
+    await f.dispose();
+  }
+});
+
+test('the question versions hold the words shown, and the signup form cannot submit them', () => {
+  const { heading, note, ageStatement, yes } = marketingQuestionCopy;
+  assert.equal(
+    marketingOptInWordingByVersion[marketingQuestionCopy.version],
+    `${heading} ${note} ${yes}`,
+  );
+  assert.equal(
+    marketingOptInWordingByVersion[marketingQuestionCopy.sixteenVersion],
+    `${heading} ${note} ${ageStatement} ${yes}`,
+  );
+  const formVersions: readonly string[] = Object.values(
+    marketingOptInVersionsByAgePolicy,
+  ).flat();
+  assert.ok(!formVersions.includes(marketingQuestionCopy.version));
+  assert.ok(!formVersions.includes(marketingQuestionCopy.sixteenVersion));
 });

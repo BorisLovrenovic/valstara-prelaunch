@@ -29,13 +29,13 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.signInLink` | Sign in | Se connecter |
 | `signupFormCopy.referralToggle` | Have a referral code? | Vous avez un code de parrainage&nbsp;? |
 | `signupFormCopy.referralLabel` | Referral code | Code de parrainage |
-| `signupFormCopy.marketing.version` | v3 | v3 |
-| `signupFormCopy.marketing.wording` | Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime. | Oui, envoyez-moi par e-mail le point hebdomadaire et les actualités produits de Valstara. Désabonnement possible à tout moment. |
+| `signupFormCopy.marketing.version` | v4 | v4 |
+| `signupFormCopy.marketing.wording` | Yes, send me email updates, news and offers from Valstara. Unsubscribe anytime. | Oui, envoyez-moi par e-mail les actualités, les nouveautés et les offres de Valstara. Désabonnement possible à tout moment. |
 | `signupFormCopy.giveawayAgeStatement` | The giveaway is for people aged 18 and over. | Le jeu-concours est réservé aux personnes de 18 ans et plus. |
 | `signupFormCopy.giveawayAgeStatementThirteen` | The giveaway is for people aged 13 and over. | Le jeu-concours est réservé aux personnes de 13 ans et plus. |
 | `signupFormCopy.ageThirteen.ageStatement` | Open to people aged 13 and over. | Ouvert aux personnes de 13 ans et plus. |
-| `signupFormCopy.ageThirteen.marketing.version` | v2 | v2 |
-| `signupFormCopy.ageThirteen.marketing.wording` | Yes, email me weekly updates and product news from Valstara. I'm 16 or over, and I can switch this off at any time. | Oui, envoyez-moi par e-mail le point hebdomadaire et les actualités produits de Valstara. J'ai 16 ans ou plus, et je peux désactiver cette option à tout moment. |
+| `signupFormCopy.ageThirteen.marketing.version` | v5 | v5 |
+| `signupFormCopy.ageThirteen.marketing.wording` | Yes, send me email updates, news and offers from Valstara. I'm 16 or over, and I can unsubscribe anytime. | Oui, envoyez-moi par e-mail les actualités, les nouveautés et les offres de Valstara. J'ai 16 ans ou plus, et je peux me désabonner à tout moment. |
 | `signupFormCopy.ageThirteen.giveawayOptIn` | I'm 18 or over, enter me in the giveaway | J'ai 18 ans ou plus, inscrivez-moi au jeu-concours |
 | `signupFormCopy.freeEntryDisclosure` | No purchase necessary. | Sans obligation d'achat. |
 | `signupFormCopy.giveawayRulesLink` | See the giveaway rules | Voir le règlement du jeu-concours |

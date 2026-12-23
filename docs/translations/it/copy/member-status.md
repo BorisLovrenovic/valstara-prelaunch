@@ -33,7 +33,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.marketing.heading` | Marketing email | Email promozionali |
 | `memberStatusCopy.marketing.enabled` | On | Attive |
 | `memberStatusCopy.marketing.disabled` | Off | Disattivate |
-| `memberStatusCopy.marketing.wording` (from `marketingOptInCopy.wording`) | Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime. | Sì, mandami via email aggiornamenti settimanali e novità sui prodotti di Valstara. Puoi annullare l'iscrizione quando vuoi. |
+| `memberStatusCopy.marketing.wording` (from `marketingOptInCopy.wording`) | Yes, send me email updates, news and offers from Valstara. Unsubscribe anytime. | Sì, mandami via email aggiornamenti, novità e offerte di Valstara. Puoi annullare l'iscrizione quando vuoi. |
 | `memberStatusCopy.marketing.turnOn` | Turn on marketing email | Attiva le email promozionali |
 | `memberStatusCopy.marketing.turnOff` | Turn off marketing email | Disattiva le email promozionali |
 | `memberStatusCopy.marketing.saved` | Your marketing email preference is updated. | Abbiamo aggiornato la tua preferenza per le email promozionali. |
@@ -43,7 +43,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `memberStatusCopy.marketing.rateLimited` | Too many attempts — try again in a few minutes. | Troppi tentativi. Riprova tra qualche minuto. |
 | `memberStatusCopy.marketing.unavailable` | We could not save that preference right now. Please try again later. | Al momento non siamo riusciti a salvare questa preferenza. Riprova più tardi. |
 | `memberStatusCopy.marketing.javaScriptRequired` | JavaScript is required to complete the security check. | Per completare il controllo di sicurezza serve JavaScript. |
-| `memberStatusCopy.marketing.sixteen.wording` (from `marketingOptInSixteenCopy.wording`) | Yes, email me weekly updates and product news from Valstara. I'm 16 or over, and I can switch this off at any time. | Sì, mandami via email aggiornamenti settimanali e novità sui prodotti di Valstara. Ho almeno 16 anni e posso disattivare queste email in qualsiasi momento. |
+| `memberStatusCopy.marketing.sixteen.wording` (from `marketingOptInSixteenCopy.wording`) | Yes, send me email updates, news and offers from Valstara. I'm 16 or over, and I can unsubscribe anytime. | Sì, mandami via email aggiornamenti, novità e offerte di Valstara. Ho almeno 16 anni e posso annullare l'iscrizione quando voglio. |
 | `memberStatusCopy.marketing.sixteen.affirmation` | I'm 16 or over | Ho almeno 16 anni |
 | `memberStatusCopy.marketing.sixteen.required` | Confirm you are 16 or over to turn on marketing email. | Per attivare le email promozionali, conferma di avere almeno 16 anni. |
 | `memberStatusCopy.marketing.grantPaused` | Marketing email cannot be turned on right now. | Al momento non è possibile attivare le email promozionali. |

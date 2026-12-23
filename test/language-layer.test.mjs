@@ -342,7 +342,7 @@ test(
     // Founder decision 2026-12-09 (P-038): the opt-in shows in every language.
     assert.match(
       served.get(foreign('/')).body,
-      /name="marketing_opt_in"[^>]*value="v3"/u,
+      /name="marketing_opt_in"[^>]*value="v4"/u,
     );
     for (const form of tags(served.get(foreign('/')).body, 'form')) {
       const languageFields = elements(
@@ -712,20 +712,20 @@ test('signup accepts a language-page grant under the English wording version and
   const accepted = await signup(
     post('/api/signup', {
       email: 'person@example.test',
-      marketing_opt_in: 'v3',
+      marketing_opt_in: 'v4',
     }),
   );
   assert.equal(accepted.status, 200);
-  assert.deepEqual(received, ['v3']);
+  assert.deepEqual(received, ['v4']);
   const refused = await signup(
     post('/api/signup', {
       email: 'other@example.test',
-      marketing_opt_in: `v3-${language}`,
+      marketing_opt_in: `v4-${language}`,
     }),
   );
   assert.equal(refused.status, 400);
   assert.equal((await refused.json()).error.code, 'invalid_input');
-  assert.deepEqual(received, ['v3']);
+  assert.deepEqual(received, ['v4']);
 });
 
 test('the member endpoint records a language-page grant under the English wording version and accepts a withdrawal', async () => {
@@ -733,7 +733,7 @@ test('the member endpoint records a language-page grant under the English wordin
   const marketing = createMarketingRoute({
     verifyTurnstile: async () => 'verified',
     change: async (input) => {
-      changes.push([input.marketing, input.version]);
+      changes.push([input.marketing, input.prompt]);
       return 'accepted';
     },
     ipPrefixPepper: 'fixture-prefix-pepper',
@@ -746,8 +746,8 @@ test('the member endpoint records a language-page grant under the English wordin
     assert.equal((await response.json()).status, 'accepted');
   }
   assert.deepEqual(changes, [
-    ['on', 'v3'],
-    ['off', 'v3'],
+    ['on', 'status_page'],
+    ['off', 'status_page'],
   ]);
 });
 
@@ -806,7 +806,7 @@ test(
         // Signup runs the live MX screen, so these use a domain with mail
         // exchangers. Nothing is sent to them.
         email: `language${status}@gmail.com`,
-        marketing_opt_in: 'v3',
+        marketing_opt_in: 'v4',
       });
       assert.equal(response.status, 200, status);
     }
@@ -820,8 +820,8 @@ test(
     assert.deepEqual(
       (await subscribers()).map((row) => Object.values(row)),
       [
-        ['languagepending@gmail.com', null, 'v3'],
-        ['languageunknown@gmail.com', null, 'v3'],
+        ['languagepending@gmail.com', null, 'v4'],
+        ['languageunknown@gmail.com', null, 'v4'],
         ['languageverified@gmail.com', null, null],
       ],
     );
@@ -831,7 +831,7 @@ test(
     });
     assert.equal(memberGrant.status, 200);
     assert.equal((await memberGrant.json()).status, 'accepted');
-    assert.equal((await subscribers())[2].marketing_consent_version, 'v3');
+    assert.equal((await subscribers())[2].marketing_consent_version, 'v4');
     assert.match((await get(me)).body, /name="marketing"[^>]*value="off"/u);
     const withdrew = await submit('/api/me/marketing', {
       t: statusToken,

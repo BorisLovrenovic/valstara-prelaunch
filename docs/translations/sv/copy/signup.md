@@ -29,13 +29,13 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.signInLink` | Sign in | Logga in |
 | `signupFormCopy.referralToggle` | Have a referral code? | Har du en värvningskod? |
 | `signupFormCopy.referralLabel` | Referral code | Värvningskod |
-| `signupFormCopy.marketing.version` | v3 | v3 |
-| `signupFormCopy.marketing.wording` | Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime. | Ja, mejla mig veckovisa uppdateringar och produktnyheter från Valstara. Avregistrera dig när du vill. |
+| `signupFormCopy.marketing.version` | v4 | v4 |
+| `signupFormCopy.marketing.wording` | Yes, send me email updates, news and offers from Valstara. Unsubscribe anytime. | Ja, mejla mig uppdateringar, nyheter och erbjudanden från Valstara. Avregistrera dig när du vill. |
 | `signupFormCopy.giveawayAgeStatement` | The giveaway is for people aged 18 and over. | Utlottningen är för personer som är 18 år eller äldre. |
 | `signupFormCopy.giveawayAgeStatementThirteen` | The giveaway is for people aged 13 and over. | Utlottningen är för personer som är 13 år eller äldre. |
 | `signupFormCopy.ageThirteen.ageStatement` | Open to people aged 13 and over. | Öppen för personer från 13 år. |
-| `signupFormCopy.ageThirteen.marketing.version` | v2 | v2 |
-| `signupFormCopy.ageThirteen.marketing.wording` | Yes, email me weekly updates and product news from Valstara. I'm 16 or over, and I can switch this off at any time. | Ja, mejla mig veckovisa uppdateringar och produktnyheter från Valstara. Jag är 16 år eller äldre, och jag kan stänga av det när som helst. |
+| `signupFormCopy.ageThirteen.marketing.version` | v5 | v5 |
+| `signupFormCopy.ageThirteen.marketing.wording` | Yes, send me email updates, news and offers from Valstara. I'm 16 or over, and I can unsubscribe anytime. | Ja, mejla mig uppdateringar, nyheter och erbjudanden från Valstara. Jag är 16 år eller äldre, och jag kan avregistrera mig när som helst. |
 | `signupFormCopy.ageThirteen.giveawayOptIn` | I'm 18 or over, enter me in the giveaway | Jag är 18 år eller äldre, anmäl mig till utlottningen |
 | `signupFormCopy.freeEntryDisclosure` | No purchase necessary. | Inget köp krävs. |
 | `signupFormCopy.giveawayRulesLink` | See the giveaway rules | Läs reglerna för utlottningen |

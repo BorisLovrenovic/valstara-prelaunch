@@ -11,6 +11,8 @@ import { Pool } from 'pg';
 
 import { referralLadderCopy } from '../src/copy/referral-ladder.ts';
 import { verificationCopy } from '../src/copy/verification.ts';
+import { marketingQuestionCopy } from '../src/copy/marketing.ts';
+import { memberStatusCopy } from '../src/copy/member-status.ts';
 import { surveyCopy } from '../src/copy/survey.ts';
 import { resendVerificationCopy } from '../src/copy/resend-verification.ts';
 import { accessWindowBands } from '../src/server/referral/config.ts';
@@ -313,8 +315,12 @@ async function openVerify({
       });
     });
   if (init !== null) await context.addInitScript(init);
-  const success = !['confirm', 'invalid'].includes(state);
-  const html = success ? await successHtml(token) : null;
+  // An invalid link is one that was opened and did not work, so its page is
+  // the answer to a POST, as the success page is; `request` is the bare page.
+  const posted = !['confirm', 'request'].includes(state);
+  const html = posted
+    ? await successHtml(state === 'invalid' ? 'not-a-valid-link' : token)
+    : null;
   await context.route(`${origin}/**`, async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === '/verify' && html !== null && url.search === '')
@@ -834,6 +840,150 @@ test('the flag-off matrix: referral off has no referral card or meter, survey of
     await restartApp();
   }
   assert.deepEqual(issues, []);
+});
+
+// Founder decision 2026-12-23: after confirming, a member who has not opted in
+// is asked about email updates, with two answers of equal weight.
+test('the email updates question: equal answers, No sends nothing, Yes posts the consent, a refusal can be retried', async () => {
+  // Stands in for Cloudflare's script: it finishes a moment after it loads.
+  const checkScript = `
+    const slot = document.querySelector('[data-updates-form] .cf-turnstile');
+    const field = document.createElement('input');
+    field.type = 'hidden';
+    field.name = 'turnstile_token';
+    slot.append(field);
+    let checks = 0;
+    const run = () => {
+      field.value = '';
+      setTimeout(() => (field.value = 'check-' + (checks += 1)), 400);
+    };
+    globalThis.turnstile = { reset: run };
+    run();
+  `;
+  for (const width of verifyWidths) {
+    const { context, page } = await openVerify({ width });
+    try {
+      const posts = [];
+      let checksLoaded = 0;
+      let blocked = true;
+      await context.route('https://challenges.cloudflare.com/**', (route) => {
+        checksLoaded += 1;
+        return blocked
+          ? route.abort()
+          : route.fulfill({
+              contentType: 'application/javascript',
+              body: checkScript,
+            });
+      });
+      let answer = { status: 503, body: { error: { message: 'Not now.' } } };
+      await context.route(`${origin}/api/me/marketing`, (route) => {
+        posts.push(route.request().postData() ?? '');
+        return route.fulfill({
+          status: answer.status,
+          contentType: 'application/json; charset=utf-8',
+          body: JSON.stringify(answer.body),
+        });
+      });
+      const form = page.locator('[data-updates-form]');
+      const yes = form.getByRole('button', { name: marketingQuestionCopy.yes });
+      const no = form.getByRole('button', { name: marketingQuestionCopy.no });
+      const look = (button) =>
+        button.evaluate((element) => {
+          const style = globalThis.getComputedStyle(element);
+          const box = element.getBoundingClientRect();
+          return [
+            style.backgroundColor,
+            style.color,
+            style.boxShadow,
+            style.fontSize,
+            style.fontWeight,
+            Math.round(box.width),
+            Math.round(box.height),
+          ];
+        });
+      assert.deepEqual(await look(yes), await look(no), `${width} equal`);
+
+      // A blocked check says so and sends nothing; the next Yes loads it again.
+      assert.equal(checksLoaded, 0, `${width} nothing loads before an answer`);
+      await yes.click();
+      await form.getByText(memberStatusCopy.marketing.unavailable).waitFor();
+      assert.equal(posts.length, 0, `${width} no token, no request`);
+      blocked = false;
+
+      await yes.click();
+      await form.getByText('Not now.').waitFor();
+      assert.ok(await yes.isEnabled(), `${width} can retry`);
+      answer = { status: 200, body: { status: 'accepted' } };
+      await yes.click();
+      await form.getByText(marketingQuestionCopy.accepted).waitFor();
+      assert.equal(await yes.isVisible(), false, `${width} question gone`);
+      assert.equal(posts.length, 2);
+      for (const value of [
+        ['marketing', 'on'],
+        ['prompt', 'confirmation'],
+        ['turnstile_token', 'check-2'],
+      ])
+        assert.match(
+          posts[1],
+          new RegExp(`name="${value[0]}"\\r\\n\\r\\n${value[1]}\\r`, 'u'),
+        );
+
+      const sent = posts.length;
+      const loaded = checksLoaded;
+      await page.reload();
+      await no.click();
+      await form.getByText(marketingQuestionCopy.declined).waitFor();
+      assert.equal(await no.isVisible(), false);
+      assert.equal(posts.length, sent, `${width} No sends nothing`);
+      assert.equal(checksLoaded, loaded, `${width} No loads nothing`);
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test('the email updates question is asked only where it can be answered: not once opted in, not with the member page off, not without JavaScript', async () => {
+  const { subscriberId, token } = fixture.subscribers.main;
+  const asked = async () =>
+    /<form[^>]*data-updates-form/u.test(await successHtml(token));
+  assert.equal(await asked(), true);
+  const { context, page } = await openVerify({ javaScriptEnabled: false });
+  try {
+    assert.equal(
+      await page.locator('[data-updates-form]').isVisible(),
+      false,
+      'no JavaScript',
+    );
+  } finally {
+    await context.close();
+  }
+  const setConsent = (at, version, source) =>
+    fixture.database.query(
+      'UPDATE subscriber SET marketing_consent_at=$2, marketing_consent_version=$3, marketing_consent_source=$4 WHERE id=$1',
+      [subscriberId, at, version, source],
+    );
+  try {
+    await setConsent('2026-12-01T00:00:00Z', 'v4', 'signup');
+    assert.equal(await asked(), false, 'opted in');
+  } finally {
+    await setConsent(null, null, null);
+  }
+  try {
+    await fixture.setFlag('member.dashboard', false);
+    await restartApp();
+    assert.equal(await asked(), false, 'member page off');
+    // While the waitlist is open at 13, Yes affirms 16 or over in words.
+    await fixture.setFlag('member.dashboard', true);
+    await fixture.setFlag('waitlist.age_13', true);
+    await restartApp();
+    const html = await successHtml(token);
+    assert.match(html, /name="marketing_age_affirmed"[^>]*value="yes"/u);
+    assert.match(html, /By choosing yes, you confirm you(?:'|&#39;)re 16/u);
+  } finally {
+    await fixture.setFlag('member.dashboard', true);
+    await fixture.setFlag('waitlist.age_13', false);
+    await restartApp();
+  }
 });
 
 // The figures a page shows, read from it.
@@ -1938,6 +2088,47 @@ test('under reduced motion nothing moves, and without scroll-driven animations o
       await off.context.close();
     }
   }
+});
+
+// Founder, 2026-12-23: the bare page said a link was not available to people
+// who had not opened one.
+test('the bare page asks for a new link without saying that one failed; an opened link that does not work still says so', async () => {
+  const issues = [];
+  for (const width of verifyWidths) {
+    const { context, page } = await openVerify({
+      state: 'request',
+      width,
+      resend: acceptedResponse,
+    });
+    try {
+      assert.equal(await page.locator('[data-link-failed]').count(), 0);
+      assert.equal(
+        await page.getByText(verificationCopy.invalid).count(),
+        0,
+        `${width} no failure notice`,
+      );
+      assert.equal(
+        (await page.locator('h1').textContent()).trim(),
+        verificationCopy.invalidHeading,
+      );
+      issues.push(
+        ...layoutIssues(await measureLayout(page), `${width} light request`),
+      );
+      await page.locator('#resend-email').fill('nobody@example.test');
+      await page.locator('[data-resend-submit]').click();
+      await page.locator('[data-resend-result="success"]').waitFor();
+    } finally {
+      await context.close();
+    }
+  }
+  assert.deepEqual(issues, []);
+
+  const failed = await successHtml('not-a-valid-link');
+  assert.match(failed, /data-link-failed/u);
+  assert.ok(failed.includes(verificationCopy.invalid));
+  // A link whose token was cut off was still opened.
+  const cut = await globalThis.fetch(`${localOrigin}/verify?token=`);
+  assert.match(await cut.text(), /data-link-failed/u);
 });
 
 test('the invalid card asks for a new link in the card: the button waits for JavaScript, the route answers in place, and an error says so', async () => {

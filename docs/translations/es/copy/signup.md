@@ -29,13 +29,13 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.signInLink` | Sign in | Entrar |
 | `signupFormCopy.referralToggle` | Have a referral code? | ¿Tienes un código de invitación? |
 | `signupFormCopy.referralLabel` | Referral code | Código de invitación |
-| `signupFormCopy.marketing.version` | v3 | v3 |
-| `signupFormCopy.marketing.wording` | Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime. | Sí, envíame por email novedades semanales y noticias sobre los productos de Valstara. Puedes darte de baja cuando quieras. |
+| `signupFormCopy.marketing.version` | v4 | v4 |
+| `signupFormCopy.marketing.wording` | Yes, send me email updates, news and offers from Valstara. Unsubscribe anytime. | Sí, envíame por email novedades, noticias y ofertas de Valstara. Puedes darte de baja cuando quieras. |
 | `signupFormCopy.giveawayAgeStatement` | The giveaway is for people aged 18 and over. | El sorteo es solo para personas de 18 años o más. |
 | `signupFormCopy.giveawayAgeStatementThirteen` | The giveaway is for people aged 13 and over. | El sorteo es solo para personas de 13 años o más. |
 | `signupFormCopy.ageThirteen.ageStatement` | Open to people aged 13 and over. | Abierto a personas de 13 años o más. |
-| `signupFormCopy.ageThirteen.marketing.version` | v2 | v2 |
-| `signupFormCopy.ageThirteen.marketing.wording` | Yes, email me weekly updates and product news from Valstara. I'm 16 or over, and I can switch this off at any time. | Sí, envíame por email novedades semanales y noticias sobre los productos de Valstara. Tengo 16 años o más y puedo desactivarlo en cualquier momento. |
+| `signupFormCopy.ageThirteen.marketing.version` | v5 | v5 |
+| `signupFormCopy.ageThirteen.marketing.wording` | Yes, send me email updates, news and offers from Valstara. I'm 16 or over, and I can unsubscribe anytime. | Sí, envíame por email novedades, noticias y ofertas de Valstara. Tengo 16 años o más y puedo darme de baja cuando quiera. |
 | `signupFormCopy.ageThirteen.giveawayOptIn` | I'm 18 or over, enter me in the giveaway | Tengo 18 años o más, apúntame al sorteo |
 | `signupFormCopy.freeEntryDisclosure` | No purchase necessary. | Sin obligación de compra. |
 | `signupFormCopy.giveawayRulesLink` | See the giveaway rules | Consulta las bases del sorteo |

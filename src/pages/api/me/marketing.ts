@@ -4,7 +4,6 @@ import { memberStatusCopy as englishMemberStatusCopy } from '../../../copy/membe
 import { pageCopy } from '../../../server/languages/copy.ts';
 import { readFormLanguage } from '../../../server/languages/form-copy.ts';
 import type { PageLanguage } from '../../../server/languages/routes.ts';
-import { marketingOptInCopy } from '../../../copy/marketing.ts';
 import { createAnalyticsService } from '../../../server/analytics/service.ts';
 import { getConfig } from '../../../server/config.ts';
 import { DatabaseUnavailableError } from '../../../server/db/errors.ts';
@@ -105,10 +104,13 @@ export function createMarketingRoute(
     const marketing = formData.get('marketing');
     const token = formData.get('t');
     const ageAffirmation = formData.get('marketing_age_affirmed');
+    // The confirmation page's question names itself; /me sends no prompt.
+    const prompt = formData.get('prompt');
     if (
       (marketing !== 'on' && marketing !== 'off') ||
       typeof token !== 'string' ||
-      (ageAffirmation !== null && ageAffirmation !== 'yes')
+      (ageAffirmation !== null && ageAffirmation !== 'yes') ||
+      (prompt !== null && prompt !== 'confirmation')
     ) {
       return reject('invalid_input');
     }
@@ -121,7 +123,7 @@ export function createMarketingRoute(
         ipPrefixHash,
         marketing,
         token,
-        version: marketingOptInCopy.version,
+        prompt: prompt ?? 'status_page',
         ageAffirmed: ageAffirmation === 'yes',
       });
       if (outcome === 'rate_limited') return reject('rate_limited');
