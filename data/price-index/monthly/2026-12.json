@@ -1,7 +1,7 @@
 {
   "month": "2026-12",
-  "snapshot": "2026-12-20.json",
-  "built_at": "2026-12-20T19:11:03.859Z",
+  "snapshot": "2026-12-23.json",
+  "built_at": "2026-12-23T02:51:38.233Z",
   "markets": 20,
   "changes": [
     {
@@ -420,6 +420,26 @@
       "fell_in": 0
     },
     {
+      "service_id": "netflix",
+      "plan_id": "standard-ads",
+      "billing_period": "month",
+      "published_markets": 8,
+      "ranked_markets": 8,
+      "most_expensive": {
+        "market": "GB",
+        "price_local": "7.99",
+        "currency": "GBP"
+      },
+      "least_expensive": {
+        "market": "CA",
+        "price_local": "7.99",
+        "currency": "CAD"
+      },
+      "spread_ratio": "1.8",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
       "service_id": "notion",
       "plan_id": "plus",
       "billing_period": "month",
@@ -476,6 +496,46 @@
         "currency": "EUR"
       },
       "spread_ratio": "1.0",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "spotify",
+      "plan_id": "duo",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 20,
+      "most_expensive": {
+        "market": "DK",
+        "price_local": "189.00",
+        "currency": "DKK"
+      },
+      "least_expensive": {
+        "market": "RO",
+        "price_local": "35.00",
+        "currency": "RON"
+      },
+      "spread_ratio": "3.9",
+      "rose_in": 0,
+      "fell_in": 0
+    },
+    {
+      "service_id": "spotify",
+      "plan_id": "family",
+      "billing_period": "month",
+      "published_markets": 20,
+      "ranked_markets": 19,
+      "most_expensive": {
+        "market": "DK",
+        "price_local": "229.00",
+        "currency": "DKK"
+      },
+      "least_expensive": {
+        "market": "PL",
+        "price_local": "45.99",
+        "currency": "PLN"
+      },
+      "spread_ratio": "3.0",
       "rose_in": 0,
       "fell_in": 0
     },

@@ -79,14 +79,15 @@ test('scrape writes the preview coverage report, and build-data replaces it with
     assert.equal(preview.json.kind, 'preview');
     assert.equal(preview.json.run_id, firstRun);
     assert.match(preview.markdown, /^# Coverage report 2026-11-18 \(preview\)/);
-    // Six services, eight plans, two markets: sixteen cells, the run's 81.2%.
-    assert.equal(preview.json.matrix.flatMap((row) => row.cells).length, 16);
+    // Six services, eleven plans, two markets: 22 cells, the run's 81.8%.
+    assert.equal(preview.json.matrix.flatMap((row) => row.cells).length, 22);
     assert.deepEqual(preview.json.coverage.overall, {
-      publishable: 13,
-      records: 16,
-      percent: 81.2,
+      publishable: 18,
+      records: 22,
+      percent: 81.8,
     });
-    // Lovable is not on the source; Netflix Basic is not listed in the US.
+    // Lovable is not on the source; Netflix lists Basic only in Sweden and
+    // Standard with ads only in the US.
     assert.deepEqual(
       preview.json.missing.map((group) => [
         group.reason,
@@ -95,10 +96,10 @@ test('scrape writes the preview coverage report, and build-data replaces it with
       ]),
       [
         ['not_on_source', 'lovable', ['SE/pro', 'US/pro']],
-        ['not_on_source', 'netflix', ['US/basic']],
+        ['not_on_source', 'netflix', ['US/basic', 'SE/standard-ads']],
       ],
     );
-    assert.equal(preview.json.untracked.length, 49);
+    assert.equal(preview.json.untracked.length, 46);
     assert.equal(preview.json.spot_checks.records.length, 5);
     assert.ok(
       preview.json.spot_checks.records.every((entry) =>
@@ -164,9 +165,9 @@ test('report writes the preview of the newest run against the current overrides,
     assert.equal(json.kind, 'preview');
     assert.equal(json.run_id, firstRun);
     assert.deepEqual(json.coverage.overall, {
-      publishable: 14,
-      records: 16,
-      percent: 87.5,
+      publishable: 19,
+      records: 22,
+      percent: 86.3,
     });
     assert.deepEqual(
       json.unranked.map((entry) => entry.service_id),

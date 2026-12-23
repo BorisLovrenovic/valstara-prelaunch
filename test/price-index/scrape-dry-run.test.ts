@@ -146,13 +146,16 @@ test('a dry run replays the latest raw run with no request and no write', async 
       result.out,
       /\+ US\/netflix\/basic\/month: missing \(not_on_source\)/,
     );
-    assert.match(result.out, /A build would change 16 record\(s\)/);
-    assert.match(result.out, /Coverage: 75% \(12 of 16 records publishable\)/);
+    assert.match(result.out, /A build would change 22 record\(s\)/);
+    assert.match(
+      result.out,
+      /Coverage: 77\.2% \(17 of 22 records publishable\)/,
+    );
     assert.match(
       result.out,
       // E11.6-09: Spotify SE 129 → 149 SEK is the one real change; the
       // Netflix rise waits as needs_review and is not counted.
-      /Fetched 15 · matched 13 · unmatched 49 · changed 1/,
+      /Fetched 15 · matched 18 · unmatched 46 · changed 1/,
     );
   } finally {
     await restore();

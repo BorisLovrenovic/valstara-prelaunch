@@ -173,6 +173,8 @@ export const pricesCopy = {
     ) => [
       `Vad kostar ${service} i ${market}? ${planPrices(plans)}. ${plans.length === 1 ? 'Ordinarie pris, kontrollerat' : 'Ordinarie priser, kontrollerade'} ${dayText(newest)}.`,
       `Vad kostar ${service} i ${market}? ${planPrices(plans)}. ${plans.length === 1 ? 'Pris kontrollerat' : 'Priser kontrollerade'} ${dayText(newest)}.`,
+      `Vad kostar ${service} i ${market}? ${planPrices(plans)}. ${plans.length === 1 ? 'Kontrollerat' : 'Kontrollerade'} ${dayText(newest)}.`,
+      `${service} i ${market}: ${planPrices(plans)}. ${plans.length === 1 ? 'Kontrollerat' : 'Kontrollerade'} ${dayText(newest)}.`,
       `Vad kostar ${service} i ${market}? ${count(plans.length, 'ordinarie pris, kontrollerat', 'ordinarie priser, kontrollerade')} ${dayText(newest)}.`,
     ],
     intro: (

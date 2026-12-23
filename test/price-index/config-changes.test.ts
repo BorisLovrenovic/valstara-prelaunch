@@ -105,13 +105,13 @@ test('adding a plan, with its alias, passes validate with no code change', async
   const result = await withConfig(({ catalogue }) => {
     const spotify = service(catalogue, 'spotify');
     spotify.plans!.push({
-      plan_id: 'duo',
-      name: 'Duo',
+      plan_id: 'student',
+      name: 'Student',
       billing_period: 'month',
-      is_student: false,
+      is_student: true,
       is_family: false,
     });
-    spotify.source_aliases!.plans.duo = ['Premium Duo'];
+    spotify.source_aliases!.plans.student = ['Premium Student'];
   });
   assert.equal(result.status, 0, result.output);
 });
