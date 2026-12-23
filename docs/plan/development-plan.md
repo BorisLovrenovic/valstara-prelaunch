@@ -5957,6 +5957,32 @@ The picked text replaces the `/about` section of the P3b source in the same comm
 19. **The monthly report title stays as it is, with the title-length check on it; registered stand-in P-036 holds the founder's pick (D-145 Q17).** PLACEHOLDER P-036: Keep pricesCopy.monthly.title exactly as it is, with the title-length check running on it. The founder supplies later: Pick the Google title for the monthly report pages: A 'Price index report: November 2026 — Valstara' (today's), B '… report for November 2026' or C '… November 2026 subscription prices', which is too long. Or send an edit. The tech lead suggests A. FOUNDER-INPUT P-036 *(decided by the tech lead under the founder's standing rule of 2026-12-02)*
 20. **The monthly report description stays as it is, no rendered test's expected text changes, and markers stay out of page text; registered stand-in P-037 holds the founder's pick (D-145 Q18).** PLACEHOLDER P-037: Keep pricesCopy.monthly.description exactly as it is. Change no expected text in any rendered test, and put FOUNDER-INPUT markers only in the plan entry, the PR description and the one comment at the title-length switch, never in page text. The founder supplies later: Pick the short Google description for the monthly report pages: A 'Price index report for November 2026. See whether list prices changed and which plans we could rank across markets.', B or C, or an edit. The tech lead suggests A: it stays true in a month with no price changes. FOUNDER-INPUT P-037 *(decided by the tech lead under the founder's standing rule of 2026-12-02)*
 
+**Founder's picks (2026-12-23, VAL-65).** These replace stand-ins P-020 to P-037, so items 3 to 20 above are settled and no `FOUNDER-INPUT` marker is left in the code. The founder approved the wording and its six translations. Examples use the page's own data.
+
+| Stand-in | Field | Wording |
+|---|---|---|
+| P-020, P-021 | Service × market title and H1 | `Netflix price in the UK (2026) — Valstara`; the H1 is the title without the brand |
+| P-022 | Its description | `How much is Netflix in the UK? Standard 13.99 GBP and Premium (4K) 20.99 GBP per month. List prices last checked on 29 October 2026.` |
+| P-023 | Its intro | `Netflix costs 14.99 EUR per month for Standard and 21.99 EUR per month for Premium (4K) in Italy. Standard rose from 13.99 EUR to 14.99 EUR in December 2026. We last checked on 20 December 2026.` |
+| P-024, P-025 | Service hub title and H1 | `Netflix prices by country (2026) — Valstara` |
+| P-026 | Its description | `What Netflix costs in 20 countries: Basic, Standard and Premium (4K) list prices in local currency. Last checked on 20 December 2026.` |
+| P-027 | Its intro | `Netflix prices by country: we list 3 plans across 20 countries. We last checked a price on 20 December 2026.` |
+| P-028, P-029 | Market hub title and H1 | `Subscription prices in the UK (2026) — Valstara` |
+| P-030 | Its description | `What 19 subscriptions cost in the UK, including Netflix, Spotify Premium and ChatGPT. List prices in GBP, last checked on 21 December 2026.` |
+| P-031 | Its intro | `Subscription prices in the UK: we list 22 plans from 19 services. We last checked a price on 21 December 2026.` |
+| P-032, P-033 | `/prices` title and H1 | `Subscription prices by service and country — Valstara` (unchanged) |
+| P-034 | Its description | `What Netflix, Spotify Premium, ChatGPT and 16 other subscriptions cost in 20 countries. List prices in local currency, last checked on 21 December 2026.` |
+| P-035 | Its intro | `Subscription prices by service and country. We list 19 services across 20 countries. We last checked a price on 21 December 2026.` |
+| P-036 | Monthly report title and H1 | `Subscription price changes: December 2026 — Valstara` |
+| P-037 | Its description | `3 list price changes in December 2026 across 19 subscriptions and 20 countries, and where each compared plan costs the most and the least.`; with no change, `No list price we track changed in November 2026. See where each compared plan costs the most and the least across 20 countries.` |
+
+- The year is the year of the page's newest check, never the calendar year.
+- English says "pricing" for Bolt.new, Figma, Lovable, n8n and Notion, and "cost" for a LinkedIn Premium page in one country; every other service says "price". "The UK" and "the US" are used in titles, H1s, descriptions and intros only.
+- The brand is kept where the whole title fits 60 characters. A title too long even without it also drops the year.
+- The intro states every plan's price in place of the cheapest one, and makes no ranking claim, because countries that share a currency often tie.
+- The title-length check now covers every measured page kind. The card titles (D-144 Q2) stay as they are.
+- **Test rewrites that follow from the picks:** the expected title, H1, description and intro text in the tests on the Tests line, in `test/price-index/`, `test/installed-language-copy.test.mjs` and `test/social-cards.test.ts`; `test/seo.test.ts`, whose test of the switched-off cap becomes one that the cap applies to every page kind; and `test/e11-6-16-price-routes.test.mjs`, whose number trace also traces the intros' counts to the published records.
+
 **Docs:** `docs/features/price-index.md` (the page copy) · `docs/features/seo.md` · `docs/brand/copy-rules.md` · E11.6-10 · E11.6-12 · E11.6-13
 
 ### E11.10-04 — The language layer: every page in seven languages, the language menu and hreflang
