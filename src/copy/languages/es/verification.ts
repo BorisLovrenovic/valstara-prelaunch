@@ -5,6 +5,7 @@ export const verificationCopy = {
     body: 'Confirma tu dirección de email',
     next: 'Después te mostraremos tu plaza y tu enlace de invitación.',
     submit: 'Confirmar mi email',
+    pending: 'Confirmando tu dirección de email…',
   },
   complete: 'Tu dirección de email está confirmada.',
   completeNext:

@@ -22,6 +22,7 @@ test('verification marketing copy stays within the E11.5 scan budget', () => {
   const words = (value: string) => value.trim().split(/\s+/u).length;
   for (const heading of [
     verificationCopy.confirm.body,
+    verificationCopy.confirm.pending,
     verificationCopy.complete,
     verificationCopy.invalidHeading,
     verificationCopy.referral.label,

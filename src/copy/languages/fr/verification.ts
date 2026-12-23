@@ -5,6 +5,7 @@ export const verificationCopy = {
     body: 'Confirmez votre adresse e-mail',
     next: 'Nous vous montrerons ensuite votre place et votre lien de parrainage.',
     submit: "Confirmer l'adresse e-mail",
+    pending: 'Confirmation de votre adresse e-mail…',
   },
   complete: 'Votre adresse e-mail est confirmée.',
   completeNext:

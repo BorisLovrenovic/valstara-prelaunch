@@ -3,6 +3,8 @@ export const verificationCopy = {
     body: 'Confirm your email address',
     next: 'Next, we will show your place and referral link.',
     submit: 'Confirm email address',
+    // Shown instead of the three above while the page confirms by itself.
+    pending: 'Confirming your email address…',
   },
   complete: 'Your email address is verified.',
   completeNext:

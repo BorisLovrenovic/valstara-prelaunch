@@ -453,6 +453,7 @@ async function enterState(page, state) {
 // How each canvas state is opened.
 const stateOptions = {
   confirm: { state: 'confirm' },
+  'confirm-nojs': { state: 'confirm', javaScriptEnabled: false },
   success: {},
   question: { subscriber: 'asked' },
   'copied-saved': { clipboard: 'ok', survey: savedResponse },
@@ -491,9 +492,9 @@ function measureLayout(page) {
       ['.verification-survey-card', 'survey'],
       ['.verification-status', 'status'],
     ];
-    const grid = document.querySelector(
-      '.verification-success, .verification-task',
-    );
+    const grid = [
+      ...document.querySelectorAll('.verification-success, .verification-task'),
+    ].find((element) => element.getClientRects().length > 0);
     const blocks = [...grid.children]
       .map((child) =>
         child.matches('form')
@@ -2207,6 +2208,74 @@ test('under reduced motion nothing moves, and without scroll-driven animations o
 
 // Founder, 2026-12-23: the bare page said a link was not available to people
 // who had not opened one.
+// Founder decision 2026-12-24: the link confirms by itself, so a person sees
+// that it is working, never a button that is about to press itself.
+test('an opened link shows a turning ring and no button while it confirms, and the card with its button only without JavaScript', async () => {
+  const button = (page) =>
+    page.getByRole('button', { name: verificationCopy.confirm.submit });
+  for (const width of verifyWidths)
+    for (const motion of [false, true]) {
+      const { context, page } = await openVerify({
+        state: 'confirm',
+        width,
+        motion,
+      });
+      try {
+        await page
+          .getByRole('heading', { name: verificationCopy.confirm.pending })
+          .waitFor();
+        assert.equal(await button(page).count(), 0, `${width} no button`);
+        assert.equal(await page.getByRole('heading', { level: 1 }).count(), 1);
+        assert.equal(
+          await page
+            .locator('.verification-spinner')
+            .evaluate((element) => element.getAnimations().length),
+          motion ? 1 : 0,
+          `${width} the ring turns only where motion is allowed`,
+        );
+      } finally {
+        await context.close();
+      }
+    }
+  const { context, page } = await openVerify({
+    state: 'confirm',
+    javaScriptEnabled: false,
+  });
+  try {
+    assert.equal(await button(page).isVisible(), true);
+    assert.equal(
+      await page.locator('.verification-confirming').isVisible(),
+      false,
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+test('the ring stands where the verified tick then stands, and the heading where the verified text does', async () => {
+  for (const width of verifyWidths) {
+    const places = [];
+    for (const state of ['confirm', 'success']) {
+      const { context, page } = await openVerify({ state, width });
+      try {
+        places.push(
+          await page.evaluate(() =>
+            ['.verification-tile', '.verification-display'].map((selector) => {
+              const { left, top } = globalThis.document
+                .querySelector(`.verification-hero ${selector}`)
+                .getBoundingClientRect();
+              return [Math.round(left), Math.round(top)];
+            }),
+          ),
+        );
+      } finally {
+        await context.close();
+      }
+    }
+    assert.deepEqual(places[0], places[1], `${width}`);
+  }
+});
+
 test('the bare page asks for a new link without saying that one failed; an opened link that does not work still says so', async () => {
   const issues = [];
   for (const width of verifyWidths) {
@@ -2449,6 +2518,13 @@ test('every /verify state passes WCAG axe in both themes, at rest and once the m
           });
           try {
             await enterState(page, state);
+            // The confirmation card is styled away where scripts run, so it is
+            // shown here as a browser without them shows it.
+            if (state === 'confirm-nojs')
+              await page.addStyleTag({
+                content:
+                  '.verification-confirming { display: none !important } .verification-confirm-card { display: grid !important }',
+              });
             if (noScript)
               await page.evaluate(() => {
                 const { document } = globalThis;

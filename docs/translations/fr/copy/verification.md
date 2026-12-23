@@ -1,6 +1,6 @@
 # French copy: src/copy/verification.ts
 
-- Source: `src/copy/verification.ts` (English blob `91bb44daeb79cf6e950f0a92481e3fb6b8e80356`)
+- Source: `src/copy/verification.ts` (English blob `7ee59f60a009a78ded607b8b8c4524ee4bc96e2e`)
 - Language: French (`fr`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are French. A key marked "from" reuses another key's value, as the English source does.
@@ -10,6 +10,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `verificationCopy.confirm.body` | Confirm your email address | Confirmez votre adresse e-mail |
 | `verificationCopy.confirm.next` | Next, we will show your place and referral link. | Nous vous montrerons ensuite votre place et votre lien de parrainage. |
 | `verificationCopy.confirm.submit` | Confirm email address | Confirmer l'adresse e-mail |
+| `verificationCopy.confirm.pending` | Confirming your email address… | Confirmation de votre adresse e-mail… |
 | `verificationCopy.complete` | Your email address is verified. | Votre adresse e-mail est confirmée. |
 | `verificationCopy.completeNext` | Your place is confirmed. Share your link to earn referral rewards. | Votre place est confirmée. Partagez votre lien pour gagner des récompenses de parrainage. |
 | `verificationCopy.completeNextNoReferral` | Your place is confirmed. | Votre place est confirmée. |

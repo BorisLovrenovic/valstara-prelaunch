@@ -1246,17 +1246,17 @@ test('keyboard-only signup and verification expose errors and reach verified sta
   );
 
   const confirmUrl = `${browserOrigin}/verify?token=${encodeURIComponent(token)}`;
-  // The card a person sees without JavaScript, held before its form sends:
-  // its button is named and reachable by keyboard.
-  const card = await context.newPage();
-  await holdAutoConfirm(card);
+  // The card a person sees without JavaScript, whose form waits for them: its
+  // button is named and reachable by keyboard.
+  const noScript = await browser.newContext({ javaScriptEnabled: false });
+  const card = await noScript.newPage();
   await card.goto(confirmUrl);
   assert.match(
     await card.locator('main').ariaSnapshot(),
     /Confirm email address/u,
   );
   await tabTo(card, 'form.verification-confirm button');
-  await card.close();
+  await noScript.close();
   // Founder decision 2026-12-13: opening the link confirms, with no key
   // press or click.
   await page.goto(confirmUrl);
@@ -1361,6 +1361,7 @@ test('signup and verification text clears AA contrast at rendered font sizes in 
       [
         '/verify?token=audit',
         [
+          '.verification-confirming h1',
           '.verification-confirm p',
           '.verification-confirm button',
           '.site-name',
