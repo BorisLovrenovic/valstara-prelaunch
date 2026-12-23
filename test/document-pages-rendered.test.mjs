@@ -63,6 +63,9 @@ const tableRoutes = ['/legit', '/privacy', '/privacy/storage'];
 // The privacy notice and terms are re-recorded on 2026-12-12 (founder
 // decision): both lose their draft notices, and the privacy notice gains its
 // recipients, international transfers, rights and complaint sections.
+// The privacy notice is re-recorded on 2026-12-23 (founder decision): the
+// email opt-in no longer promises a weekly email, and is also offered after
+// confirming.
 const recordedContent = new Map([
   [
     'src/content/.gitkeep',
@@ -102,7 +105,7 @@ const recordedContent = new Map([
   ],
   [
     'src/content/privacy.md',
-    'a0e2f2f8789f0c4c7af5937a5a822ed3a9eb18bfcb432d26530a94ac10842fcb',
+    '3ac895729282c4baf007cea668008f6b0602d207808582581190999e00d341d2',
   ],
   [
     'src/content/terms.md',

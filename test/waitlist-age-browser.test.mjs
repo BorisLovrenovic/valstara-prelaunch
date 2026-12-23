@@ -338,7 +338,7 @@ async function checkPrivacy({ name, origin, box }, path) {
       const marketing = page.locator('#signup-marketing');
       assert.equal(await page.locator('#signup-giveaway').count(), 0, label);
       assert.equal(await marketing.isChecked(), false, label);
-      assert.equal(await marketing.inputValue(), 'v2', label);
+      assert.equal(await marketing.inputValue(), 'v5', label);
       await page
         .locator('label.signup-marketing[for="signup-marketing"]')
         .click();
@@ -352,7 +352,7 @@ async function checkPrivacy({ name, origin, box }, path) {
       const giveaway = page.locator('#signup-giveaway');
       assert.equal(await marketing.isChecked(), false, label);
       assert.equal(await giveaway.isChecked(), false, label);
-      assert.equal(await marketing.inputValue(), 'v2', label);
+      assert.equal(await marketing.inputValue(), 'v5', label);
       await page
         .locator('label.signup-giveaway[for="signup-giveaway"]')
         .click();

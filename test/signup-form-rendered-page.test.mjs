@@ -243,10 +243,10 @@ test('each rendered form has no location field, an unticked versioned opt-in, an
       const optIn = form.locator('[name="marketing_opt_in"]');
       assert.equal(await optIn.count(), 1, scope);
       assert.equal(await optIn.isChecked(), false, scope);
-      assert.equal(await optIn.inputValue(), 'v3', scope);
+      assert.equal(await optIn.inputValue(), 'v4', scope);
       assert.equal(
         (await form.locator('label.signup-marketing').textContent()).trim(),
-        'Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime.',
+        'Yes, send me email updates, news and offers from Valstara. Unsubscribe anytime.',
         scope,
       );
       // The label is read, not drawn.
@@ -748,7 +748,7 @@ test('dock and hero submit the same form body, including signed capture and opt-
   assert.equal(bodies.length, 2);
   assert.deepEqual([...bodies[0]].sort(), [...bodies[1]].sort());
   assert.equal(bodies[0].get('referral_capture'), 'signed-capture');
-  assert.equal(bodies[0].get('marketing_opt_in'), 'v3');
+  assert.equal(bodies[0].get('marketing_opt_in'), 'v4');
 });
 
 test('the closing form submits on its own, shows its own success panel and retires the mobile bar', async () => {

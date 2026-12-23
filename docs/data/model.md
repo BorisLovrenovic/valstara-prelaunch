@@ -42,9 +42,9 @@ The waitlist row.
 | `giveaway_rules_version` | text | **The global rules version in force when the subscriber first became a giveaway entrant** (E7-03, on first accrual). Written once and never overwritten while active; nulled on erasure. Null until first accrual. Distinct from `giveaway_entry.rules_version`, which stamps each accrual |
 | `giveaway_opt_in_at` | timestamptz null | Time the separate 18+ giveaway box was recorded. Must be at or after subscriber creation. Opt-in on `/me` requires a verification timestamp |
 | `giveaway_opt_in_source` | text null | `signup` or `member_status`. The source and timestamp are both null or both set, are write-once by trigger once set, and clear on erasure |
-| `marketing_consent_at` | timestamptz null | **When the current marketing consent took effect** — at verification for a signup opt-in, or immediately for an opt-in from `/me`. Null means no marketing consent (ADR-027) |
+| `marketing_consent_at` | timestamptz null | **When the current marketing consent took effect** — at verification for a signup opt-in, or immediately for an opt-in from `/me` or from the question on `/verify`'s success page. Null means no marketing consent (ADR-027) |
 | `marketing_consent_version` | text null | The version of the opt-in wording the person agreed to |
-| `marketing_consent_source` | text null | `signup` · `member_status`. `marketing_consent_at`, `_version` and `_source` are all null or all set (check constraint) |
+| `marketing_consent_source` | text null | `signup` · `member_status` (a choice made with the signed status token, on `/me` or `/verify`; the version tells them apart). `marketing_consent_at`, `_version` and `_source` are all null or all set (check constraint) |
 | `marketing_opt_in_pending` | boolean not null default false | The box was ticked at signup and is waiting for verification. **No marketing consent exists until verification confirms it** |
 | `marketing_opt_in_pending_version` | text null | The valid wording version saved while the row is pending, including `v2` for the draft 16+ opt-in. After rollback, a fresh 18+ form leaves pending consent on a 13+ record intact (D-084). Non-null exactly when `marketing_opt_in_pending` is true. Copied to `marketing_consent_version` at verification, then cleared |
 | `signup_ip_prefix_hash` | bytea | See *IP handling*. Purged at 90 days |

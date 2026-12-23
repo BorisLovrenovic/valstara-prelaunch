@@ -252,10 +252,10 @@ test('flag off: every signup placement states the 13+ age of the giveaway alone,
       0,
     );
     assert.ok(
-      fields.some((tag) => /name="marketing_opt_in"[^>]*value="v3"/u.test(tag)),
+      fields.some((tag) => /name="marketing_opt_in"[^>]*value="v4"/u.test(tag)),
     );
     assert.ok(
-      decode(html).includes(marketingOptInWordingByVersion.v3),
+      decode(html).includes(marketingOptInWordingByVersion.v4),
       `${path}: the 18+ marketing wording`,
     );
     assert.doesNotMatch(decode(html), /16 or over/u);
@@ -405,14 +405,14 @@ test('flag on: every signup placement says 13 and over once, offers no giveaway 
     assert.equal(marketing.length, 1, `${path}: one marketing box`);
     assert.match(marketing[0], /type="checkbox"/u);
     assert.doesNotMatch(marketing[0], /\bchecked\b|\brequired\b/u);
-    assert.match(marketing[0], /value="v2"/u);
+    assert.match(marketing[0], /value="v5"/u);
     assert.ok(
       fields.some((tag) => /name="age_policy"[^>]*value="13_plus"/u.test(tag)),
     );
     const text = decode(html);
     assert.ok(!text.includes(thirteen.giveawayOptIn), `${path}: no box label`);
-    assert.ok(text.includes(marketingOptInWordingByVersion.v2), path);
-    assert.ok(!text.includes(marketingOptInWordingByVersion.v3), path);
+    assert.ok(text.includes(marketingOptInWordingByVersion.v5), path);
+    assert.ok(!text.includes(marketingOptInWordingByVersion.v4), path);
     assert.doesNotMatch(text, /Open to people aged 18 and over/u);
   }
   // The landing's giveaway card says 13 and over.

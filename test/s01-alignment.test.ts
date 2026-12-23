@@ -436,7 +436,7 @@ test('marketing route grants and withdraws consent without changing waitlist or 
     );
     assert.equal(
       (await subscriberRow(f.owner, id))?.marketing_consent_version,
-      'v3',
+      'v4',
     );
     const responseOff = await route(
       routeContext(tokenValue('valid-status-token'), 'off'),

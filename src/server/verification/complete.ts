@@ -33,6 +33,8 @@ export interface VerificationCompletion {
   readonly referralCode: string | null;
   readonly referralStatus: ReferralStatus | null;
   readonly statusToken: string | null;
+  /** The verified member, for the page's own reads; never rendered. */
+  readonly subscriberId: string | null;
   readonly surveyCompleted: boolean;
 }
 
@@ -211,6 +213,7 @@ export function createVerificationCompletionService(
         referralCode: null,
         referralStatus: null,
         statusToken: null,
+        subscriberId: null,
         surveyCompleted: false,
       };
     }
@@ -233,6 +236,7 @@ export function createVerificationCompletionService(
           referralCode: null,
           referralStatus: null,
           statusToken: null,
+          subscriberId: null,
           surveyCompleted: false,
         };
       }
@@ -271,6 +275,7 @@ export function createVerificationCompletionService(
         referralCode: referralEnabled ? subscriber.referral_code : null,
         referralStatus: await referral.status(subscriberId),
         statusToken: status.token,
+        subscriberId,
         surveyCompleted: await completion.hasSurveyResponse(subscriberId),
       };
     });

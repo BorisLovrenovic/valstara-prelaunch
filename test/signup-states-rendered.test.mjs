@@ -89,19 +89,21 @@ const selectors = {
 // pads 24px). So at 1440 the actions and the icon in the second are read
 // from the canvas rendered with that primitive, in the canvas's placement.
 // Below 48rem the primitive is the drawn 44px, so 390 is the canvas's.
+// The marketing label without "weekly" (founder, 2026-12-23) fits one line at
+// 1440, so its box is 32px: the 20px line within the checkbox's tap area.
 const frames = {
   1440: {
     '01': {
       input: [[0, 0, 385, 48]],
       button: [[393, 0, 167, 48]],
       micro: [[0, 60, 560, 40]],
-      consent: [[0, 116, 560, 40]],
+      consent: [[0, 116, 560, 32]],
     },
     '02': {
       input: [[0, 0, 385, 48]],
       button: [[393, 0, 167, 48]],
       micro: [[0, 60, 560, 40]],
-      consent: [[0, 116, 560, 40]],
+      consent: [[0, 116, 560, 32]],
     },
     '03': {
       input: [[0, 0, 385, 48]],
@@ -109,7 +111,7 @@ const frames = {
       error: [[0, 56, 385, 20]],
       errorIcon: [[94, 56, 20, 20]],
       micro: [[0, 88, 560, 40]],
-      consent: [[0, 144, 560, 40]],
+      consent: [[0, 144, 560, 32]],
     },
     '04': {
       input: [[0, 0, 385, 48]],
@@ -117,7 +119,7 @@ const frames = {
       error: [[0, 56, 385, 20]],
       errorIcon: [[86.5, 56, 20, 20]],
       micro: [[0, 88, 560, 40]],
-      consent: [[0, 144, 560, 40]],
+      consent: [[0, 144, 560, 32]],
     },
     '05': {
       input: [[0, 0, 385, 48]],
@@ -125,21 +127,21 @@ const frames = {
       error: [[0, 56, 385, 20]],
       errorIcon: [[9.5, 56, 20, 20]],
       micro: [[0, 88, 560, 40]],
-      consent: [[0, 144, 560, 40]],
+      consent: [[0, 144, 560, 32]],
     },
     '06': {
       input: [[0, 0, 234, 48]],
       button: [[242, 0, 318, 48]],
       spinner: [[266, 16, 16, 16]],
       micro: [[0, 60, 560, 40]],
-      consent: [[0, 116, 560, 40]],
+      consent: [[0, 116, 560, 32]],
     },
     '07': {
       input: [[0, 0, 272, 48]],
       button: [[280, 0, 280, 48]],
       spinner: [[304, 16, 16, 16]],
       micro: [[0, 60, 560, 40]],
-      consent: [[0, 116, 560, 40]],
+      consent: [[0, 116, 560, 32]],
     },
     '08': {
       input: [[0, 0, 234, 48]],
@@ -147,7 +149,7 @@ const frames = {
       spinner: [[266, 16, 16, 16]],
       micro: [[0, 60, 560, 40]],
       check: [[130, 112, 300, 65]],
-      consent: [[0, 193, 560, 40]],
+      consent: [[0, 193, 560, 32]],
     },
     '09': {
       note: [[0, 0, 560, 52]],
@@ -156,7 +158,7 @@ const frames = {
       input: [[0, 68, 385, 48]],
       button: [[393, 68, 167, 48]],
       micro: [[0, 128, 560, 40]],
-      consent: [[0, 184, 560, 40]],
+      consent: [[0, 184, 560, 32]],
     },
     10: {
       note: [[0, 0, 560, 72]],
@@ -165,7 +167,7 @@ const frames = {
       input: [[0, 88, 385, 48]],
       button: [[393, 88, 167, 48]],
       micro: [[0, 148, 560, 40]],
-      consent: [[0, 204, 560, 40]],
+      consent: [[0, 204, 560, 32]],
     },
     11: {
       note: [[0, 0, 560, 52]],
@@ -174,7 +176,7 @@ const frames = {
       input: [[0, 68, 385, 48]],
       button: [[393, 68, 167, 48]],
       micro: [[0, 128, 560, 40]],
-      consent: [[0, 184, 560, 40]],
+      consent: [[0, 184, 560, 32]],
     },
     12: {
       note: [[0, 0, 560, 52]],
@@ -183,7 +185,7 @@ const frames = {
       input: [[0, 68, 385, 48]],
       button: [[393, 68, 167, 48]],
       micro: [[0, 128, 560, 40]],
-      consent: [[0, 184, 560, 40]],
+      consent: [[0, 184, 560, 32]],
     },
     13: {
       panel: [[0, 0, 560, 329]],
@@ -235,7 +237,7 @@ const frames = {
       input: [[0, 68, 385, 48]],
       button: [[393, 68, 167, 48]],
       micro: [[0, 128, 560, 40]],
-      consent: [[0, 184, 560, 40]],
+      consent: [[0, 184, 560, 32]],
     },
     17: {
       panel: [[0, 0, 560, 172]],

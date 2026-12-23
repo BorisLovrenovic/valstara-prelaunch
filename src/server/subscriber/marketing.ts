@@ -1,6 +1,10 @@
 import { randomUUID } from 'node:crypto';
 
-import { marketingOptInSixteenCopy } from '../../copy/marketing.ts';
+import {
+  marketingOptInCopy,
+  marketingOptInSixteenCopy,
+  marketingQuestionCopy,
+} from '../../copy/marketing.ts';
 import { createAuditService } from '../audit/service.ts';
 import { createFraudFlagRepository } from '../db/fraud-flag.ts';
 import { createMarketingRepository } from '../db/marketing.ts';
@@ -15,14 +19,31 @@ export const marketingIpLimit = 5;
 export const marketingStrictIpLimit = 2;
 export const marketingSubscriberLimit = 5;
 
+export type MarketingPrompt = 'status_page' | 'confirmation';
+
+const grantVersions = {
+  status_page: {
+    adult: marketingOptInCopy.version,
+    sixteen: marketingOptInSixteenCopy.version,
+  },
+  confirmation: {
+    adult: marketingQuestionCopy.version,
+    sixteen: marketingQuestionCopy.sixteenVersion,
+  },
+} as const satisfies Record<MarketingPrompt, object>;
+
 export interface MarketingChangeInput {
   readonly challengeTimedOut: boolean;
   readonly ipPrefixHash: string;
   readonly marketing: 'on' | 'off';
   readonly token: string;
-  /** The wording version the 18+ page shows; the 16+ one replaces it while `waitlist.age_13` is on. */
-  readonly version: string;
-  /** E11.8-06: the /me form's "I'm 16 or over" box was ticked. */
+  /**
+   * Which wording the member answered: the switch on `/me`, or the question
+   * on the confirmation page. Each records its own wording version, and the
+   * 16+ one while `waitlist.age_13` is on.
+   */
+  readonly prompt: MarketingPrompt;
+  /** E11.8-06: the member affirmed 16 or over, by box or by the question. */
   readonly ageAffirmed?: boolean;
 }
 
@@ -84,9 +105,8 @@ export function createMarketingService(
       const ageThirteen = await dependencies.flags.isEnabled('waitlist.age_13');
       if (input.marketing === 'on' && ageThirteen && input.ageAffirmed !== true)
         return 'affirmation_required';
-      const grantVersion = ageThirteen
-        ? marketingOptInSixteenCopy.version
-        : input.version;
+      const grantVersion =
+        grantVersions[input.prompt][ageThirteen ? 'sixteen' : 'adult'];
       if (input.ipPrefixHash === '') return 'rate_limited';
 
       let withdrawn = false;

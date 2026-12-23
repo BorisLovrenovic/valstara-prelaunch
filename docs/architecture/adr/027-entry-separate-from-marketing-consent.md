@@ -22,7 +22,10 @@ Double opt-in stays unconditional (ADR-011). What changes is what it evidences: 
 
 **Age-policy amendment (E11.8-06, D-082 and D-084).** With `waitlist.age_13` on, the optional signup marketing box includes a 16+ affirmation. New grants on `/me` also require that affirmation, checked server-side. Both use version `v2`. When the flag is rolled back, the recorded 13+ admission policy pauses new grants for those members. Withdrawal remains available. A fresh 18+ signup form cannot add or replace pending marketing consent for an existing pending 13+ record. Previously recorded valid 16+ consent is promoted normally at verification. The separate 18+ giveaway box is optional for waitlist admission and is recorded independently of marketing, including when ticked later from `/me`.
 
+**Asked again after confirmation (founder decision 2026-12-23).** The confirmation success page asks a member who has not opted in, with two answers of equal weight, and Yes takes effect immediately, as an opt-in from `/me` does: the page holds the same signed status token. The wording promises no frequency. The founder considered making marketing a condition of joining and kept it separate, because consent tied to the service is not freely given.
+
 ## Alternatives rejected
+- **"By joining, you agree to marketing"** (considered 2026-12-23) — the bundled consent this ADR ended. OLG München (29 U 599/24 e, 23 April 2026) prohibited one click that confirmed both an account and a newsletter, and held that unsubscribing later does not cure it.
 - **One bundled consent (the original ADR-011 wording)** — entry becomes conditional on marketing, which invalidates the marketing consent.
 - **A separate "draw only" entry form** (research report 1) — it works, but it duplicates the signup route when a single form with a separate opt-in achieves the same result.
 - **A pre-ticked opt-in** — unlawful in the target markets, and already forbidden by the copy rules.

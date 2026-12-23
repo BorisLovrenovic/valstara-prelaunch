@@ -29,13 +29,13 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `signupFormCopy.signInLink` | Sign in | Zaloguj się |
 | `signupFormCopy.referralToggle` | Have a referral code? | Masz kod polecający? |
 | `signupFormCopy.referralLabel` | Referral code | Kod polecający |
-| `signupFormCopy.marketing.version` | v3 | v3 |
-| `signupFormCopy.marketing.wording` | Yes, email me weekly updates and product news from Valstara. Unsubscribe anytime. | Tak, chcę dostawać e-mailem cotygodniowe aktualności i nowości produktowe od sklepu Valstara. Wypisać się można w każdej chwili. |
+| `signupFormCopy.marketing.version` | v4 | v4 |
+| `signupFormCopy.marketing.wording` | Yes, send me email updates, news and offers from Valstara. Unsubscribe anytime. | Tak, chcę dostawać e-mailem aktualności, nowości i oferty od sklepu Valstara. Wypisać się można w każdej chwili. |
 | `signupFormCopy.giveawayAgeStatement` | The giveaway is for people aged 18 and over. | W losowaniu nagród mogą brać udział osoby, które mają ukończone 18 lat. |
 | `signupFormCopy.giveawayAgeStatementThirteen` | The giveaway is for people aged 13 and over. | W losowaniu nagród mogą brać udział osoby, które mają ukończone 13 lat. |
 | `signupFormCopy.ageThirteen.ageStatement` | Open to people aged 13 and over. | Zapisać się mogą osoby od 13 lat. |
-| `signupFormCopy.ageThirteen.marketing.version` | v2 | v2 |
-| `signupFormCopy.ageThirteen.marketing.wording` | Yes, email me weekly updates and product news from Valstara. I'm 16 or over, and I can switch this off at any time. | Tak, chcę dostawać e-mailem cotygodniowe aktualności i nowości produktowe od sklepu Valstara. Mam ukończone 16 lat i mogę to wyłączyć w każdej chwili. |
+| `signupFormCopy.ageThirteen.marketing.version` | v5 | v5 |
+| `signupFormCopy.ageThirteen.marketing.wording` | Yes, send me email updates, news and offers from Valstara. I'm 16 or over, and I can unsubscribe anytime. | Tak, chcę dostawać e-mailem aktualności, nowości i oferty od sklepu Valstara. Mam ukończone 16 lat i mogę się wypisać w każdej chwili. |
 | `signupFormCopy.ageThirteen.giveawayOptIn` | I'm 18 or over, enter me in the giveaway | Mam ukończone 18 lat, zapiszcie mnie do losowania nagród |
 | `signupFormCopy.freeEntryDisclosure` | No purchase necessary. | Zakup nie jest wymagany. |
 | `signupFormCopy.giveawayRulesLink` | See the giveaway rules | Zobacz regulamin losowania |
