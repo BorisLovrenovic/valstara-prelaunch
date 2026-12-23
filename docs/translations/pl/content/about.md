@@ -1,6 +1,6 @@
 # Polish content: src/content/about.md
 
-- Source: `src/content/about.md` (English blob `bc71ac906b1eba8fd842bc0afa5db681bf4718c8`)
+- Source: `src/content/about.md` (English blob `6a4526bb1ba3a076ca253987e302ef67771be4ac`)
 - Language: Polish (`pl`)
 
 The Polish document is everything inside the fence below, frontmatter included.
@@ -14,11 +14,11 @@ description: Valstara sprzedaje dobra cyfrowe znacznie poniżej oficjalnej ceny,
 
 # O sklepie Valstara
 
-Valstara sprzedaje dobra cyfrowe z gwarancją. Oferujemy subskrypcje, licencje na oprogramowanie, karty podarunkowe, klucze do gier i walutę w grach po cenach znacznie poniżej oficjalnych, a każde zamówienie obejmuje nasza Potrójna gwarancja.
+Valstara sprzedaje dobra cyfrowe z gwarancją. Na start kupisz u nas narzędzia AI, subskrypcje streamingowe, aplikacje do projektowania i oprogramowanie zabezpieczające po cenach znacznie poniżej oficjalnych, a każde zamówienie obejmuje nasza Potrójna gwarancja.
 
 ## Dlaczego istniejemy
 
-Większość osób, które kupują dobra cyfrowe poniżej oficjalnej ceny, robi to na platformach sprzedażowych. Taka platforma łączy kupujących ze sprzedawcami i nie bierze odpowiedzialności za nic, co dzieje się pomiędzy nimi. Gdy coś pójdzie nie tak, kupujący zostaje sam i musi ścigać obcą osobę. Osoby, które kupują w tej branży, nauczyły się spodziewać najgorszego, a branża dała im ku temu powody.
+Wiele osób, które kupują dobra cyfrowe poniżej oficjalnej ceny, robi to na platformach sprzedażowych. Taka platforma łączy kupujących ze sprzedawcami i często nie bierze odpowiedzialności za nic, co dzieje się pomiędzy nimi. Gdy coś pójdzie nie tak, kupujący może zostać sam i ścigać obcą osobę. Osoby, które kupują w tej branży, nauczyły się spodziewać najgorszego, a branża dała im ku temu powody.
 
 Valstara działa inaczej. Jesteśmy sprzedawcą, a nie tablicą ogłoszeń. Gdy coś pójdzie nie tak, naprawiamy to, bo nie mamy na kogo zrzucić winy.
 
@@ -32,9 +32,9 @@ Nie będziemy cię poganiać. Nie znajdziesz tu liczników odliczających czas, 
 
 ## Nazwa
 
-„Val” pochodzi od łacińskiego valere, czyli „być wartym”. To rdzeń angielskiego słowa value („wartość”), a wszystko, co robimy, dotyczy wartości, czyli prawdziwych produktów znacznie poniżej oficjalnej ceny i pewności, że dostajesz dokładnie to, za co płacisz.
+„Val” pochodzi od łacińskiego valere, czyli „być wartym”. Z tego samego rdzenia pochodzi angielskie słowo value („wartość”).
 
-Gwiazda kryje się w nazwie: VAL·STAR·A (star to po angielsku „gwiazda”). To symbol, którego ludzie już szukają, gdy decydują, czy zaufać sklepowi. Według gwiazdy wyznaczali kiedyś drogę podróżni, gdy nie mogli polegać na niczym innym. Valstara ma być takim stałym punktem, znakiem, który prowadzi cię do prawdziwej wartości.
+Gwiazda kryje się w nazwie: VAL·STAR·A (star to po angielsku „gwiazda”). Ludzie już szukają gwiazdek, gdy decydują, czy zaufać sklepowi, a podróżni wyznaczali kiedyś drogę według gwiazd. Valstara ma być znakiem, który prowadzi cię do prawdziwej wartości.
 
 ## Kto stoi za marką Valstara
 

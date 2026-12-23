@@ -14,7 +14,9 @@ Sklep nie jest jeszcze otwarty. Publikujemy pełną treść gwarancji, zanim prz
 
 Każde zamówienie przygotowujemy ręcznie, od poniedziałku do piątku, i dostarczamy je w ciągu 24 godzin od zakupu.
 
-Podajemy prawdziwą liczbę, bo termin, którego dotrzymujemy w każdy dzień roboczy, jest dla ciebie wart więcej niż krótszy termin, w który masz powody wątpić.
+Jeśli zamówisz w piątek wieczorem, w sobotę lub w niedzielę, 24 godziny liczą się od północy, gdy zaczyna się poniedziałek czasu środkowoeuropejskiego, a zamówienie otrzymasz do końca tego dnia.
+
+Podajemy prawdziwą liczbę, bo termin, którego możemy dotrzymać, jest dla ciebie wart więcej niż krótszy termin, w który masz powody wątpić.
 
 ## II. Twoja płatność i dane pod ochroną.
 
