@@ -150,7 +150,7 @@ if (tabs.length > maxTabs)
   /* With :has(), only the selected panel shows and sets the height; the
      others lie over it, laid out but hidden, each clipped to the card, so
      nothing hangs out of it. The one leaving goes at once, the one arriving
-     fades in. */
+     fades in, or shows at once under reduced motion. */
   @supports selector(:has(*)) {
     .price-tabs__panels {
       position: relative;
@@ -210,9 +210,14 @@ if (tabs.length > maxTabs)
       overflow: visible;
       visibility: visible;
       opacity: 1;
-      transition-property: opacity;
-      transition-duration: var(--duration-base);
-      transition-timing-function: var(--ease-out);
+
+      /* Inside the rule, so the fade exists only where motion is allowed: no
+         reduced-motion override has to match these selectors' weight. */
+      @media (prefers-reduced-motion: no-preference) {
+        transition-property: opacity;
+        transition-duration: var(--duration-base);
+        transition-timing-function: var(--ease-out);
+      }
     }
   }
 
