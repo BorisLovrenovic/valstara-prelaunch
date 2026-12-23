@@ -203,6 +203,8 @@ Recorded by E11.6-11a on 2026-11-20 (founder-authorised 2026-11-19). **A flake i
 
 **Seen again.** CI `test (5/8)` of run 47754032805 (pull request #269), 2026-12-07: "Screenshot of verify-invalid at 390px in the light theme failed (fullPage: true, page scroll height: 1441px)", with the same Chromium error, from `test/verification-redesign.test.mjs`. In the same job most other suites failed early because the price and Trust Ledger fixture sites did not build, which was fixed in that pull request. The file then passed locally on that branch. The cause is still not proven.
 
+**Seen a third time.** CI `test (5/8)` of run 51231894982 (pull request #306), 2026-12-23: "Screenshot of verify-invalid at 390px in the dark theme failed (fullPage: true, page scroll height: 1441px)", with the same Chromium error, from `test/verification-redesign.test.mjs`. It was the only failure among the shard's 379 tests, and the pull request changes only trust-page text. This is the same state, width and page height as on 2026-12-07, in the other theme. The cause is still not proven.
+
 **What was tried.** The CI log names neither the state nor the page size being captured, and no artifact holds the page. On 2026-11-20 the file ran three times locally, with the screenshots taken at every state, width and theme each time, and passed 3/3 (about 100 seconds per run). The failure did not reproduce, and no fault that would produce it could be injected without guessing its condition.
 
 **Not proven.** Chromium refuses a capture it cannot composite, but no evidence shows which condition held on the runner. **No fix is claimed.**

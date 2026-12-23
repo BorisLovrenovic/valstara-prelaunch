@@ -86,7 +86,7 @@ export const emailCopy = {
     action: 'Potwierdź, że spełniasz warunki',
   },
   weekly: {
-    subject: 'Cotygodniowe wieści z listy oczekujących Valstara',
+    subject: 'Wieści z listy oczekujących Valstara',
     preheader: 'Ranking tego tygodnia według potwierdzonych poleceń.',
     firstLine: 'Oto wieści z listy oczekujących Valstara z tego tygodnia.',
     leaderboardHeading: '10 pierwszych miejsc według potwierdzonych poleceń',

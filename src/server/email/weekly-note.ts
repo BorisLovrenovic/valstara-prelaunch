@@ -7,17 +7,17 @@ import {
   type WeeklyNote,
 } from './weekly-note-content.ts';
 
-// E11.8-03: which founder note, if any, the weekly update carries.
+// E11.8-03: which founder note the weekly update carries. The update goes
+// out only in a week that has one (founder decision 2026-12-23).
 //
-// - When a run's queueing starts, it records the SHA-256 of the note deployed
-//   for its own ISO week, while `email.weekly_note` is on. Without the flag, or
-//   without a note for that week, nothing is recorded and the run sends the
-//   unchanged update.
-// - At dispatch, a message carries the note only while the flag is on, the
-//   run has not left the note out, and the deployed note for the run's week
-//   still has the recorded hash. A note that a deploy changed or removed
-//   during the send window is left out of the rest of the run, recorded once
-//   on the run, with one P3. One run therefore never carries two notes.
+// - A run starts only when `email.weekly_note` is on and a usable note is
+//   deployed for its ISO week, and records the note's SHA-256. Without one,
+//   nothing is queued.
+// - At dispatch, a message goes out only while the deployed note for the run's
+//   week still has the recorded hash. A note that a deploy changed or removed
+//   during the send window withdraws the rest of the run, recorded once on the
+//   run, with one P3. While the flag is off, the rest waits in the queue. One
+//   run therefore never carries two notes, and no message goes without one.
 //
 // Who receives the update is not decided here: queueing and dispatch keep the
 // E8-07 checks (docs/modules/email.md).
@@ -42,11 +42,24 @@ export interface WeeklyNoteServiceDependencies {
   readonly reportP3?: (event: WeeklyNoteP3) => void;
 }
 
+/** `unusable`: a file exists for the week but is invalid or unreadable. */
+export type WeeklyNoteAtStart =
+  | { readonly kind: 'ready'; readonly hash: string }
+  | { readonly kind: 'none' }
+  | { readonly kind: 'unusable' };
+
+export type WeeklyNoteAtDispatch =
+  | { readonly kind: 'note'; readonly note: WeeklyNote }
+  | { readonly kind: 'paused' }
+  | { readonly kind: 'withdrawn' };
+
 export interface WeeklyNoteService {
-  /** The hash a run starting now records for its week, or null for none. */
-  atRunStart(isoWeek: string): Promise<string | null>;
-  /** The note one message of the run for `isoWeek` carries, or null. */
-  forDispatch(isoWeek: string): Promise<WeeklyNote | null>;
+  /** `email.weekly_note`, off when it cannot be read. */
+  isEnabled(): Promise<boolean>;
+  /** Whether a run may start for this week, and the hash it records. */
+  atRunStart(isoWeek: string): Promise<WeeklyNoteAtStart>;
+  /** The note one message of the run for `isoWeek` carries, or why not. */
+  forDispatch(isoWeek: string): Promise<WeeklyNoteAtDispatch>;
 }
 
 function writeP3(event: WeeklyNoteP3): void {
@@ -90,24 +103,28 @@ export function createWeeklyNoteService(
   }
 
   return {
+    isEnabled: () => enabled(dependencies.isEnabled),
+
     async atRunStart(isoWeek) {
-      if (!(await enabled(dependencies.isEnabled))) return null;
+      if (!(await enabled(dependencies.isEnabled))) return { kind: 'none' };
       const current = deployed(isoWeek);
       if ('reason' in current) {
-        // The build check makes this a deploy defect; the update goes out
-        // without the note rather than not at all.
+        // The build check makes this a deploy defect. A corrected deploy
+        // inside the send window still starts the run.
         reportP3({
           isoWeek,
           reason: current.reason,
           occurredAt: dependencies.clock(),
         });
-        return null;
+        return { kind: 'unusable' };
       }
-      return current.note?.hash ?? null;
+      return current.note === null
+        ? { kind: 'none' }
+        : { kind: 'ready', hash: current.note.hash };
     },
 
     async forDispatch(isoWeek) {
-      if (!(await enabled(dependencies.isEnabled))) return null;
+      if (!(await enabled(dependencies.isEnabled))) return { kind: 'paused' };
       const repository = createWeeklyCampaignRepository(dependencies.database);
       const run = await repository.run(isoWeek);
       if (
@@ -115,10 +132,14 @@ export function createWeeklyNoteService(
         run.note_hash === null ||
         run.note_left_out_at !== null
       )
-        return null;
+        return { kind: 'withdrawn' };
       const current = deployed(isoWeek);
-      if ('note' in current && current.note?.hash === run.note_hash)
-        return current.note;
+      if (
+        'note' in current &&
+        current.note !== null &&
+        current.note.hash === run.note_hash
+      )
+        return { kind: 'note', note: current.note };
       const reason: WeeklyNoteLeftOutReason =
         'reason' in current
           ? current.reason
@@ -128,7 +149,7 @@ export function createWeeklyNoteService(
       const now = dependencies.clock();
       if (await repository.leaveNoteOut(isoWeek, now))
         reportP3({ isoWeek, reason, occurredAt: now });
-      return null;
+      return { kind: 'withdrawn' };
     },
   };
 }

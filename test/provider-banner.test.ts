@@ -9,6 +9,7 @@ import {
 import { parseLandingHero } from '../src/content/landing-hero.ts';
 import type { Provider } from '../src/content/provider-showcase.ts';
 import { readPriceSiteInputs } from '../src/server/prices/files.ts';
+import { landingCopy } from '../src/copy/landing.ts';
 import { resolveHeroCards } from '../src/server/prices/hero.ts';
 import { createPriceSite } from '../src/server/prices/site.ts';
 
@@ -86,6 +87,7 @@ test('a hero card shows its mapped showcase entry’s logo', async () => {
   const site = createPriceSite(await readPriceSiteInputs(process.cwd()));
   const resolve = (logos: Record<string, string>) =>
     resolveHeroCards({
+      copy: landingCopy.hero.cards,
       site,
       content: { ...content, logos },
       providers,

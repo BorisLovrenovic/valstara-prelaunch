@@ -48,6 +48,7 @@ const hero = parseLandingHero(heroFile, providers);
 
 function resolve(content: LandingHeroContent, offersOn = true) {
   return resolveHeroCards({
+    copy: landingCopy.hero.cards,
     site,
     content,
     providers,
@@ -75,8 +76,10 @@ function withOffer(
 }
 
 test('the hero shows the founder’s nine products and discounts', () => {
-  // Founder, 2026-12-03. Card 1's discounts are computed from the published
-  // United States list prices; cards 2 and 3 carry the founder's discounts.
+  // Founder, 2026-12-03; cards 2 and 3 since 2026-12-23. Card 1's discounts
+  // are computed from the published United States list prices; cards 2 and 3
+  // carry the founder's discounts. Card 3 states 12–24 months, the founder's
+  // range for it, though its three products are for 12.
   const view = resolve(hero).cards.map((card) => [
     card.heading,
     ...card.products.map(
@@ -91,16 +94,16 @@ test('the hero shows the founder’s nine products and discounts', () => {
       'Spotify Premium Individual, 3 months, 48% off',
     ],
     [
-      '12 months',
-      'Netflix Premium (4K), 12 months, 58% off',
-      'Spotify Premium Individual, 12 months, 62% off',
-      'LinkedIn Premium Business, 12 months, 66% off',
+      '4–6 months',
+      'Adobe Creative Cloud, 4 months, 60% off',
+      'Amazon Prime Video, 6 months, 63% off',
+      'Apple TV, 6 months, 59% off',
     ],
     [
       '12–24 months',
-      'Duolingo Max, 12 months, 71% off',
-      'Notion Plus, 12 months, 73% off',
-      'Figma Professional, 24 months, 78% off',
+      'YouTube Premium, 12 months, 47% off',
+      'Duolingo Super, 12 months, 68% off',
+      'Canva Pro, 12 months, 73% off',
     ],
   ]);
   assert.deepEqual(hero.discount, { minimum: 40, maximum: 80 });
@@ -156,6 +159,46 @@ test('a malformed hero file fails', () => {
     ],
     [withFirst({ valstara_price: '11.9' }), /must be written like "11.99"/u],
     [withFirst({ market: 'US' }), /unknown key market/u],
+    [withFirst({ name: ' ' }), /name must be a non-empty string/u],
+    [{ ...file, card_terms: [[1, 3]] }, /must have 3 card_terms/u],
+    [
+      { ...file, card_terms: [[1], [4, 6], [12, 24]] },
+      /card 1 terms must be a shortest and a longest term/u,
+    ],
+    [
+      {
+        ...file,
+        card_terms: [
+          [3, 1],
+          [4, 6],
+          [12, 24],
+        ],
+      },
+      /card 1 shortest term is above its longest/u,
+    ],
+    // A heading never leaves out a term its card sells, at either end.
+    [
+      {
+        ...file,
+        card_terms: [
+          [2, 3],
+          [4, 6],
+          [12, 24],
+        ],
+      },
+      /card 1 product 1 has a 1-month term, outside the card's 2–3/u,
+    ],
+    [
+      {
+        ...file,
+        card_terms: [
+          [1, 2],
+          [4, 6],
+          [12, 24],
+        ],
+      },
+      /card 1 product 3 has a 3-month term, outside the card's 1–2/u,
+    ],
     [
       { ...file, logos: { chatgpt: 'OpenAI' } },
       /logo for chatgpt names a provider the showcase lacks: OpenAI/u,

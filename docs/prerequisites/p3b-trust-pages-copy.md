@@ -97,7 +97,9 @@ Every Valstara order is covered by three promises. They answer the three questio
 
 We prepare every order by hand, Monday to Friday, and deliver it within 24 hours of purchase.
 
-We state the real number because a timeframe we keep every weekday is worth more to you than a faster one you have reason to doubt.
+If you order on a Friday evening, a Saturday or a Sunday, the 24 hours start at midnight, when Monday begins in Central European time, and your order reaches you by the end of that day.
+
+We state the real number because a timeframe we can keep is worth more to you than a faster one you have reason to doubt.
 
 ## II. Your payment and data, protected.
 
@@ -129,7 +131,7 @@ You can find out who we are and how to reach us at valstara.com/legit.
 
 1. The three questions and their order come from the brand guidelines, section 2.2.
 2. Publishing the guarantee in full before taking orders comes from the brand guidelines, section 12, item 4 ("Publish the Triple Guarantee page before any paid traffic runs"). The italic label is an instruction to E9-02 and the storefront port, not page copy.
-3. Promise I, its heading and its sentence are transcribed word for word from the brand guidelines, section 2.1. The explanation after it comes from section 2.2 ("A specific, honest, honoured timeframe outperforms a fast one that is doubted").
+3. Promise I, its heading and its sentence are transcribed word for word from the brand guidelines, section 2.1. The explanation after it comes from section 2.2 ("A specific, honest, honoured timeframe outperforms a fast one that is doubted"). It says "a timeframe we can keep", not one we keep, because no order has been delivered yet (2026-12-23). When the 24 hours start for a weekend order comes from the founder's decision of 2026-12-23, recorded in the brand guidelines, section 2.1.
 4. Promise II is transcribed from the brand guidelines, section 2.1, with the final sentence amended by founder decision on 2026-09-30 (see "Decisions applied" above). The explanation comes from `docs/brand/copy-rules.md`, "Claims that must stay true" (data "necessarily reaches the email providers"), and the processor list in `docs/prelaunch-stack-decisions.md` (Resend and Brevo).
 5. Promise III is transcribed word for word from the brand guidelines, section 2.1. The explanation comes from section 2.2 ("The escalation order is the promise... Stating the sequence up front removes the fight").
 6. The price commitment, and that it sits on the guarantee page without being one of the three promises, comes from the brand guidelines, section 2.3. Its four exclusions are the same four listed there.
@@ -148,11 +150,11 @@ You can find out who we are and how to reach us at valstara.com/legit.
 
 # About Valstara
 
-Valstara sells digital goods with a guarantee. We sell subscriptions, software licences, gift cards, game keys and in-game currency at prices well below list, and every order is covered by the Triple Guarantee.
+Valstara sells digital goods with a guarantee. At launch you can buy AI tools, streaming subscriptions, design apps and security software at prices well below list, and every order is covered by the Triple Guarantee.
 
 ## Why we exist
 
-Most people who buy digital goods below list price do it through marketplaces. A marketplace connects buyers with sellers and disclaims everything in between, so when something goes wrong the buyer is left chasing a stranger. People who shop in this category have learned to expect the worst, and the category has given them reasons to.
+Many people who buy digital goods below list price do it through marketplaces. A marketplace connects buyers with sellers and often disclaims everything in between, so when something goes wrong the buyer can be left chasing a stranger. People who shop in this category have learned to expect the worst, and the category has given them reasons to.
 
 Valstara works differently. We are the seller, not a listing board. When something goes wrong, we put it right, because there is nobody else to point at.
 
@@ -166,9 +168,9 @@ We will not rush you. You will not find countdown timers on this site, or invent
 
 ## The name
 
-Val comes from the Latin valere, to be worth. It is the root of value, and everything we do is about worth, meaning real goods well below list price and the assurance that what you bought is what you get.
+Val comes from the Latin valere, to be worth, which is also the root of the word value.
 
-The star sits inside the name, VAL·STAR·A. It is the symbol people already look for when deciding whether to trust a shop, and it is what travellers once steered by when nothing else could be relied on. Valstara is meant to be that fixed point, the mark you steer by to find real value.
+The star sits inside the name, VAL·STAR·A. People already look for stars when they are deciding whether to trust a shop, and travellers once found their way by them. Valstara is meant to be the mark you steer by to find real value.
 
 ## Who is behind Valstara
 
@@ -184,14 +186,14 @@ Premium for less.
 
 ### Source notes
 
-1. The opening line is the one-line boilerplate from the brand guidelines, section 3.4. The list of what Valstara sells comes from the short boilerplate in the same section.
-2. The marketplace problem and the expectation of a scam come from the brand guidelines, section 1.2 ("anonymous marketplaces that connect buyers to sellers and disclaim everything in between") and section 1.4 ("Buyers in this category are conditioned to expect a scam").
+1. The opening line is the one-line boilerplate from the brand guidelines, section 3.4. What can be bought at launch comes from the confirmed provider list (`docs/prerequisites/p8-provider-list.md`), in the landing page's words. Gift cards, game keys and in-game currency are in the brand's longer boilerplate but are not launch categories, so the page does not name them (2026-12-23).
+2. The marketplace problem and the expectation of a scam come from the brand guidelines, section 1.2 ("anonymous marketplaces that connect buyers to sellers and disclaim everything in between") and section 1.4 ("Buyers in this category are conditioned to expect a scam"). "Many people", "often" and "can be left" are deliberate: no source gives the share of buyers who use marketplaces, and marketplace terms differ (2026-12-23).
 3. Being the seller rather than a listing board comes from the brand guidelines, section 1.4.
 4. Not always being the lowest price comes from the brand guidelines, section 1.5 ("We do not win on price against marketplaces whose sellers undercut each other to zero margin... We win on price-to-trust ratio").
 5. Selling products under the provider's own name comes from the brand guidelines, section 3.3.
 6. The rule that a category launches only with a stated delivery time and warranty is from section 9.
 7. No countdown timers, no invented scarcity and no inflated figures come from `docs/brand/copy-rules.md`, "Never build", and the brand guidelines, section 3.1. That the waitlist position is the real database figure comes from copy-rules, "Claims that must stay true" ("The count shown is the count in the database").
-8. The meaning of the name comes from the brand guidelines, section 1.2 (locked).
+8. The meaning of the name comes from the brand guidelines, section 1.2 (locked). It was shortened on 2026-12-23 without changing the meaning.
 9. That Valstara was founded by Boris Lovrenovic comes from the founder's instruction of 2026-10-01. That 3NITY Digital Limited runs Valstara comes from the brand guidelines, section 1.1.
 10. The launch-timing paragraph names early access on 12 September 2027 and the public launch on 12 December 2027 (founder decision 2026-12-12, replacing D-090 Q1 A's conditional early access and the 1 October 2027 launch).
 11. "Premium for less." is the tagline from the brand guidelines, section 1.3, set in sentence case with a full stop as that section requires.

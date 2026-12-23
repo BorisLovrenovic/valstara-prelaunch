@@ -1,6 +1,6 @@
 # German content: src/content/about.md
 
-- Source: `src/content/about.md` (English blob `bc71ac906b1eba8fd842bc0afa5db681bf4718c8`)
+- Source: `src/content/about.md` (English blob `6a4526bb1ba3a076ca253987e302ef67771be4ac`)
 - Language: German (`de`)
 
 The German document is everything inside the fence below, frontmatter included.
@@ -14,11 +14,11 @@ description: Valstara verkauft digitale Waren deutlich unter dem Listenpreis, mi
 
 # Über Valstara
 
-Valstara verkauft digitale Waren mit Garantie. Wir verkaufen Abos, Softwarelizenzen, Geschenkkarten, Spiele-Keys und Spielwährung zu Preisen deutlich unter dem Listenpreis, und jede Bestellung ist durch die Dreifach-Garantie abgesichert.
+Valstara verkauft digitale Waren mit Garantie. Zum Start kannst du KI-Tools, Streaming-Abos, Design-Apps und Sicherheitssoftware zu Preisen deutlich unter dem Listenpreis kaufen, und jede Bestellung ist durch die Dreifach-Garantie abgesichert.
 
 ## Warum es uns gibt
 
-Die meisten Menschen, die digitale Waren unter dem Listenpreis kaufen, tun das über Marktplätze. Ein Marktplatz bringt Käufer und Verkäufer zusammen und lehnt jede Verantwortung für alles dazwischen ab. Geht etwas schief, muss der Käufer einem Fremden hinterherlaufen. Wer in diesem Bereich einkauft, rechnet inzwischen mit dem Schlimmsten, und der Bereich hat ihm Gründe dafür gegeben.
+Viele Menschen, die digitale Waren unter dem Listenpreis kaufen, tun das über Marktplätze. Ein Marktplatz bringt Käufer und Verkäufer zusammen und lehnt oft jede Verantwortung für alles dazwischen ab. Geht etwas schief, muss der Käufer unter Umständen einem Fremden hinterherlaufen. Wer in diesem Bereich einkauft, rechnet inzwischen mit dem Schlimmsten, und der Bereich hat ihm Gründe dafür gegeben.
 
 Valstara arbeitet anders. Wir sind der Verkäufer, keine Anzeigenbörse. Geht etwas schief, bringen wir es in Ordnung, denn es gibt niemanden sonst, auf den wir zeigen könnten.
 
@@ -32,9 +32,9 @@ Wir drängen dich nicht. Auf dieser Website findest du keine Countdown-Timer, ke
 
 ## Der Name
 
-Val kommt vom lateinischen valere, wert sein. Es ist die Wurzel von „Value“, also Wert, und bei allem, was wir tun, geht es um Wert: echte Waren deutlich unter dem Listenpreis und die Sicherheit, dass du bekommst, was du gekauft hast.
+Val kommt vom lateinischen valere, wert sein. Davon stammt auch das englische Wort „value“ ab, also Wert.
 
-Der Stern steckt im Namen: VAL·STAR·A. Nach ihm halten Menschen schon heute Ausschau, wenn sie entscheiden, ob sie einem Shop vertrauen. Und nach ihm haben sich Reisende früher gerichtet, als auf nichts anderes Verlass war. Valstara soll dieser feste Punkt sein, das Zeichen, nach dem du dich richtest, um echten Wert zu finden.
+Der Stern steckt im Namen: VAL·STAR·A. Auf Sterne achten Menschen schon heute, wenn sie entscheiden, ob sie einem Shop vertrauen, und nach den Sternen fanden Reisende früher ihren Weg. Valstara soll das Zeichen sein, nach dem du dich richtest, um echten Wert zu finden.
 
 ## Wer hinter Valstara steht
 

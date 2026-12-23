@@ -1,6 +1,6 @@
 # Italian content: src/content/guarantee.md
 
-- Source: `src/content/guarantee.md` (English blob `155aa6cb114ffd2ebc19ad2330258c7bea2fec82`)
+- Source: `src/content/guarantee.md` (English blob `8bc0c1613f63d0837d4d373fe032edc5622eec5c`)
 - Language: Italian (`it`)
 
 The Italian document is everything inside the fence below, frontmatter included.
@@ -22,7 +22,9 @@ Il negozio non è ancora aperto. Pubblichiamo la garanzia per intero prima di ac
 
 Prepariamo ogni ordine a mano, dal lunedì al venerdì, e lo consegniamo entro 24 ore dall'acquisto.
 
-Indichiamo il tempo reale, perché un tempo che rispettiamo ogni giorno feriale vale di più per te di uno più breve di cui hai motivo di dubitare.
+Se ordini di venerdì sera, di sabato o di domenica, le 24 ore partono dalla mezzanotte, quando inizia il lunedì (ora dell'Europa centrale), e ricevi l'ordine entro la fine di quella giornata.
+
+Indichiamo il tempo reale, perché un tempo che possiamo rispettare vale di più per te di uno più breve di cui hai motivo di dubitare.
 
 ## II. Pagamento e dati protetti.
 

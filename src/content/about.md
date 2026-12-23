@@ -6,11 +6,11 @@ description: Valstara sells digital goods well below list price, with a guarante
 
 # About Valstara
 
-Valstara sells digital goods with a guarantee. We sell subscriptions, software licences, gift cards, game keys and in-game currency at prices well below list, and every order is covered by the Triple Guarantee.
+Valstara sells digital goods with a guarantee. At launch you can buy AI tools, streaming subscriptions, design apps and security software at prices well below list, and every order is covered by the Triple Guarantee.
 
 ## Why we exist
 
-Most people who buy digital goods below list price do it through marketplaces. A marketplace connects buyers with sellers and disclaims everything in between, so when something goes wrong the buyer is left chasing a stranger. People who shop in this category have learned to expect the worst, and the category has given them reasons to.
+Many people who buy digital goods below list price do it through marketplaces. A marketplace connects buyers with sellers and often disclaims everything in between, so when something goes wrong the buyer can be left chasing a stranger. People who shop in this category have learned to expect the worst, and the category has given them reasons to.
 
 Valstara works differently. We are the seller, not a listing board. When something goes wrong, we put it right, because there is nobody else to point at.
 
@@ -24,9 +24,9 @@ We will not rush you. You will not find countdown timers on this site, or invent
 
 ## The name
 
-Val comes from the Latin valere, to be worth. It is the root of value, and everything we do is about worth, meaning real goods well below list price and the assurance that what you bought is what you get.
+Val comes from the Latin valere, to be worth, which is also the root of the word value.
 
-The star sits inside the name, VAL·STAR·A. It is the symbol people already look for when deciding whether to trust a shop, and it is what travellers once steered by when nothing else could be relied on. Valstara is meant to be that fixed point, the mark you steer by to find real value.
+The star sits inside the name, VAL·STAR·A. People already look for stars when they are deciding whether to trust a shop, and travellers once found their way by them. Valstara is meant to be the mark you steer by to find real value.
 
 ## Who is behind Valstara
 

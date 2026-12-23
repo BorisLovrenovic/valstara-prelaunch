@@ -5,6 +5,11 @@
     "maximum": 80
   },
   "more_products": 30,
+  "card_terms": [
+    [1, 3],
+    [4, 6],
+    [12, 24]
+  ],
   "cards": [
     [
       {
@@ -28,42 +33,46 @@
     ],
     [
       {
-        "service_id": "netflix",
-        "plan_id": "premium",
-        "term_months": 12,
-        "percent": 58
-      },
-      {
-        "service_id": "spotify",
+        "service_id": "adobe-creative-cloud",
         "plan_id": "individual",
-        "term_months": 12,
-        "percent": 62
+        "name": "Adobe Creative Cloud",
+        "term_months": 4,
+        "percent": 60
       },
       {
-        "service_id": "linkedin-premium",
-        "plan_id": "business",
-        "term_months": 12,
-        "percent": 66
+        "service_id": "amazon-prime",
+        "plan_id": "prime",
+        "name": "Amazon Prime Video",
+        "term_months": 6,
+        "percent": 63
+      },
+      {
+        "service_id": "apple-tv",
+        "plan_id": "individual",
+        "name": "Apple TV",
+        "term_months": 6,
+        "percent": 59
       }
     ],
     [
       {
-        "service_id": "duolingo",
-        "plan_id": "max",
+        "service_id": "youtube-premium",
+        "plan_id": "individual",
+        "name": "YouTube Premium",
         "term_months": 12,
-        "percent": 71
+        "percent": 47
       },
       {
-        "service_id": "notion",
-        "plan_id": "plus",
+        "service_id": "duolingo",
+        "plan_id": "super",
+        "term_months": 12,
+        "percent": 68
+      },
+      {
+        "service_id": "canva",
+        "plan_id": "pro",
         "term_months": 12,
         "percent": 73
-      },
-      {
-        "service_id": "figma",
-        "plan_id": "professional",
-        "term_months": 24,
-        "percent": 78
       }
     ]
   ],

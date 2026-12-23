@@ -1,6 +1,6 @@
 # Polish copy: src/copy/email.ts
 
-- Source: `src/copy/email.ts` (English blob `af7e455a410ff7d4c66a4dfd4a2db4db5e80843b`)
+- Source: `src/copy/email.ts` (English blob `22c2f6d7678385ffbcc83be871b88547ab1fea09`)
 - Language: Polish (`pl`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Polish. A key marked "from" reuses another key's value, as the English source does.
@@ -52,7 +52,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `emailCopy.winner.body` | Your entry was drawn in the Valstara giveaway. Before we can award your prize, we need you to confirm you are 13 or older and tell us your country of residence. | Twój los został wylosowany w losowaniu nagród Valstara. Zanim przyznamy ci nagrodę, musisz potwierdzić, że masz co najmniej 13 lat, i podać kraj zamieszkania. |
 | `emailCopy.winner.deadline` | `` (date: Date) => `Please respond by ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. If we don’t hear from you by then, the prize goes to the next entry drawn.` `` | `` (date: Date) => `Odpowiedz do ${date.toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. Jeśli do tego czasu się nie odezwiesz, nagroda przejdzie na kolejny wylosowany los.` `` |
 | `emailCopy.winner.action` | Confirm your eligibility | Potwierdź, że spełniasz warunki |
-| `emailCopy.weekly.subject` | Your weekly Valstara waitlist update | Cotygodniowe wieści z listy oczekujących Valstara |
+| `emailCopy.weekly.subject` | Your Valstara waitlist update | Wieści z listy oczekujących Valstara |
 | `emailCopy.weekly.preheader` | This week’s leaderboard by confirmed referrals. | Ranking tego tygodnia według potwierdzonych poleceń. |
 | `emailCopy.weekly.firstLine` | Here is this week’s Valstara waitlist update. | Oto wieści z listy oczekujących Valstara z tego tygodnia. |
 | `emailCopy.weekly.leaderboardHeading` | Top 10 by confirmed referrals | 10 pierwszych miejsc według potwierdzonych poleceń |

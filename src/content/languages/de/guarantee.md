@@ -14,7 +14,9 @@ Der Shop ist noch nicht geöffnet. Wir veröffentlichen die Garantie vollständi
 
 Wir bereiten jede Bestellung von Hand vor, montags bis freitags, und liefern sie innerhalb von 24 Stunden nach dem Kauf.
 
-Wir nennen die echte Zahl, denn eine Frist, die wir an jedem Werktag einhalten, ist für dich mehr wert als eine kürzere, an der du zweifeln müsstest.
+Bestellst du am Freitagabend, Samstag oder Sonntag, beginnen die 24 Stunden um Mitternacht, wenn nach mitteleuropäischer Zeit der Montag anfängt, und du hast deine Bestellung bis zum Ende dieses Tages.
+
+Wir nennen die echte Zahl, denn eine Frist, die wir einhalten können, ist für dich mehr wert als eine kürzere, an der du zweifeln müsstest.
 
 ## II. Deine Zahlung und deine Daten, geschützt.
 

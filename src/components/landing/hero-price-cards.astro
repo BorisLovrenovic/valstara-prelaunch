@@ -96,6 +96,7 @@ const copy = landingCopy.hero.cards;
   }
 
   .hero-card {
+    container-type: inline-size;
     box-sizing: border-box;
     min-inline-size: var(--space-0);
     padding: var(--space-2);
@@ -190,6 +191,21 @@ const copy = landingCopy.hero.cards;
     line-height: var(--leading-1);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  /* In a narrow card a long discount ("40 % de descuento") takes two lines, so
+     it never runs into the product's name. "40% off" stays on one. */
+  @container (max-width: 20rem) {
+    .hero-product {
+      grid-template-columns:
+        auto minmax(0, 1fr)
+        fit-content(calc(2 * var(--space-6)));
+    }
+
+    .hero-product__discount {
+      text-align: end;
+      white-space: normal;
+    }
   }
 
   .hero-offers .hero-offers__more,

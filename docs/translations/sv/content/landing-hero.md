@@ -1,6 +1,6 @@
 # Swedish content: src/content/landing-hero.json
 
-- Source: `src/content/landing-hero.json` (English blob `31a7c25c4e5ed67a8a41f6626630c207007b9882`)
+- Source: `src/content/landing-hero.json` (English blob `b747eda28b517e89488079e953be615df953f343`)
 - Language: Swedish (`sv`)
 
 The Swedish file is the whole JSON document inside the fence below. Keys, order, codes, paths and names are unchanged; only visitor-facing text is Swedish. `_comment` values are developer notes and stay in English.
@@ -13,6 +13,11 @@ The Swedish file is the whole JSON document inside the fence below. Keys, order,
     "maximum": 80
   },
   "more_products": 30,
+  "card_terms": [
+    [1, 3],
+    [4, 6],
+    [12, 24]
+  ],
   "cards": [
     [
       {
@@ -36,42 +41,46 @@ The Swedish file is the whole JSON document inside the fence below. Keys, order,
     ],
     [
       {
-        "service_id": "netflix",
-        "plan_id": "premium",
-        "term_months": 12,
-        "percent": 58
-      },
-      {
-        "service_id": "spotify",
+        "service_id": "adobe-creative-cloud",
         "plan_id": "individual",
-        "term_months": 12,
-        "percent": 62
+        "name": "Adobe Creative Cloud",
+        "term_months": 4,
+        "percent": 60
       },
       {
-        "service_id": "linkedin-premium",
-        "plan_id": "business",
-        "term_months": 12,
-        "percent": 66
+        "service_id": "amazon-prime",
+        "plan_id": "prime",
+        "name": "Amazon Prime Video",
+        "term_months": 6,
+        "percent": 63
+      },
+      {
+        "service_id": "apple-tv",
+        "plan_id": "individual",
+        "name": "Apple TV",
+        "term_months": 6,
+        "percent": 59
       }
     ],
     [
       {
-        "service_id": "duolingo",
-        "plan_id": "max",
+        "service_id": "youtube-premium",
+        "plan_id": "individual",
+        "name": "YouTube Premium",
         "term_months": 12,
-        "percent": 71
+        "percent": 47
       },
       {
-        "service_id": "notion",
-        "plan_id": "plus",
+        "service_id": "duolingo",
+        "plan_id": "super",
+        "term_months": 12,
+        "percent": 68
+      },
+      {
+        "service_id": "canva",
+        "plan_id": "pro",
         "term_months": 12,
         "percent": 73
-      },
-      {
-        "service_id": "figma",
-        "plan_id": "professional",
-        "term_months": 24,
-        "percent": 78
       }
     ]
   ],
