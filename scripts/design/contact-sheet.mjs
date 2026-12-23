@@ -100,6 +100,19 @@ async function scrollHeightOrUnknown(page) {
   }
 }
 
+// Chromium answers "Unable to capture screenshot" for a page it has not drawn
+// yet, and a loaded page can still be waiting for its first frame on a busy
+// machine (docs/testing/strategy.md#b-unable-to-capture-screenshot). An empty
+// animation starts on one frame and finishes on a later one, so once it has
+// finished the page has been drawn. It has no visible effect, and unlike an
+// animation-frame callback it also finishes on a page with JavaScript off.
+export async function pageDrawn(page) {
+  await page.evaluate(async () => {
+    await globalThis.document.documentElement.animate([], { duration: 1 })
+      .finished;
+  });
+}
+
 // A failed capture names what it was capturing, with Chromium's own error as
 // its cause (E11.6-11a, founder decision D-035 Q2, 2026-11-20). The CI log of
 // "Unable to capture screenshot" on 2026-11-19 named neither the state nor the
@@ -195,6 +208,7 @@ export async function captureContactSheet({
             // The screenshot and the checks take the same loaded, settled
             // state, including after an action that loads a new document.
             await settlePage(page);
+            await pageDrawn(page);
             const filename = `${label}-${width}-${theme}.png`;
             // A state drawn over the viewport (a fixed bar) sets `fullPage:
             // false`, so the capture shows the viewport the bar sits in.

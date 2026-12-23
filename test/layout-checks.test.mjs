@@ -23,6 +23,7 @@ import {
 import {
   captureContactSheet,
   runContactSheetActions,
+  pageDrawn,
 } from '../scripts/design/contact-sheet.mjs';
 import { publishedPort, reserveListenPort } from './helpers/listen-port.mjs';
 import { sourcePagePaths } from './helpers/page-inventory.mjs';
@@ -567,21 +568,9 @@ test('the contact sheet screenshots every width and theme at rest, in a reduced-
   }
 });
 
-test('a failed capture names its state, width, theme, full-page flag and page height, with the original error as cause', async () => {
-  // E11.6-11a (founder decision D-035 Q2, 2026-11-20). The fault is injected
-  // through the `run` hook, which receives the page just before its capture.
-  const pageHeight = 2345;
-  const fixture = createServer((request, response) => {
-    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-    response.end(
-      `<!doctype html><html lang="en"><title>Tall</title><body style="margin:0"><main class="container" style="height:${pageHeight}px"></main></body></html>`,
-    );
-  });
-  fixture.listen(await reserveListenPort(), '0.0.0.0');
-  await once(fixture, 'listening');
-  const origin = `http://host.docker.internal:${fixture.address().port}`;
-  // On a WSL host a new listener is reachable from the container only once
-  // the host's port forwarding has picked it up, so wait for it, bounded.
+// On a WSL host a new listener is reachable from the container only once the
+// host's port forwarding has picked it up, so wait for it, bounded.
+async function fixtureReachable(origin) {
   const probe = await browser.newPage();
   try {
     for (let attempt = 0; ; attempt += 1) {
@@ -596,6 +585,123 @@ test('a failed capture names its state, width, theme, full-page flag and page he
   } finally {
     await probe.close();
   }
+}
+
+// The CI failure "Unable to capture screenshot", reproduced (2026-12-24):
+// Chromium refuses to capture a page that has not drawn its first frame.
+test('a page slow to its first frame can be captured once pageDrawn has waited for it', async () => {
+  // Busy from the load event, then held again while Chromium is asked for the
+  // picture. Several at once, as on a loaded runner: without the wait nearly
+  // all of these are refused.
+  const hold = (milliseconds) => {
+    const channel = new globalThis.MessageChannel();
+    channel.port1.onmessage = () => {
+      const end = globalThis.performance.now() + milliseconds;
+      while (globalThis.performance.now() < end);
+    };
+    channel.port2.postMessage(0);
+  };
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 900 },
+  });
+  try {
+    await context.route('http://slow.test/**', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><html lang="en"><title>Slow</title><body style="height:1441px"><h1>Slow</h1><script>addEventListener('load', () => (${hold})(400))</script></body></html>`,
+      }),
+    );
+    const capture = async () => {
+      const page = await context.newPage();
+      const session = await context.newCDPSession(page);
+      await page.goto('http://slow.test/');
+      await pageDrawn(page);
+      const held = page.evaluate(hold, 2_000);
+      const { data } = await session.send('Page.captureScreenshot', {
+        format: 'png',
+        captureBeyondViewport: true,
+        clip: { x: 0, y: 0, width: 390, height: 1441, scale: 1 },
+      });
+      await held;
+      return data.length > 0;
+    };
+    assert.deepEqual(
+      await Promise.all(Array.from({ length: 8 }, capture)),
+      Array(8).fill(true),
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+test('the contact sheet captures a page only after it has been drawn, with and without JavaScript', async () => {
+  const fixture = createServer((request, response) => {
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end(
+      '<!doctype html><html lang="en"><title>Drawn</title><body><main><h1>Drawn</h1></main></body></html>',
+    );
+  });
+  fixture.listen(await reserveListenPort(), '0.0.0.0');
+  await once(fixture, 'listening');
+  const origin = `http://host.docker.internal:${fixture.address().port}`;
+  const output = await mkdtemp(join(tmpdir(), 'valstara-contact-sheet-'));
+  const drawn = [];
+  try {
+    await fixtureReachable(origin);
+    await captureContactSheet({
+      origin,
+      entries: [true, false].map((javaScriptEnabled) => ({
+        route: '/',
+        state: `drawn-${javaScriptEnabled}`,
+        widths: designWidths.slice(0, 1),
+        javaScriptEnabled,
+        run: async (page) => {
+          // Records an animation of the page that ran to its end: the wait
+          // for a drawn frame.
+          await page.evaluate(() => {
+            const { Element } = globalThis;
+            const animate = Element.prototype.animate;
+            Element.prototype.animate = function (...options) {
+              const animation = animate.apply(this, options);
+              void animation.finished.then(() => {
+                this.dataset.drawn = 'true';
+              });
+              return animation;
+            };
+          });
+          page.screenshot = async () => {
+            drawn.push(
+              await page.evaluate(
+                () => globalThis.document.documentElement.dataset.drawn,
+              ),
+            );
+          };
+        },
+      })),
+      output,
+      browserEndpoint,
+    });
+    assert.deepEqual(drawn, Array(2 * designThemes.length).fill('true'));
+  } finally {
+    fixture.close();
+    await rm(output, { force: true, recursive: true });
+  }
+});
+
+test('a failed capture names its state, width, theme, full-page flag and page height, with the original error as cause', async () => {
+  // E11.6-11a (founder decision D-035 Q2, 2026-11-20). The fault is injected
+  // through the `run` hook, which receives the page just before its capture.
+  const pageHeight = 2345;
+  const fixture = createServer((request, response) => {
+    response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+    response.end(
+      `<!doctype html><html lang="en"><title>Tall</title><body style="margin:0"><main class="container" style="height:${pageHeight}px"></main></body></html>`,
+    );
+  });
+  fixture.listen(await reserveListenPort(), '0.0.0.0');
+  await once(fixture, 'listening');
+  const origin = `http://host.docker.internal:${fixture.address().port}`;
+  await fixtureReachable(origin);
   const output = await mkdtemp(join(tmpdir(), 'valstara-contact-sheet-'));
   const [width] = designWidths;
   const [theme] = designThemes;
