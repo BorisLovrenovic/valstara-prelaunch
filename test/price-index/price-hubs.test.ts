@@ -166,7 +166,15 @@ test('the service hub lists every market whose page publishes a plan, and leaves
       ['premium', [['SE', '229.00 SEK', '/prices/netflix/sweden']]],
     ],
   );
-  assert.equal(netflix.heading, 'Netflix prices by country (November 2026)');
+  assert.equal(netflix.heading, 'Netflix prices by country (2026)');
+  assert.equal(
+    netflix.meta.description,
+    'What Netflix costs in 2 countries: Basic, Standard and Premium (4K) list prices in local currency. Last checked on 27 November 2026.',
+  );
+  assert.equal(
+    netflix.intro,
+    'Netflix prices by country: we list 3 plans across 2 countries. We last checked a price on 27 November 2026.',
+  );
   assert.equal(
     netflix.verifiedLine,
     pricesCopy.page.verifiedBetween('2026-11-20', '2026-11-27'),
@@ -215,7 +223,7 @@ test('the market hub lists every service with a page there, by category in catal
   );
   assert.equal(
     marketHubOf(site, '/prices/countries/united-states').heading,
-    'Subscription prices in the United States (November 2026)',
+    'Subscription prices in the US (2026)',
   );
   // The United Kingdom's ChatGPT is stale and its Apple Music needs review:
   // only Spotify is listed.

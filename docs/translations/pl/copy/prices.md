@@ -1,6 +1,6 @@
 # Polish copy: src/copy/prices.ts
 
-- Source: `src/copy/prices.ts` (English blob `dffe6c6bce62697999ef438630e5919bc5a9fe38`)
+- Source: `src/copy/prices.ts` (English blob `605abf0968dd86cdc2a7292eb12513798b63fbaf`)
 - Language: Polish (`pl`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Polish. A key marked "from" reuses another key's value, as the English source does. The Polish functions call the helpers at the end of this file, which put each country name and each month in the right Polish form.
@@ -14,10 +14,10 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `pricesCopy.marketName` | `` (englishName: string) => englishName `` | `` (englishName: string) => Object.hasOwn(polishMarkets, englishName) ? polishMarkets[englishName]!.name : englishName `` |
 | `pricesCopy.breadcrumbLabel` | Breadcrumb | Ścieżka nawigacji |
 | `pricesCopy.home` | Valstara | Valstara |
-| `pricesCopy.page.heading` | `` (service: string, market: string, newest: string) => `${service} price in ${market} (${monthText(newest)})` `` | `` (service: string, market: string, newest: string) => `${service}: cena ${inMarket(market)} (${monthText(newest)})` `` |
-| `pricesCopy.page.title` | `` (service: string, market: string, newest: string) => `${service} price in ${market} (${monthText(newest)}) — Valstara` `` | `` (service: string, market: string, newest: string) => `${service}: cena ${inMarket(market)} (${monthText(newest)}) — Valstara` `` |
+| `pricesCopy.page.titles` | `` (service: string, market: string, newest: string) => [ `${service} ${priceWords[service]?.one ?? 'price'} in ${searchName(market)} (${yearText(newest)})`, `${service} ${priceWords[service]?.one ?? 'price'} in ${searchName(market)}`, ] `` | `` (service: string, market: string, newest: string) => [ `${service}: cena ${inMarket(market)} (${yearText(newest)})`, `${service}: cena ${inMarket(market)}`, ] `` |
 | `pricesCopy.page.cardTitle` | `` (service: string, market: string, newest: string) => `${service} price in ${market} (${monthText(newest)})` `` | `` (service: string, market: string, newest: string) => `${service}: cena ${inMarket(market)} (${monthText(newest)})` `` |
-| `pricesCopy.page.description` | `` (service: string, market: string, newest: string) => `${service} list prices in ${market}, shown in local currency and last verified on ${dayText(newest)}.` `` | `` (service: string, market: string, newest: string) => `Ile kosztuje ${service} ${inMarket(market)}? Cennik z oficjalnymi cenami w lokalnej walucie, sprawdzonymi ${dayText(newest)}.` `` |
+| `pricesCopy.page.descriptions` | `` (service: string, market: string, newest: string, plans: readonly PlanPrice[]) => [ `How much is ${service} in ${searchName(market)}? ${planPrices(plans)}. List ${plans.length === 1 ? 'price' : 'prices'} last checked on ${dayText(newest)}.`, `How much is ${service} in ${searchName(market)}? ${planPrices(plans)}. List ${plans.length === 1 ? 'price' : 'prices'} checked on ${dayText(newest)}.`, `How much is ${service} in ${searchName(market)}? See ${count(plans.length, 'list price', 'list prices')}, last checked on ${dayText(newest)}.`, ] `` | `` (service: string, market: string, newest: string, plans: readonly PlanPrice[]) => [ `Ile kosztuje ${service} ${inMarket(market)}? ${planPrices(plans)}. Cennik sprawdzony ${dayText(newest)}.`, `Ile kosztuje ${service} ${inMarket(market)}? ${plans.length} ${plural(plans.length, 'oficjalna cena', 'oficjalne ceny', 'oficjalnych cen')}. Cennik sprawdzony ${dayText(newest)}.`, ] `` |
+| `pricesCopy.page.intro` | `` (service: string, market: string, newest: string, plans: readonly PlanPrice[], change: PlanPriceChange \| null) => [ `${service} costs ${list(plans.map((item) => `${item.price} ${item.period} for ${item.plan}`))} in ${searchName(market)}.`, ...(change === null ? [] : [ `${change.plan} ${change.direction === 'raised' ? 'rose' : 'fell'} from ${change.oldPrice} to ${change.newPrice} in ${monthText(change.detectedOn)}.`, ]), `We last checked on ${dayText(newest)}.`, ].join(' ') `` | `` (service: string, market: string, newest: string, plans: readonly PlanPrice[], change: PlanPriceChange \| null) => [ `${service} kosztuje ${inMarket(market)} ${list(plans.map((item) => `${item.price} ${item.period} w planie ${item.plan}`))}.`, ...(change === null ? [] : [ `Cena planu ${change.plan} ${change.direction === 'raised' ? 'wzrosła' : 'spadła'} z ${change.oldPrice} do ${change.newPrice} w ${monthIn(change.detectedOn)}.`, ]), `Ostatnio sprawdziliśmy ceny ${dayText(newest)}.`, ].join(' ') `` |
 | `pricesCopy.page.name` | `` (service: string, market: string) => `${service} price in ${market}` `` | `` (service: string, market: string) => `${service}: cena ${inMarket(market)}` `` |
 | `pricesCopy.page.tableCaption` | `` (service: string, market: string) => `${service} plans and list prices in ${market}` `` | `` (service: string, market: string) => `${service}: plany i oficjalne ceny ${inMarket(market)}` `` |
 | `pricesCopy.page.columns.plan` | Plan | Plan |
@@ -83,22 +83,24 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `pricesCopy.hubs.index.heading` | Subscription prices by service and country | Ceny subskrypcji według serwisów i krajów |
 | `pricesCopy.hubs.index.title` | Subscription prices by service and country — Valstara | Ceny subskrypcji według serwisów i krajów — Valstara |
 | `pricesCopy.hubs.index.cardTitle` | Subscription prices by service and country | Ceny subskrypcji według serwisów i krajów |
-| `pricesCopy.hubs.index.description` | List prices of the subscriptions Valstara tracks, by service and by country, in local currency. | Oficjalne ceny subskrypcji, które śledzi Valstara, według serwisów i krajów, w lokalnej walucie. |
-| `pricesCopy.hubs.index.intro` | Each price is a list price in the local currency of its market, with the date we last verified it. | Każda cena to oficjalna cena w lokalnej walucie danego kraju, z datą, kiedy ostatnio ją sprawdziliśmy. |
+| `pricesCopy.hubs.index.descriptions` | `` (names: readonly string[], services: number, markets: number, newest: string) => [ `What ${namedSubscriptions(names, services)} cost in ${count(markets, 'country', 'countries')}. List prices in local currency, last checked on ${dayText(newest)}.`, `What ${namedSubscriptions(names, services)} cost in ${count(markets, 'country', 'countries')}. List prices in local currency.`, ] `` | `` (names: readonly string[], services: number, markets: number, newest: string) => [ `Ile kosztują ${namedSubscriptions(names, services)} w ${count(markets, 'kraju', 'krajach')}. Oficjalne ceny w lokalnej walucie, sprawdzone ${dayText(newest)}.`, `Ile kosztują ${namedSubscriptions(names, services)} w ${count(markets, 'kraju', 'krajach')}. Oficjalne ceny w lokalnej walucie.`, ] `` |
+| `pricesCopy.hubs.index.intro` | `` (services: number, markets: number, newest: string) => `Subscription prices by service and country. We list ${count(services, 'service', 'services')} across ${count(markets, 'country', 'countries')}. We last checked a price on ${dayText(newest)}.` `` | `` (services: number, markets: number, newest: string) => `Ceny subskrypcji według serwisów i krajów. Śledzimy ${services} ${plural(services, 'serwis', 'serwisy', 'serwisów')} w ${count(markets, 'kraju', 'krajach')}. Ostatnio sprawdziliśmy cenę ${dayText(newest)}.` `` |
+| `pricesCopy.hubs.index.emptyDescription` | List prices of the subscriptions Valstara tracks, by service and by country, in local currency. | Oficjalne ceny subskrypcji, które śledzi Valstara, według serwisów i krajów, w lokalnej walucie. |
+| `pricesCopy.hubs.index.emptyIntro` | Each price is a list price in the local currency of its market, with the date we last verified it. | Każda cena to oficjalna cena w lokalnej walucie danego kraju, z datą, kiedy ostatnio ją sprawdziliśmy. |
 | `pricesCopy.hubs.index.servicesHeading` | Prices by service | Ceny według serwisów |
 | `pricesCopy.hubs.index.marketsHeading` | Prices by country | Ceny według krajów |
 | `pricesCopy.hubs.index.empty` | No prices are published yet. We publish a price only once we have verified it. | Nie opublikowaliśmy jeszcze żadnych cen. Publikujemy cenę dopiero wtedy, gdy ją sprawdzimy. |
-| `pricesCopy.hubs.service.heading` | `` (service: string, newest: string) => `${service} prices by country (${monthText(newest)})` `` | `` (service: string, newest: string) => `${service}: ceny według krajów (${monthText(newest)})` `` |
-| `pricesCopy.hubs.service.title` | `` (service: string, newest: string) => `${service} prices by country (${monthText(newest)}) — Valstara` `` | `` (service: string, newest: string) => `${service}: ceny według krajów (${monthText(newest)}) — Valstara` `` |
+| `pricesCopy.hubs.service.titles` | `` (service: string, newest: string) => [ `${service} ${priceWords[service]?.many ?? 'prices'} by country (${yearText(newest)})`, `${service} ${priceWords[service]?.many ?? 'prices'} by country`, ] `` | `` (service: string, newest: string) => [ `${service}: ceny według krajów (${yearText(newest)})`, `${service}: ceny według krajów`, ] `` |
 | `pricesCopy.hubs.service.cardTitle` | `` (service: string, newest: string) => `${service} prices by country (${monthText(newest)})` `` | `` (service: string, newest: string) => `${service}: ceny według krajów (${monthText(newest)})` `` |
-| `pricesCopy.hubs.service.description` | `` (service: string, newest: string) => `${service} list prices in each of our markets, in local currency, last verified on ${dayText(newest)}.` `` | `` (service: string, newest: string) => `Ile kosztuje ${service} w każdym z naszych krajów? Cennik z oficjalnymi cenami w lokalnej walucie, sprawdzonymi ${dayText(newest)}.` `` |
+| `pricesCopy.hubs.service.descriptions` | `` (service: string, plans: readonly string[], markets: number, newest: string) => [ `What ${service} costs in ${count(markets, 'country', 'countries')}: ${list(plans)} list prices in local currency. Last checked on ${dayText(newest)}.`, `What ${service} costs in ${count(markets, 'country', 'countries')}: list prices in local currency. Last checked on ${dayText(newest)}.`, ] `` | `` (service: string, plans: readonly string[], markets: number, newest: string) => [ `Ile kosztuje ${service} w ${count(markets, 'kraju', 'krajach')}: oficjalne ceny ${list(plans)} w lokalnej walucie. Ostatnio sprawdzone ${dayText(newest)}.`, `Ile kosztuje ${service} w ${count(markets, 'kraju', 'krajach')}: oficjalne ceny w lokalnej walucie. Ostatnio sprawdzone ${dayText(newest)}.`, ] `` |
+| `pricesCopy.hubs.service.intro` | `` (service: string, plans: number, markets: number, newest: string) => `${service} ${priceWords[service]?.many ?? 'prices'} by country: we list ${count(plans, 'plan', 'plans')} across ${count(markets, 'country', 'countries')}. We last checked a price on ${dayText(newest)}.` `` | `` (service: string, plans: number, markets: number, newest: string) => `${service}: ceny według krajów. Śledzimy ${plans} ${plural(plans, 'plan', 'plany', 'planów')} w ${count(markets, 'kraju', 'krajach')}. Ostatnio sprawdziliśmy cenę ${dayText(newest)}.` `` |
 | `pricesCopy.hubs.service.name` | `` (service: string) => `${service} prices by country` `` | `` (service: string) => `${service}: ceny według krajów` `` |
 | `pricesCopy.hubs.service.tableCaption` | `` (plan: string) => `${plan} list prices by market` `` | `` (plan: string) => `${plan}: oficjalne ceny według krajów` `` |
 | `pricesCopy.hubs.service.orderNote` (from `hubOrderNote`) | `` hubOrderNote `` | `` hubOrderNote `` |
-| `pricesCopy.hubs.market.heading` | `` (market: string, newest: string) => `Subscription prices in ${market} (${monthText(newest)})` `` | `` (market: string, newest: string) => `Ceny subskrypcji ${inMarket(market)} (${monthText(newest)})` `` |
-| `pricesCopy.hubs.market.title` | `` (market: string, newest: string) => `Subscription prices in ${market} (${monthText(newest)}) — Valstara` `` | `` (market: string, newest: string) => `Ceny subskrypcji ${inMarket(market)} (${monthText(newest)}) — Valstara` `` |
+| `pricesCopy.hubs.market.titles` | `` (market: string, newest: string) => [ `Subscription prices in ${searchName(market)} (${yearText(newest)})`, `Subscription prices in ${searchName(market)}`, ] `` | `` (market: string, newest: string) => [ `Ceny subskrypcji ${inMarket(market)} (${yearText(newest)})`, `Ceny subskrypcji ${inMarket(market)}`, ] `` |
 | `pricesCopy.hubs.market.cardTitle` | `` (market: string, newest: string) => `Subscription prices in ${market} (${monthText(newest)})` `` | `` (market: string, newest: string) => `Ceny subskrypcji ${inMarket(market)} (${monthText(newest)})` `` |
-| `pricesCopy.hubs.market.description` | `` (market: string, newest: string) => `List prices of the subscriptions we track in ${market}, in local currency, last verified on ${dayText(newest)}.` `` | `` (market: string, newest: string) => `Oficjalne ceny subskrypcji, które śledzimy ${inMarket(market)}, w lokalnej walucie, sprawdzone ${dayText(newest)}.` `` |
+| `pricesCopy.hubs.market.descriptions` | `` (market: string, names: readonly string[], services: number, currency: string, newest: string) => [ `What ${count(services, 'subscription costs', 'subscriptions cost')} in ${searchName(market)}${names.length > 0 && names.length < services ? `, including ${list(names)}` : ''}. List prices in ${currency}, last checked on ${dayText(newest)}.`, `What ${count(services, 'subscription costs', 'subscriptions cost')} in ${searchName(market)}. List prices in ${currency}, last checked on ${dayText(newest)}.`, ] `` | `` (market: string, names: readonly string[], services: number, currency: string, newest: string) => [ `Ile ${plural(services, 'kosztuje', 'kosztują', 'kosztuje')} ${services} ${plural(services, 'subskrypcja', 'subskrypcje', 'subskrypcji')} ${inMarket(market)}${names.length > 0 && names.length < services ? `, w tym ${list(names)}` : ''}. Oficjalne ceny w ${currency}, ostatnio sprawdzone ${dayText(newest)}.`, `Ile ${plural(services, 'kosztuje', 'kosztują', 'kosztuje')} ${services} ${plural(services, 'subskrypcja', 'subskrypcje', 'subskrypcji')} ${inMarket(market)}. Oficjalne ceny w ${currency}, ostatnio sprawdzone ${dayText(newest)}.`, ] `` |
+| `pricesCopy.hubs.market.intro` | `` (market: string, plans: number, services: number, newest: string) => `Subscription prices in ${searchName(market)}: we list ${count(plans, 'plan', 'plans')} from ${count(services, 'service', 'services')}. We last checked a price on ${dayText(newest)}.` `` | `` (market: string, plans: number, services: number, newest: string) => `Ceny subskrypcji ${inMarket(market)}: śledzimy ${plans} ${plural(plans, 'plan', 'plany', 'planów')} z ${count(services, 'serwisu', 'serwisów')}. Ostatnio sprawdziliśmy cenę ${dayText(newest)}.` `` |
 | `pricesCopy.hubs.market.name` | `` (market: string) => `Subscription prices in ${market}` `` | `` (market: string) => `Ceny subskrypcji ${inMarket(market)}` `` |
 | `pricesCopy.hubs.market.tableCaption` | `` (category: string, market: string) => `${category} list prices in ${market}` `` | `` (category: string, market: string) => `${category}: oficjalne ceny ${inMarket(market)}` `` |
 | `pricesCopy.hubs.pageLinksHeading` | More prices | Więcej cen |
@@ -109,10 +111,9 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `pricesCopy.priceIndex.noReports` | No monthly report is published yet. | Nie opublikowaliśmy jeszcze żadnego raportu miesięcznego. |
 | `pricesCopy.priceIndex.reportLink` | `` (month: string) => monthText(`${month}-01`) `` | `` (month: string) => sentenceStart(monthText(`${month}-01`)) `` |
 | `pricesCopy.priceIndex.pricesLink` | See prices by service and country | Zobacz ceny według serwisów i krajów |
-| `pricesCopy.monthly.name` | `` (month: string) => `Price index report: ${monthText(`${month}-01`)}` `` | `` (month: string) => `Raport indeksu cen: ${monthText(`${month}-01`)}` `` |
-| `pricesCopy.monthly.title` | `` (month: string) => `Price index report: ${monthText(`${month}-01`)} — Valstara` `` | `` (month: string) => `Raport indeksu cen: ${monthText(`${month}-01`)} — Valstara` `` |
+| `pricesCopy.monthly.name` | `` (month: string) => `Subscription price changes: ${monthText(`${month}-01`)}` `` | `` (month: string) => `Zmiany cen subskrypcji: ${monthText(`${month}-01`)}` `` |
 | `pricesCopy.monthly.cardTitle` | `` (month: string) => `Price index report: ${monthText(`${month}-01`)}` `` | `` (month: string) => `Raport indeksu cen: ${monthText(`${month}-01`)}` `` |
-| `pricesCopy.monthly.description` | `` (month: string) => `The list price changes in our price index for ${monthText(`${month}-01`)}, and the most and least expensive of our markets, in local currency.` `` | `` (month: string) => `Zmiany oficjalnych cen w naszym indeksie w ${monthIn(`${month}-01`)} oraz nasze najdroższe i najtańsze kraje, w lokalnej walucie.` `` |
+| `pricesCopy.monthly.description` | `` (month: string, changes: number, services: number, markets: number, compared: boolean) => changes === 0 ? `No list price we track changed in ${monthText(`${month}-01`)}.${compared ? ` See where each compared plan costs the most and the least across ${count(markets, 'country', 'countries')}.` : ''}` : `${count(changes, 'list price change', 'list price changes')} in ${monthText(`${month}-01`)} across ${count(services, 'subscription', 'subscriptions')} and ${count(markets, 'country', 'countries')}${compared ? ', and where each compared plan costs the most and the least' : ''}.` `` | `` (month: string, changes: number, services: number, markets: number, compared: boolean) => changes === 0 ? `W ${monthIn(`${month}-01`)} nie zmieniła się żadna oficjalna cena, którą śledzimy.${compared ? ` Zobacz, gdzie każdy porównywany plan kosztuje najwięcej, a gdzie najmniej.` : ''}` : `${changes} ${plural(changes, 'zmiana oficjalnych cen', 'zmiany oficjalnych cen', 'zmian oficjalnych cen')} w ${monthIn(`${month}-01`)} wśród ${count(services, 'subskrypcji', 'subskrypcji')} w ${count(markets, 'kraju', 'krajach')}${compared ? `, a także gdzie każdy porównywany plan kosztuje najwięcej, a gdzie najmniej` : ''}.` `` |
 | `pricesCopy.monthly.intro` | `` (markets: number, builtOn: string) => `List prices across our ${markets} ${markets === 1 ? 'market' : 'markets'}, from the price index as updated on ${dayText(builtOn)}. Every price is in its market's own currency.` `` | `` (markets: number, builtOn: string) => `Oficjalne ceny w ${markets === 1 ? `naszym ${markets} kraju` : `naszych ${markets} krajach`}, według indeksu cen zaktualizowanego ${dayText(builtOn)}. Każda cena jest w walucie swojego kraju.` `` |
 | `pricesCopy.monthly.changesHeading` | Price changes | Zmiany cen |
 | `pricesCopy.monthly.changesCaption` | `` (month: string) => `List price changes in ${monthText(`${month}-01`)}, largest first` `` | `` (month: string) => `Zmiany oficjalnych cen w ${monthIn(`${month}-01`)}, od największej` `` |
@@ -294,5 +295,57 @@ function hubOrderNote(ranked: number, unranked: number): string {
   return unranked === 0
     ? 'Kraje są ułożone od najdroższego do najtańszego.'
     : 'Kraje są ułożone od najdroższego do najtańszego, a po nich, alfabetycznie, kraje, których nie możemy jeszcze porównać.';
+}
+
+interface PlanPrice {
+  readonly plan: string;
+  readonly price: string;
+  readonly period: string;
+}
+
+interface PlanPriceChange {
+  readonly plan: string;
+  readonly direction: 'raised' | 'lowered';
+  readonly oldPrice: string;
+  readonly newPrice: string;
+  readonly detectedOn: string;
+}
+
+function yearText(date: string): string {
+  return date.slice(0, 4);
+}
+
+function list(items: readonly string[]): string {
+  return new Intl.ListFormat('pl', { type: 'conjunction' }).format(items);
+}
+
+function count(value: number, one: string, many: string): string {
+  return `${value} ${value === 1 ? one : many}`;
+}
+
+function planPrices(plans: readonly PlanPrice[]): string {
+  const period = plans[0]?.period ?? '';
+  if (plans.length === 1) {
+    return plans
+      .map((item) => `Plan ${item.plan}: ${item.price} ${period}`)
+      .join('');
+  }
+  return plans.every((item) => item.period === period)
+    ? `${list(plans.map((item) => `${item.plan} ${item.price}`))} ${period}`
+    : list(plans.map((item) => `${item.plan} ${item.price} ${item.period}`));
+}
+
+function namedSubscriptions(names: readonly string[], total: number): string {
+  const others = total - names.length;
+  if (names.length === 0)
+    return `${total} ${plural(total, 'subskrypcja', 'subskrypcje', 'subskrypcji')}`;
+  return list(
+    others > 0
+      ? [
+          ...names,
+          `${others} ${plural(others, 'inna subskrypcja', 'inne subskrypcje', 'innych subskrypcji')}`,
+        ]
+      : names,
+  );
 }
 ```

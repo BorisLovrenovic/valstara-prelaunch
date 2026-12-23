@@ -87,6 +87,83 @@ function hubOrderNote(ranked: number, unranked: number): string {
     : 'Listed from the most expensive market to the cheapest, then the markets we cannot compare yet, in alphabetical order.';
 }
 
+/** One plan as a description or an opening states it, already formatted. */
+export interface PlanPrice {
+  readonly plan: string;
+  readonly price: string;
+  readonly period: string;
+}
+
+/** A recorded price change, its prices already formatted. */
+export interface PlanPriceChange {
+  readonly plan: string;
+  readonly direction: 'raised' | 'lowered';
+  readonly oldPrice: string;
+  readonly newPrice: string;
+  readonly detectedOn: string;
+}
+
+/** The short names people search with; every other market keeps its own. */
+const searchNames: Readonly<Record<string, string>> = {
+  'the United Kingdom': 'the UK',
+  'the United States': 'the US',
+};
+
+function searchName(market: string): string {
+  return searchNames[market] ?? market;
+}
+
+/**
+ * The word people search with for a service's price, by catalogue name.
+ * Every service not listed here is searched with "price".
+ */
+const priceWords: Readonly<
+  Record<string, { readonly one: string; readonly many: string }>
+> = {
+  'Bolt.new': { one: 'pricing', many: 'pricing' },
+  Figma: { one: 'pricing', many: 'pricing' },
+  Lovable: { one: 'pricing', many: 'pricing' },
+  n8n: { one: 'pricing', many: 'pricing' },
+  Notion: { one: 'pricing', many: 'pricing' },
+  'LinkedIn Premium': { one: 'cost', many: 'prices' },
+};
+
+function yearText(date: string): string {
+  return date.slice(0, 4);
+}
+
+function list(items: readonly string[]): string {
+  return new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(items);
+}
+
+function count(value: number, one: string, many: string): string {
+  return `${value} ${value === 1 ? one : many}`;
+}
+
+/** "Basic 9.99 EUR and Standard 15.99 EUR per month". */
+function planPrices(plans: readonly PlanPrice[]): string {
+  const period = plans[0]?.period ?? '';
+  if (plans.length === 1) {
+    return plans
+      .map((item) => `${item.plan} plan: ${item.price} ${period}`)
+      .join('');
+  }
+  return plans.every((item) => item.period === period)
+    ? `${list(plans.map((item) => `${item.plan} ${item.price}`))} ${period}`
+    : list(plans.map((item) => `${item.plan} ${item.price} ${item.period}`));
+}
+
+/** Up to three well-known names, then how many more there are. */
+function namedSubscriptions(names: readonly string[], total: number): string {
+  const others = total - names.length;
+  if (names.length === 0) return count(total, 'subscription', 'subscriptions');
+  return list(
+    others > 0
+      ? [...names, count(others, 'other subscription', 'other subscriptions')]
+      : names,
+  );
+}
+
 export const pricesCopy = {
   dayText,
   monthText,
@@ -96,15 +173,45 @@ export const pricesCopy = {
   breadcrumbLabel: 'Breadcrumb',
   home: 'Valstara',
   page: {
-    /** The H1, and the title before the brand: dated from the last verification. */
-    heading: (service: string, market: string, newest: string) =>
-      `${service} price in ${market} (${monthText(newest)})`,
-    title: (service: string, market: string, newest: string) =>
-      `${service} price in ${market} (${monthText(newest)}) — Valstara`,
+    /**
+     * The H1, and the title before the brand, best wording first: the page
+     * takes the first that fits a search result (src/server/prices/site.ts).
+     * Dated by the year of the last verification.
+     */
+    titles: (service: string, market: string, newest: string) => [
+      `${service} ${priceWords[service]?.one ?? 'price'} in ${searchName(market)} (${yearText(newest)})`,
+      `${service} ${priceWords[service]?.one ?? 'price'} in ${searchName(market)}`,
+    ],
     cardTitle: (service: string, market: string, newest: string) =>
       `${service} price in ${market} (${monthText(newest)})`,
-    description: (service: string, market: string, newest: string) =>
-      `${service} list prices in ${market}, shown in local currency and last verified on ${dayText(newest)}.`,
+    /** Best wording first, as the titles; the last names no price. */
+    descriptions: (
+      service: string,
+      market: string,
+      newest: string,
+      plans: readonly PlanPrice[],
+    ) => [
+      `How much is ${service} in ${searchName(market)}? ${planPrices(plans)}. List ${plans.length === 1 ? 'price' : 'prices'} last checked on ${dayText(newest)}.`,
+      `How much is ${service} in ${searchName(market)}? ${planPrices(plans)}. List ${plans.length === 1 ? 'price' : 'prices'} checked on ${dayText(newest)}.`,
+      `How much is ${service} in ${searchName(market)}? See ${count(plans.length, 'list price', 'list prices')}, last checked on ${dayText(newest)}.`,
+    ],
+    /** The opening under the H1; no recorded change, no sentence for it. */
+    intro: (
+      service: string,
+      market: string,
+      newest: string,
+      plans: readonly PlanPrice[],
+      change: PlanPriceChange | null,
+    ) =>
+      [
+        `${service} costs ${list(plans.map((item) => `${item.price} ${item.period} for ${item.plan}`))} in ${searchName(market)}.`,
+        ...(change === null
+          ? []
+          : [
+              `${change.plan} ${change.direction === 'raised' ? 'rose' : 'fell'} from ${change.oldPrice} to ${change.newPrice} in ${monthText(change.detectedOn)}.`,
+            ]),
+        `We last checked on ${dayText(newest)}.`,
+      ].join(' '),
     /** The breadcrumb and structured-data name of the page. */
     name: (service: string, market: string) => `${service} price in ${market}`,
     tableCaption: (service: string, market: string) =>
@@ -281,9 +388,21 @@ export const pricesCopy = {
       heading: 'Subscription prices by service and country',
       title: 'Subscription prices by service and country — Valstara',
       cardTitle: 'Subscription prices by service and country',
-      description:
+      descriptions: (
+        names: readonly string[],
+        services: number,
+        markets: number,
+        newest: string,
+      ) => [
+        `What ${namedSubscriptions(names, services)} cost in ${count(markets, 'country', 'countries')}. List prices in local currency, last checked on ${dayText(newest)}.`,
+        `What ${namedSubscriptions(names, services)} cost in ${count(markets, 'country', 'countries')}. List prices in local currency.`,
+      ],
+      intro: (services: number, markets: number, newest: string) =>
+        `Subscription prices by service and country. We list ${count(services, 'service', 'services')} across ${count(markets, 'country', 'countries')}. We last checked a price on ${dayText(newest)}.`,
+      /** With no live page there is no count and no date to state. */
+      emptyDescription:
         'List prices of the subscriptions Valstara tracks, by service and by country, in local currency.',
-      intro:
+      emptyIntro:
         'Each price is a list price in the local currency of its market, with the date we last verified it.',
       servicesHeading: 'Prices by service',
       marketsHeading: 'Prices by country',
@@ -291,28 +410,57 @@ export const pricesCopy = {
         'No prices are published yet. We publish a price only once we have verified it.',
     },
     service: {
-      heading: (service: string, newest: string) =>
-        `${service} prices by country (${monthText(newest)})`,
-      title: (service: string, newest: string) =>
-        `${service} prices by country (${monthText(newest)}) — Valstara`,
+      titles: (service: string, newest: string) => [
+        `${service} ${priceWords[service]?.many ?? 'prices'} by country (${yearText(newest)})`,
+        `${service} ${priceWords[service]?.many ?? 'prices'} by country`,
+      ],
       cardTitle: (service: string, newest: string) =>
         `${service} prices by country (${monthText(newest)})`,
-      description: (service: string, newest: string) =>
-        `${service} list prices in each of our markets, in local currency, last verified on ${dayText(newest)}.`,
+      descriptions: (
+        service: string,
+        plans: readonly string[],
+        markets: number,
+        newest: string,
+      ) => [
+        `What ${service} costs in ${count(markets, 'country', 'countries')}: ${list(plans)} list prices in local currency. Last checked on ${dayText(newest)}.`,
+        `What ${service} costs in ${count(markets, 'country', 'countries')}: list prices in local currency. Last checked on ${dayText(newest)}.`,
+      ],
+      intro: (
+        service: string,
+        plans: number,
+        markets: number,
+        newest: string,
+      ) =>
+        `${service} ${priceWords[service]?.many ?? 'prices'} by country: we list ${count(plans, 'plan', 'plans')} across ${count(markets, 'country', 'countries')}. We last checked a price on ${dayText(newest)}.`,
       /** The hub's name: its breadcrumb, and the link to it from a page. */
       name: (service: string) => `${service} prices by country`,
       tableCaption: (plan: string) => `${plan} list prices by market`,
       orderNote: hubOrderNote,
     },
     market: {
-      heading: (market: string, newest: string) =>
-        `Subscription prices in ${market} (${monthText(newest)})`,
-      title: (market: string, newest: string) =>
-        `Subscription prices in ${market} (${monthText(newest)}) — Valstara`,
+      titles: (market: string, newest: string) => [
+        `Subscription prices in ${searchName(market)} (${yearText(newest)})`,
+        `Subscription prices in ${searchName(market)}`,
+      ],
       cardTitle: (market: string, newest: string) =>
         `Subscription prices in ${market} (${monthText(newest)})`,
-      description: (market: string, newest: string) =>
-        `List prices of the subscriptions we track in ${market}, in local currency, last verified on ${dayText(newest)}.`,
+      descriptions: (
+        market: string,
+        names: readonly string[],
+        services: number,
+        currency: string,
+        newest: string,
+      ) => [
+        `What ${count(services, 'subscription costs', 'subscriptions cost')} in ${searchName(market)}${names.length > 0 && names.length < services ? `, including ${list(names)}` : ''}. List prices in ${currency}, last checked on ${dayText(newest)}.`,
+        `What ${count(services, 'subscription costs', 'subscriptions cost')} in ${searchName(market)}. List prices in ${currency}, last checked on ${dayText(newest)}.`,
+      ],
+      intro: (
+        market: string,
+        plans: number,
+        services: number,
+        newest: string,
+      ) =>
+        `Subscription prices in ${searchName(market)}: we list ${count(plans, 'plan', 'plans')} from ${count(services, 'service', 'services')}. We last checked a price on ${dayText(newest)}.`,
       /** The hub's name: its breadcrumb, and the link to it from a page. */
       name: (market: string) => `Subscription prices in ${market}`,
       tableCaption: (category: string, market: string) =>
@@ -347,14 +495,22 @@ export const pricesCopy = {
   },
   /** A monthly report page, `/price-index/{yyyy-mm}` (E11.6-13). */
   monthly: {
-    /** The breadcrumb name, H1 and title: "Price index report: October 2026". */
-    name: (month: string) => `Price index report: ${monthText(`${month}-01`)}`,
-    title: (month: string) =>
-      `Price index report: ${monthText(`${month}-01`)} — Valstara`,
+    /** The breadcrumb name, the H1, and the title before the brand. */
+    name: (month: string) =>
+      `Subscription price changes: ${monthText(`${month}-01`)}`,
     cardTitle: (month: string) =>
       `Price index report: ${monthText(`${month}-01`)}`,
-    description: (month: string) =>
-      `The list price changes in our price index for ${monthText(`${month}-01`)}, and the most and least expensive of our markets, in local currency.`,
+    /** `compared`: whether the report ranks any plan across markets. */
+    description: (
+      month: string,
+      changes: number,
+      services: number,
+      markets: number,
+      compared: boolean,
+    ) =>
+      changes === 0
+        ? `No list price we track changed in ${monthText(`${month}-01`)}.${compared ? ` See where each compared plan costs the most and the least across ${count(markets, 'country', 'countries')}.` : ''}`
+        : `${count(changes, 'list price change', 'list price changes')} in ${monthText(`${month}-01`)} across ${count(services, 'subscription', 'subscriptions')} and ${count(markets, 'country', 'countries')}${compared ? ', and where each compared plan costs the most and the least' : ''}.`,
     intro: (markets: number, builtOn: string) =>
       `List prices across our ${markets} ${markets === 1 ? 'market' : 'markets'}, from the price index as updated on ${dayText(builtOn)}. Every price is in its market's own currency.`,
     changesHeading: 'Price changes',

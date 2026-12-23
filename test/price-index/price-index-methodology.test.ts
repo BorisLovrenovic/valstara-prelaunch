@@ -485,7 +485,8 @@ test('no statement claims the prices are read from official pages, and none name
     copy.noReports,
     copy.pricesLink,
     pricesCopy.page.methodologyLink,
-    pricesCopy.monthly.description('2026-10'),
+    pricesCopy.monthly.description('2026-10', 3, 19, 20, true),
+    pricesCopy.monthly.description('2026-10', 0, 19, 20, true),
     pricesCopy.monthly.intro(20, '2026-10-30'),
     pricesCopy.monthly.extremesBasis,
   ];

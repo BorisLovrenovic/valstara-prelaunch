@@ -336,6 +336,8 @@ test('Swedish price copy formats ordinals, dates and amounts', () => {
   assert.equal(page.price('149.00', 'SEK'), '149,00\u00a0SEK');
 });
 
+const plans = [{ plan: 'Premium', price: '10,00\u00a0EUR', period: '' }];
+
 test('Italian price copy inflects country and date phrases and formats amounts', () => {
   const { dayText, monthText, ordinal, page } = italian.prices.pricesCopy;
   assert.equal(dayText('2026-11-01'), '1º novembre 2026');
@@ -343,15 +345,15 @@ test('Italian price copy inflects country and date phrases and formats amounts',
   assert.equal(ordinal(3), '3º');
   assert.equal(page.price('149.00', 'SEK'), '149,00\u00a0SEK');
   assert.match(
-    page.description('Spotify', 'Regno Unito', '2026-11-08'),
+    page.descriptions('Spotify', 'Regno Unito', '2026-11-08', plans)[0],
     /nel Regno Unito\? .*l'8 novembre 2026\./u,
   );
   assert.match(
-    page.description('Netflix', 'Stati Uniti', '2026-11-11'),
+    page.descriptions('Netflix', 'Stati Uniti', '2026-11-11', plans)[0],
     /negli Stati Uniti\? .*l'11 novembre 2026\./u,
   );
   assert.match(
-    page.description('Netflix', 'Italia', '2026-11-14'),
+    page.descriptions('Netflix', 'Italia', '2026-11-14', plans)[0],
     /in Italia\? .*il 14 novembre 2026\./u,
   );
 });
@@ -363,15 +365,15 @@ test('Spanish price copy formats articles, dates and currency', () => {
   assert.equal(ordinal(3), '3.º');
   assert.equal(page.price('149.00', 'SEK'), '149,00\u00a0SEK');
   assert.match(
-    page.description('Spotify', 'Reino Unido', '2026-11-08'),
+    page.descriptions('Spotify', 'Reino Unido', '2026-11-08', plans)[0],
     /en el Reino Unido\? .*el 8 de noviembre de 2026\./u,
   );
   assert.match(
-    page.description('Netflix', 'Países Bajos', '2026-11-11'),
+    page.descriptions('Netflix', 'Países Bajos', '2026-11-11', plans)[0],
     /en los Países Bajos\?/u,
   );
   assert.match(
-    page.description('Netflix', 'España', '2026-11-14'),
+    page.descriptions('Netflix', 'España', '2026-11-14', plans)[0],
     /en España\?/u,
   );
 });

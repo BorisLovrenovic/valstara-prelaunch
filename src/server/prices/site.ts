@@ -225,6 +225,8 @@ export interface ValstaraComparison {
 export interface GeneratedPriceRoute extends RouteBase {
   readonly kind: 'generated';
   readonly cardTitle: string;
+  /** The opening under the H1: the page's own prices, newest change and date. */
+  readonly intro: string;
   readonly tableCaption: string;
   readonly rows: readonly PlanRow[];
   readonly verifiedLine: string;
@@ -320,6 +322,8 @@ interface HubBase {
   readonly cardTitle: string;
   readonly meta: PriceMeta;
   readonly heading: string;
+  /** The opening under the H1, from the hub's own counts and dates. */
+  readonly intro: string;
   readonly breadcrumbs: readonly PriceBreadcrumb[];
   /** BreadcrumbList JSON-LD (schema.org). */
   readonly structuredData: Readonly<Record<string, unknown>>;
@@ -1072,6 +1076,49 @@ function valstaraComparison(
       };
 }
 
+/** Google shows about this much of a title and of a description. */
+const titleLimit = 60;
+const descriptionLimit = 155;
+
+/** The first wording within `limit`; the last when none is. */
+function fitting(wordings: readonly string[], limit: number): string {
+  const fits = wordings.find((text) => Array.from(text).length <= limit);
+  return fits ?? wordings.at(-1) ?? '';
+}
+
+/**
+ * A page's H1 and title (E11.10-03, founder 2026-12-23): the H1 is the best
+ * wording that fits, and the title adds the brand only where it still fits.
+ * The SEO build check fails a title that is too long even so.
+ */
+function headed(
+  pricesCopy: PriceCopy,
+  wordings: readonly string[],
+): { readonly heading: string; readonly title: string } {
+  const heading = fitting(wordings, titleLimit);
+  return {
+    heading,
+    title: fitting([`${heading} — ${pricesCopy.home}`, heading], titleLimit),
+  };
+}
+
+/** The services a hub's description names, while it lists them. */
+const headlineServices = ['netflix', 'spotify', 'chatgpt'] as const;
+
+function headlineNames(
+  catalogue: CatalogueFile,
+  pages: readonly GeneratedPage[],
+): string[] {
+  return headlineServices.flatMap((id) => {
+    const name = catalogue.services.find(
+      (item) => item.service_id === id,
+    )?.name;
+    return name !== undefined && pages.some((page) => page.service_id === id)
+      ? [name]
+      : [];
+  });
+}
+
 function generatedRoute(
   pricesCopy: PriceCopy,
   page: GeneratedPage,
@@ -1145,6 +1192,16 @@ function generatedRoute(
     comparisons,
     history,
   );
+  const { heading, title } = headed(
+    pricesCopy,
+    pricesCopy.page.titles(service.name, marketName, newest),
+  );
+  const plans = rows.map((row) => ({
+    plan: row.planName,
+    price: row.priceText,
+    period: row.periodText,
+  }));
+  const change = history[0];
   return {
     kind: 'generated',
     path: page.path,
@@ -1154,14 +1211,28 @@ function generatedRoute(
     serviceName: service.name,
     marketName,
     meta: {
-      title: pricesCopy.page.title(service.name, marketName, newest),
-      description: pricesCopy.page.description(
-        service.name,
-        marketName,
-        newest,
+      title,
+      description: fitting(
+        pricesCopy.page.descriptions(service.name, marketName, newest, plans),
+        descriptionLimit,
       ),
     },
-    heading: pricesCopy.page.heading(service.name, marketName, newest),
+    heading,
+    intro: pricesCopy.page.intro(
+      service.name,
+      marketName,
+      newest,
+      plans,
+      change === undefined
+        ? null
+        : {
+            plan: change.planName,
+            direction: change.direction,
+            oldPrice: pricesCopy.page.price(change.oldAmount, change.currency),
+            newPrice: pricesCopy.page.price(change.newAmount, change.currency),
+            detectedOn: change.detectedOn,
+          },
+    ),
     tableCaption: pricesCopy.page.tableCaption(service.name, marketName),
     rows,
     verifiedLine,
@@ -1400,6 +1471,10 @@ function serviceHub(
     path,
     pricesCopy.hubs.service.name(service.name),
   );
+  const { heading, title } = headed(
+    pricesCopy,
+    pricesCopy.hubs.service.titles(service.name, span.newest),
+  );
   return {
     kind: 'service-hub',
     path,
@@ -1407,13 +1482,24 @@ function serviceHub(
     serviceId,
     serviceName: service.name,
     meta: {
-      title: pricesCopy.hubs.service.title(service.name, span.newest),
-      description: pricesCopy.hubs.service.description(
-        service.name,
-        span.newest,
+      title,
+      description: fitting(
+        pricesCopy.hubs.service.descriptions(
+          service.name,
+          plans.map((plan) => plan.planName),
+          own.length,
+          span.newest,
+        ),
+        descriptionLimit,
       ),
     },
-    heading: pricesCopy.hubs.service.heading(service.name, span.newest),
+    heading,
+    intro: pricesCopy.hubs.service.intro(
+      service.name,
+      plans.length,
+      own.length,
+      span.newest,
+    ),
     breadcrumbs,
     structuredData: breadcrumbData(breadcrumbs),
     plans,
@@ -1440,6 +1526,12 @@ function marketHub(
     throw new PriceDataError(`the hub of ${marketSlug} has no page`);
   }
   const marketName = first.market_name_in_sentence;
+  const market = context.markets.markets.find(
+    (item) => item.code === first.market,
+  );
+  if (market === undefined) {
+    throw new PriceDataError(`the hub of ${marketSlug} has no market`);
+  }
   const categories = categoryOrder(context.catalogue).flatMap(
     (category): MarketHubCategory[] => {
       const rows = context.catalogue.services
@@ -1499,6 +1591,10 @@ function marketHub(
     path,
     pricesCopy.hubs.market.name(marketName),
   );
+  const { heading, title } = headed(
+    pricesCopy,
+    pricesCopy.hubs.market.titles(marketName, span.newest),
+  );
   return {
     kind: 'market-hub',
     path,
@@ -1506,10 +1602,25 @@ function marketHub(
     market: first.market,
     marketName,
     meta: {
-      title: pricesCopy.hubs.market.title(marketName, span.newest),
-      description: pricesCopy.hubs.market.description(marketName, span.newest),
+      title,
+      description: fitting(
+        pricesCopy.hubs.market.descriptions(
+          marketName,
+          headlineNames(context.catalogue, own),
+          own.length,
+          market.currency,
+          span.newest,
+        ),
+        descriptionLimit,
+      ),
     },
-    heading: pricesCopy.hubs.market.heading(marketName, span.newest),
+    heading,
+    intro: pricesCopy.hubs.market.intro(
+      marketName,
+      categories.reduce((sum, category) => sum + category.rows.length, 0),
+      own.length,
+      span.newest,
+    ),
     breadcrumbs,
     structuredData: breadcrumbData(breadcrumbs),
     categories,
@@ -1567,13 +1678,31 @@ function priceIndex(
   const dates = pages.flatMap((page) => page.records.map(verificationDate));
   const span = dates.length === 0 ? null : verifiedSpan(pricesCopy, dates);
   const breadcrumbs = hubTrail(pricesCopy, '/prices', null);
+  const serviceCount = new Set(pages.map((page) => page.service_id)).size;
   return {
     kind: 'index',
     path: '/prices',
     cardTitle: copy.cardTitle,
-    meta: { title: copy.title, description: copy.description },
+    meta: {
+      title: copy.title,
+      description:
+        span === null
+          ? copy.emptyDescription
+          : fitting(
+              copy.descriptions(
+                headlineNames(catalogue, pages),
+                serviceCount,
+                markets.length,
+                span.newest,
+              ),
+              descriptionLimit,
+            ),
+    },
     heading: copy.heading,
-    intro: copy.intro,
+    intro:
+      span === null
+        ? copy.emptyIntro
+        : copy.intro(serviceCount, markets.length, span.newest),
     breadcrumbs,
     structuredData: breadcrumbData(breadcrumbs),
     services,
@@ -1808,6 +1937,7 @@ function monthlyReportPage(
   const unranked = report.plans.length - ranked.length;
   const path = monthlyReportPath(report.month);
   const name = copy.name(report.month);
+  const { title } = headed(pricesCopy, [name]);
   const breadcrumbs: PriceBreadcrumb[] = [
     { name: pricesCopy.home, url: canonicalUrl('/') },
     { name: pricesCopy.priceIndex.crumb, url: canonicalUrl(priceIndexPath) },
@@ -1819,8 +1949,14 @@ function monthlyReportPage(
     cardTitle: copy.cardTitle(report.month),
     month: report.month,
     meta: {
-      title: copy.title(report.month),
-      description: copy.description(report.month),
+      title,
+      description: copy.description(
+        report.month,
+        changes.length,
+        new Set(report.plans.map((plan) => plan.service_id)).size,
+        report.markets,
+        ranked.length > 0,
+      ),
     },
     heading: name,
     intro: copy.intro(report.markets, report.built_at.slice(0, 10)),

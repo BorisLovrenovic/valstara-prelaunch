@@ -189,11 +189,12 @@ test('the price line is set in the monospace token and makes no external referen
 test('the card generator uses the price card title when the SEO title differs', async (context) => {
   const fixture = await priceCardRoot();
   try {
-    const seoTitle = pricesCopy.page.title;
+    const seoTitles = pricesCopy.page.titles;
     context.mock.method(
       pricesCopy.page,
-      'title',
-      (...args: Parameters<typeof seoTitle>) => `Search: ${seoTitle(...args)}`,
+      'titles',
+      (...args: Parameters<typeof seoTitles>) =>
+        seoTitles(...args).map((title) => `Search: ${title}`),
     );
 
     await generateOpenGraphImages(fixture);

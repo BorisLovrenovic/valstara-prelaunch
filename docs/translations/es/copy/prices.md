@@ -1,6 +1,6 @@
 # Spanish copy: src/copy/prices.ts
 
-- Source: `src/copy/prices.ts` (English blob `dffe6c6bce62697999ef438630e5919bc5a9fe38`)
+- Source: `src/copy/prices.ts` (English blob `605abf0968dd86cdc2a7292eb12513798b63fbaf`)
 - Language: Spanish (`es`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does. The Spanish functions call the helpers at the end of this file, which write dates, ordinals, decimals, country names and their articles the Spanish way.
@@ -14,10 +14,10 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `pricesCopy.marketName` | `` (englishName: string) => englishName `` | `` (englishName: string) => Object.hasOwn(spanishMarkets, englishName) ? spanishMarkets[englishName]!.name : englishName `` |
 | `pricesCopy.breadcrumbLabel` | Breadcrumb | Ruta de navegación |
 | `pricesCopy.home` | Valstara | Valstara |
-| `pricesCopy.page.heading` | `` (service: string, market: string, newest: string) => `${service} price in ${market} (${monthText(newest)})` `` | `` (service: string, market: string, newest: string) => `${service}: precio ${inMarket(market)} (${monthText(newest)})` `` |
-| `pricesCopy.page.title` | `` (service: string, market: string, newest: string) => `${service} price in ${market} (${monthText(newest)}) — Valstara` `` | `` (service: string, market: string, newest: string) => `${service}: precio ${inMarket(market)} (${monthText(newest)}) — Valstara` `` |
+| `pricesCopy.page.titles` | `` (service: string, market: string, newest: string) => [ `${service} ${priceWords[service]?.one ?? 'price'} in ${searchName(market)} (${yearText(newest)})`, `${service} ${priceWords[service]?.one ?? 'price'} in ${searchName(market)}`, ] `` | `` (service: string, market: string, newest: string) => [ `${service}: precio ${inMarket(market)} (${yearText(newest)})`, `${service}: precio ${inMarket(market)}`, ] `` |
 | `pricesCopy.page.cardTitle` | `` (service: string, market: string, newest: string) => `${service} price in ${market} (${monthText(newest)})` `` | `` (service: string, market: string, newest: string) => `${service}: precio ${inMarket(market)} (${monthText(newest)})` `` |
-| `pricesCopy.page.description` | `` (service: string, market: string, newest: string) => `${service} list prices in ${market}, shown in local currency and last verified on ${dayText(newest)}.` `` | `` (service: string, market: string, newest: string) => `¿Cuánto cuesta ${service} ${inMarket(market)}? Precios oficiales en moneda local, comprobados ${onDay(newest)}.` `` |
+| `pricesCopy.page.descriptions` | `` (service: string, market: string, newest: string, plans: readonly PlanPrice[]) => [ `How much is ${service} in ${searchName(market)}? ${planPrices(plans)}. List ${plans.length === 1 ? 'price' : 'prices'} last checked on ${dayText(newest)}.`, `How much is ${service} in ${searchName(market)}? ${planPrices(plans)}. List ${plans.length === 1 ? 'price' : 'prices'} checked on ${dayText(newest)}.`, `How much is ${service} in ${searchName(market)}? See ${count(plans.length, 'list price', 'list prices')}, last checked on ${dayText(newest)}.`, ] `` | `` (service: string, market: string, newest: string, plans: readonly PlanPrice[]) => [ `¿Cuánto cuesta ${service} ${inMarket(market)}? ${planPrices(plans)}. ${plans.length === 1 ? 'Precio oficial comprobado' : 'Precios oficiales comprobados'} ${onDay(newest)}.`, `¿Cuánto cuesta ${service} ${inMarket(market)}? ${planPrices(plans)}. ${plans.length === 1 ? 'Precio comprobado' : 'Precios comprobados'} ${onDay(newest)}.`, `¿Cuánto cuesta ${service} ${inMarket(market)}? ${planPrices(plans)}. ${plans.length === 1 ? 'Comprobado' : 'Comprobados'} ${onDay(newest)}.`, `¿Cuánto cuesta ${service} ${inMarket(market)}? ${count(plans.length, 'precio oficial, comprobado', 'precios oficiales, comprobados')} ${onDay(newest)}.`, ] `` |
+| `pricesCopy.page.intro` | `` (service: string, market: string, newest: string, plans: readonly PlanPrice[], change: PlanPriceChange \| null) => [ `${service} costs ${list(plans.map((item) => `${item.price} ${item.period} for ${item.plan}`))} in ${searchName(market)}.`, ...(change === null ? [] : [ `${change.plan} ${change.direction === 'raised' ? 'rose' : 'fell'} from ${change.oldPrice} to ${change.newPrice} in ${monthText(change.detectedOn)}.`, ]), `We last checked on ${dayText(newest)}.`, ].join(' ') `` | `` (service: string, market: string, newest: string, plans: readonly PlanPrice[], change: PlanPriceChange \| null) => [ `${service} cuesta ${inMarket(market)} ${list(plans.map((item) => `${item.price} ${item.period} con ${item.plan}`))}.`, ...(change === null ? [] : [ `El precio de ${change.plan} ${change.direction === 'raised' ? 'subió' : 'bajó'} de ${change.oldPrice} a ${change.newPrice} en ${monthText(change.detectedOn)}.`, ]), `Última comprobación: ${dayText(newest)}.`, ].join(' ') `` |
 | `pricesCopy.page.name` | `` (service: string, market: string) => `${service} price in ${market}` `` | `` (service: string, market: string) => `${service}: precio ${inMarket(market)}` `` |
 | `pricesCopy.page.tableCaption` | `` (service: string, market: string) => `${service} plans and list prices in ${market}` `` | `` (service: string, market: string) => `${service}: planes y precios oficiales ${inMarket(market)}` `` |
 | `pricesCopy.page.columns.plan` | Plan | Plan |
@@ -83,22 +83,24 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `pricesCopy.hubs.index.heading` | Subscription prices by service and country | Precios de suscripciones por servicio y país |
 | `pricesCopy.hubs.index.title` | Subscription prices by service and country — Valstara | Precios de suscripciones por servicio y país — Valstara |
 | `pricesCopy.hubs.index.cardTitle` | Subscription prices by service and country | Precios de suscripciones por servicio y país |
-| `pricesCopy.hubs.index.description` | List prices of the subscriptions Valstara tracks, by service and by country, in local currency. | Precios oficiales de las suscripciones que sigue Valstara, por servicio y por país, en moneda local. |
-| `pricesCopy.hubs.index.intro` | Each price is a list price in the local currency of its market, with the date we last verified it. | Cada precio es el precio oficial en la moneda local de su país, con la fecha de nuestra última comprobación. |
+| `pricesCopy.hubs.index.descriptions` | `` (names: readonly string[], services: number, markets: number, newest: string) => [ `What ${namedSubscriptions(names, services)} cost in ${count(markets, 'country', 'countries')}. List prices in local currency, last checked on ${dayText(newest)}.`, `What ${namedSubscriptions(names, services)} cost in ${count(markets, 'country', 'countries')}. List prices in local currency.`, ] `` | `` (names: readonly string[], services: number, markets: number, newest: string) => [ `Cuánto cuestan ${namedSubscriptions(names, services)} en ${count(markets, 'país', 'países')}. Precios en moneda local, comprobados ${onDay(newest)}.`, `Cuánto cuestan ${namedSubscriptions(names, services)} en ${count(markets, 'país', 'países')}. Precios en moneda local.`, ] `` |
+| `pricesCopy.hubs.index.intro` | `` (services: number, markets: number, newest: string) => `Subscription prices by service and country. We list ${count(services, 'service', 'services')} across ${count(markets, 'country', 'countries')}. We last checked a price on ${dayText(newest)}.` `` | `` (services: number, markets: number, newest: string) => `Precios de suscripciones por servicio y país. Seguimos ${count(services, 'servicio', 'servicios')} en ${count(markets, 'país', 'países')}. Última comprobación de un precio: ${dayText(newest)}.` `` |
+| `pricesCopy.hubs.index.emptyDescription` | List prices of the subscriptions Valstara tracks, by service and by country, in local currency. | Precios oficiales de las suscripciones que sigue Valstara, por servicio y por país, en moneda local. |
+| `pricesCopy.hubs.index.emptyIntro` | Each price is a list price in the local currency of its market, with the date we last verified it. | Cada precio es el precio oficial en la moneda local de su país, con la fecha de nuestra última comprobación. |
 | `pricesCopy.hubs.index.servicesHeading` | Prices by service | Precios por servicio |
 | `pricesCopy.hubs.index.marketsHeading` | Prices by country | Precios por país |
 | `pricesCopy.hubs.index.empty` | No prices are published yet. We publish a price only once we have verified it. | Aún no hemos publicado ningún precio. Solo publicamos un precio después de comprobarlo. |
-| `pricesCopy.hubs.service.heading` | `` (service: string, newest: string) => `${service} prices by country (${monthText(newest)})` `` | `` (service: string, newest: string) => `${service}: precios por país (${monthText(newest)})` `` |
-| `pricesCopy.hubs.service.title` | `` (service: string, newest: string) => `${service} prices by country (${monthText(newest)}) — Valstara` `` | `` (service: string, newest: string) => `${service}: precios por país (${monthText(newest)}) — Valstara` `` |
+| `pricesCopy.hubs.service.titles` | `` (service: string, newest: string) => [ `${service} ${priceWords[service]?.many ?? 'prices'} by country (${yearText(newest)})`, `${service} ${priceWords[service]?.many ?? 'prices'} by country`, ] `` | `` (service: string, newest: string) => [ `${service}: precios por país (${yearText(newest)})`, `${service}: precios por país`, ] `` |
 | `pricesCopy.hubs.service.cardTitle` | `` (service: string, newest: string) => `${service} prices by country (${monthText(newest)})` `` | `` (service: string, newest: string) => `${service}: precios por país (${monthText(newest)})` `` |
-| `pricesCopy.hubs.service.description` | `` (service: string, newest: string) => `${service} list prices in each of our markets, in local currency, last verified on ${dayText(newest)}.` `` | `` (service: string, newest: string) => `¿Cuánto cuesta ${service} en cada país que seguimos? Precios oficiales en moneda local, comprobados ${onDay(newest)}.` `` |
+| `pricesCopy.hubs.service.descriptions` | `` (service: string, plans: readonly string[], markets: number, newest: string) => [ `What ${service} costs in ${count(markets, 'country', 'countries')}: ${list(plans)} list prices in local currency. Last checked on ${dayText(newest)}.`, `What ${service} costs in ${count(markets, 'country', 'countries')}: list prices in local currency. Last checked on ${dayText(newest)}.`, ] `` | `` (service: string, plans: readonly string[], markets: number, newest: string) => [ `Cuánto cuesta ${service} en ${count(markets, 'país', 'países')}: precios oficiales de ${list(plans)} en moneda local. Última comprobación: ${dayText(newest)}.`, `Cuánto cuesta ${service} en ${count(markets, 'país', 'países')}: precios oficiales en moneda local. Última comprobación: ${dayText(newest)}.`, ] `` |
+| `pricesCopy.hubs.service.intro` | `` (service: string, plans: number, markets: number, newest: string) => `${service} ${priceWords[service]?.many ?? 'prices'} by country: we list ${count(plans, 'plan', 'plans')} across ${count(markets, 'country', 'countries')}. We last checked a price on ${dayText(newest)}.` `` | `` (service: string, plans: number, markets: number, newest: string) => `${service}: precios por país. Seguimos ${count(plans, 'plan', 'planes')} en ${count(markets, 'país', 'países')}. Última comprobación de un precio: ${dayText(newest)}.` `` |
 | `pricesCopy.hubs.service.name` | `` (service: string) => `${service} prices by country` `` | `` (service: string) => `${service}: precios por país` `` |
 | `pricesCopy.hubs.service.tableCaption` | `` (plan: string) => `${plan} list prices by market` `` | `` (plan: string) => `${plan}: precios oficiales por país` `` |
 | `pricesCopy.hubs.service.orderNote` (from `hubOrderNote`) | `` hubOrderNote `` | `` hubOrderNote `` |
-| `pricesCopy.hubs.market.heading` | `` (market: string, newest: string) => `Subscription prices in ${market} (${monthText(newest)})` `` | `` (market: string, newest: string) => `Precios de suscripciones ${inMarket(market)} (${monthText(newest)})` `` |
-| `pricesCopy.hubs.market.title` | `` (market: string, newest: string) => `Subscription prices in ${market} (${monthText(newest)}) — Valstara` `` | `` (market: string, newest: string) => `Precios de suscripciones ${inMarket(market)} (${monthText(newest)}) — Valstara` `` |
+| `pricesCopy.hubs.market.titles` | `` (market: string, newest: string) => [ `Subscription prices in ${searchName(market)} (${yearText(newest)})`, `Subscription prices in ${searchName(market)}`, ] `` | `` (market: string, newest: string) => [ `Precios de suscripciones ${inMarket(market)} (${yearText(newest)})`, `Precios de suscripciones ${inMarket(market)}`, ] `` |
 | `pricesCopy.hubs.market.cardTitle` | `` (market: string, newest: string) => `Subscription prices in ${market} (${monthText(newest)})` `` | `` (market: string, newest: string) => `Precios de suscripciones ${inMarket(market)} (${monthText(newest)})` `` |
-| `pricesCopy.hubs.market.description` | `` (market: string, newest: string) => `List prices of the subscriptions we track in ${market}, in local currency, last verified on ${dayText(newest)}.` `` | `` (market: string, newest: string) => `Precios oficiales de las suscripciones que seguimos ${inMarket(market)}, en moneda local, comprobados ${onDay(newest)}.` `` |
+| `pricesCopy.hubs.market.descriptions` | `` (market: string, names: readonly string[], services: number, currency: string, newest: string) => [ `What ${count(services, 'subscription costs', 'subscriptions cost')} in ${searchName(market)}${names.length > 0 && names.length < services ? `, including ${list(names)}` : ''}. List prices in ${currency}, last checked on ${dayText(newest)}.`, `What ${count(services, 'subscription costs', 'subscriptions cost')} in ${searchName(market)}. List prices in ${currency}, last checked on ${dayText(newest)}.`, ] `` | `` (market: string, names: readonly string[], services: number, currency: string, newest: string) => [ `Cuánto ${services === 1 ? 'cuesta' : 'cuestan'} ${count(services, 'suscripción', 'suscripciones')} ${inMarket(market)}${names.length > 0 && names.length < services ? `, como ${list(names)}` : ''}. Precios en ${currency}, comprobados ${onDay(newest)}.`, `Cuánto ${services === 1 ? 'cuesta' : 'cuestan'} ${count(services, 'suscripción', 'suscripciones')} ${inMarket(market)}. Precios oficiales en ${currency}, comprobados ${onDay(newest)}.`, ] `` |
+| `pricesCopy.hubs.market.intro` | `` (market: string, plans: number, services: number, newest: string) => `Subscription prices in ${searchName(market)}: we list ${count(plans, 'plan', 'plans')} from ${count(services, 'service', 'services')}. We last checked a price on ${dayText(newest)}.` `` | `` (market: string, plans: number, services: number, newest: string) => `Precios de suscripciones ${inMarket(market)}: seguimos ${count(plans, 'plan', 'planes')} de ${count(services, 'servicio', 'servicios')}. Última comprobación de un precio: ${dayText(newest)}.` `` |
 | `pricesCopy.hubs.market.name` | `` (market: string) => `Subscription prices in ${market}` `` | `` (market: string) => `Precios de suscripciones ${inMarket(market)}` `` |
 | `pricesCopy.hubs.market.tableCaption` | `` (category: string, market: string) => `${category} list prices in ${market}` `` | `` (category: string, market: string) => `${category}: precios oficiales ${inMarket(market)}` `` |
 | `pricesCopy.hubs.pageLinksHeading` | More prices | Más precios |
@@ -109,10 +111,9 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `pricesCopy.priceIndex.noReports` | No monthly report is published yet. | Aún no hemos publicado ningún informe mensual. |
 | `pricesCopy.priceIndex.reportLink` | `` (month: string) => monthText(`${month}-01`) `` | `` (month: string) => sentenceStart(monthText(`${month}-01`)) `` |
 | `pricesCopy.priceIndex.pricesLink` | See prices by service and country | Ver precios por servicio y país |
-| `pricesCopy.monthly.name` | `` (month: string) => `Price index report: ${monthText(`${month}-01`)}` `` | `` (month: string) => `Informe del índice de precios: ${monthText(`${month}-01`)}` `` |
-| `pricesCopy.monthly.title` | `` (month: string) => `Price index report: ${monthText(`${month}-01`)} — Valstara` `` | `` (month: string) => `Informe del índice de precios: ${monthText(`${month}-01`)} — Valstara` `` |
+| `pricesCopy.monthly.name` | `` (month: string) => `Subscription price changes: ${monthText(`${month}-01`)}` `` | `` (month: string) => `Cambios de precio de suscripciones: ${monthText(`${month}-01`)}` `` |
 | `pricesCopy.monthly.cardTitle` | `` (month: string) => `Price index report: ${monthText(`${month}-01`)}` `` | `` (month: string) => `Informe del índice de precios: ${monthText(`${month}-01`)}` `` |
-| `pricesCopy.monthly.description` | `` (month: string) => `The list price changes in our price index for ${monthText(`${month}-01`)}, and the most and least expensive of our markets, in local currency.` `` | `` (month: string) => `Los cambios de precio oficial de nuestro índice en ${monthText(`${month}-01`)}, y nuestros países más caros y menos caros, en moneda local.` `` |
+| `pricesCopy.monthly.description` | `` (month: string, changes: number, services: number, markets: number, compared: boolean) => changes === 0 ? `No list price we track changed in ${monthText(`${month}-01`)}.${compared ? ` See where each compared plan costs the most and the least across ${count(markets, 'country', 'countries')}.` : ''}` : `${count(changes, 'list price change', 'list price changes')} in ${monthText(`${month}-01`)} across ${count(services, 'subscription', 'subscriptions')} and ${count(markets, 'country', 'countries')}${compared ? ', and where each compared plan costs the most and the least' : ''}.` `` | `` (month: string, changes: number, services: number, markets: number, compared: boolean) => changes === 0 ? `Ningún precio oficial que seguimos cambió en ${monthText(`${month}-01`)}.${compared ? ` Mira dónde cuesta más y dónde cuesta menos cada plan comparado, en ${count(markets, 'país', 'países')}.` : ''}` : `${count(changes, 'cambio de precio oficial', 'cambios de precios oficiales')} en ${monthText(`${month}-01`)} en ${count(services, 'suscripción', 'suscripciones')} y ${count(markets, 'país', 'países')}${compared ? `, y dónde cuesta más y dónde cuesta menos cada plan comparado` : ''}.` `` |
 | `pricesCopy.monthly.intro` | `` (markets: number, builtOn: string) => `List prices across our ${markets} ${markets === 1 ? 'market' : 'markets'}, from the price index as updated on ${dayText(builtOn)}. Every price is in its market's own currency.` `` | `` (markets: number, builtOn: string) => `Precios oficiales en ${markets === 1 ? `nuestro ${markets} país` : `nuestros ${markets} países`}, según el índice de precios actualizado ${onDay(builtOn)}. Cada precio está en la moneda de su país.` `` |
 | `pricesCopy.monthly.changesHeading` | Price changes | Cambios de precio |
 | `pricesCopy.monthly.changesCaption` | `` (month: string) => `List price changes in ${monthText(`${month}-01`)}, largest first` `` | `` (month: string) => `Cambios de precio oficial en ${monthText(`${month}-01`)}, de mayor a menor` `` |
@@ -280,14 +281,61 @@ function hubOrderNote(ranked: number, unranked: number): string {
     ? 'Los países van del más caro al más barato.'
     : 'Los países van del más caro al más barato. Después aparecen, por orden alfabético, los que aún no podemos comparar.';
 }
+
+interface PlanPrice {
+  readonly plan: string;
+  readonly price: string;
+  readonly period: string;
+}
+
+interface PlanPriceChange {
+  readonly plan: string;
+  readonly direction: 'raised' | 'lowered';
+  readonly oldPrice: string;
+  readonly newPrice: string;
+  readonly detectedOn: string;
+}
+
+function yearText(date: string): string {
+  return date.slice(0, 4);
+}
+
+function list(items: readonly string[]): string {
+  return new Intl.ListFormat('es', { type: 'conjunction' }).format(items);
+}
+
+function count(value: number, one: string, many: string): string {
+  return `${value} ${value === 1 ? one : many}`;
+}
+
+function planPrices(plans: readonly PlanPrice[]): string {
+  const period = plans[0]?.period ?? '';
+  if (plans.length === 1) {
+    return plans
+      .map((item) => `Plan ${item.plan}: ${item.price} ${period}`)
+      .join('');
+  }
+  return plans.every((item) => item.period === period)
+    ? `${list(plans.map((item) => `${item.plan} ${item.price}`))} ${period}`
+    : list(plans.map((item) => `${item.plan} ${item.price} ${item.period}`));
+}
+
+function namedSubscriptions(names: readonly string[], total: number): string {
+  const others = total - names.length;
+  if (names.length === 0) return count(total, 'suscripción', 'suscripciones');
+  return list(
+    others > 0
+      ? [
+          ...names,
+          others === 1 ? 'otra suscripción' : `otras ${others} suscripciones`,
+        ]
+      : names,
+  );
+}
 ```
 
 ## Measured lengths
 
-The templates above were run through the site's own price builder (`createPriceSite`) and its search-copy check (`checkPriceSearchCopy`) against the committed price data, with the Spanish country names from `markets.md` in place. All 157 price views pass the check, and every title and every description is unique. Every description fits 155 characters (the longest is 141: the Amazon Prime / Prime Video service hub). Spanish writes "de" twice in a month and year ("octubre de 2026"), so its titles run longer than the English ones. Three page kinds have titles over 60 characters:
+Measured on 2026-12-23 by running the templates through the site's own price builder (`createPriceSite`) and its search-copy check (`checkPriceSearchCopy`) on the committed price data, all 422 price views. Every title fits 60 characters and every description fits 155 (the longest is 154), and every title, description and intro is unique. The title-length check covers every page kind.
 
-- **One service in one country:** 66 of 128 titles are over 60, up to 83 characters (English: 30 over, up to 80). The longest is "Amazon Prime / Prime Video: precio en los Países Bajos (octubre de 2026) — Valstara".
-- **Service hubs (one service, every country):** 3 of 7 are over 60, up to 73 characters (English: 1 over, up to 70). The longest is "Amazon Prime / Prime Video: precios por país (octubre de 2026) — Valstara".
-- **Market hubs (one country, every service):** all 20 are over 60, up to 75 characters (English: 4 over, up to 68). The longest is "Precios de suscripciones en los Países Bajos (noviembre de 2026) — Valstara".
-
-The title-length check is switched off for exactly these three kinds until the founder picks their wording: service × country pages (P-020), service hubs (P-024) and market hubs (P-028). The Spanish follows that pick. The kinds the check still covers fit 60: the `/prices` index (55 characters) and the monthly report (59).
+Each key lists its wordings best first, and the page takes the first that fits: 26 of 380 service × country pages, 1 of 19 service hubs, 1 of 20 market hubs and the monthly reports leave out "— Valstara", and one page ("Amazon Prime / Prime Video: precio en los Países Bajos") also leaves out the year.

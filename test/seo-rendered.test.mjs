@@ -181,7 +181,7 @@ test('every measured price page served by the build passes the search copy check
       (element) =>
         element.name === 'p' &&
         element.parent === h1?.parent &&
-        element.attribs.class?.split(/\s+/u).includes('price-hub__note'),
+        Object.hasOwn(element.attribs, 'data-price-intro'),
     );
     if (page.intro !== undefined) assert.ok(intro, page.pathname);
     return {
