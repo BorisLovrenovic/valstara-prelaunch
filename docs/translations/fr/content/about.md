@@ -1,6 +1,6 @@
 # French content: src/content/about.md
 
-- Source: `src/content/about.md` (English blob `bc71ac906b1eba8fd842bc0afa5db681bf4718c8`)
+- Source: `src/content/about.md` (English blob `6a4526bb1ba3a076ca253987e302ef67771be4ac`)
 - Language: French (`fr`)
 
 The French document is everything inside the fence below, frontmatter included.
@@ -14,11 +14,11 @@ description: Valstara vend des biens numériques nettement sous le prix officiel
 
 # À propos de Valstara
 
-Valstara vend des biens numériques avec une garantie. Nous vendons des abonnements, des licences de logiciels, des cartes cadeaux, des clés de jeux et de la monnaie de jeu à des prix nettement sous le prix officiel, et chaque commande est couverte par la Triple garantie.
+Valstara vend des biens numériques avec une garantie. Au lancement, vous pourrez acheter des outils d'IA, des abonnements de streaming, des applications de design et des logiciels de sécurité à des prix nettement sous le prix officiel, et chaque commande est couverte par la Triple garantie.
 
 ## Pourquoi nous existons
 
-La plupart des gens qui achètent des biens numériques sous le prix officiel passent par des places de marché. Une place de marché met en relation acheteurs et vendeurs, et décline toute responsabilité pour ce qui se passe entre eux. Quand quelque chose tourne mal, l'acheteur se retrouve à courir après un inconnu. Les personnes qui achètent dans ce secteur ont appris à s'attendre au pire, et le secteur leur en a donné les raisons.
+Beaucoup de gens qui achètent des biens numériques sous le prix officiel passent par des places de marché. Une place de marché met en relation acheteurs et vendeurs, et décline souvent toute responsabilité pour ce qui se passe entre eux. Quand quelque chose tourne mal, l'acheteur peut se retrouver à courir après un inconnu. Les personnes qui achètent dans ce secteur ont appris à s'attendre au pire, et le secteur leur en a donné les raisons.
 
 Valstara fonctionne autrement. Nous sommes le vendeur, pas un site d'annonces. Quand quelque chose tourne mal, nous le réglons, parce que nous ne pouvons rejeter la faute sur personne d'autre.
 
@@ -32,9 +32,9 @@ Nous ne vous presserons pas. Vous ne trouverez sur ce site ni compte à rebours,
 
 ## Le nom
 
-Val vient du latin valere, valoir. C'est la racine du mot « valeur », et tout ce que nous faisons tourne autour de la valeur, c'est-à-dire de vrais biens nettement sous le prix officiel et l'assurance de recevoir ce que vous avez acheté.
+Val vient du latin valere, valoir. C'est aussi la racine du mot « valeur ».
 
-L'étoile se trouve dans le nom, VAL·STAR·A (star veut dire étoile en anglais). C'est le symbole que l'on cherche déjà pour décider si l'on peut faire confiance à une boutique, et c'est sur elle que les voyageurs se guidaient autrefois, quand rien d'autre n'était fiable. Valstara veut être ce point fixe, le repère qui vous guide vers la vraie valeur.
+L'étoile se trouve dans le nom, VAL·STAR·A (star veut dire étoile en anglais). On cherche déjà des étoiles pour décider si l'on peut faire confiance à une boutique, et les voyageurs s'en servaient autrefois pour trouver leur chemin. Valstara veut être le repère qui vous guide vers la vraie valeur.
 
 ## Qui est derrière Valstara
 

@@ -1,6 +1,6 @@
 # German content: src/content/guarantee.md
 
-- Source: `src/content/guarantee.md` (English blob `155aa6cb114ffd2ebc19ad2330258c7bea2fec82`)
+- Source: `src/content/guarantee.md` (English blob `05687853bc8573e76595b0b7692f123ffee972bb`)
 - Language: German (`de`)
 
 The German document is everything inside the fence below, frontmatter included.
@@ -22,7 +22,7 @@ Der Shop ist noch nicht geöffnet. Wir veröffentlichen die Garantie vollständi
 
 Wir bereiten jede Bestellung von Hand vor, montags bis freitags, und liefern sie innerhalb von 24 Stunden nach dem Kauf.
 
-Wir nennen die echte Zahl, denn eine Frist, die wir an jedem Werktag einhalten, ist für dich mehr wert als eine kürzere, an der du zweifeln müsstest.
+Wir nennen die echte Zahl, denn eine Frist, die wir einhalten können, ist für dich mehr wert als eine kürzere, an der du zweifeln müsstest.
 
 ## II. Deine Zahlung und deine Daten, geschützt.
 

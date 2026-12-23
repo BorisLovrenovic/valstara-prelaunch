@@ -14,7 +14,7 @@ Butiken har inte öppnat än. Vi publicerar hela garantin innan vi tar emot en e
 
 Vi förbereder varje beställning för hand, måndag till fredag, och levererar den inom 24 timmar från köpet.
 
-Vi anger den verkliga siffran, eftersom en leveranstid som vi håller varje vardag är värd mer för dig än en snabbare som du har skäl att tvivla på.
+Vi anger den verkliga siffran, eftersom en leveranstid som vi kan hålla är värd mer för dig än en snabbare som du har skäl att tvivla på.
 
 ## II. Din betalning och dina uppgifter är skyddade.
 

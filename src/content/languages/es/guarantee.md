@@ -14,7 +14,7 @@ La tienda aún no está abierta. Publicamos la garantía completa antes de acept
 
 Preparamos cada pedido a mano, de lunes a viernes, y lo entregamos en un máximo de 24 horas desde la compra.
 
-Damos el plazo real porque un plazo que cumplimos todos los días laborables vale más para ti que uno más rápido del que tendrías motivos para dudar.
+Damos el plazo real porque un plazo que podemos cumplir vale más para ti que uno más rápido del que tendrías motivos para dudar.
 
 ## II. Tu pago y tus datos, protegidos.
 

@@ -1,6 +1,6 @@
 # Swedish content: src/content/about.md
 
-- Source: `src/content/about.md` (English blob `bc71ac906b1eba8fd842bc0afa5db681bf4718c8`)
+- Source: `src/content/about.md` (English blob `6a4526bb1ba3a076ca253987e302ef67771be4ac`)
 - Language: Swedish (`sv`)
 
 The Swedish document is everything inside the fence below, frontmatter included.
@@ -14,11 +14,11 @@ description: Valstara säljer digitala varor långt under ordinarie pris, med ga
 
 # Om Valstara
 
-Valstara säljer digitala varor med garanti. Vi säljer abonnemang, programvarulicenser, presentkort, spelnycklar och spelvaluta till priser långt under de ordinarie, och varje beställning omfattas av Trippelgarantin.
+Valstara säljer digitala varor med garanti. Vid lanseringen kan du köpa AI-verktyg, streamingabonnemang, designappar och säkerhetsprogram till priser långt under de ordinarie, och varje beställning omfattas av Trippelgarantin.
 
 ## Varför vi finns
 
-De flesta som köper digitala varor under ordinarie pris gör det på marknadsplatser. En marknadsplats kopplar ihop köpare med säljare och friskriver sig från allt däremellan, så när något går fel får köparen själv jaga en främling. Människor som handlar sådana varor har lärt sig att räkna med det värsta, och branschen har gett dem skäl till det.
+Många som köper digitala varor under ordinarie pris gör det på marknadsplatser. En marknadsplats kopplar ihop köpare med säljare och friskriver sig ofta från allt däremellan, så när något går fel kan köparen själv få jaga en främling. Människor som handlar sådana varor har lärt sig att räkna med det värsta, och branschen har gett dem skäl till det.
 
 Valstara fungerar annorlunda. Vi är säljaren, inte en annonstavla. När något går fel ställer vi det till rätta, eftersom det inte finns någon annan att peka på.
 
@@ -32,9 +32,9 @@ Vi kommer inte att stressa dig. Du hittar inga nedräkningar på den här webbpl
 
 ## Namnet
 
-Val kommer från latinets valere, att vara värd. Det är roten till engelskans value (värde), och allt vi gör handlar om värde, det vill säga riktiga varor långt under ordinarie pris och tryggheten i att du får det du har köpt.
+Val kommer från latinets valere, att vara värd. Det är också roten till engelskans value (värde).
 
-Stjärnan sitter i namnet: VAL·STAR·A (star är engelska för stjärna). Det är symbolen som folk redan letar efter när de avgör om de kan lita på en butik, och det var den som resenärer förr styrde efter när inget annat gick att lita på. Valstara ska vara den fasta punkten, märket du styr efter för att hitta verkligt värde.
+Stjärnan sitter i namnet: VAL·STAR·A (star är engelska för stjärna). Folk letar redan efter stjärnor när de avgör om de kan lita på en butik, och förr hittade resenärer vägen med hjälp av dem. Valstara ska vara märket du styr efter för att hitta verkligt värde.
 
 ## Vem som står bakom Valstara
 

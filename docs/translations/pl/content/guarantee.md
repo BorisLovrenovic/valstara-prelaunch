@@ -1,6 +1,6 @@
 # Polish content: src/content/guarantee.md
 
-- Source: `src/content/guarantee.md` (English blob `155aa6cb114ffd2ebc19ad2330258c7bea2fec82`)
+- Source: `src/content/guarantee.md` (English blob `05687853bc8573e76595b0b7692f123ffee972bb`)
 - Language: Polish (`pl`)
 
 The Polish document is everything inside the fence below, frontmatter included.
@@ -22,7 +22,7 @@ Sklep nie jest jeszcze otwarty. Publikujemy pełną treść gwarancji, zanim prz
 
 Każde zamówienie przygotowujemy ręcznie, od poniedziałku do piątku, i dostarczamy je w ciągu 24 godzin od zakupu.
 
-Podajemy prawdziwą liczbę, bo termin, którego dotrzymujemy w każdy dzień roboczy, jest dla ciebie wart więcej niż krótszy termin, w który masz powody wątpić.
+Podajemy prawdziwą liczbę, bo termin, którego możemy dotrzymać, jest dla ciebie wart więcej niż krótszy termin, w który masz powody wątpić.
 
 ## II. Twoja płatność i dane pod ochroną.
 

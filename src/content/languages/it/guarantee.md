@@ -14,7 +14,7 @@ Il negozio non è ancora aperto. Pubblichiamo la garanzia per intero prima di ac
 
 Prepariamo ogni ordine a mano, dal lunedì al venerdì, e lo consegniamo entro 24 ore dall'acquisto.
 
-Indichiamo il tempo reale, perché un tempo che rispettiamo ogni giorno feriale vale di più per te di uno più breve di cui hai motivo di dubitare.
+Indichiamo il tempo reale, perché un tempo che possiamo rispettare vale di più per te di uno più breve di cui hai motivo di dubitare.
 
 ## II. Pagamento e dati protetti.
 

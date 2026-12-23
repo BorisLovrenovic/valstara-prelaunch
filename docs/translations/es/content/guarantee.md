@@ -1,6 +1,6 @@
 # Spanish content: src/content/guarantee.md
 
-- Source: `src/content/guarantee.md` (English blob `155aa6cb114ffd2ebc19ad2330258c7bea2fec82`)
+- Source: `src/content/guarantee.md` (English blob `05687853bc8573e76595b0b7692f123ffee972bb`)
 - Language: Spanish (`es`)
 
 The Spanish document is everything inside the fence below, frontmatter included.
@@ -22,7 +22,7 @@ La tienda aún no está abierta. Publicamos la garantía completa antes de acept
 
 Preparamos cada pedido a mano, de lunes a viernes, y lo entregamos en un máximo de 24 horas desde la compra.
 
-Damos el plazo real porque un plazo que cumplimos todos los días laborables vale más para ti que uno más rápido del que tendrías motivos para dudar.
+Damos el plazo real porque un plazo que podemos cumplir vale más para ti que uno más rápido del que tendrías motivos para dudar.
 
 ## II. Tu pago y tus datos, protegidos.
 

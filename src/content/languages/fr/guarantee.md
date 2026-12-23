@@ -14,7 +14,7 @@ La boutique n'est pas encore ouverte. Nous publions la garantie en entier avant 
 
 Nous préparons chaque commande à la main, du lundi au vendredi, et nous la livrons sous 24 heures à compter de l'achat.
 
-Nous annonçons le vrai chiffre, parce qu'un délai que nous tenons chaque jour de la semaine vaut plus pour vous qu'un délai plus court dont vous auriez des raisons de douter.
+Nous annonçons le vrai chiffre, parce qu'un délai que nous pouvons tenir vaut plus pour vous qu'un délai plus court dont vous auriez des raisons de douter.
 
 ## II. Votre paiement et vos données, protégés.
 

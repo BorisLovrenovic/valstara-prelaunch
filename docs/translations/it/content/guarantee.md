@@ -1,6 +1,6 @@
 # Italian content: src/content/guarantee.md
 
-- Source: `src/content/guarantee.md` (English blob `155aa6cb114ffd2ebc19ad2330258c7bea2fec82`)
+- Source: `src/content/guarantee.md` (English blob `05687853bc8573e76595b0b7692f123ffee972bb`)
 - Language: Italian (`it`)
 
 The Italian document is everything inside the fence below, frontmatter included.
@@ -22,7 +22,7 @@ Il negozio non è ancora aperto. Pubblichiamo la garanzia per intero prima di ac
 
 Prepariamo ogni ordine a mano, dal lunedì al venerdì, e lo consegniamo entro 24 ore dall'acquisto.
 
-Indichiamo il tempo reale, perché un tempo che rispettiamo ogni giorno feriale vale di più per te di uno più breve di cui hai motivo di dubitare.
+Indichiamo il tempo reale, perché un tempo che possiamo rispettare vale di più per te di uno più breve di cui hai motivo di dubitare.
 
 ## II. Pagamento e dati protetti.
 

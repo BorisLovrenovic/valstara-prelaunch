@@ -58,6 +58,8 @@ const tableRoutes = ['/legit', '/privacy', '/privacy/storage'];
 // 12 September 2027 and the public launch is on 12 December 2027 (founder,
 // 2026-12-12; it re-records the partner programme and message templates for
 // the same dates).
+// The guarantee and About pages are re-recorded on 2026-12-23 (VAL-64): the
+// wording picked for P-003 to P-019.
 // The privacy notice and terms are re-recorded on 2026-12-12 (founder
 // decision): both lose their draft notices, and the privacy notice gains its
 // recipients, international transfers, rights and complaint sections.
@@ -68,7 +70,7 @@ const recordedContent = new Map([
   ],
   [
     'src/content/about.md',
-    '7b43f42b3a53cb01a5d416f5678860859765fa99468e2e5a8c1167270b3edb59',
+    '649bbea0f18a21607ed59c406f6deee750c37051fb11d8fed5363833cf75972e',
   ],
   [
     'src/content/giveaway-award-catalog.json',
@@ -88,7 +90,7 @@ const recordedContent = new Map([
   ],
   [
     'src/content/guarantee.md',
-    '95a34b8694e843003565379ba3430a31742627d88b7c70e79939df254fc51d0e',
+    '5bef3553d207103c50b2b8d2ea345104973666a91d80dd8ed16765a9b60b3301',
   ],
   [
     'src/content/legit.md',
