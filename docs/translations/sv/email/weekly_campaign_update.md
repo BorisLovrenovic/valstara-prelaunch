@@ -1,13 +1,13 @@
 # Swedish email: weekly_campaign_update
 
-- Source: `src/copy/email.ts` (English blob `af7e455a410ff7d4c66a4dfd4a2db4db5e80843b`)
+- Source: `src/copy/email.ts` (English blob `22c2f6d7678385ffbcc83be871b88547ab1fea09`)
 - Language: Swedish (`sv`)
 
 The `weekly_campaign_update` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Swedish, as in `copy/email.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
 
 | Part | Key | English | Swedish |
 |---|---|---|---|
-| Subject | `emailCopy.weekly.subject` | Your weekly Valstara waitlist update | Din veckouppdatering från Valstaras väntelista |
+| Subject | `emailCopy.weekly.subject` | Your Valstara waitlist update | Din uppdatering från Valstaras väntelista |
 | Preheader | `emailCopy.weekly.preheader` | This week’s leaderboard by confirmed referrals. | Veckans topplista efter bekräftade värvningar. |
 | Body | `emailCopy.weekly.firstLine` | Here is this week’s Valstara waitlist update. | Här är veckans uppdatering från Valstaras väntelista. |
 | Body | `emailCopy.weekly.leaderboardHeading` | Top 10 by confirmed referrals | Topp 10 efter bekräftade värvningar |

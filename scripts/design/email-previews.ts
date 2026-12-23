@@ -45,6 +45,7 @@ const payloads: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   partner_invite: { status_token_id: 'status-id' },
   partner_digest: { period: '2026-10', status_token_id: 'status-id' },
   weekly_campaign_update: {
+    period: '2026-W43',
     snapshot_id: 'snapshot-id',
     status_token_id: 'status-id',
   },
@@ -128,6 +129,18 @@ export function emailPreviewRenderers(
               { rank: 3, displayHandle: 'Member P3ZD', confirmedReferrals: 1 },
             ],
           };
+        },
+        note: {
+          isEnabled: async () => true,
+          forDispatch: async (isoWeek) => ({
+            kind: 'note',
+            note: {
+              isoWeek,
+              paragraphs: ['A sample note, written for this preview.'],
+              link: null,
+              hash: '0'.repeat(64),
+            },
+          }),
         },
       }),
     ],

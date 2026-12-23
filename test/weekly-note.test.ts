@@ -21,6 +21,7 @@ import { runMigrations } from '../src/server/db/migration.ts';
 import { createPool, type DatabasePool } from '../src/server/db/pool.ts';
 import {
   createEmailService,
+  EmailNotSendable,
   type EmailProvider,
   type Message,
 } from '../src/server/email/service.ts';
@@ -41,6 +42,7 @@ import {
 import {
   createWeeklyNoteService,
   type WeeklyNoteP3,
+  type WeeklyNoteService,
 } from '../src/server/email/weekly-note.ts';
 import { createWeeklyTemplate } from '../src/server/email/weekly-template.ts';
 import { campaignFlagRegistry } from '../src/server/flags/registry.ts';
@@ -314,14 +316,14 @@ function parsedNote(isoWeek: string, source: string): WeeklyNote {
 }
 
 function renderWith(
-  note: Parameters<typeof createWeeklyTemplate>[0]['note'],
+  note: Pick<WeeklyNoteService, 'forDispatch'>,
   payload: Record<string, unknown>,
 ): Promise<Message> {
   return createWeeklyTemplate({
     baseUrl: origin,
     sendingDomain: 'mail.valstara.com',
     snapshotById: async () => snapshot,
-    ...(note === undefined ? {} : { note }),
+    note: { isEnabled: async () => true, ...note },
   }).render({
     email: 'reader@example.test',
     payload,
@@ -336,7 +338,7 @@ test('E11.8-03 the note renders in both parts, after the top-10 block and before
     {
       forDispatch: async (isoWeek) => {
         asked.push(isoWeek);
-        return parsedNote('2026-W41', noteA);
+        return { kind: 'note', note: parsedNote('2026-W41', noteA) };
       },
     },
     {
@@ -378,32 +380,24 @@ test('E11.8-03 the note renders in both parts, after the top-10 block and before
   assert.doesNotMatch(html, /\[the Trust Ledger\]|\(\/trust-ledger\)/u);
 });
 
-test('E11.8-03 without a note the weekly update is unchanged', async () => {
+// Founder decision 2026-12-23: the update goes out only with a note.
+test('without its note the weekly update does not render', async () => {
   const payload = { snapshot_id: snapshot.id, status_token_id: randomUUID() };
-  const today = await renderWith(undefined, payload);
-  // No recorded note: the renderer never asks for one.
-  const notAsked = await renderWith(
-    {
-      forDispatch: async () => assert.fail('no run recorded a note'),
-    },
-    payload,
-  );
-  // A run that recorded a note whose note is now left out or switched off.
-  const leftOut = await renderWith(
-    { forDispatch: async () => null },
-    { ...payload, period: '2026-W41' },
-  );
-  // A renderer built without the note dependency never adds one.
-  const unwired = await renderWith(undefined, {
-    ...payload,
-    period: '2026-W41',
-  });
-  assert.deepEqual(notAsked, today);
-  assert.deepEqual(leftOut, today);
-  assert.deepEqual(unwired, today);
-  assert.doesNotMatch(
-    `${today.text}${today.html ?? ''}`,
-    new RegExp(emailCopy.weekly.noteHeading, 'u'),
+  for (const kind of ['paused', 'withdrawn'] as const)
+    await assert.rejects(
+      renderWith(
+        { forDispatch: async () => ({ kind }) },
+        { ...payload, period: '2026-W41' },
+      ),
+      (error) => error instanceof EmailNotSendable && error.outcome === kind,
+    );
+  // A message whose payload names no week cannot carry a note.
+  await assert.rejects(
+    renderWith(
+      { forDispatch: async () => assert.fail('there is no week to ask for') },
+      payload,
+    ),
+    /weekly_reference_missing/u,
   );
   // The layout's note section is optional: absent, every message is
   // byte-identical to the layout without it.
@@ -423,7 +417,10 @@ test('E11.8-03 without a note the weekly update is unchanged', async () => {
     renderEmailDocument({ ...base, document }),
   );
   await assert.rejects(
-    renderWith({ forDispatch: async () => null }, { ...payload, period: 41 }),
+    renderWith(
+      { forDispatch: async () => ({ kind: 'withdrawn' }) },
+      { ...payload, period: 41 },
+    ),
     /weekly_reference_missing/u,
   );
 });
@@ -448,7 +445,7 @@ test('E11.8-03 the flag is registered off and the worker wires it to both the ru
   );
 });
 
-test('E11.8-03 with the flag off or unreadable, a starting run records no note and reads no file', async () => {
+test('E11.8-03 with the flag off or unreadable, no run starts, queued messages wait, and no file is read', async () => {
   for (const isEnabled of [
     async () => false,
     async () => {
@@ -462,8 +459,9 @@ test('E11.8-03 with the flag off or unreadable, a starting run records no note a
       read: () => assert.fail('a note was read while the flag was off'),
       reportP3: () => assert.fail('no P3 while the flag is off'),
     });
-    assert.equal(await service.atRunStart('2026-W41'), null);
-    assert.equal(await service.forDispatch('2026-W41'), null);
+    assert.equal(await service.isEnabled(), false);
+    assert.deepEqual(await service.atRunStart('2026-W41'), { kind: 'none' });
+    assert.deepEqual(await service.forDispatch('2026-W41'), { kind: 'paused' });
   }
 });
 
@@ -526,7 +524,11 @@ interface Harness {
   ) => ReturnType<ReturnType<typeof createEmailService>['dispatch']>;
   readonly sent: { to: string; message: Message }[];
   readonly p3: WeeklyNoteP3[];
+  /** The weeks reported as missed, one P2 each. */
+  readonly missed: unknown[];
   readonly service: ReturnType<typeof createWeeklyNoteService>;
+  /** Queues one message of another template for a member. */
+  queueOther(subscriberId: string): Promise<unknown>;
   setNow(value: string): void;
   setFlag(value: boolean): void;
 }
@@ -542,6 +544,7 @@ async function harness(app: DatabasePool, notes: string): Promise<Harness> {
   );
   await store.refresh();
   const p3: WeeklyNoteP3[] = [];
+  const missed: unknown[] = [];
   const service = createWeeklyNoteService({
     database: app,
     isEnabled: async () => flag,
@@ -563,7 +566,12 @@ async function harness(app: DatabasePool, notes: string): Promise<Harness> {
     flags: { isEnabled: async (key) => key === 'email.broadcast' },
     snapshot: store,
     email: { queue: (input, connection) => queue.queue(input, connection) },
-    alerts: { send: async () => undefined },
+    alerts: {
+      send: async ({ event, detail }) => {
+        assert.equal(event, 'weekly_campaign_window_missed');
+        missed.push(detail?.iso_week);
+      },
+    },
     clock,
     tokenSecret: secret,
     schedule,
@@ -595,6 +603,18 @@ async function harness(app: DatabasePool, notes: string): Promise<Harness> {
           note: service,
         }),
       ],
+      [
+        'welcome',
+        {
+          kind: 'transactional' as const,
+          render: async ({ email }) => ({
+            from: 'Valstara <hello@mail.valstara.com>',
+            to: email,
+            subject: 'other mail',
+            text: 'Other mail.',
+          }),
+        },
+      ],
     ]),
     isBroadcastEnabled: async () => true,
     operatorTask: async ({ code }) => {
@@ -610,7 +630,16 @@ async function harness(app: DatabasePool, notes: string): Promise<Harness> {
     },
     sent,
     p3,
+    missed,
     service,
+    queueOther: (subscriberId) =>
+      queue.queue({
+        template: 'welcome',
+        subscriberId,
+        businessKey: `welcome:${subscriberId}`,
+        provider: 'brevo',
+        payload: { rules_version: 'VAL-GW-LAUNCH-20261213-r1' },
+      }),
     setNow(value) {
       now = new Date(value);
     },
@@ -624,8 +653,10 @@ async function runRow(owner: DatabasePool, isoWeek: string) {
   return owner.readOne<{
     note_hash: string | null;
     note_left_out_at: Date | null;
+    state: string;
+    snapshot_id: string | null;
   }>({
-    text: 'SELECT note_hash, note_left_out_at FROM weekly_campaign_run WHERE iso_week = $1',
+    text: 'SELECT note_hash, note_left_out_at, state, snapshot_id FROM weekly_campaign_run WHERE iso_week = $1',
     values: [isoWeek],
   });
 }
@@ -648,87 +679,92 @@ function hasNote(message: Message, prose: string): boolean {
   return inText;
 }
 
-test('E11.8-03 week matching against a real database: flag off sends the unchanged update, a week without a note sends it unchanged, and a note is used only in its own week', async () => {
+const noteFor = (isoWeek: string) => `The note written for ${isoWeek}.\n`;
+
+test("the weekly update goes out only in a week with a note, with that week's note, and a quiet week raises no alert", async () => {
   const notes = await mkdtemp(join(tmpdir(), 'valstara-weekly-notes-db-'));
+  const write = (isoWeek: string) =>
+    writeFile(join(notes, `${isoWeek}.md`), noteFor(isoWeek));
   try {
     await withDatabase('weeks', async ({ owner, app }) => {
       const members = await insertMembers(owner, 2);
-      for (const isoWeek of ['2026-W40', '2026-W41', '2026-W43', '2026-W44'])
-        await writeFile(
-          join(notes, `${isoWeek}.md`),
-          `The note written for ${isoWeek.replace('-', ' ')} only.\n`,
-        );
       const h = await harness(app, notes);
-      const allNotes = (message: Message) =>
-        ['2026 W40', '2026 W41', '2026 W42', '2026 W43', '2026 W44'].filter(
-          (week) => hasNote(message, `for ${week} only`),
+      const everyoneGot = async (isoWeek: string) => {
+        assert.equal((await runRow(owner, isoWeek))?.state, 'completed');
+        assert.equal(
+          (await runRow(owner, isoWeek))?.note_hash,
+          weeklyNoteHash(noteFor(isoWeek)),
         );
+        assert.deepEqual(
+          h.sent.map(({ to }) => to).sort(),
+          members.map((id) => `${id}@example.test`),
+        );
+        for (const { message } of h.sent)
+          assert.equal(hasNote(message, noteFor(isoWeek).trim()), true);
+        h.sent.length = 0;
+      };
 
-      // Week 41, flag off: no note recorded, the payload is E8-07's, and the
-      // update carries no note although one exists for the week.
+      // Week 41 has a note, but the flag is off: nothing is queued. Turned on
+      // later in the window, the update goes out.
+      await write('2026-W41');
       h.setNow('2026-10-06T09:00:00Z');
+      assert.deepEqual(await h.job.run(), { queued: 0, state: 'no_note' });
+      assert.equal(await runRow(owner, '2026-W41'), null);
+      assert.deepEqual(await payloads(owner, '2026-W41'), []);
+      h.setFlag(true);
+      h.setNow('2026-10-06T12:00:00Z');
       assert.equal((await h.job.run()).state, 'completed');
-      assert.deepEqual(await runRow(owner, '2026-W41'), {
+      assert.equal((await h.dispatch(10)).sent, 2);
+      await everyoneGot('2026-W41');
+
+      // Week 42 has no note, though the weeks either side do. Nothing is
+      // queued in the window, and its end is recorded without an alert.
+      await write('2026-W43');
+      for (const at of ['2026-10-13T09:00:00Z', '2026-10-14T08:00:00Z']) {
+        h.setNow(at);
+        assert.deepEqual(await h.job.run(), { queued: 0, state: 'no_note' });
+      }
+      h.setNow('2026-10-14T09:00:00Z');
+      assert.deepEqual(await h.job.run(), { queued: 0, state: 'completed' });
+      assert.deepEqual(await runRow(owner, '2026-W42'), {
         note_hash: null,
         note_left_out_at: null,
+        state: 'completed',
+        snapshot_id: null,
       });
-      for (const { payload } of await payloads(owner, '2026-W41'))
-        assert.deepEqual(Object.keys(payload).sort(), [
-          'snapshot_id',
-          'status_token_id',
-        ]);
-      // Switching the flag on mid-run changes nothing for a run that
-      // recorded no note.
-      h.setFlag(true);
-      assert.equal((await h.dispatch(10)).sent, 2);
-      for (const { message } of h.sent) {
-        assert.deepEqual(allNotes(message), []);
-        assert.ok(!message.text.includes(emailCopy.weekly.noteHeading));
-      }
-      assert.deepEqual(
-        h.sent.map(({ to }) => to).sort(),
-        members.map((id) => `${id}@example.test`),
-      );
+      assert.deepEqual(await payloads(owner, '2026-W42'), []);
+      assert.equal((await h.dispatch(10)).scanned, 0);
 
-      // Week 42, flag on, no note for week 42 (notes exist for the weeks
-      // either side): the update is unchanged.
-      h.sent.length = 0;
-      h.setNow('2026-10-13T09:00:00Z');
-      assert.equal((await h.job.run()).state, 'completed');
-      assert.equal((await runRow(owner, '2026-W42'))?.note_hash, null);
-      for (const { payload } of await payloads(owner, '2026-W42'))
-        assert.equal(payload.period, undefined);
-      assert.equal((await h.dispatch(10)).sent, 2);
-      for (const { message } of h.sent) {
-        assert.deepEqual(allNotes(message), []);
-        assert.ok(!message.text.includes(emailCopy.weekly.noteHeading));
-      }
-
-      // Week 43, flag on: its own note, and no other week's.
-      h.sent.length = 0;
+      // Week 43: its own note, on time.
       h.setNow('2026-10-20T09:00:00Z');
       assert.equal((await h.job.run()).state, 'completed');
-      assert.equal(
-        (await runRow(owner, '2026-W43'))?.note_hash,
-        weeklyNoteHash('The note written for 2026 W43 only.\n'),
-      );
       for (const { payload } of await payloads(owner, '2026-W43'))
         assert.equal(payload.period, '2026-W43');
       assert.equal((await h.dispatch(10)).sent, 2);
-      for (const { message } of h.sent) {
-        assert.deepEqual(allNotes(message), ['2026 W43']);
-        assert.ok(message.text.includes(emailCopy.weekly.noteHeading));
-      }
+      await everyoneGot('2026-W43');
 
-      // The flag-off path at dispatch: a week-44 run recorded its note, the
-      // flag goes off, and what is sent carries no note.
-      h.sent.length = 0;
+      // Week 44: a note deployed six hours into the window still goes out.
       h.setNow('2026-10-27T09:00:00Z');
+      assert.equal((await h.job.run()).state, 'no_note');
+      await write('2026-W44');
+      h.setNow('2026-10-27T15:00:00Z');
       assert.equal((await h.job.run()).state, 'completed');
-      assert.notEqual((await runRow(owner, '2026-W44'))?.note_hash, null);
-      h.setFlag(false);
       assert.equal((await h.dispatch(10)).sent, 2);
-      for (const { message } of h.sent) assert.deepEqual(allNotes(message), []);
+      await everyoneGot('2026-W44');
+
+      // Week 45: no maintenance ran in its window. It had no note, so the
+      // next run records it as quiet, not as missed.
+      h.setNow('2026-11-10T08:00:00Z');
+      assert.equal((await h.job.run()).state, 'early');
+      assert.equal((await runRow(owner, '2026-W45'))?.state, 'completed');
+      assert.deepEqual(h.missed, []);
+
+      // Week 46 had a note and no maintenance run: that is a missed send.
+      await write('2026-W46');
+      h.setNow('2026-11-17T08:00:00Z');
+      assert.equal((await h.job.run()).state, 'early');
+      assert.equal((await runRow(owner, '2026-W46'))?.state, 'skipped');
+      assert.deepEqual(h.missed, ['2026-W46']);
       assert.deepEqual(h.p3, []);
     });
   } finally {
@@ -736,7 +772,42 @@ test('E11.8-03 week matching against a real database: flag off sends the unchang
   }
 });
 
-test('E11.8-03 a note changed during the send window is left out of the rest of the run, with one P3, and no run mixes two notes', async () => {
+test('with the flag switched off mid-run the rest waits in the queue, behind no other mail, and goes out when it is back on', async () => {
+  const notes = await mkdtemp(join(tmpdir(), 'valstara-weekly-notes-flag-'));
+  try {
+    await withDatabase('flag', async ({ owner, app }) => {
+      await insertMembers(owner, 3);
+      await writeFile(join(notes, '2026-W41.md'), noteA);
+      const h = await harness(app, notes);
+      h.setFlag(true);
+      h.setNow('2026-10-06T09:00:00Z');
+      assert.equal((await h.job.run()).state, 'completed');
+      assert.equal((await h.dispatch(1)).sent, 1);
+
+      h.setFlag(false);
+      // Mail that can go out is listed first, so a one-row pass takes it
+      // although the waiting messages are older.
+      const [reader] = await insertMembers(owner, 1);
+      await h.queueOther(reader!);
+      assert.equal((await h.dispatch(1)).sent, 1);
+      assert.equal(h.sent.at(-1)?.message.subject, 'other mail');
+      const waiting = await h.dispatch(10);
+      assert.deepEqual([waiting.sent, waiting.broadcastPaused], [0, 2]);
+
+      h.setFlag(true);
+      assert.equal((await h.dispatch(10)).sent, 2);
+      assert.equal(
+        h.sent.filter(({ message }) => hasNote(message, noteAProse)).length,
+        3,
+      );
+      assert.deepEqual(h.p3, []);
+    });
+  } finally {
+    await rm(notes, { recursive: true, force: true });
+  }
+});
+
+test('E11.8-03 a note changed during the send window withdraws the rest of the run, with one P3, and no run mixes two notes', async () => {
   const notes = await mkdtemp(join(tmpdir(), 'valstara-weekly-notes-mid-'));
   try {
     await withDatabase('midrun', async ({ owner, app }) => {
@@ -763,7 +834,7 @@ test('E11.8-03 a note changed during the send window is left out of the rest of 
       const concurrent = await Promise.all(
         Array.from({ length: 6 }, () => h.service.forDispatch('2026-W41')),
       );
-      assert.deepEqual(concurrent, Array(6).fill(null));
+      assert.deepEqual(concurrent, Array(6).fill({ kind: 'withdrawn' }));
       assert.deepEqual(h.p3, [
         {
           isoWeek: '2026-W41',
@@ -778,22 +849,25 @@ test('E11.8-03 a note changed during the send window is left out of the rest of 
         '2026-10-06T10:00:00.000Z',
       );
 
-      // The rest of the run carries neither note, and the P3 is not repeated.
-      assert.equal((await h.dispatch(2)).sent, 2);
-      // Reverting the deploy does not bring the note back to this run.
+      // The rest of the run is not sent, and the P3 is not repeated.
+      const stopped = await h.dispatch(2);
+      assert.deepEqual([stopped.sent, stopped.failed], [0, 2]);
+      // Reverting the deploy does not bring the run back.
       await writeFile(path, noteA);
-      assert.equal((await h.dispatch(10)).sent, 1);
-      assert.equal(h.sent.length, 4);
-      for (const { message } of h.sent.slice(1)) {
-        assert.equal(hasNote(message, noteAProse), false);
-        assert.equal(hasNote(message, noteBProse), false);
-        assert.ok(!message.text.includes(emailCopy.weekly.noteHeading));
-      }
-      assert.ok(
-        h.sent.every(({ message }) => !hasNote(message, noteBProse)),
-        'no message in the run carries the second note',
-      );
+      const last = await h.dispatch(10);
+      assert.deepEqual([last.sent, last.failed], [0, 1]);
+      assert.equal(h.sent.length, 1);
+      assert.equal(hasNote(h.sent[0]!.message, noteBProse), false);
       assert.equal(h.p3.length, 1);
+      const withdrawn = await owner.readOne<{ count: string }>({
+        text: `SELECT count(*)::text AS count FROM email_send
+          WHERE state = 'failed' AND last_error = 'email_content_withdrawn'`,
+      });
+      assert.equal(withdrawn?.count, '3');
+      // The run was settled by that P3; its window's end raises no P2.
+      h.setNow('2026-10-07T09:00:00Z');
+      assert.equal((await h.job.run()).state, 'completed');
+      assert.deepEqual(h.missed, []);
 
       // The recorded hash cannot be changed by the application, and a
       // left-out mark needs a recorded note.
@@ -821,30 +895,17 @@ test('E11.8-03 a note changed during the send window is left out of the rest of 
         /check constraint/u,
       );
 
-      // A note removed by a deploy is left out the same way ("missing").
+      // A note removed by a deploy withdraws the run the same way ("missing").
       h.sent.length = 0;
       await writeFile(join(notes, '2026-W42.md'), noteA);
       h.setNow('2026-10-13T09:00:00Z');
       assert.equal((await h.job.run()).state, 'completed');
       await unlink(join(notes, '2026-W42.md'));
-      assert.equal((await h.dispatch(10)).sent, 4);
-      assert.ok(h.sent.every(({ message }) => !hasNote(message, noteAProse)));
+      assert.equal((await h.dispatch(10)).failed, 4);
+      assert.deepEqual(h.sent, []);
       assert.deepEqual(
         h.p3.slice(1).map(({ isoWeek, reason }) => [isoWeek, reason]),
         [['2026-W42', 'missing']],
-      );
-
-      // An invalid note at the run's start is not recorded, with a P3, and
-      // the update still goes out.
-      h.sent.length = 0;
-      await writeFile(join(notes, '2026-W43.md'), 'Big news!');
-      h.setNow('2026-10-20T09:00:00Z');
-      assert.equal((await h.job.run()).state, 'completed');
-      assert.equal((await runRow(owner, '2026-W43'))?.note_hash, null);
-      assert.equal((await h.dispatch(10)).sent, 4);
-      assert.deepEqual(
-        h.p3.slice(2).map(({ isoWeek, reason }) => [isoWeek, reason]),
-        [['2026-W43', 'invalid']],
       );
     });
   } finally {
@@ -852,36 +913,49 @@ test('E11.8-03 a note changed during the send window is left out of the rest of 
   }
 });
 
-test('E11.8-03 an unreadable note is omitted at run start and at dispatch', async () => {
-  const notes = await mkdtemp(join(tmpdir(), 'valstara-weekly-unreadable-'));
+test('a note that exists but cannot be used sends nothing: a corrected deploy inside the window still goes out, otherwise the week is reported as missed', async () => {
+  const notes = await mkdtemp(join(tmpdir(), 'valstara-weekly-unusable-'));
   try {
-    await withDatabase('unreadable', async ({ owner, app }) => {
+    await withDatabase('unusable', async ({ owner, app }) => {
       await insertMembers(owner, 2);
       const h = await harness(app, notes);
       h.setFlag(true);
-      // A directory at the expected filename deterministically gives EISDIR.
-      await mkdir(join(notes, '2026-W41.md'));
-      h.setNow('2026-10-06T09:00:00Z');
-      assert.equal((await h.job.run()).state, 'completed');
-      assert.equal((await runRow(owner, '2026-W41'))?.note_hash, null);
-      assert.equal((await h.dispatch(10)).sent, 2);
+      const reasons = () =>
+        h.p3.map(({ isoWeek, reason }) => [isoWeek, reason]);
 
-      const next = join(notes, '2026-W42.md');
-      await writeFile(next, noteA);
+      await writeFile(join(notes, '2026-W41.md'), 'Big news!');
+      h.setNow('2026-10-06T09:00:00Z');
+      assert.deepEqual(await h.job.run(), { queued: 0, state: 'no_note' });
+      assert.deepEqual(reasons(), [['2026-W41', 'invalid']]);
+      await writeFile(join(notes, '2026-W41.md'), noteA);
+      h.setNow('2026-10-06T10:00:00Z');
+      assert.equal((await h.job.run()).state, 'completed');
+      assert.equal((await h.dispatch(10)).sent, 2);
+      assert.ok(h.sent.every(({ message }) => hasNote(message, noteAProse)));
+
+      // A directory at the expected filename deterministically gives EISDIR.
+      h.sent.length = 0;
+      await mkdir(join(notes, '2026-W42.md'));
       h.setNow('2026-10-13T09:00:00Z');
+      assert.equal((await h.job.run()).state, 'no_note');
+      h.setNow('2026-10-14T09:00:00Z');
+      assert.equal((await h.job.run()).state, 'skipped');
+      assert.equal((await h.job.run()).state, 'skipped');
+      assert.deepEqual(h.missed, ['2026-W42']);
+      assert.deepEqual(h.sent, []);
+      assert.deepEqual(reasons().at(-1), ['2026-W42', 'unreadable']);
+
+      // Unreadable after the run started: the run is withdrawn.
+      const next = join(notes, '2026-W43.md');
+      await writeFile(next, noteA);
+      h.setNow('2026-10-20T09:00:00Z');
       assert.equal((await h.job.run()).state, 'completed');
       await unlink(next);
       await mkdir(next);
-      assert.equal((await h.dispatch(10)).sent, 2);
-      assert.ok((await runRow(owner, '2026-W42'))?.note_left_out_at);
-      assert.ok(h.sent.every(({ message }) => !hasNote(message, noteAProse)));
-      assert.deepEqual(
-        h.p3.map(({ isoWeek, reason }) => [isoWeek, reason]),
-        [
-          ['2026-W41', 'unreadable'],
-          ['2026-W42', 'unreadable'],
-        ],
-      );
+      assert.equal((await h.dispatch(10)).failed, 2);
+      assert.ok((await runRow(owner, '2026-W43'))?.note_left_out_at);
+      assert.deepEqual(h.sent, []);
+      assert.deepEqual(reasons().at(-1), ['2026-W43', 'unreadable']);
     });
   } finally {
     await rm(notes, { recursive: true, force: true });

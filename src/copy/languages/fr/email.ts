@@ -78,7 +78,7 @@ export const emailCopy = {
     action: 'Confirmer mon éligibilité',
   },
   weekly: {
-    subject: "Votre point hebdomadaire sur la liste d'attente Valstara",
+    subject: "Des nouvelles de la liste d'attente Valstara",
     preheader: 'Le classement de la semaine par parrainages confirmés.',
     firstLine: "Voici le point de la semaine sur la liste d'attente Valstara.",
     leaderboardHeading: 'Les 10 premiers par parrainages confirmés',

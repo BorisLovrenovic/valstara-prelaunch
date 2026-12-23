@@ -1,13 +1,13 @@
 # Italian email: weekly_campaign_update
 
-- Source: `src/copy/email.ts` (English blob `af7e455a410ff7d4c66a4dfd4a2db4db5e80843b`)
+- Source: `src/copy/email.ts` (English blob `22c2f6d7678385ffbcc83be871b88547ab1fea09`)
 - Language: Italian (`it`)
 
 The `weekly_campaign_update` email (`src/server/email/template-copy.ts`), as its subject, preheader and body. Each row is the same key, with the same Italian, as in `copy/email.md`. The footer, legal line and unsubscribe line every email carries are in `copy/email.md` and `copy/layout.md`.
 
 | Part | Key | English | Italian |
 |---|---|---|---|
-| Subject | `emailCopy.weekly.subject` | Your weekly Valstara waitlist update | Il tuo aggiornamento settimanale dalla lista d'attesa di Valstara |
+| Subject | `emailCopy.weekly.subject` | Your Valstara waitlist update | Il tuo aggiornamento dalla lista d'attesa di Valstara |
 | Preheader | `emailCopy.weekly.preheader` | This week’s leaderboard by confirmed referrals. | La classifica della settimana per inviti confermati. |
 | Body | `emailCopy.weekly.firstLine` | Here is this week’s Valstara waitlist update. | Ecco l'aggiornamento di questa settimana dalla lista d'attesa di Valstara. |
 | Body | `emailCopy.weekly.leaderboardHeading` | Top 10 by confirmed referrals | I primi 10 per inviti confermati |

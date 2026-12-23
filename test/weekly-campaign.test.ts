@@ -28,6 +28,22 @@ const appPassword =
   process.env.VALSTARA_APP_DB_PASSWORD ?? 'valstara-app-local-only';
 const secret = 'weekly-campaign-test-secret-32-characters';
 const schedule = { isoWeekday: 2, hour: 9, minute: 0 };
+// Every week here has a founder note; test/weekly-note.test.ts covers the
+// weeks that do not.
+const note = {
+  isEnabled: async () => true,
+  atRunStart: async () => ({ kind: 'ready', hash: 'a'.repeat(64) }) as const,
+  forDispatch: async (isoWeek: string) =>
+    ({
+      kind: 'note',
+      note: {
+        isoWeek,
+        paragraphs: ['A note for the week.'],
+        link: null,
+        hash: 'a'.repeat(64),
+      },
+    }) as const,
+};
 
 test('E8-07 computes ISO UTC windows at the configured boundary', () => {
   const before = weeklyWindow(new Date('2026-10-06T08:59:59.999Z'), schedule);
@@ -113,6 +129,7 @@ test('E8-07 serializes weekly selection with a delayed site cache publication', 
       clock,
       tokenSecret: secret,
       schedule,
+      note,
     });
     const selection = job.run();
     try {
@@ -233,6 +250,7 @@ test('E8-07 keeps the site and weekly selection on the served snapshot after com
       clock,
       tokenSecret: secret,
       schedule,
+      note,
     });
     assert.equal((await job.run()).state, 'completed');
     const run = await owner.readOne<{ snapshot_id: string }>({
@@ -381,6 +399,7 @@ test('E8-07 shares one persisted snapshot and queues only the eligible weekly au
       baseUrl: 'https://valstara.com',
       sendingDomain: 'mail.valstara.com',
       snapshotById: (id) => store.byId(id),
+      note,
     });
     const render = () =>
       renderer.render({
@@ -388,6 +407,7 @@ test('E8-07 shares one persisted snapshot and queues only the eligible weekly au
         payload: {
           snapshot_id: page.snapshot_id,
           status_token_id: randomUUID(),
+          period: '2026-W41',
         },
         token: async () => 'status-token',
         unsubscribePageUrl: 'https://valstara.com/unsubscribe?t=bound-token',
@@ -443,6 +463,7 @@ test('E8-07 shares one persisted snapshot and queues only the eligible weekly au
       clock,
       tokenSecret: secret,
       schedule,
+      note,
     };
     const job = createWeeklyCampaignJob(jobDependencies);
     assert.equal((await job.run()).state, 'paused');
