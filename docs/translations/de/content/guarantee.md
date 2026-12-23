@@ -1,6 +1,6 @@
 # German content: src/content/guarantee.md
 
-- Source: `src/content/guarantee.md` (English blob `d553579b4bff63e0d182bd1a86d1590ba5dcdd06`)
+- Source: `src/content/guarantee.md` (English blob `8bc0c1613f63d0837d4d373fe032edc5622eec5c`)
 - Language: German (`de`)
 
 The German document is everything inside the fence below, frontmatter included.
@@ -22,7 +22,7 @@ Der Shop ist noch nicht geöffnet. Wir veröffentlichen die Garantie vollständi
 
 Wir bereiten jede Bestellung von Hand vor, montags bis freitags, und liefern sie innerhalb von 24 Stunden nach dem Kauf.
 
-Bestellst du am Freitagabend, Samstag oder Sonntag, beginnen die 24 Stunden um Mitternacht, wenn der Montag anfängt, und du hast deine Bestellung bis zum Ende des Montags.
+Bestellst du am Freitagabend, Samstag oder Sonntag, beginnen die 24 Stunden um Mitternacht, wenn nach mitteleuropäischer Zeit der Montag anfängt, und du hast deine Bestellung bis zum Ende dieses Tages.
 
 Wir nennen die echte Zahl, denn eine Frist, die wir einhalten können, ist für dich mehr wert als eine kürzere, an der du zweifeln müsstest.
 

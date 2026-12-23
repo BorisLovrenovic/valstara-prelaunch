@@ -14,7 +14,7 @@ La tienda aún no está abierta. Publicamos la garantía completa antes de acept
 
 Preparamos cada pedido a mano, de lunes a viernes, y lo entregamos en un máximo de 24 horas desde la compra.
 
-Si haces tu pedido un viernes por la noche, un sábado o un domingo, las 24 horas empiezan a contar a medianoche, cuando empieza el lunes, y lo recibes antes de que acabe el lunes.
+Si haces tu pedido un viernes por la noche, un sábado o un domingo, las 24 horas empiezan a contar a medianoche, cuando empieza el lunes en horario de Europa Central, y lo recibes antes de que acabe ese día.
 
 Damos el plazo real porque un plazo que podemos cumplir vale más para ti que uno más rápido del que tendrías motivos para dudar.
 

@@ -1,6 +1,6 @@
 # Swedish content: src/content/guarantee.md
 
-- Source: `src/content/guarantee.md` (English blob `d553579b4bff63e0d182bd1a86d1590ba5dcdd06`)
+- Source: `src/content/guarantee.md` (English blob `8bc0c1613f63d0837d4d373fe032edc5622eec5c`)
 - Language: Swedish (`sv`)
 
 The Swedish document is everything inside the fence below, frontmatter included.
@@ -22,7 +22,7 @@ Butiken har inte öppnat än. Vi publicerar hela garantin innan vi tar emot en e
 
 Vi förbereder varje beställning för hand, måndag till fredag, och levererar den inom 24 timmar från köpet.
 
-Om du beställer en fredagskväll, lördag eller söndag räknas 24 timmar från midnatt, när måndagen börjar, och du har din beställning senast i slutet av måndagen.
+Om du beställer en fredagskväll, lördag eller söndag räknas 24 timmar från midnatt, när måndagen börjar enligt centraleuropeisk tid, och du har din beställning senast i slutet av den dagen.
 
 Vi anger den verkliga siffran, eftersom en leveranstid som vi kan hålla är värd mer för dig än en snabbare som du har skäl att tvivla på.
 

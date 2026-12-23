@@ -1,6 +1,6 @@
 # French content: src/content/guarantee.md
 
-- Source: `src/content/guarantee.md` (English blob `d553579b4bff63e0d182bd1a86d1590ba5dcdd06`)
+- Source: `src/content/guarantee.md` (English blob `8bc0c1613f63d0837d4d373fe032edc5622eec5c`)
 - Language: French (`fr`)
 
 The French document is everything inside the fence below, frontmatter included.
@@ -22,7 +22,7 @@ La boutique n'est pas encore ouverte. Nous publions la garantie en entier avant 
 
 Nous préparons chaque commande à la main, du lundi au vendredi, et nous la livrons sous 24 heures à compter de l'achat.
 
-Si vous commandez un vendredi soir, un samedi ou un dimanche, les 24 heures commencent à minuit, au début du lundi, et vous recevez votre commande avant la fin du lundi.
+Si vous commandez un vendredi soir, un samedi ou un dimanche, les 24 heures commencent à minuit, au début du lundi (heure d'Europe centrale), et vous recevez votre commande avant la fin de cette journée.
 
 Nous annonçons le vrai chiffre, parce qu'un délai que nous pouvons tenir vaut plus pour vous qu'un délai plus court dont vous auriez des raisons de douter.
 

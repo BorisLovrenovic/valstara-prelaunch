@@ -1,6 +1,6 @@
 # Polish content: src/content/guarantee.md
 
-- Source: `src/content/guarantee.md` (English blob `d553579b4bff63e0d182bd1a86d1590ba5dcdd06`)
+- Source: `src/content/guarantee.md` (English blob `8bc0c1613f63d0837d4d373fe032edc5622eec5c`)
 - Language: Polish (`pl`)
 
 The Polish document is everything inside the fence below, frontmatter included.
@@ -22,7 +22,7 @@ Sklep nie jest jeszcze otwarty. Publikujemy pełną treść gwarancji, zanim prz
 
 Każde zamówienie przygotowujemy ręcznie, od poniedziałku do piątku, i dostarczamy je w ciągu 24 godzin od zakupu.
 
-Jeśli zamówisz w piątek wieczorem, w sobotę lub w niedzielę, 24 godziny liczą się od północy, gdy zaczyna się poniedziałek, a zamówienie otrzymasz do końca poniedziałku.
+Jeśli zamówisz w piątek wieczorem, w sobotę lub w niedzielę, 24 godziny liczą się od północy, gdy zaczyna się poniedziałek czasu środkowoeuropejskiego, a zamówienie otrzymasz do końca tego dnia.
 
 Podajemy prawdziwą liczbę, bo termin, którego możemy dotrzymać, jest dla ciebie wart więcej niż krótszy termin, w który masz powody wątpić.
 

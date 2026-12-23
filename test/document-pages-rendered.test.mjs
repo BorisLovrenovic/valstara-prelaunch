@@ -90,7 +90,7 @@ const recordedContent = new Map([
   ],
   [
     'src/content/guarantee.md',
-    '2ec4be4099da13e40db63d64b5476bd329fba9103986c6b960486697858f7fd6',
+    '40e684737f75319822d7ec82b5f5c15f1adbf281fa0240a0a6e1591e5981e459',
   ],
   [
     'src/content/legit.md',
