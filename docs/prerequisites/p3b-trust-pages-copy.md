@@ -97,6 +97,8 @@ Every Valstara order is covered by three promises. They answer the three questio
 
 We prepare every order by hand, Monday to Friday, and deliver it within 24 hours of purchase.
 
+If you order on a Friday evening, a Saturday or a Sunday, the 24 hours start at midnight, when Monday begins, and your order reaches you by the end of Monday.
+
 We state the real number because a timeframe we can keep is worth more to you than a faster one you have reason to doubt.
 
 ## II. Your payment and data, protected.
@@ -129,7 +131,7 @@ You can find out who we are and how to reach us at valstara.com/legit.
 
 1. The three questions and their order come from the brand guidelines, section 2.2.
 2. Publishing the guarantee in full before taking orders comes from the brand guidelines, section 12, item 4 ("Publish the Triple Guarantee page before any paid traffic runs"). The italic label is an instruction to E9-02 and the storefront port, not page copy.
-3. Promise I, its heading and its sentence are transcribed word for word from the brand guidelines, section 2.1. The explanation after it comes from section 2.2 ("A specific, honest, honoured timeframe outperforms a fast one that is doubted"). It says "a timeframe we can keep", not one we keep, because no order has been delivered yet (2026-12-23).
+3. Promise I, its heading and its sentence are transcribed word for word from the brand guidelines, section 2.1. The explanation after it comes from section 2.2 ("A specific, honest, honoured timeframe outperforms a fast one that is doubted"). It says "a timeframe we can keep", not one we keep, because no order has been delivered yet (2026-12-23). When the 24 hours start for a weekend order comes from the founder's decision of 2026-12-23, recorded in the brand guidelines, section 2.1.
 4. Promise II is transcribed from the brand guidelines, section 2.1, with the final sentence amended by founder decision on 2026-09-30 (see "Decisions applied" above). The explanation comes from `docs/brand/copy-rules.md`, "Claims that must stay true" (data "necessarily reaches the email providers"), and the processor list in `docs/prelaunch-stack-decisions.md` (Resend and Brevo).
 5. Promise III is transcribed word for word from the brand guidelines, section 2.1. The explanation comes from section 2.2 ("The escalation order is the promise... Stating the sequence up front removes the fight").
 6. The price commitment, and that it sits on the guarantee page without being one of the three promises, comes from the brand guidelines, section 2.3. Its four exclusions are the same four listed there.

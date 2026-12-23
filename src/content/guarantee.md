@@ -14,6 +14,8 @@ The store is not open yet. We are publishing the guarantee in full before we tak
 
 We prepare every order by hand, Monday to Friday, and deliver it within 24 hours of purchase.
 
+If you order on a Friday evening, a Saturday or a Sunday, the 24 hours start at midnight, when Monday begins, and your order reaches you by the end of Monday.
+
 We state the real number because a timeframe we can keep is worth more to you than a faster one you have reason to doubt.
 
 ## II. Your payment and data, protected.

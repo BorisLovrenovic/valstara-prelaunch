@@ -95,6 +95,8 @@ The most important asset in the brand. It is the productised form of the entire 
  
 **I — Delivered within 24 hours.**
 Every order is fulfilled by hand, Monday to Friday, within 24 hours of purchase.
+
+*Clarified 2026-12-23 by the founder. For an order placed on a Friday evening, a Saturday or a Sunday, the 24 hours start at midnight between Sunday and Monday, so the customer has it by the end of Monday. `/guarantee` says so.*
  
 **II — Protected, start to finish.**
 256-bit encryption throughout. PCI-compliant payment handling. Your data is never sold.

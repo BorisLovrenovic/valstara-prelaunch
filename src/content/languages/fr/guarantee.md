@@ -14,6 +14,8 @@ La boutique n'est pas encore ouverte. Nous publions la garantie en entier avant 
 
 Nous préparons chaque commande à la main, du lundi au vendredi, et nous la livrons sous 24 heures à compter de l'achat.
 
+Si vous commandez un vendredi soir, un samedi ou un dimanche, les 24 heures commencent à minuit, au début du lundi, et vous recevez votre commande avant la fin du lundi.
+
 Nous annonçons le vrai chiffre, parce qu'un délai que nous pouvons tenir vaut plus pour vous qu'un délai plus court dont vous auriez des raisons de douter.
 
 ## II. Votre paiement et vos données, protégés.

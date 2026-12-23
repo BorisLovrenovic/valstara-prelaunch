@@ -1,6 +1,6 @@
 # Spanish content: src/content/guarantee.md
 
-- Source: `src/content/guarantee.md` (English blob `05687853bc8573e76595b0b7692f123ffee972bb`)
+- Source: `src/content/guarantee.md` (English blob `d553579b4bff63e0d182bd1a86d1590ba5dcdd06`)
 - Language: Spanish (`es`)
 
 The Spanish document is everything inside the fence below, frontmatter included.
@@ -21,6 +21,8 @@ La tienda aún no está abierta. Publicamos la garantía completa antes de acept
 ## I. Entrega en 24 horas como máximo.
 
 Preparamos cada pedido a mano, de lunes a viernes, y lo entregamos en un máximo de 24 horas desde la compra.
+
+Si haces tu pedido un viernes por la noche, un sábado o un domingo, las 24 horas empiezan a contar a medianoche, cuando empieza el lunes, y lo recibes antes de que acabe el lunes.
 
 Damos el plazo real porque un plazo que podemos cumplir vale más para ti que uno más rápido del que tendrías motivos para dudar.
 
