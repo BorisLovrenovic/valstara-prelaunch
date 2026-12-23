@@ -87,7 +87,7 @@ export const emailCopy = {
     action: 'Confirm your eligibility',
   },
   weekly: {
-    subject: 'Your weekly Valstara waitlist update',
+    subject: 'Your Valstara waitlist update',
     preheader: 'This week’s leaderboard by confirmed referrals.',
     firstLine: 'Here is this week’s Valstara waitlist update.',
     leaderboardHeading: 'Top 10 by confirmed referrals',

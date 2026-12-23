@@ -81,11 +81,8 @@ export interface WeeklyCampaignDependencies {
   readonly clock: () => Date;
   readonly tokenSecret: string;
   readonly schedule: WeeklySendSchedule;
-  /**
-   * E11.8-03: the founder note's hash, recorded when a run starts. Without
-   * it, no run records a note.
-   */
-  readonly note?: Pick<WeeklyNoteService, 'atRunStart'>;
+  /** The founder note, without which no run starts (2026-12-23). */
+  readonly note: Pick<WeeklyNoteService, 'atRunStart'>;
 }
 
 export function createWeeklyCampaignJob(
@@ -104,6 +101,29 @@ export function createWeeklyCampaignJob(
       severity: 'P2',
     });
     await repository.markAlerted(isoWeek, clock());
+  }
+
+  /**
+   * Settles a week whose window has ended. A week that never had a note was
+   * never due, so it is recorded without a send and raises no alert.
+   */
+  async function closeWindow(
+    isoWeek: string,
+    now: Date,
+  ): Promise<'completed' | 'skipped'> {
+    const run = await repository.run(isoWeek);
+    if (run?.state === 'completed' && (await repository.unsent(isoWeek)) === 0)
+      return 'completed';
+    if (
+      run === null &&
+      (await dependencies.note.atRunStart(isoWeek)).kind === 'none'
+    ) {
+      await repository.recordNoSend(isoWeek, now);
+      return 'completed';
+    }
+    if (run?.state !== 'skipped') await repository.skip(isoWeek, now);
+    await notifyMissed(isoWeek);
+    return 'skipped';
   }
 
   async function checkPastWindows(
@@ -125,21 +145,15 @@ export function createWeeklyCampaignJob(
         (firstSnapshot === null || firstSnapshot.as_of >= past.endsAt)
       )
         break;
-      const run = await repository.run(past.isoWeek);
-      if (
-        run?.state === 'completed' &&
-        (await repository.unsent(past.isoWeek)) === 0
-      )
-        continue;
-      if (run?.state !== 'skipped') await repository.skip(past.isoWeek, now);
-      await notifyMissed(past.isoWeek);
+      await closeWindow(past.isoWeek, now);
     }
   }
 
   return {
     async run(limit = maxWeeklyQueueBatch): Promise<{
       queued: number;
-      state: 'paused' | 'early' | 'skipped' | 'completed' | 'started';
+      state:
+        'paused' | 'early' | 'no_note' | 'skipped' | 'completed' | 'started';
     }> {
       if (!Number.isInteger(limit) || limit < 1 || limit > maxWeeklyQueueBatch)
         throw new RangeError('Weekly queue batch is out of range.');
@@ -154,20 +168,14 @@ export function createWeeklyCampaignJob(
         await notifyMissed(window.isoWeek);
         return { queued: 0, state: 'skipped' };
       }
-      if (now >= window.endsAt) {
-        if (
-          run?.state === 'completed' &&
-          (await repository.unsent(window.isoWeek)) === 0
-        )
-          return { queued: 0, state: 'completed' };
-        await repository.skip(window.isoWeek, now);
-        await notifyMissed(window.isoWeek);
-        return { queued: 0, state: 'skipped' };
-      }
+      if (now >= window.endsAt)
+        return { queued: 0, state: await closeWindow(window.isoWeek, now) };
       if (run?.state === 'completed') return { queued: 0, state: 'completed' };
       if (run === null) {
-        const noteHash =
-          (await dependencies.note?.atRunStart(window.isoWeek)) ?? null;
+        // Checked again every hour, so a note deployed later in the window
+        // still goes out.
+        const note = await dependencies.note.atRunStart(window.isoWeek);
+        if (note.kind !== 'ready') return { queued: 0, state: 'no_note' };
         await withLeaderboardPublicationLock(database, async (connection) => {
           const snapshot =
             (await dependencies.snapshot.served(connection)) ??
@@ -177,7 +185,7 @@ export function createWeeklyCampaignJob(
             window.isoWeek,
             snapshot.id,
             now,
-            noteHash,
+            note.hash,
           );
         });
         run = await repository.run(window.isoWeek);
@@ -222,10 +230,8 @@ export function createWeeklyCampaignJob(
                   payload: {
                     snapshot_id: run.snapshot_id!,
                     status_token_id: status.id,
-                    // E11.8-03: the run's week, only when it recorded a note.
-                    ...(run.note_hash === null
-                      ? {}
-                      : { period: window.isoWeek }),
+                    // E11.8-03: the run's week, which names its note.
+                    period: window.isoWeek,
                   },
                   expiresAt: window.endsAt,
                 },

@@ -76,7 +76,7 @@ export const emailCopy = {
     action: 'Bekräfta att du uppfyller villkoren',
   },
   weekly: {
-    subject: 'Din veckouppdatering från Valstaras väntelista',
+    subject: 'Din uppdatering från Valstaras väntelista',
     preheader: 'Veckans topplista efter bekräftade värvningar.',
     firstLine: 'Här är veckans uppdatering från Valstaras väntelista.',
     leaderboardHeading: 'Topp 10 efter bekräftade värvningar',

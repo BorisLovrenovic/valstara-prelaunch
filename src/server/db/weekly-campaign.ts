@@ -31,7 +31,7 @@ export function createWeeklyCampaignRepository(db: DatabaseConnection) {
       isoWeek: string,
       snapshotId: string,
       now: Date,
-      noteHash: string | null = null,
+      noteHash: string,
     ): Promise<void> {
       await db.execute({
         text: `INSERT INTO weekly_campaign_run (iso_week, state, snapshot_id, recorded_at, note_hash)
@@ -63,6 +63,14 @@ export function createWeeklyCampaignRepository(db: DatabaseConnection) {
           values: [isoWeek, now],
         })) > 0
       );
+    },
+    /** A week with no founder note: settled, with no snapshot and no send. */
+    async recordNoSend(isoWeek: string, now: Date): Promise<void> {
+      await db.execute({
+        text: `INSERT INTO weekly_campaign_run (iso_week, state, recorded_at)
+          VALUES ($1, 'completed', $2) ON CONFLICT (iso_week) DO NOTHING`,
+        values: [isoWeek, now],
+      });
     },
     async complete(isoWeek: string): Promise<void> {
       await db.execute({
