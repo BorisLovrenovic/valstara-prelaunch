@@ -241,6 +241,9 @@ npm run admin -- partners announce --id 2026-12-01-programme-news
 
 ### The founder note in the weekly update (E11.8-03)
 
+**No note, no email** (founder decision 2026-12-23). A Tuesday without a note for
+its week sends nothing and raises no alert.
+
 - **Write the note** as `src/content/weekly-notes/YYYY-Www.md`, named for the
   ISO-8601 week of the Tuesday send it belongs to (for example `2026-W50.md`
   for the update sent on Tuesday 8 December 2026). Plain prose only: at most
@@ -248,16 +251,18 @@ npm run admin -- partners announce --id 2026-12-01-programme-news
   `/trust-ledger`. No image, HTML, merge field or greeting by name: every
   member receives the same words. The build fails on a file that breaks a rule
   and names the rule. Merge and **deploy it before the send time** through an
-  ordinary pull request. A note for any other week is never used, so a late
-  note waits for its own week or is renamed.
-- **Turn `email.weekly_note` on** once (with `email.broadcast`). A run started
-  while it is off carries no note, even if it is switched on later that week.
+  ordinary pull request. A note deployed late still goes out, at the next
+  hourly run, until 24 hours after the send time. A note for any other week is
+  never used.
+- **Turn `email.weekly_note` on** once (with `email.broadcast`). While either is
+  off, no update goes out. Switched off during a send, the rest waits, and goes
+  out if it is switched back on inside the 24 hours.
 - **Do not edit a note during its send window** (from the send time until 24
   hours after). A run uses only the note it recorded when it started; if a
-  deploy changes or removes that note mid-run, the rest of the run goes out
-  without it and a `weekly_note_left_out` P3 log line names the week and the
-  reason (`changed`, `missing` or `invalid`). Nothing is re-sent. Correct the
-  note for next week instead.
+  deploy changes or removes that note mid-run, **the members who have not had
+  it yet get no email that week**, and a `weekly_note_left_out` P3 log line
+  names the week and the reason (`changed`, `missing`, `invalid` or
+  `unreadable`). Nothing is re-sent. Even a typo fix does this, so leave it.
 
 ---
 

@@ -78,8 +78,7 @@ export const emailCopy = {
     action: 'Conferma i requisiti',
   },
   weekly: {
-    subject:
-      "Il tuo aggiornamento settimanale dalla lista d'attesa di Valstara",
+    subject: "Il tuo aggiornamento dalla lista d'attesa di Valstara",
     preheader: 'La classifica della settimana per inviti confermati.',
     firstLine:
       "Ecco l'aggiornamento di questa settimana dalla lista d'attesa di Valstara.",

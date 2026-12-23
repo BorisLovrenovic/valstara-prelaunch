@@ -53,6 +53,7 @@ await validatePriceMarks(
 const site = createPriceSite(priceInputs);
 for (const offersOn of [false, true])
   resolveHeroCards({
+    copy: landingCopy.hero.cards,
     site,
     content: hero,
     providers,

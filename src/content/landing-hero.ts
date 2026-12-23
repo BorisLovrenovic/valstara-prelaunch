@@ -13,6 +13,11 @@ export {
 export interface HeroOffer {
   readonly service_id: string;
   readonly plan_id: string;
+  /**
+   * The product's name as the hero shows it, where the catalogue's service and
+   * plan names together do not read as one ("Amazon Prime Video").
+   */
+  readonly name?: string;
   readonly term_months: number;
   /**
    * The founder's price. Its discount is computed from the published list
@@ -33,6 +38,11 @@ export interface LandingHeroContent {
   readonly market: string;
   readonly discount: { readonly minimum: number; readonly maximum: number };
   readonly moreProducts: number;
+  /**
+   * Each card's shortest and longest term in months, which its heading states
+   * (founder, 2026-12-23). Every product's term is inside its card's.
+   */
+  readonly cardTerms: readonly (readonly [number, number])[];
   readonly cards: readonly (readonly HeroOffer[])[];
   readonly logos: Readonly<Record<string, string>>;
 }
@@ -71,12 +81,22 @@ function offer(value: unknown, label: string): HeroOffer {
   const entry = record(value, label);
   onlyKeys(
     entry,
-    ['service_id', 'plan_id', 'term_months', 'valstara_price', 'percent'],
+    [
+      'service_id',
+      'plan_id',
+      'name',
+      'term_months',
+      'valstara_price',
+      'percent',
+    ],
     label,
   );
   const base = {
     service_id: text(entry.service_id, `${label} service_id`),
     plan_id: text(entry.plan_id, `${label} plan_id`),
+    ...(entry.name === undefined
+      ? {}
+      : { name: text(entry.name, `${label} name`) }),
     term_months: wholeNumber(entry.term_months, `${label} term_months`),
   };
   const priced = entry.valstara_price !== undefined;
@@ -93,6 +113,17 @@ function offer(value: unknown, label: string): HeroOffer {
   return { ...base, valstara_price: price };
 }
 
+/** A card's shortest and longest term. */
+function terms(value: unknown, label: string): readonly [number, number] {
+  if (!Array.isArray(value) || value.length !== 2)
+    throw new Error(`${label} terms must be a shortest and a longest term`);
+  const shortest = wholeNumber(value[0], `${label} shortest term`);
+  const longest = wholeNumber(value[1], `${label} longest term`);
+  if (shortest > longest)
+    throw new Error(`${label} shortest term is above its longest`);
+  return [shortest, longest];
+}
+
 /**
  * Reads landing-hero.json: three cards of three different products, and a
  * logo map whose every name is a showcase entry with a logo. Whether each
@@ -106,7 +137,7 @@ export function parseLandingHero(
   const entry = record(input, 'Landing hero');
   onlyKeys(
     entry,
-    ['market', 'discount', 'more_products', 'cards', 'logos'],
+    ['market', 'discount', 'more_products', 'card_terms', 'cards', 'logos'],
     'Landing hero',
   );
   const market = text(entry.market, 'Landing hero market');
@@ -122,6 +153,14 @@ export function parseLandingHero(
     throw new Error('Landing hero discount must be a range below 100');
   if (!Array.isArray(entry.cards) || entry.cards.length !== heroCardCount)
     throw new Error(`Landing hero must have ${heroCardCount} cards`);
+  if (
+    !Array.isArray(entry.card_terms) ||
+    entry.card_terms.length !== heroCardCount
+  )
+    throw new Error(`Landing hero must have ${heroCardCount} card_terms`);
+  const cardTerms = entry.card_terms.map((value, index) =>
+    terms(value, `Landing hero card ${index + 1}`),
+  );
   const cards = entry.cards.map((card, index) => {
     const label = `Landing hero card ${index + 1}`;
     if (!Array.isArray(card) || card.length !== heroOffersPerCard)
@@ -135,6 +174,14 @@ export function parseLandingHero(
     const key = `${item.service_id}/${item.plan_id}/${item.term_months}`;
     if (seen.has(key)) throw new Error(`Landing hero repeats ${key}`);
     seen.add(key);
+  }
+  for (const [index, card] of cards.entries()) {
+    const [shortest, longest] = cardTerms[index];
+    for (const [position, { term_months: term }] of card.entries())
+      if (term < shortest || term > longest)
+        throw new Error(
+          `Landing hero card ${index + 1} product ${position + 1} has a ${term}-month term, outside the card's ${shortest}–${longest}`,
+        );
   }
   const map = record(entry.logos, 'Landing hero logos');
   const logos: Record<string, string> = {};
@@ -154,6 +201,7 @@ export function parseLandingHero(
       entry.more_products,
       'Landing hero more_products',
     ),
+    cardTerms,
     cards,
     logos,
   };

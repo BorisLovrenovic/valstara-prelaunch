@@ -6,11 +6,11 @@ description: Valstara vende beni digitali ben sotto il prezzo di listino, con un
 
 # Chi è Valstara
 
-Valstara vende beni digitali con una garanzia. Vendiamo abbonamenti, licenze software, carte regalo, chiavi di gioco e valuta di gioco a prezzi ben sotto il listino, e ogni ordine è coperto dalla Tripla garanzia.
+Valstara vende beni digitali con una garanzia. Al lancio potrai comprare strumenti di IA, abbonamenti streaming, app di design e software di sicurezza a prezzi ben sotto il listino, e ogni ordine è coperto dalla Tripla garanzia.
 
 ## Perché esistiamo
 
-Quasi tutti quelli che comprano beni digitali sotto il prezzo di listino lo fanno sui marketplace. Un marketplace mette in contatto chi compra con chi vende e declina ogni responsabilità su tutto il resto. Così, quando qualcosa va storto, chi ha comprato deve inseguire uno sconosciuto. Chi fa acquisti in questo settore ha imparato ad aspettarsi il peggio, e il settore gli ha dato buoni motivi per farlo.
+Molti di quelli che comprano beni digitali sotto il prezzo di listino lo fanno sui marketplace. Un marketplace mette in contatto chi compra con chi vende e spesso declina ogni responsabilità su tutto il resto. Così, quando qualcosa va storto, chi ha comprato può ritrovarsi a inseguire uno sconosciuto. Chi fa acquisti in questo settore ha imparato ad aspettarsi il peggio, e il settore gli ha dato buoni motivi per farlo.
 
 Valstara funziona in un altro modo. Siamo noi a vendere: non siamo una bacheca di annunci. Quando qualcosa va storto, lo sistemiamo noi, perché non c'è nessun altro a cui dare la colpa.
 
@@ -24,9 +24,9 @@ Non ti mettiamo fretta. Su questo sito non troverai conti alla rovescia, scarsit
 
 ## Il nome
 
-Val viene dal latino valere, cioè avere valore. È la radice della parola valore, e tutto ciò che facciamo riguarda il valore: beni reali ben sotto il prezzo di listino e la certezza di ricevere quello che hai comprato.
+Val viene dal latino valere, cioè avere valore. È anche la radice della parola valore.
 
-La stella è dentro il nome: VAL·STAR·A (star in inglese vuol dire stella). È il simbolo che le persone cercano già quando decidono se fidarsi di un negozio, ed è ciò che guidava i viaggiatori di un tempo quando non potevano contare su nient'altro. Valstara vuole essere quel punto fisso, il riferimento che segui per trovare valore reale.
+La stella è dentro il nome: VAL·STAR·A (star in inglese vuol dire stella). Le persone cercano già le stelle quando decidono se fidarsi di un negozio, e un tempo i viaggiatori le usavano per trovare la strada. Valstara vuole essere il riferimento che segui per trovare valore reale.
 
 ## Chi c'è dietro Valstara
 

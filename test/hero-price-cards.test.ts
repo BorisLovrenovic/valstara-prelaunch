@@ -11,6 +11,7 @@ import {
   validateProviderShowcase,
   type Provider,
 } from '../src/content/provider-showcase.ts';
+import { landingCopy } from '../src/copy/landing.ts';
 import { resolveHeroCards, type HeroCards } from '../src/server/prices/hero.ts';
 import {
   createPriceSite,
@@ -44,6 +45,7 @@ function cards(
   inputs: Partial<PriceSiteInputs> = {},
 ): HeroCards {
   return resolveHeroCards({
+    copy: landingCopy.hero.cards,
     site: createPriceSite({ ...baseInputs, ...inputs }),
     content: hero,
     providers,
@@ -272,6 +274,7 @@ test('a product shows its service’s mapped showcase logo, and an unmapped serv
     ['/images/providers/apple-music.svg', { width: 40, height: 48 }],
   ]);
   const hero = resolveHeroCards({
+    copy: landingCopy.hero.cards,
     site: createPriceSite(baseInputs),
     content,
     providers,

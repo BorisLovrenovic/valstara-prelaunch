@@ -78,7 +78,7 @@ export const emailCopy = {
     action: 'Confirmar que cumplo los requisitos',
   },
   weekly: {
-    subject: 'Tu resumen semanal de la lista de espera de Valstara',
+    subject: 'Novedades de la lista de espera de Valstara',
     preheader: 'La clasificación de esta semana por invitaciones confirmadas.',
     firstLine:
       'Aquí tienes el resumen de esta semana de la lista de espera de Valstara.',

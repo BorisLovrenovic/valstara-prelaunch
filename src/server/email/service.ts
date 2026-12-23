@@ -66,6 +66,12 @@ export interface TemplateRenderer {
     readonly subscriberId: string;
     readonly recipient: DispatchRecipient;
   }) => Promise<boolean>;
+  /**
+   * A broadcast's own switch, read once per dispatch pass beside
+   * `email.broadcast`. While it is off, its messages stay queued and take no
+   * place from other mail. Without one, only `email.broadcast` applies.
+   */
+  readonly isActive?: () => Promise<boolean>;
   render(input: {
     readonly email: string;
     readonly payload: Readonly<Record<string, unknown>>;
@@ -74,6 +80,22 @@ export interface TemplateRenderer {
     readonly language?: PageLanguage | undefined;
   }): Promise<Message>;
 }
+
+/**
+ * A renderer throws this when its message must not go out: `paused` leaves it
+ * queued until its window ends, `withdrawn` ends it. The renderer's owner has
+ * already reported the cause, so neither raises one operator task per person.
+ */
+export class EmailNotSendable extends Error {
+  readonly outcome: 'paused' | 'withdrawn';
+
+  constructor(outcome: 'paused' | 'withdrawn') {
+    super(`email_content_${outcome}`);
+    this.outcome = outcome;
+  }
+}
+
+const contentWithdrawn = new EmailNotSendable('withdrawn').message;
 
 export interface QueueEmailInput {
   readonly template: string;
@@ -333,6 +355,8 @@ export function createEmailService(
             verifiedToken(database, id, candidate.subscriber_id, purpose),
         });
       } catch (error) {
+        if (error instanceof EmailNotSendable && error.outcome === 'paused')
+          return 'broadcastPaused';
         renderError =
           error instanceof Error &&
           [
@@ -342,6 +366,7 @@ export function createEmailService(
             'unsubscribe_token_missing',
             'text_alternative_missing',
             'recipient_mismatch',
+            contentWithdrawn,
           ].includes(error.message)
             ? error.message
             : 'render_failed';
@@ -398,7 +423,12 @@ export function createEmailService(
           return { outcome: 'suppressed' } as const;
         }
         return {
-          outcome: await failSend(repo, row, renderError, true),
+          outcome: await failSend(
+            repo,
+            row,
+            renderError,
+            renderError !== contentWithdrawn,
+          ),
         } as const;
       }
       if (startedAt == null) await repo.reserveSubmission(row.id, now, hash);
@@ -548,12 +578,15 @@ export function createEmailService(
         .isBroadcastEnabled()
         .catch(() => false);
       const providerIds = [...dependencies.providers.keys()];
-      const activeTemplates = [...dependencies.renderers.entries()]
-        .filter(
-          ([, renderer]) =>
-            renderer.kind === 'transactional' || broadcastEnabled,
+      const activeTemplates: string[] = [];
+      for (const [template, renderer] of dependencies.renderers)
+        if (
+          renderer.kind === 'transactional' ||
+          (broadcastEnabled &&
+            (renderer.isActive === undefined ||
+              (await renderer.isActive().catch(() => false))))
         )
-        .map(([template]) => template);
+          activeTemplates.push(template);
       const repo = createEmailRepository(database);
       const ready = await repo.listDue(
         now,
@@ -614,7 +647,7 @@ export function createEmailService(
           summary.unregistered += 1;
           continue;
         }
-        if (renderer.kind === 'broadcast' && !broadcastEnabled) {
+        if (!activeTemplates.includes(row.template)) {
           summary.broadcastPaused += 1;
           continue;
         }

@@ -1,6 +1,6 @@
 # Spanish copy: src/copy/email.ts
 
-- Source: `src/copy/email.ts` (English blob `af7e455a410ff7d4c66a4dfd4a2db4db5e80843b`)
+- Source: `src/copy/email.ts` (English blob `22c2f6d7678385ffbcc83be871b88547ab1fea09`)
 - Language: Spanish (`es`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Spanish. A key marked "from" reuses another key's value, as the English source does.
@@ -52,7 +52,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `emailCopy.winner.body` | Your entry was drawn in the Valstara giveaway. Before we can award your prize, we need you to confirm you are 13 or older and tell us your country of residence. | Tu participación ha salido en el sorteo de Valstara. Antes de entregarte el premio, necesitamos que confirmes que tienes 13 años o más y nos digas tu país de residencia. |
 | `emailCopy.winner.deadline` | `` (date: Date) => `Please respond by ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. If we don’t hear from you by then, the prize goes to the next entry drawn.` `` | `` (date: Date) => `Responde antes del ${date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, a las ${date.toISOString().slice(11, 16)} UTC. Si no sabemos nada de ti para entonces, el premio pasa a la siguiente participación sorteada.` `` |
 | `emailCopy.winner.action` | Confirm your eligibility | Confirmar que cumplo los requisitos |
-| `emailCopy.weekly.subject` | Your weekly Valstara waitlist update | Tu resumen semanal de la lista de espera de Valstara |
+| `emailCopy.weekly.subject` | Your Valstara waitlist update | Novedades de la lista de espera de Valstara |
 | `emailCopy.weekly.preheader` | This week’s leaderboard by confirmed referrals. | La clasificación de esta semana por invitaciones confirmadas. |
 | `emailCopy.weekly.firstLine` | Here is this week’s Valstara waitlist update. | Aquí tienes el resumen de esta semana de la lista de espera de Valstara. |
 | `emailCopy.weekly.leaderboardHeading` | Top 10 by confirmed referrals | Los 10 primeros por invitaciones confirmadas |

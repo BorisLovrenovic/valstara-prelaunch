@@ -1,6 +1,6 @@
 # Spanish content: src/content/about.md
 
-- Source: `src/content/about.md` (English blob `bc71ac906b1eba8fd842bc0afa5db681bf4718c8`)
+- Source: `src/content/about.md` (English blob `6a4526bb1ba3a076ca253987e302ef67771be4ac`)
 - Language: Spanish (`es`)
 
 The Spanish document is everything inside the fence below, frontmatter included.
@@ -14,11 +14,11 @@ description: Valstara vende bienes digitales muy por debajo del precio oficial, 
 
 # Quiénes somos
 
-Valstara vende bienes digitales con garantía. Vendemos suscripciones, licencias de software, tarjetas regalo, claves de juegos y moneda de juegos a precios muy por debajo del oficial, y cada pedido está cubierto por la Triple garantía.
+Valstara vende bienes digitales con garantía. En el lanzamiento podrás comprar herramientas de IA, suscripciones de streaming, apps de diseño y software de seguridad a precios muy por debajo del oficial, y cada pedido está cubierto por la Triple garantía.
 
 ## Por qué existimos
 
-Casi todo el que compra bienes digitales por debajo del precio oficial lo hace en marketplaces. Un marketplace pone en contacto a compradores y vendedores y no se hace responsable de nada de lo que pasa entre ellos, así que cuando algo falla, el comprador acaba persiguiendo a un desconocido. Quien compra en esta categoría ha aprendido a esperar lo peor, y la categoría le ha dado motivos.
+Mucha gente que compra bienes digitales por debajo del precio oficial lo hace en marketplaces. Un marketplace pone en contacto a compradores y vendedores y a menudo no se hace responsable de nada de lo que pasa entre ellos, así que cuando algo falla, el comprador puede acabar persiguiendo a un desconocido. Quien compra en esta categoría ha aprendido a esperar lo peor, y la categoría le ha dado motivos.
 
 Valstara funciona de otra manera. Somos quien vende, no un tablón de anuncios. Cuando algo falla, lo solucionamos, porque no hay nadie más a quien señalar.
 
@@ -32,9 +32,9 @@ No te vamos a meter prisa. En este sitio no encontrarás cuentas atrás, ni esca
 
 ## El nombre
 
-Val viene del latín valere, valer. Es la raíz de «valor», y todo lo que hacemos tiene que ver con el valor: bienes reales muy por debajo del precio oficial y la seguridad de que recibes lo que has comprado.
+Val viene del latín valere, valer. También es la raíz de «valor».
 
-La estrella está dentro del nombre, VAL·STAR·A. Es el símbolo que la gente ya busca al decidir si se fía de una tienda, y es la que guiaba a los viajeros cuando no había nada más en lo que confiar. Valstara quiere ser ese punto fijo, la referencia que te guía hasta el valor real.
+La estrella está dentro del nombre, VAL·STAR·A. La gente ya busca estrellas al decidir si se fía de una tienda, y los viajeros se guiaban por ellas para encontrar el camino. Valstara quiere ser la referencia que te guía hasta el valor real.
 
 ## Quién está detrás de Valstara
 

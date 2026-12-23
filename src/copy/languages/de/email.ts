@@ -78,7 +78,7 @@ export const emailCopy = {
     action: 'Teilnahmeberechtigung bestätigen',
   },
   weekly: {
-    subject: 'Dein wöchentliches Update zur Valstara-Warteliste',
+    subject: 'Dein Update zur Valstara-Warteliste',
     preheader: 'Die Rangliste dieser Woche nach bestätigten Empfehlungen.',
     firstLine: 'Hier ist das Update dieser Woche zur Valstara-Warteliste.',
     leaderboardHeading: 'Die besten 10 nach bestätigten Empfehlungen',

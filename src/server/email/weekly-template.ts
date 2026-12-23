@@ -7,7 +7,7 @@ import {
   type EmailLink,
 } from './template-layout.ts';
 import { emailLayoutCopy, emailTemplates } from './template-copy.ts';
-import type { TemplateRenderer } from './service.ts';
+import { EmailNotSendable, type TemplateRenderer } from './service.ts';
 import type { WeeklyNoteService } from './weekly-note.ts';
 
 export function createWeeklyTemplate(input: {
@@ -16,24 +16,21 @@ export function createWeeklyTemplate(input: {
   readonly snapshotById: (
     id: string,
   ) => Promise<SharedLeaderboardSnapshot | null>;
-  /**
-   * E11.8-03: the founder note for a message whose run recorded one. Without
-   * it, no message carries a note.
-   */
-  readonly note?: Pick<WeeklyNoteService, 'forDispatch'>;
+  /** The founder note, without which no message goes out (2026-12-23). */
+  readonly note: Pick<WeeklyNoteService, 'forDispatch' | 'isEnabled'>;
 }): TemplateRenderer {
   const baseUrl = new URL(input.baseUrl).origin;
 
   async function noteSection(
     period: unknown,
     heading: string,
-  ): Promise<EmailDocument['note'] | undefined> {
-    // The payload carries the run's ISO week only when its run recorded a
-    // note (E11.8-03); the payload check constrains its form.
-    if (period === undefined) return undefined;
+  ): Promise<NonNullable<EmailDocument['note']>> {
+    // The payload carries the run's ISO week; the payload check constrains
+    // its form.
     if (typeof period !== 'string') throw new Error('weekly_reference_missing');
-    const note = await input.note?.forDispatch(period);
-    if (note === null || note === undefined) return undefined;
+    const current = await input.note.forDispatch(period);
+    if (current.kind !== 'note') throw new EmailNotSendable(current.kind);
+    const { note } = current;
     const links: EmailLink[] = [];
     if (note.link !== null) {
       const url = new URL(note.link.path, baseUrl);
@@ -48,6 +45,7 @@ export function createWeeklyTemplate(input: {
 
   return {
     kind: 'broadcast',
+    isActive: () => input.note.isEnabled(),
     async render({ email, payload, token, unsubscribePageUrl, language }) {
       const copy = emailTemplates.weekly_campaign_update(language);
       const snapshotId = payload.snapshot_id;
@@ -83,7 +81,7 @@ export function createWeeklyTemplate(input: {
                     entry.confirmedReferrals,
                   ),
                 ),
-          ...(note === undefined ? {} : { note }),
+          note,
           links: [
             {
               label: emailLayoutCopy(language).status,

@@ -1,6 +1,6 @@
 # Swedish copy: src/copy/email.ts
 
-- Source: `src/copy/email.ts` (English blob `af7e455a410ff7d4c66a4dfd4a2db4db5e80843b`)
+- Source: `src/copy/email.ts` (English blob `22c2f6d7678385ffbcc83be871b88547ab1fea09`)
 - Language: Swedish (`sv`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
@@ -52,7 +52,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `emailCopy.winner.body` | Your entry was drawn in the Valstara giveaway. Before we can award your prize, we need you to confirm you are 13 or older and tell us your country of residence. | Din lott drogs i Valstaras utlottning. Innan vi kan dela ut ditt pris behöver du bekräfta att du är 13 år eller äldre och berätta vilket land du bor i. |
 | `emailCopy.winner.deadline` | `` (date: Date) => `Please respond by ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}, ${date.toISOString().slice(11, 16)} UTC. If we don’t hear from you by then, the prize goes to the next entry drawn.` `` | `` (date: Date) => `Svara senast den ${date.toLocaleDateString('sv-SE', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })} kl. ${date.toISOString().slice(11, 16)} UTC. Om vi inte hör av dig till dess går priset till nästa lott som dras.` `` |
 | `emailCopy.winner.action` | Confirm your eligibility | Bekräfta att du uppfyller villkoren |
-| `emailCopy.weekly.subject` | Your weekly Valstara waitlist update | Din veckouppdatering från Valstaras väntelista |
+| `emailCopy.weekly.subject` | Your Valstara waitlist update | Din uppdatering från Valstaras väntelista |
 | `emailCopy.weekly.preheader` | This week’s leaderboard by confirmed referrals. | Veckans topplista efter bekräftade värvningar. |
 | `emailCopy.weekly.firstLine` | Here is this week’s Valstara waitlist update. | Här är veckans uppdatering från Valstaras väntelista. |
 | `emailCopy.weekly.leaderboardHeading` | Top 10 by confirmed referrals | Topp 10 efter bekräftade värvningar |

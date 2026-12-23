@@ -313,11 +313,15 @@ test('founder note and announcement content keep their exact URLs in both parts'
       entries: [],
     }),
     note: {
+      isEnabled: async () => true,
       forDispatch: async (isoWeek) => ({
-        isoWeek,
-        paragraphs: [founderParagraph],
-        link: { label: 'Read the Ledger', path: `/trust-ledger${query}` },
-        hash: 'a'.repeat(64),
+        kind: 'note',
+        note: {
+          isoWeek,
+          paragraphs: [founderParagraph],
+          link: { label: 'Read the Ledger', path: `/trust-ledger${query}` },
+          hash: 'a'.repeat(64),
+        },
       }),
     },
   });
