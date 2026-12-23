@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import test, { after, before } from 'node:test';
@@ -15,6 +16,13 @@ import {
   settlePage,
 } from '../scripts/design/layout-checks.mjs';
 import { landingCopy } from '../src/copy/landing.ts';
+import { landingCopy as german } from '../src/copy/languages/de/landing.ts';
+import { landingCopy as spanish } from '../src/copy/languages/es/landing.ts';
+import { landingCopy as french } from '../src/copy/languages/fr/landing.ts';
+import { landingCopy as italian } from '../src/copy/languages/it/landing.ts';
+import { landingCopy as polish } from '../src/copy/languages/pl/landing.ts';
+import { landingCopy as swedish } from '../src/copy/languages/sv/landing.ts';
+import { publishedLanguages } from '../src/server/languages/config.ts';
 import { flagCacheTtlMilliseconds } from '../src/server/flags/service.ts';
 import {
   containerOwnerArguments,
@@ -40,6 +48,15 @@ const playwrightImage =
   'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e';
 const wcag22aaTags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const offersOff = { key: 'landing.offers', enabled: false };
+
+const translatedCopy = {
+  de: german,
+  es: spanish,
+  fr: french,
+  it: italian,
+  pl: polish,
+  sv: swedish,
+};
 
 let fixtureRoot;
 let withOffers;
@@ -195,6 +212,67 @@ test('the repository’s own landing page shows the founder’s nine products', 
   );
 });
 
+test('every published language shows the cards in its own words, with the same products, terms and discounts', async () => {
+  await ensureAppBuild();
+  const hero = JSON.parse(
+    await readFile(`${root}/src/content/landing-hero.json`, 'utf8'),
+  );
+  assert.ok(publishedLanguages.length > 0);
+  const responses = await renderLanding({
+    flags: [{ key: 'site.languages', enabled: true }],
+    paths: ['/', ...publishedLanguages.map((language) => `/${language}`)],
+  });
+  const english = renderedProducts(responses[0].body);
+  const spaced = (text) => text.replace(/\s+/gu, ' ');
+  for (const [index, language] of publishedLanguages.entries()) {
+    const copy = translatedCopy[language].hero.cards;
+    const { body } = responses[index + 1];
+    const headings = [
+      ...body.matchAll(/<p\b[^>]*\bhero-card__head\b[^>]*>([\s\S]*?)<\/p>/gu),
+    ].map(([, html]) => decode(html));
+    assert.deepEqual(
+      headings,
+      hero.card_terms.map((terms) => spaced(copy.terms(...terms))),
+      language,
+    );
+    const products = renderedProducts(body);
+    assert.deepEqual(
+      products.map(({ provider, name, percent, term, discount }) => ({
+        provider,
+        name,
+        percent,
+        term,
+        discount,
+      })),
+      english.map(({ provider, name, percent }, position) => {
+        const months = hero.cards.flat()[position].term_months;
+        return {
+          provider,
+          name,
+          percent,
+          term: spaced(copy.terms(months, months)),
+          discount: spaced(copy.discount(Number(percent))),
+        };
+      }),
+      language,
+    );
+    assert.equal(
+      textOf(body, 'hero-offers__more'),
+      spaced(copy.more(hero.more_products, hero.discount)),
+      language,
+    );
+    assert.doesNotMatch(
+      [
+        ...headings,
+        ...products.flatMap(({ term, discount }) => [term, discount]),
+        textOf(body, 'hero-offers__more'),
+      ].join(' '),
+      /\bmonths?\b|\boff\b|\bbrands\b/u,
+      `${language} shows no English`,
+    );
+  }
+});
+
 // The browser: axe on both forms in both themes at every design width, with
 // every product shown and the page never wider than the screen.
 
@@ -348,7 +426,7 @@ test(
       root: fixtureRoot,
     });
     try {
-      browser = await connectBrowser(await startBrowserServer());
+      browser ??= await connectBrowser(await startBrowserServer());
       const origin = `http://host.docker.internal:${server.port}/`;
       const found = [];
       for (const colorScheme of designThemes)
@@ -368,6 +446,64 @@ test(
       for (const colorScheme of designThemes)
         found.push(...(await checkWidths(origin, colorScheme, false)));
       assert.deepEqual(found, [], JSON.stringify(found));
+    } finally {
+      await server.dispose();
+    }
+  },
+);
+
+test(
+  'no product name, term or discount runs into another in any language, down to 320px',
+  { timeout: 300_000 },
+  async () => {
+    await ensureAppBuild();
+    const server = await startPriceAuditServer({
+      label: 'hero price cards by language',
+      host: '0.0.0.0',
+      flags: { 'site.languages': true },
+    });
+    try {
+      browser ??= await connectBrowser(await startBrowserServer());
+      const context = await browser.newContext({ reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      for (const language of ['', ...publishedLanguages]) {
+        await page.goto(
+          `http://host.docker.internal:${server.port}/${language}`,
+        );
+        await settlePage(page);
+        for (const width of [320, 390, 1024, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          const rows = await page.evaluate(() => {
+            const { document } = globalThis;
+            // The words' own box, which can be wider than their element's.
+            const words = (row, name) => {
+              const range = document.createRange();
+              range.selectNodeContents(
+                row.querySelector(`.hero-product__${name}`),
+              );
+              return range.getBoundingClientRect();
+            };
+            return [...document.querySelectorAll('.hero-product')].map(
+              (row) => ({
+                name: row.querySelector('.hero-product__name').textContent,
+                gap:
+                  words(row, 'discount').left -
+                  Math.max(words(row, 'name').right, words(row, 'term').right),
+                inside:
+                  words(row, 'discount').right <=
+                  row.getBoundingClientRect().right + 0.5,
+              }),
+            );
+          });
+          assert.equal(rows.length, 9);
+          for (const { name, gap, inside } of rows) {
+            const where = `/${language} at ${width}px: ${name}`;
+            assert.ok(gap >= 8, `${where} is ${gap}px from its discount`);
+            assert.ok(inside, `${where}: the discount stays in its row`);
+          }
+        }
+      }
+      await context.close();
     } finally {
       await server.dispose();
     }
