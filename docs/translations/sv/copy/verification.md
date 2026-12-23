@@ -1,6 +1,6 @@
 # Swedish copy: src/copy/verification.ts
 
-- Source: `src/copy/verification.ts` (English blob `91bb44daeb79cf6e950f0a92481e3fb6b8e80356`)
+- Source: `src/copy/verification.ts` (English blob `7ee59f60a009a78ded607b8b8c4524ee4bc96e2e`)
 - Language: Swedish (`sv`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are Swedish. A key marked "from" reuses another key's value, as the English source does.
@@ -10,6 +10,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `verificationCopy.confirm.body` | Confirm your email address | Bekräfta din e-postadress |
 | `verificationCopy.confirm.next` | Next, we will show your place and referral link. | Sedan visar vi din plats och din värvningslänk. |
 | `verificationCopy.confirm.submit` | Confirm email address | Bekräfta e-postadressen |
+| `verificationCopy.confirm.pending` | Confirming your email address… | Bekräftar din e-postadress… |
 | `verificationCopy.complete` | Your email address is verified. | Din e-postadress är bekräftad. |
 | `verificationCopy.completeNext` | Your place is confirmed. Share your link to earn referral rewards. | Din plats är bekräftad. Dela din länk för att få belöningar för värvningar. |
 | `verificationCopy.completeNextNoReferral` | Your place is confirmed. | Din plats är bekräftad. |

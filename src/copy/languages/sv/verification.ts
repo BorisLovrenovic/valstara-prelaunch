@@ -5,6 +5,7 @@ export const verificationCopy = {
     body: 'Bekräfta din e-postadress',
     next: 'Sedan visar vi din plats och din värvningslänk.',
     submit: 'Bekräfta e-postadressen',
+    pending: 'Bekräftar din e-postadress…',
   },
   complete: 'Din e-postadress är bekräftad.',
   completeNext:

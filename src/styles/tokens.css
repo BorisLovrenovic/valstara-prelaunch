@@ -99,6 +99,8 @@
   /* E11.5-11m: a recessed fill inside a card, such as the echoed address.
      Paper in light, midnight-deep in dark, as the canvas draws it. */
   --well: var(--paper);
+  /* The page behind a pop-up window (founder, 2026-12-24), in both themes. */
+  --backdrop: color-mix(in srgb, var(--midnight-deep) 64%, transparent);
 
   /* alpha variants of locked colours (E11.5-11j, the canvas's token delta) */
   --on-midnight-600: rgba(250, 250, 250, 0.74);

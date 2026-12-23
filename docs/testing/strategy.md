@@ -175,7 +175,7 @@ Recorded by E11.6-11a on 2026-11-20 (founder-authorised 2026-11-19). **A flake i
 | Flake | Status |
 |---|---|
 | a. "refused 300 connection attempts" | **Cause not proven.** Containers a dead run leaves behind are removed by owner label, as leak hygiene, not as its fix (D-035 Q1), `test/helpers/container-owner.mjs` |
-| b. "Unable to capture screenshot" | **Cause not proven.** A failed capture now names what it was capturing (D-035 Q2), `scripts/design/contact-sheet.mjs` |
+| b. "Unable to capture screenshot" | **Fixed at the condition that reproduces the error** (2026-12-24; not observed on a runner): a capture waits until the page has been drawn, `scripts/design/contact-sheet.mjs` |
 | c. The browser container cannot reach the app | **Fixed at its cause**, `test/helpers/listen-port.mjs`, and every server the browser container reaches uses it (D-035 Q3) |
 | d1. `test/e1-11-rendered-page.test.mjs` cancelled in CI | **Already fixed**; no change |
 | d2. `EADDRINUSE` on 127.0.0.1:62001 | **Fixed at its cause**, `test/helpers/landing-render.mjs` |
@@ -210,6 +210,12 @@ Recorded by E11.6-11a on 2026-11-20 (founder-authorised 2026-11-19). **A flake i
 **Not proven.** Chromium refuses a capture it cannot composite, but no evidence shows which condition held on the runner. **No fix is claimed.**
 
 **Context for the next occurrence (founder decision D-035 Q2, 2026-11-20).** `captureContactSheet()` throws a failed `page.screenshot()` again, with a message naming the state, the width, the theme, the full-page flag and the page's scroll height, and with Chromium's own error as `cause`. The height read is limited to 2 seconds, and if it fails or times out the height reads "unknown"; it never replaces the original error. There is no retry and no catch-and-continue, and a capture that succeeds is unchanged. **Test:** "a failed capture names its state, width, theme, full-page flag and page height, with the original error as cause" in `test/layout-checks.test.mjs`, which injects the fault through the entry's `run` hook, including a page that never answers the height read.
+
+**Seen a fifth time, and the cause.** CI `test (5/8)` of run 49092035209 (2026-12-13, `verify-invalid`, 1024px, light) and of run 51403263485 (pull request #310, 2026-12-23, `verify-invalid`, 1920px, dark) failed the same way, so four of the five were the same state. It is captured straight after its load event, as is the confirmation state, which has not failed. With the containers held to 3 CPUs, 378 of 458 of its captures (83%) began before the page had painted, against 172 of 455 (38%) for the confirmation state. None of those captures was refused.
+
+**Reproduced (2026-12-24).** Chromium refuses to capture a page that has not drawn its first frame. A page kept busy for 0.5 seconds or more from its load event was refused every time (12 of 12) with this exact error; the same page kept busy after its first frame was captured every time (12 of 12). **Limit of the evidence:** this used Chromium's own capture command. Playwright's `page.screenshot()` asks the page questions first, which usually gives it time to draw, and it was not refused in the same trial (12 of 12 captured). That a runner's first frame is sometimes later still is the explanation that fits the five failures; it has not been observed on a runner.
+
+**Fix.** `captureContactSheet()` waits for an empty 1ms animation to finish before each capture. It starts on one frame and finishes on a later one, so the page has been drawn. With the page held again right after, 21 of 24 captures were refused without the wait and none of 24 with it. It is not a retry or a fixed wait, and a refused capture still throws. **Tests:** in `test/layout-checks.test.mjs`, "a page slow to its first frame can be captured once pageDrawn has waited for it", which recreates the refusal in Chromium, and "the contact sheet captures a page only after it has been drawn, with and without JavaScript". Both fail without the wait.
 
 ### c. The browser container cannot reach the app
 

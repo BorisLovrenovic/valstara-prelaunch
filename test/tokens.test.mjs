@@ -331,6 +331,9 @@ const finalDesignTokens = {
   '--success-icon': 'var(--success)',
   '--success-text': 'var(--success)',
   '--well': 'var(--paper)',
+  // Founder, 2026-12-24: the page behind a pop-up window, a locked colour at
+  // 64%.
+  '--backdrop': 'color-mix(in srgb, var(--midnight-deep) 64%, transparent)',
   '--ring-focus-error': '0 0 0 2px var(--surface), 0 0 0 4px var(--error)',
   '--inset-error': 'inset 0 0 0 1.5px var(--error)',
   '--radius-link': '2px',

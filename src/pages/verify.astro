@@ -88,8 +88,8 @@ let completion: VerificationCompletion = {
 let submitted = false;
 let referralEnabled = false;
 // What the email updates question asks of this member, or null when it is not
-// asked: they opted in already, a grant is paused for them (E11.8-06), or
-// `member.dashboard`, the flag its route sits behind, is off.
+// asked: they opted in or said no already, a grant is paused for them
+// (E11.8-06), or `member.dashboard`, the flag its route sits behind, is off.
 let updatesQuestion: Exclude<MarketingGrantRequirement, 'paused'> | null = null;
 
 if (Astro.request.method === 'POST') {
@@ -136,11 +136,13 @@ if (Astro.request.method === 'POST') {
       const marketing = createMarketingService(database, {
         flags: getFlagService(),
       });
-      const [optedIn, requirement] = await Promise.all([
+      const [optedIn, requirement, declined] = await Promise.all([
         marketing.preference(completion.subscriberId),
         marketing.grantRequirement(completion.subscriberId),
+        marketing.hasDeclined(completion.subscriberId),
       ]);
-      if (!optedIn && requirement !== 'paused') updatesQuestion = requirement;
+      if (!optedIn && !declined && requirement !== 'paused')
+        updatesQuestion = requirement;
     }
   } finally {
     await database.close();
@@ -232,38 +234,56 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     <Container class="verification-container wrap">
       {
         showConfirmation ? (
-          <div class="verification-task">
-            <form
-              action={localPageHref(Astro.locals.pageLanguage, '/verify')}
-              class="verification-confirm"
-              data-auto-confirm
-              method="post"
-            >
-              <LanguageField />
-              <Card
-                class="verification-task__card"
-                aria-labelledby="verification-title"
-              >
-                <h1 class="verification-display" id="verification-title">
-                  {verificationCopy.confirm.body}
+          <>
+            {/* The page confirms by itself, so a person sees only that it is
+            working, where the verified text then stands. The card and its
+            button are for a browser that runs no JavaScript. */}
+            <div class="verification-task verification-confirming">
+              <div class="verification-hero">
+                <span
+                  class="verification-tile verification-tile--pending"
+                  aria-hidden="true"
+                >
+                  <span class="verification-spinner" />
+                </span>
+                <h1 class="verification-display">
+                  {verificationCopy.confirm.pending}
                 </h1>
-                <p class="verification-task__line">
-                  {verificationCopy.confirm.next}
-                </p>
-                <input name="token" type="hidden" value={token} />
-                <div class="verification-task__actions">
-                  <Button type="submit">
-                    {verificationCopy.confirm.submit}
-                  </Button>
-                </div>
-              </Card>
-            </form>
-            <div class="verification-picture" aria-hidden="true">
-              <span class="verification-picture__tile">
-                <Icon name="mail" size="lg" />
-              </span>
+              </div>
             </div>
-          </div>
+            <div class="verification-task verification-confirm-card">
+              <form
+                action={localPageHref(Astro.locals.pageLanguage, '/verify')}
+                class="verification-confirm"
+                data-auto-confirm
+                method="post"
+              >
+                <LanguageField />
+                <Card
+                  class="verification-task__card"
+                  aria-labelledby="verification-title"
+                >
+                  <h1 class="verification-display" id="verification-title">
+                    {verificationCopy.confirm.body}
+                  </h1>
+                  <p class="verification-task__line">
+                    {verificationCopy.confirm.next}
+                  </p>
+                  <input name="token" type="hidden" value={token} />
+                  <div class="verification-task__actions">
+                    <Button type="submit">
+                      {verificationCopy.confirm.submit}
+                    </Button>
+                  </div>
+                </Card>
+              </form>
+              <div class="verification-picture" aria-hidden="true">
+                <span class="verification-picture__tile">
+                  <Icon name="mail" size="lg" />
+                </span>
+              </div>
+            </div>
+          </>
         ) : completed ? (
           <div
             class:list={[
@@ -314,13 +334,17 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                   {waveLine}
                 </span>
               ) : null}
-              {/* The updates question (founder decision 2026-12-23):
-                two answers of equal weight, for a member who has not opted
-                in. Yes posts the consent route /me uses; No sends nothing. */}
+              {/* The updates question (founder decisions 2026-12-23 and
+                2026-12-24): a pop-up window over the page, for a member who
+                has not answered it. Both answers post the consent route /me
+                uses. The script opens it, so without JavaScript it is never
+                shown. */}
               {updatesQuestion !== null && completion.statusToken !== null ? (
-                <Card
-                  class="verification-updates-card"
+                <dialog
+                  class="verification-updates-dialog"
+                  aria-describedby="verification-updates-note"
                   aria-labelledby="verification-updates-title"
+                  data-updates-dialog
                 >
                   <form
                     action="/api/me/marketing"
@@ -349,55 +373,41 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                         value="yes"
                       />
                     )}
-                    <div data-updates-question>
+                    <div>
+                      {/* Focus starts on the question, so neither answer is
+                        chosen by a stray Enter. */}
                       <h2
-                        class="verification-card-title"
+                        autofocus
+                        class="verification-card-title verification-updates__title"
                         id="verification-updates-title"
+                        tabindex="-1"
                       >
                         {marketingQuestionCopy.heading}
                       </h2>
-                      <p class="verification-updates__note">
+                      <p
+                        class="verification-updates__note"
+                        id="verification-updates-note"
+                      >
                         {marketingQuestionCopy.note}
                         {updatesQuestion === 'sixteen_affirmation' &&
                           ` ${marketingQuestionCopy.ageStatement}`}
                       </p>
                     </div>
-                    <div
-                      class="verification-updates-result"
-                      data-updates-result
-                      tabindex="-1"
-                    >
-                      <Icon
-                        name="check-circle"
-                        size="base"
-                        class="verification-updates-result__icon verification-updates-result__icon--accepted"
-                      />
-                      <Icon
-                        name="check"
-                        size="base"
-                        class="verification-updates-result__icon verification-updates-result__icon--declined"
-                      />
+                    <div class="verification-updates-result">
                       <Icon
                         name="alert-circle"
                         size="base"
-                        class="verification-updates-result__icon verification-updates-result__icon--error"
+                        class="verification-updates-result__icon--error"
                       />
                       <p aria-live="polite" data-updates-status />
                     </div>
-                    <div
-                      class="verification-updates__actions"
-                      data-updates-question
-                    >
-                      <Button
-                        class="verification-keep"
-                        type="submit"
-                        variant="secondary"
-                        data-updates-yes
-                      >
+                    <div class="verification-updates__actions">
+                      <Button full type="submit" data-updates-yes>
                         {marketingQuestionCopy.yes}
                       </Button>
                       <Button
                         class="verification-keep"
+                        full
                         variant="secondary"
                         data-updates-no
                       >
@@ -411,8 +421,8 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                       data-appearance="interaction-only"
                       data-response-field-name="turnstile_token"
                     />
-                    {/* Held inert: only a Yes loads the security check, so
-                      opening the page or answering No contacts nobody. */}
+                    {/* Held inert: only an answer loads the security check, so
+                      opening the page contacts nobody. */}
                     <template data-updates-check>
                       <script
                         is:inline
@@ -421,8 +431,15 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
                       />
                     </template>
                   </form>
-                </Card>
+                </dialog>
               ) : null}
+              {updatesQuestion !== null && (
+                <p
+                  class="verification-updates-announcement"
+                  aria-live="polite"
+                  data-updates-announcement
+                />
+              )}
             </div>
 
             {showReferral &&
@@ -861,6 +878,13 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     };
     if (document.readyState === 'complete') start();
     else window.addEventListener('load', start, { once: true });
+    // Back from the verified page can restore this one as it was, already
+    // sent: it sends again, so it never waits for nothing.
+    window.addEventListener('pageshow', (event) => {
+      if (!event.persisted) return;
+      sent = false;
+      confirmOnce();
+    });
   }
 
   // A duration token, read from the root so the hold stays in tokens.css.
@@ -979,22 +1003,39 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
   const updatesForm = document.querySelector('[data-updates-form]');
   const updatesYes = updatesForm?.querySelector('[data-updates-yes]');
   const updatesNo = updatesForm?.querySelector('[data-updates-no]');
-  const updatesResult = updatesForm?.querySelector('[data-updates-result]');
   const updatesStatus = updatesForm?.querySelector('[data-updates-status]');
+  const updatesDialog = document.querySelector('[data-updates-dialog]');
+  const updatesAnnouncement = document.querySelector(
+    '[data-updates-announcement]',
+  );
   if (
     updatesForm instanceof HTMLFormElement &&
     updatesYes instanceof HTMLButtonElement &&
     updatesNo instanceof HTMLButtonElement &&
-    updatesResult instanceof HTMLElement &&
-    updatesStatus instanceof HTMLElement
+    updatesStatus instanceof HTMLElement &&
+    updatesAnnouncement instanceof HTMLElement &&
+    typeof updatesDialog?.showModal === 'function'
   ) {
+    const openUpdates = () => {
+      if (!updatesDialog.open) updatesDialog.showModal();
+    };
+    // The window closes on an answer, and the page announces the result.
+    const closeUpdates = (message) => {
+      updatesDialog.close();
+      updatesAnnouncement.textContent = message ?? '';
+    };
     const show = (state, message) => {
       updatesForm.dataset.updatesState = state;
       updatesStatus.textContent = message ?? '';
-      if (state === 'accepted' || state === 'declined')
-        updatesResult.focus({ preventScroll: true });
     };
-    // A Yes loads the security check, then waits for its token. The wait is
+    // It opens once the verified text has finished arriving, so the person
+    // sees that their place is confirmed first.
+    void Promise.allSettled(
+      (updatesDialog.parentElement?.getAnimations({ subtree: true }) ?? []).map(
+        (animation) => animation.finished,
+      ),
+    ).then(openUpdates);
+    // An answer loads the security check, then waits for its token. The wait is
     // long enough to answer the check by hand when Cloudflare asks for that.
     const checkTemplate = updatesForm.querySelector('[data-updates-check]');
     let checkFailed = false;
@@ -1009,7 +1050,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       checkFailed = false;
       checkLoading = true;
       script.addEventListener('error', () => {
-        // A blocked or failed load can be tried again by the next Yes.
+        // A blocked or failed load can be tried again by the next answer.
         checkFailed = true;
         checkLoading = false;
         script.remove();
@@ -1025,36 +1066,55 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       }
       throw new Error('The security check did not finish.');
     };
+    const sendAnswer = async (answer) => {
+      await securityCheck();
+      const body = new FormData(updatesForm);
+      body.set('marketing', answer);
+      // An answer is still sent if the person leaves the page right after it.
+      return fetch(updatesForm.action, {
+        body,
+        keepalive: true,
+        method: 'POST',
+      });
+    };
+    // A No changes nothing for the member, so the window closes at once and
+    // the answer is recorded behind it. One that cannot be recorded is only
+    // asked again another time.
     updatesNo.addEventListener('click', () => {
-      show('declined', updatesForm.dataset.declinedMessage);
+      closeUpdates(updatesForm.dataset.declinedMessage);
+      void sendAnswer('off').catch(() => {});
     });
+    // A Yes closes the window once it is saved, never before.
     updatesForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (updatesYes.disabled) return;
       updatesYes.disabled = true;
       updatesNo.disabled = true;
       show('pending', updatesForm.dataset.pendingMessage);
-      let state = 'error';
+      let saved = false;
       let message = updatesForm.dataset.unavailableMessage;
       try {
-        await securityCheck();
-        const response = await fetch(updatesForm.action, {
-          body: new FormData(updatesForm),
-          method: 'POST',
-        });
-        const payload = await response.json();
-        if (response.ok) {
-          state = 'accepted';
-          message = updatesForm.dataset.acceptedMessage;
-        } else message = payload.error?.message ?? message;
+        const response = await sendAnswer('on');
+        saved = response.ok;
+        if (!saved) {
+          const payload = await response.json();
+          message = payload.error?.message ?? message;
+        }
       } catch {
         // The unavailable message stands.
       }
       updatesYes.disabled = false;
       updatesNo.disabled = false;
-      show(state, message);
+      if (saved) {
+        show('', '');
+        closeUpdates(updatesForm.dataset.acceptedMessage);
+        return;
+      }
+      show('error', message);
+      // Closed with Escape while it was saving: a Yes that failed says so.
+      openUpdates();
       // A Turnstile token is single-use, so another try needs a new one.
-      if (state === 'error') globalThis.turnstile?.reset?.();
+      globalThis.turnstile?.reset?.();
     });
   }
 
@@ -1220,12 +1280,16 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     background-color: var(--wash);
   }
 
-  .verification-tile--success {
+  .verification-tile--success,
+  .verification-tile--pending {
     inline-size: var(--space-7);
     block-size: var(--space-7);
+    border-radius: var(--radius-card);
+  }
+
+  .verification-tile--success {
     color: var(--success-icon);
     background-color: var(--success-tint);
-    border-radius: var(--radius-card);
   }
 
   /* Notices (E11.5-11j): 16px padding, radius 8, a 12px gap between the
@@ -1288,12 +1352,11 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     )
     .verification-survey-result,
   .verification-updates:not(
-      [data-updates-state='accepted'],
-      [data-updates-state='declined'],
       [data-updates-state='pending'],
       [data-updates-state='error']
     )
-    .verification-updates-result {
+    .verification-updates-result,
+  .verification-updates-announcement {
     position: absolute;
     inset: 0;
     overflow: hidden;
@@ -1305,6 +1368,7 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
   .verification-task :global(.verification-task__card),
   .verification-success :global([data-referral-card]),
   .verification-survey,
+  .verification-hero,
   .verification-updates {
     position: relative;
   }
@@ -1318,6 +1382,32 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
   .verification-confirm {
     display: contents;
+  }
+
+  /* While the page confirms by itself, the ring turns where the verified
+     tick then stands. A browser that cannot tell whether scripts run shows
+     the card, whose button always works. */
+  .verification-confirming {
+    display: none;
+  }
+
+  @media (scripting: enabled) {
+    .verification-confirming {
+      display: grid;
+    }
+
+    .verification-confirm-card {
+      display: none;
+    }
+  }
+
+  .verification-spinner {
+    box-sizing: border-box;
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border: var(--border-strong) solid var(--coral);
+    border-inline-end-color: transparent;
+    border-radius: var(--radius-pill);
   }
 
   .verification-task :global(.verification-task__card) {
@@ -1482,21 +1572,28 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     border-radius: var(--radius-control);
   }
 
-  /* The email updates question, under the verified text and as wide as its
-     column. Both answers are the same button at the same size: side by side
-     where two fit, otherwise stacked. */
-  .verification-hero :global(.verification-updates-card) {
+  /* The email updates question: a window in the middle of the screen over a
+     dimmed page. Yes is the page's coral button and No its grey one, at the
+     same size, one above the other. */
+  .verification-updates-dialog {
     box-sizing: border-box;
-    inline-size: 100%;
-    margin-block-start: var(--space-2);
+    inline-size: calc(var(--space-10) * 5.5);
+    max-inline-size: calc(100% - var(--space-4));
+    padding: var(--space-3);
+    color: var(--ink);
+    background-color: var(--surface);
+    border: none;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-3), var(--edge);
+    overscroll-behavior: contain;
   }
 
-  /* Without JavaScript neither answer can be sent, so it is not asked; the
-     status page still holds the switch. */
-  @media (scripting: none) {
-    .verification-hero :global(.verification-updates-card) {
-      display: none;
-    }
+  .verification-updates-dialog::backdrop {
+    background-color: var(--backdrop);
+  }
+
+  .verification-updates__title:focus {
+    outline: none;
   }
 
   .verification-updates__note {
@@ -1509,22 +1606,12 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
 
   .verification-updates__actions {
     display: grid;
-    grid-template-columns: repeat(
-      auto-fit,
-      minmax(min(100%, calc(var(--space-10) * 3)), 1fr)
-    );
     gap: var(--space-1-5);
     margin-block-start: var(--space-3);
   }
 
-  .verification-updates__actions :global(.button) {
-    inline-size: 100%;
-    white-space: normal;
-  }
-
-  .verification-updates[data-updates-state='pending']
-    .verification-updates-result {
-    margin-block-start: var(--space-2);
+  .verification-updates > .cf-turnstile:empty {
+    display: none;
   }
 
   .verification-updates[data-updates-state='error']
@@ -1533,40 +1620,19 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
     box-shadow: var(--inset-error);
   }
 
-  .verification-updates[data-updates-state='accepted'] [data-updates-question],
-  .verification-updates[data-updates-state='declined'] [data-updates-question],
-  .verification-updates[data-updates-state='accepted'] .cf-turnstile,
-  .verification-updates[data-updates-state='declined'] .cf-turnstile,
-  .verification-updates > .cf-turnstile:empty {
-    display: none;
-  }
-
-  /* An answer replaces the question on the card itself, not in a box; the
-     wait for the security check is plain text too. */
+  /* The wait for the security check is plain text, not a box. */
   .verification-updates[data-updates-state='pending']
-    .verification-updates-result,
-  .verification-updates[data-updates-state='accepted']
-    .verification-updates-result,
-  .verification-updates[data-updates-state='declined']
     .verification-updates-result {
+    margin-block-start: var(--space-2);
     padding: var(--space-0);
     background-color: transparent;
     box-shadow: none;
     outline: none;
   }
 
-  .verification-updates:not([data-updates-state='accepted'])
-    :global(.verification-updates-result__icon--accepted),
-  .verification-updates:not([data-updates-state='declined'])
-    :global(.verification-updates-result__icon--declined),
   .verification-updates:not([data-updates-state='error'])
     :global(.verification-updates-result__icon--error) {
     display: none;
-  }
-
-  .verification-updates[data-updates-state='accepted']
-    :global(.verification-updates-result__icon--accepted) {
-    color: var(--success-icon);
   }
 
   .verification-updates[data-updates-state='error']
@@ -2043,6 +2109,19 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
      design rule 5): the survey and the status card are at rest from first
      paint. */
   @media (prefers-reduced-motion: no-preference) {
+    .verification-spinner {
+      animation-name: verification-spin;
+      animation-duration: var(--duration-spin);
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+
+    @keyframes verification-spin {
+      to {
+        transform: rotate(1turn);
+      }
+    }
+
     :global(.verification-check path) {
       stroke-dasharray: 1;
       animation-name: verification-check-draw;
@@ -2060,13 +2139,17 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       animation-fill-mode: backwards;
     }
 
-    .verification-survey-result {
+    .verification-survey-result,
+    .verification-updates-dialog,
+    .verification-updates-dialog::backdrop {
       transition-property: opacity;
       transition-duration: var(--duration-base);
       transition-timing-function: var(--ease-out);
     }
 
     @starting-style {
+      .verification-updates-dialog[open],
+      .verification-updates-dialog[open]::backdrop,
       .verification-survey[data-survey-state='saved']
         .verification-survey-result,
       .verification-survey[data-survey-state='skipped']
@@ -2207,6 +2290,10 @@ const turnstileSiteKey = getConfig().turnstileSiteKey;
       > .verification-confirm
       :global(.verification-task__card),
     .verification-task > :global(.verification-task__card) {
+      grid-column: 1 / span 6;
+    }
+
+    .verification-task > .verification-hero {
       grid-column: 1 / span 6;
     }
 

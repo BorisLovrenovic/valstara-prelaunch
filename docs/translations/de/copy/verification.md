@@ -1,6 +1,6 @@
 # German copy: src/copy/verification.ts
 
-- Source: `src/copy/verification.ts` (English blob `91bb44daeb79cf6e950f0a92481e3fb6b8e80356`)
+- Source: `src/copy/verification.ts` (English blob `7ee59f60a009a78ded607b8b8c4524ee4bc96e2e`)
 - Language: German (`de`)
 
 One row per key, in source order. Text-building functions are shown as code: `${...}` placeholders, parameter names and the logic stay as written; only the words are German. A key marked "from" reuses another key's value, as the English source does.
@@ -10,6 +10,7 @@ One row per key, in source order. Text-building functions are shown as code: `${
 | `verificationCopy.confirm.body` | Confirm your email address | Bestätige deine E-Mail-Adresse |
 | `verificationCopy.confirm.next` | Next, we will show your place and referral link. | Danach zeigen wir dir deinen Platz und deinen Einladungslink. |
 | `verificationCopy.confirm.submit` | Confirm email address | E-Mail-Adresse bestätigen |
+| `verificationCopy.confirm.pending` | Confirming your email address… | Deine E-Mail-Adresse wird bestätigt … |
 | `verificationCopy.complete` | Your email address is verified. | Deine E-Mail-Adresse ist bestätigt. |
 | `verificationCopy.completeNext` | Your place is confirmed. Share your link to earn referral rewards. | Dein Platz ist bestätigt. Teile deinen Link, um Belohnungen für Empfehlungen zu erhalten. |
 | `verificationCopy.completeNextNoReferral` | Your place is confirmed. | Dein Platz ist bestätigt. |

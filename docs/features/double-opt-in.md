@@ -9,8 +9,8 @@ None. It cannot be switched off.
 ## User flows
 1. **Queue** — the verification mail is queued on the same request that creates the subscriber, idempotent on `verify:{subscriber_id}:{token_id}`.
 2. **Token** — single use, **hashed at rest**; the plaintext exists only in the emailed URL. Default expiry 7 days.
-3. **Confirm** — `GET /verify?token=…` renders an inert confirmation page; scanners and prefetchers cannot mutate state. One click confirms (founder decision 2026-12-13): when a person opens the link, the page's inline script submits its own confirm form once, after the page has loaded and while it is visible (`document.visibilityState`). A scanner that fetches the page runs no script, and a prefetched page that is never shown never submits. Without JavaScript the page shows the confirm button. The token-authenticated `POST /verify` consumes the token, sets `verified`, confirms referral edges, settles cheap rewards, holds high-value rewards and assigns access windows in one transaction.
-4. **Success page** — the email updates question for a member who has not opted in (below), the referral link, the two survey questions, and the signed status link. This is the highest-attention moment in the funnel and is treated as such.
+3. **Confirm** — `GET /verify?token=…` renders an inert confirmation page; scanners and prefetchers cannot mutate state. One click confirms (founder decision 2026-12-13): when a person opens the link, the page's inline script submits its own confirm form once, after the page has loaded and while it is visible (`document.visibilityState`). A scanner that fetches the page runs no script, and a prefetched page that is never shown never submits. Until the verified page arrives, the person sees a turning ring and "Confirming your email address…", where the verified tick and heading then stand, and no button (founder decision 2026-12-24). Without JavaScript the page shows the confirm card and its button. The token-authenticated `POST /verify` consumes the token, sets `verified`, confirms referral edges, settles cheap rewards, holds high-value rewards and assigns access windows in one transaction.
+4. **Success page** — the email updates question, in a window over the page, for a member who has not answered it (below), the referral link, the two survey questions, and the signed status link. This is the highest-attention moment in the funnel and is treated as such.
 5. **Welcome mail** — referral link and status link, so the page is not the only place they exist.
 
 ## Edge cases and error states
@@ -81,10 +81,12 @@ the success page (E11.9-12)"). Two behaviours change by founder decision
 
 The survey and status cards no longer reveal on scroll.
 
-## The email updates question (founder decision 2026-12-23)
-The success page asks a member who has not opted in to marketing "Want email
-updates from Valstara?" with two answers of equal weight: "Yes, send me email
-updates" and "No, just my waitlist place". Joining still never depends on the
+## The email updates question (founder decisions 2026-12-23 and 2026-12-24)
+Over the success page, a pop-up window asks a member who has not answered yet
+"Want email updates from Valstara?" with two answers: "Yes, send me email
+updates", the page's coral button, and "No, just my waitlist place", its grey
+one, at the same size. It opens once the verified text has arrived, and closes
+on an answer, leaving the page as it is. Joining still never depends on the
 answer (ADR-027).
 
 - **Yes** posts the existing `POST /api/me/marketing` with the page's signed
@@ -92,15 +94,32 @@ answer (ADR-027).
   once and is audited. The record keeps source `member_status` and wording
   version `v6`, or `v7` while `waitlist.age_13` is on, when the text also says
   that choosing yes confirms the member is 16 or over. The version tells these
-  grants apart from the signup box (`v4`, `v5`) and the switch on `/me`.
-- **No** sends nothing and stores nothing. The card says the place is saved and
-  where updates can be turned on later.
-- **When it is not asked:** the member has opted in, their grant is paused after
-  an age-policy rollback, `member.dashboard` (the route's flag) is off, or the
-  browser runs no JavaScript.
-- **What it loads:** nothing until the member chooses Yes, which loads Cloudflare
-  Turnstile. Opening the page or choosing No makes no third-party request.
+  grants apart from the signup box (`v4`, `v5`) and the switch on `/me`. The
+  window closes when the Yes is saved, not before.
+- **No** closes the window at once, then posts `marketing=off` to the same route
+  behind it. It changes no preference; the audit log records
+  `consent.marketing_declined` with the wording version. A No that cannot be
+  recorded (the check is blocked, or the person leaves first) is lost, so the
+  recorded Nos are a minimum.
+- **Escape** closes the window without an answer, and nothing is recorded.
+- **When it is not asked:** the member has opted in, has said no here before or
+  has turned marketing email off, their grant is paused after an age-policy
+  rollback, `member.dashboard` (the route's flag) is off, or the browser runs no
+  JavaScript.
+- **What it loads:** nothing until the member answers, which loads Cloudflare
+  Turnstile. Opening the page makes no third-party request.
 
 Yes waits up to 30 seconds for the security check, which leaves time to answer
 one by hand. A check that is blocked or does not finish sends nothing. After any
-failure both answers stay and a message says so, so the member can try again.
+failure the window stays, or opens again if it was closed, and says so, so the
+member can try again.
+
+**Reading the answers.** Grants and Nos are both in the audit log:
+
+```sql
+SELECT action, detail->>'version' AS version, count(DISTINCT subject_id)
+FROM audit_log
+WHERE action IN ('consent.marketing_granted', 'consent.marketing_declined')
+  AND detail->>'version' IN ('v6', 'v7')
+GROUP BY 1, 2;
+```

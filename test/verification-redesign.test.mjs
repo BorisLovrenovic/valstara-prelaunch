@@ -137,6 +137,11 @@ async function fixture() {
         createHash('sha256').update(notYetToken).digest(),
       ],
     );
+    // Everyone here has answered the email updates question, so its window
+    // does not cover the page (verify-final-design-rendered tests it).
+    await database.query(
+      "INSERT INTO audit_log (id,actor,action,subject_type,subject_id,detail) SELECT gen_random_uuid(),'subscriber','consent.marketing_declined','subscriber',id::text,'{}' FROM subscriber",
+    );
     return {
       appUrl: appUrl.toString(),
       database,

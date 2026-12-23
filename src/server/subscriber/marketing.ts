@@ -73,6 +73,11 @@ export interface MarketingService {
   change(input: MarketingChangeInput): Promise<MarketingChangeOutcome>;
   preference(subscriberId: string): Promise<boolean>;
   grantRequirement(subscriberId: string): Promise<MarketingGrantRequirement>;
+  /**
+   * The member has said no before: to the question on the confirmation page,
+   * or by turning marketing email off. The question is not put to them again.
+   */
+  hasDeclined(subscriberId: string): Promise<boolean>;
 }
 
 export function createMarketingService(
@@ -96,6 +101,15 @@ export function createMarketingService(
       const row =
         await createMarketingRepository(database).findPreference(subscriberId);
       return row?.admission_age_policy === '13_plus' ? 'paused' : 'none';
+    },
+    async hasDeclined(subscriberId) {
+      const audit = createAuditService(database);
+      const answers = await Promise.all(
+        (
+          ['consent.marketing_declined', 'consent.marketing_withdrawn'] as const
+        ).map((action) => audit.query({ action, subjectId: subscriberId }, 1)),
+      );
+      return answers.some((entries) => entries.length > 0);
     },
     async change(input) {
       if (!(await dependencies.flags.isEnabled('member.dashboard')))
@@ -159,7 +173,20 @@ export function createMarketingService(
         }
 
         const currentlyOn = preference.marketing_consent_at !== null;
-        if ((input.marketing === 'on') === currentlyOn) return 'accepted';
+        const audit = createAuditService(connection);
+        if ((input.marketing === 'on') === currentlyOn) {
+          // A No to the confirmation page's question changes no preference,
+          // so the audit log is where the answer is kept.
+          if (input.marketing === 'off' && input.prompt === 'confirmation')
+            await audit.record({
+              action: 'consent.marketing_declined',
+              actor: 'subscriber',
+              detail: { source: 'member_status', version: grantVersion },
+              subjectId: subscriberId,
+              subjectType: 'subscriber',
+            });
+          return 'accepted';
+        }
         // A member admitted under the 13+ policy takes no new grant while the
         // waitlist is 18 and over; turning it off stays available.
         if (
@@ -169,7 +196,6 @@ export function createMarketingService(
         )
           return 'grant_paused';
 
-        const audit = createAuditService(connection);
         if (input.marketing === 'on') {
           await marketing.grant(subscriberId, grantVersion, now);
           await audit.record({
