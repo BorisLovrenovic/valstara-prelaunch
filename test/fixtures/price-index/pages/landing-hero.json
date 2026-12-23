@@ -5,6 +5,11 @@
     "maximum": 80
   },
   "more_products": 30,
+  "card_terms": [
+    [1, 3],
+    [12, 12],
+    [12, 24]
+  ],
   "cards": [
     [
       {

@@ -3,7 +3,7 @@ import type {
   LandingHeroContent,
 } from '../../content/landing-hero.ts';
 import type { Provider } from '../../content/provider-showcase.ts';
-import { landingCopy } from '../../copy/landing.ts';
+import type { landingCopy } from '../../copy/landing.ts';
 import type { HeroPlan, PriceSite } from './site.ts';
 
 // The landing hero's three cards of three products (founder, 2026-12-03).
@@ -35,7 +35,7 @@ export interface HeroProduct {
   readonly provider: Provider;
   readonly logoWidth: number;
   readonly logoHeight: number;
-  /** "Netflix Premium (4K)". */
+  /** "Netflix Premium (4K)", or the hero file's own name for it. */
   readonly name: string;
   /** "12 months". */
   readonly term: string;
@@ -49,7 +49,7 @@ export interface HeroProduct {
 
 export interface HeroCard {
   readonly position: number;
-  /** "1–3 months". */
+  /** "1–3 months": the card's terms from the hero file. */
   readonly heading: string;
   readonly products: readonly HeroProduct[];
 }
@@ -60,7 +60,12 @@ export interface HeroCards {
   readonly more: string;
 }
 
+/** The words on the cards and the line above them. */
+export type HeroCardCopy = Omit<typeof landingCopy.hero.cards, 'guarantee'>;
+
 export interface HeroCardInputs {
+  /** The page language's copy: `landingCopy.hero.cards`. */
+  readonly copy: HeroCardCopy;
   readonly site: Pick<PriceSite, 'heroPlan'>;
   readonly content: LandingHeroContent;
   readonly providers: readonly Provider[];
@@ -123,7 +128,7 @@ function product(
   offer: HeroOffer,
   label: string,
 ): HeroProduct {
-  const { content, providers, offersOn, logoSize } = inputs;
+  const { copy, content, providers, offersOn, logoSize } = inputs;
   const plan = launchPlan(inputs, offer, label);
   const { percent, price } =
     offer.valstara_price === undefined
@@ -140,7 +145,6 @@ function product(
       `${label} has no showcase logo in the landing hero logo map`,
     );
   const size = logoSize(provider.logo) ?? { width: 1, height: 1 };
-  const copy = landingCopy.hero.cards;
   return {
     serviceId: plan.serviceId,
     planId: plan.planId,
@@ -148,7 +152,7 @@ function product(
     provider,
     logoWidth: size.width,
     logoHeight: size.height,
-    name: copy.name(plan.serviceName, plan.planName),
+    name: offer.name ?? copy.name(plan.serviceName, plan.planName),
     term: plan.termText,
     percent: offersOn ? percent : null,
     discount: offersOn ? copy.discount(percent) : null,
@@ -156,14 +160,9 @@ function product(
   };
 }
 
-function range(values: readonly number[]): readonly [number, number] {
-  return [Math.min(...values), Math.max(...values)];
-}
-
 /** The three cards in order, and the line under them. */
 export function resolveHeroCards(inputs: HeroCardInputs): HeroCards {
-  const { content, offersOn } = inputs;
-  const copy = landingCopy.hero.cards;
+  const { copy, content, offersOn } = inputs;
   return {
     cards: content.cards.map((offers, index): HeroCard => {
       const position = index + 1;
@@ -172,9 +171,7 @@ export function resolveHeroCards(inputs: HeroCardInputs): HeroCards {
       );
       return {
         position,
-        heading: copy.terms(
-          ...range(products.map(({ termMonths }) => termMonths)),
-        ),
+        heading: copy.terms(...content.cardTerms[index]),
         products,
       };
     }),
