@@ -70,7 +70,9 @@ const href = (path: string) => localPageHref(Astro.locals.pageLanguage, path);
           )
         }
         <h1 id="price-hub-title">{view.heading}</h1>
-        {view.kind === 'index' && <p class="price-hub__note">{view.intro}</p>}
+        <p class="price-hub__note" data-price-intro>
+          {view.intro}
+        </p>
         {
           view.kind !== 'index' && (
             <p class="price-hub__verified" data-verified-line>
@@ -483,8 +485,6 @@ const href = (path: string) => localPageHref(Astro.locals.pageLanguage, path);
     line-height: var(--leading-1);
   }
 
-  /* The hub head's verified line reads as a note, but it is not the page's
-     intro, which the search copy checks read from .price-hub__note. */
   .price-hub__note,
   .price-hub__verified {
     color: var(--ink-600);

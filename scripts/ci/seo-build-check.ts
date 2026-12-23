@@ -174,7 +174,7 @@ export function priceSearchPages(site: PriceSite): PriceSearchPage[] {
     ...view.meta,
     ...('serviceName' in view ? { serviceName: view.serviceName } : {}),
     ...(view.kind === 'monthly' ? {} : { heading: view.heading }),
-    ...(view.kind === 'index' ? { intro: view.intro } : {}),
+    ...(view.kind === 'monthly' ? {} : { intro: view.intro }),
   }));
 }
 
@@ -186,13 +186,10 @@ function opensWithService(text: string, serviceName: string): boolean {
 }
 
 function checkPriceSearchMetadata(
-  { kind, pathname, title, description }: PriceSearchMetadata,
+  { pathname, title, description }: PriceSearchMetadata,
   descriptions: Map<string, string>,
 ): void {
-  // FOUNDER-INPUT P-020, FOUNDER-INPUT P-024 and FOUNDER-INPUT P-028: enforce the cap on these three kinds once the founder picks their titles.
-  const titleLengthDeferred =
-    kind === 'generated' || kind === 'service-hub' || kind === 'market-hub';
-  if (!titleLengthDeferred && Array.from(title).length > 60) {
+  if (Array.from(title).length > 60) {
     throw new Error(`SEO price title exceeds 60 characters for ${pathname}`);
   }
   if (Array.from(description).length > 155) {

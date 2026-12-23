@@ -413,7 +413,12 @@ async function openPage({
     // the route fulfils counts as public to Chromium's Private Network
     // Access, which would otherwise block its stylesheets and fonts on this
     // local host.
-    const response = await route.fetch();
+    // A connection dropped under a read is fetched again: this handler's
+    // rejection would answer nothing, and the page would wait for the
+    // resource until its load timed out. A write is never sent twice.
+    const response = await route.fetch({
+      maxRetries: route.request().method() === 'GET' ? 3 : 0,
+    });
     const type = response.headers()['content-type'] ?? '';
     if (supported || !/text\/(?:html|css)/u.test(type))
       return route.fulfill({ response });

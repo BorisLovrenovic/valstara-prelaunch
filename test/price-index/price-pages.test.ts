@@ -5,6 +5,8 @@ import test from 'node:test';
 
 import { writeRunObservations } from '../../packages/price-index/src/cli/run-files.ts';
 import { runDirectory } from '../../packages/price-index/src/http/raw-store.ts';
+import { pricesCopy as germanPrices } from '../../src/copy/languages/de/prices.ts';
+import { pricesCopy } from '../../src/copy/prices.ts';
 import {
   generatedPages,
   ledgerPathConflicts,
@@ -165,10 +167,11 @@ test('the site model: generated pages, ledger URLs without data unavailable, eve
 test('a generated page shows each published record exactly, dated from its verification, in local currency', async () => {
   const site = siteOf(await dataset());
   const netflix = site.route('/prices/netflix/sweden') as GeneratedPriceRoute;
-  assert.equal(netflix.heading, 'Netflix price in Sweden (November 2026)');
+  assert.equal(netflix.heading, 'Netflix price in Sweden (2026)');
+  assert.equal(netflix.meta.title, 'Netflix price in Sweden (2026) — Valstara');
   assert.equal(
-    netflix.meta.title,
-    'Netflix price in Sweden (November 2026) — Valstara',
+    netflix.meta.description,
+    'How much is Netflix in Sweden? Basic 99.00 SEK and Premium (4K) 229.00 SEK per month. List prices last checked on 25 November 2026.',
   );
   assert.deepEqual(
     netflix.rows.map((row) => [
@@ -210,7 +213,7 @@ test('a generated page shows each published record exactly, dated from its verif
   // A market whose name needs an article in a sentence.
   assert.equal(
     site.route('/prices/netflix/united-states')?.heading,
-    'Netflix price in the United States (November 2026)',
+    'Netflix price in the US (2026)',
   );
 });
 
@@ -749,4 +752,126 @@ test('appendPublishedUrls adds at the end and refuses a URL the ledger already h
   assert.deepEqual(await readPublishedUrls(ledgerPath), {
     urls: publications,
   });
+});
+
+const onePlan = [{ plan: 'Plus', price: '10.00 GBP', period: 'per month' }];
+const twoPlans = [
+  { plan: 'Standard', price: '13.99 GBP', period: 'per month' },
+  { plan: 'Premium (4K)', price: '20.99 GBP', period: 'per month' },
+];
+
+test('the opening states each plan, the newest recorded change and the check date, and leaves out a change nobody recorded', () => {
+  const { intro } = pricesCopy.page;
+  assert.equal(
+    intro('Notion', 'the United Kingdom', '2026-12-16', onePlan, null),
+    'Notion costs 10.00 GBP per month for Plus in the UK. We last checked on 16 December 2026.',
+  );
+  const change = {
+    plan: 'Standard',
+    direction: 'raised',
+    oldPrice: '12.99 GBP',
+    newPrice: '13.99 GBP',
+    detectedOn: '2026-11-20',
+  } as const;
+  assert.equal(
+    intro('Netflix', 'the United Kingdom', '2026-12-16', twoPlans, change),
+    'Netflix costs 13.99 GBP per month for Standard and 20.99 GBP per month for Premium (4K) in the UK. Standard rose from 12.99 GBP to 13.99 GBP in November 2026. We last checked on 16 December 2026.',
+  );
+  assert.match(
+    intro('Netflix', 'Sweden', '2026-12-16', twoPlans, {
+      ...change,
+      direction: 'lowered',
+    }),
+    / Standard fell from 12\.99 GBP to 13\.99 GBP in November 2026\. /u,
+  );
+});
+
+test('a page opens with its own newest recorded change, and only when it has one', async () => {
+  const site = siteOf(await dataset());
+  const pages = site.routes.filter((route) => route.kind === 'generated');
+  assert.ok(pages.some((page) => page.history.length > 0));
+  assert.ok(pages.some((page) => page.history.length === 0));
+  for (const page of pages) {
+    const [newest] = page.history;
+    assert.equal(
+      / (?:rose|fell) from /u.test(page.intro),
+      newest !== undefined,
+      page.path,
+    );
+    if (newest !== undefined) {
+      assert.ok(
+        page.intro.includes(
+          `${newest.planName} ${newest.direction === 'raised' ? 'rose' : 'fell'} from ${pricesCopy.page.price(newest.oldAmount, newest.currency)} to ${pricesCopy.page.price(newest.newAmount, newest.currency)} in ${pricesCopy.monthText(newest.detectedOn)}.`,
+        ),
+        page.intro,
+      );
+    }
+    for (const row of page.rows)
+      assert.ok(page.intro.includes(row.priceText), page.path);
+  }
+});
+
+test('the title and description take the first wording that fits, and drop the brand before the year', async () => {
+  const data = await dataset();
+  const routeNamed = (name: string) => {
+    const catalogue = structuredClone(data.catalogue);
+    const netflix = catalogue.services.find(
+      (service) => service.service_id === 'netflix',
+    );
+    assert.ok(netflix);
+    netflix.name = name;
+    return siteOf({ ...data, catalogue }).route(
+      '/prices/netflix/sweden',
+    ) as GeneratedPriceRoute;
+  };
+  // " price in Sweden (2026)" is 23 characters and " — Valstara" is 11.
+  const branded = routeNamed('N'.repeat(26));
+  assert.equal(branded.meta.title.length, 60);
+  assert.match(branded.meta.title, /\(2026\) — Valstara$/u);
+  const unbranded = routeNamed('N'.repeat(27));
+  assert.equal(unbranded.meta.title, unbranded.heading);
+  assert.match(unbranded.heading, /\(2026\)$/u);
+  const undated = routeNamed('N'.repeat(38));
+  assert.match(undated.heading, /^N+ price in Sweden$/u);
+  assert.equal(undated.meta.title, undated.heading);
+  // Too long to state both prices, so the description states none.
+  assert.match(
+    undated.meta.description,
+    /\? See 2 list prices, last checked on 25 November 2026\.$/u,
+  );
+  assert.ok(undated.meta.description.length <= 155);
+});
+
+test('every service the price copy words differently is in the catalogue under that name', async () => {
+  const catalogue = JSON.parse(
+    await readFile(
+      new URL('../../config/catalogue.json', import.meta.url),
+      'utf8',
+    ),
+  ) as { services: { name: string }[] };
+  const names = catalogue.services.map((service) => service.name);
+  const worded = (service: string) =>
+    pricesCopy.page.titles(service, 'Sweden', '2026-12-16')[0];
+  assert.deepEqual(
+    names.filter((name) => worded(name) === `${name} pricing in Sweden (2026)`),
+    ['Notion', 'Figma', 'Lovable', 'Bolt.new', 'n8n'].sort(
+      (a, b) => names.indexOf(a) - names.indexOf(b),
+    ),
+  );
+  assert.deepEqual(
+    names.filter((name) => worded(name) === `${name} cost in Sweden (2026)`),
+    ['LinkedIn Premium'],
+  );
+  const germanCost = names.filter((name) =>
+    germanPrices.page
+      .titles(name, 'Schweden', '2026-12-16')[0]
+      ?.startsWith(`${name}: Kosten `),
+  );
+  assert.deepEqual(germanCost.sort(), [
+    'ChatGPT',
+    'LinkedIn Premium',
+    'Netflix',
+    'Spotify Premium',
+    'YouTube Premium',
+  ]);
 });

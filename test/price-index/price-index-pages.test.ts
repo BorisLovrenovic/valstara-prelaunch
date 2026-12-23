@@ -324,7 +324,7 @@ test("a report's figures are its file's, exactly, with no USD figure", async () 
   assert.equal(october.lastmod, '2026-10-30');
   assert.equal(
     october.meta.title,
-    'Price index report: October 2026 — Valstara',
+    'Subscription price changes: October 2026 — Valstara',
   );
   assert.deepEqual(
     october.breadcrumbs.map((crumb) => [crumb.name, crumb.url]),
@@ -332,7 +332,7 @@ test("a report's figures are its file's, exactly, with no USD figure", async () 
       ['Valstara', 'https://valstara.com/'],
       ['Price index', 'https://valstara.com/price-index'],
       [
-        'Price index report: October 2026',
+        'Subscription price changes: October 2026',
         'https://valstara.com/price-index/2026-10',
       ],
     ],

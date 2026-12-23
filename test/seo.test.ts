@@ -874,35 +874,18 @@ const searchReport: PriceSearchPage = {
   description: 'See which list prices changed in November.',
 };
 
-test('price search titles fit 60 characters including the brand suffix where the cap applies', () => {
-  const suffix = ' — Valstara';
-  const limit = `${'x'.repeat(49)}${suffix}`;
-  for (const page of [searchIndex, searchReport]) {
-    checkPriceSearchCopy([{ ...page, title: limit }]);
+test('price search titles fit 60 characters on every page kind', () => {
+  for (const page of [
+    searchIndex,
+    searchReport,
+    searchPair,
+    searchService,
+    searchMarket,
+  ]) {
+    const title = page.title.padEnd(60, 'x');
+    checkPriceSearchCopy([{ ...page, title }]);
     assert.throws(
-      () => checkPriceSearchCopy([{ ...page, title: `x${limit}` }]),
-      /title exceeds 60 characters/u,
-      page.pathname,
-    );
-  }
-});
-
-test('only the service × market, service hub and market hub kinds defer the price title cap', () => {
-  const longTitle = `Netflix ${'x'.repeat(60)} — Valstara`;
-  for (const page of [searchPair, searchService, searchMarket]) {
-    checkPriceSearchCopy([{ ...page, title: longTitle }]);
-    assert.throws(
-      () =>
-        checkPriceSearchCopy([
-          { ...page, title: longTitle, description: 'x'.repeat(156) },
-        ]),
-      /description exceeds 155 characters/u,
-      page.pathname,
-    );
-  }
-  for (const page of [searchIndex, searchReport]) {
-    assert.throws(
-      () => checkPriceSearchCopy([{ ...page, title: longTitle }]),
+      () => checkPriceSearchCopy([{ ...page, title: `${title}x` }]),
       /title exceeds 60 characters/u,
       page.pathname,
     );
@@ -995,7 +978,7 @@ test('the price search set includes publishing routes, all hubs and reports', as
   }
 });
 
-test('the SEO build check rejects a price page with an overlong description', async () => {
+test('the SEO build check rejects a price page no wording fits', async () => {
   const fixture = await priceFixture();
   try {
     const cataloguePath = join(fixture, 'config/catalogue.json');
@@ -1011,7 +994,7 @@ test('the SEO build check rejects a price page with an overlong description', as
 
     await assert.rejects(checkSeoBuild(fixture), {
       message:
-        'SEO price description exceeds 155 characters for /prices/apple-music/sweden',
+        'SEO price title exceeds 60 characters for /prices/apple-music/sweden',
     });
   } finally {
     await rm(fixture, { recursive: true, force: true });

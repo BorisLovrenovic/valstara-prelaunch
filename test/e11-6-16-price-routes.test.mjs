@@ -685,9 +685,14 @@ test('copy and claims: every route states its independence, names each provider 
     if (kind === 'service-market') {
       const item = pages.find((candidate) => candidate.path === path);
       const h1 = readableText(elementWith(page(path), 'h1'));
+      const market =
+        { GB: 'the UK', US: 'the US' }[item.market] ??
+        item.market_name_in_sentence;
+      const year = item.records.map(verifiedOn).sort().at(-1).slice(0, 4);
       assert.ok(
-        h1.startsWith(
-          `${item.service_name} price in ${item.market_name_in_sentence}`,
+        ['price', 'pricing', 'cost'].some(
+          (word) =>
+            h1 === `${item.service_name} ${word} in ${market} (${year})`,
         ),
         `${path} names ${item.service_name} unaltered: ${h1}`,
       );
@@ -1126,7 +1131,26 @@ test('number trace: every price on every hub is the published record of its row,
           shown.push(record);
         }
     }
+    // The opening's own counts: exactly these two, each worked out from the
+    // published records, and the date of the newest check.
+    const [intro] = elements(main, (element) =>
+      Object.hasOwn(element.attribs, 'data-price-intro'),
+    );
+    assert.ok(intro, `${path} opens with its own counts`);
+    const plans = new Set(shown.map(planKey)).size;
+    const across = new Set(
+      shown.map((record) =>
+        kind === 'service-hub' ? record.market : record.service_id,
+      ),
+    ).size;
     const dates = shown.map(verifiedOn).sort();
+    assert.deepEqual(
+      numbersIn(readableText(intro)).sort(),
+      [String(plans), String(across), ...dateFigures(dates.at(-1))].sort(),
+      `${path}: its opening states its own plans, spread and newest check`,
+    );
+    permitted.numbers.add(String(plans));
+    permitted.numbers.add(String(across));
     const line = elements(main, (element) =>
       Object.hasOwn(element.attribs, 'data-verified-line'),
     )[0];
@@ -1158,6 +1182,13 @@ test('number trace: /prices and /price-index state only dates the data holds and
       ...dateFigures(dates.at(-1)),
     ])
       permitted.numbers.add(figure);
+    if (path === '/prices') {
+      // Its opening counts the services and markets that have a page.
+      permitted.numbers.add(
+        String(new Set(pages.map((p) => p.service_id)).size),
+      );
+      permitted.numbers.add(String(new Set(pages.map((p) => p.market)).size));
+    }
     if (path === '/price-index') {
       // The methodology's settings (E11.6-13's reconciliation) and each report's year.
       permitted.numbers.add(

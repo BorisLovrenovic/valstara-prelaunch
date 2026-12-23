@@ -203,6 +203,11 @@ const planName = (planId: string, billingPeriod: string) =>
                 <MarketFlag market={view.market} size="large" />
               </div>
               <h1>{view.heading}</h1>
+              {view.kind === 'generated' && (
+                <p class="price-page__intro" data-price-intro>
+                  {view.intro}
+                </p>
+              )}
             </div>
             <div class="price-head__meta">
               {view.kind === 'generated' ? (
@@ -645,6 +650,11 @@ const planName = (planId: string, billingPeriod: string) =>
     letter-spacing: var(--tracking-display);
     text-wrap: balance;
     overflow-wrap: anywhere;
+  }
+
+  .price-page__intro {
+    max-inline-size: var(--measure);
+    color: var(--ink-600);
   }
 
   .price-page__verified {

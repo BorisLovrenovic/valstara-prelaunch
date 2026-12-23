@@ -140,6 +140,55 @@ function hubOrderNote(ranked: number, unranked: number): string {
     : 'Classés du pays le plus cher au moins cher, puis par ordre alphabétique les pays que nous ne pouvons pas encore comparer.';
 }
 
+interface PlanPrice {
+  readonly plan: string;
+  readonly price: string;
+  readonly period: string;
+}
+
+interface PlanPriceChange {
+  readonly plan: string;
+  readonly direction: 'raised' | 'lowered';
+  readonly oldPrice: string;
+  readonly newPrice: string;
+  readonly detectedOn: string;
+}
+
+function yearText(date: string): string {
+  return date.slice(0, 4);
+}
+
+function list(items: readonly string[]): string {
+  return new Intl.ListFormat('fr', { type: 'conjunction' }).format(items);
+}
+
+function count(value: number, one: string, many: string): string {
+  return `${value} ${value === 1 ? one : many}`;
+}
+
+function planPrices(plans: readonly PlanPrice[]): string {
+  const period = plans[0]?.period ?? '';
+  if (plans.length === 1) {
+    return plans
+      .map((item) => `Formule ${item.plan}\u00a0: ${item.price} ${period}`)
+      .join('');
+  }
+  return plans.every((item) => item.period === period)
+    ? `${list(plans.map((item) => `${item.plan} ${item.price}`))} ${period}`
+    : list(plans.map((item) => `${item.plan} ${item.price} ${item.period}`));
+}
+
+/** Up to three well-known names, then how many more there are. */
+function namedSubscriptions(names: readonly string[], total: number): string {
+  const others = total - names.length;
+  if (names.length === 0) return count(total, 'abonnement', 'abonnements');
+  return list(
+    others > 0
+      ? [...names, count(others, 'autre abonnement', 'autres abonnements')]
+      : names,
+  );
+}
+
 export const pricesCopy = {
   dayText: dayText,
   monthText: monthText,
@@ -152,14 +201,38 @@ export const pricesCopy = {
   breadcrumbLabel: "Fil d'Ariane",
   home: 'Valstara',
   page: {
-    heading: (service: string, market: string, newest: string) =>
-      `${service}\u00a0: prix ${inMarket(market)} (${monthText(newest)})`,
-    title: (service: string, market: string, newest: string) =>
-      `${service}\u00a0: prix ${inMarket(market)} (${monthText(newest)}) — Valstara`,
+    titles: (service: string, market: string, newest: string) => [
+      `${service}\u00a0: prix de l'abonnement ${inMarket(market)} (${yearText(newest)})`,
+      `${service}\u00a0: prix ${inMarket(market)} (${yearText(newest)})`,
+      `${service}\u00a0: prix ${inMarket(market)}`,
+    ],
     cardTitle: (service: string, market: string, newest: string) =>
       `${service}\u00a0: prix ${inMarket(market)} (${monthText(newest)})`,
-    description: (service: string, market: string, newest: string) =>
-      `Combien coûte ${service} ${inMarket(market)}\u00a0? Prix officiels en monnaie locale, vérifiés le ${dayText(newest)}.`,
+    descriptions: (
+      service: string,
+      market: string,
+      newest: string,
+      plans: readonly PlanPrice[],
+    ) => [
+      `Combien coûte ${service} ${inMarket(market)}\u00a0? ${planPrices(plans)}. ${plans.length === 1 ? 'Prix officiel, vérifié' : 'Prix officiels, vérifiés'} le ${dayText(newest)}.`,
+      `Combien coûte ${service} ${inMarket(market)}\u00a0? ${count(plans.length, 'prix officiel, vérifié', 'prix officiels, vérifiés')} le ${dayText(newest)}.`,
+    ],
+    intro: (
+      service: string,
+      market: string,
+      newest: string,
+      plans: readonly PlanPrice[],
+      change: PlanPriceChange | null,
+    ) =>
+      [
+        `${service} coûte ${list(plans.map((item) => `${item.price} ${item.period} pour ${item.plan}`))} ${inMarket(market)}.`,
+        ...(change === null
+          ? []
+          : [
+              `Le prix de ${change.plan} est passé de ${change.oldPrice} à ${change.newPrice} en ${monthText(change.detectedOn)}.`,
+            ]),
+        `Dernière vérification le ${dayText(newest)}.`,
+      ].join(' '),
     name: (service: string, market: string) =>
       `${service}\u00a0: prix ${inMarket(market)}`,
     tableCaption: (service: string, market: string) =>
@@ -302,9 +375,20 @@ export const pricesCopy = {
       heading: 'Prix des abonnements par service et par pays',
       title: 'Prix des abonnements par service et par pays — Valstara',
       cardTitle: 'Prix des abonnements par service et par pays',
-      description:
+      descriptions: (
+        names: readonly string[],
+        services: number,
+        markets: number,
+        newest: string,
+      ) => [
+        `Ce que coûtent ${namedSubscriptions(names, services)} dans ${count(markets, 'pays', 'pays')}. Prix officiels en monnaie locale, vérifiés le ${dayText(newest)}.`,
+        `Ce que coûtent ${namedSubscriptions(names, services)} dans ${count(markets, 'pays', 'pays')}. Prix officiels en monnaie locale.`,
+      ],
+      intro: (services: number, markets: number, newest: string) =>
+        `Prix des abonnements par service et par pays. Nous suivons ${count(services, 'service', 'services')} dans ${count(markets, 'pays', 'pays')}. Dernière vérification d'un prix le ${dayText(newest)}.`,
+      emptyDescription:
         'Les prix officiels des abonnements suivis par Valstara, par service et par pays, en monnaie locale.',
-      intro:
+      emptyIntro:
         'Chaque prix est un prix officiel dans la monnaie locale de son pays, avec la date de notre dernière vérification.',
       servicesHeading: 'Prix par service',
       marketsHeading: 'Prix par pays',
@@ -312,27 +396,56 @@ export const pricesCopy = {
         "Aucun prix n'est encore publié. Nous publions un prix seulement après l'avoir vérifié.",
     },
     service: {
-      heading: (service: string, newest: string) =>
-        `${service}\u00a0: prix par pays (${monthText(newest)})`,
-      title: (service: string, newest: string) =>
-        `${service}\u00a0: prix par pays (${monthText(newest)}) — Valstara`,
+      titles: (service: string, newest: string) => [
+        `${service}\u00a0: prix par pays (${yearText(newest)})`,
+        `${service}\u00a0: prix par pays`,
+      ],
       cardTitle: (service: string, newest: string) =>
         `${service}\u00a0: prix par pays (${monthText(newest)})`,
-      description: (service: string, newest: string) =>
-        `Combien coûte ${service} dans chacun de nos pays\u00a0? Prix officiels en monnaie locale, vérifiés le ${dayText(newest)}.`,
+      descriptions: (
+        service: string,
+        plans: readonly string[],
+        markets: number,
+        newest: string,
+      ) => [
+        `Ce que coûte ${service} dans ${count(markets, 'pays', 'pays')}\u00a0: prix officiels de ${list(plans)} en monnaie locale. Dernière vérification le ${dayText(newest)}.`,
+        `Ce que coûte ${service} dans ${count(markets, 'pays', 'pays')}\u00a0: prix officiels en monnaie locale. Dernière vérification le ${dayText(newest)}.`,
+      ],
+      intro: (
+        service: string,
+        plans: number,
+        markets: number,
+        newest: string,
+      ) =>
+        `${service}\u00a0: prix par pays. Nous suivons ${count(plans, 'formule', 'formules')} dans ${count(markets, 'pays', 'pays')}. Dernière vérification d'un prix le ${dayText(newest)}.`,
       name: (service: string) => `${service}\u00a0: prix par pays`,
       tableCaption: (plan: string) => `${plan}\u00a0: prix officiels par pays`,
       orderNote: hubOrderNote,
     },
     market: {
-      heading: (market: string, newest: string) =>
-        `Prix des abonnements ${inMarket(market)} (${monthText(newest)})`,
-      title: (market: string, newest: string) =>
-        `Prix des abonnements ${inMarket(market)} (${monthText(newest)}) — Valstara`,
+      titles: (market: string, newest: string) => [
+        `Prix des abonnements ${inMarket(market)} (${yearText(newest)})`,
+        `Prix des abonnements ${inMarket(market)}`,
+      ],
       cardTitle: (market: string, newest: string) =>
         `Prix des abonnements ${inMarket(market)} (${monthText(newest)})`,
-      description: (market: string, newest: string) =>
-        `Les prix officiels des abonnements que nous suivons ${inMarket(market)}, en monnaie locale, vérifiés le ${dayText(newest)}.`,
+      descriptions: (
+        market: string,
+        names: readonly string[],
+        services: number,
+        currency: string,
+        newest: string,
+      ) => [
+        `Ce que ${services === 1 ? 'coûte' : 'coûtent'} ${count(services, 'abonnement', 'abonnements')} ${inMarket(market)}${names.length > 0 && names.length < services ? `, dont ${list(names)}` : ''}. Prix officiels en ${currency}, vérifiés le ${dayText(newest)}.`,
+        `Ce que ${services === 1 ? 'coûte' : 'coûtent'} ${count(services, 'abonnement', 'abonnements')} ${inMarket(market)}. Prix officiels en ${currency}, vérifiés le ${dayText(newest)}.`,
+      ],
+      intro: (
+        market: string,
+        plans: number,
+        services: number,
+        newest: string,
+      ) =>
+        `Prix des abonnements ${inMarket(market)}\u00a0: nous suivons ${count(plans, 'formule', 'formules')} de ${count(services, 'service', 'services')}. Dernière vérification d'un prix le ${dayText(newest)}.`,
       name: (market: string) => `Prix des abonnements ${inMarket(market)}`,
       tableCaption: (category: string, market: string) =>
         `${category}\u00a0: prix officiels ${inMarket(market)}`,
@@ -353,13 +466,19 @@ export const pricesCopy = {
   },
   monthly: {
     name: (month: string) =>
-      `Rapport de l'indice des prix\u00a0: ${monthText(`${month}-01`)}`,
-    title: (month: string) =>
-      `Rapport de l'indice des prix\u00a0: ${monthText(`${month}-01`)} — Valstara`,
+      `Changements de prix des abonnements\u00a0: ${monthText(`${month}-01`)}`,
     cardTitle: (month: string) =>
       `Rapport de l'indice des prix\u00a0: ${monthText(`${month}-01`)}`,
-    description: (month: string) =>
-      `Les changements de prix officiels de notre indice en ${monthText(`${month}-01`)}, et nos pays les plus chers et les moins chers, en monnaie locale.`,
+    description: (
+      month: string,
+      changes: number,
+      services: number,
+      markets: number,
+      compared: boolean,
+    ) =>
+      changes === 0
+        ? `Aucun prix officiel que nous suivons n'a changé en ${monthText(`${month}-01`)}.${compared ? ` Voyez où chaque formule comparée coûte le plus et le moins, dans ${count(markets, 'pays', 'pays')}.` : ''}`
+        : `${count(changes, 'changement de prix officiel', 'changements de prix officiels')} en ${monthText(`${month}-01`)} sur ${count(services, 'abonnement', 'abonnements')} et ${count(markets, 'pays', 'pays')}${compared ? `, et où chaque formule comparée coûte le plus et le moins` : ''}.`,
     intro: (markets: number, builtOn: string) =>
       `Prix officiels dans ${markets > 1 ? 'nos' : 'notre'} ${markets} pays, selon l'indice des prix mis à jour le ${dayText(builtOn)}. Chaque prix est dans la monnaie de son pays.`,
     changesHeading: 'Changements de prix',
